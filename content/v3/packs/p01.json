@@ -1,0 +1,2032 @@
+{
+  "id": "p01",
+  "code": "01",
+  "batch": 1,
+  "batchLabel": "第 1 批 · 每天可验证",
+  "title": "便利店与超市",
+  "shortTitle": "便利店超市",
+  "subtitle": "真实听、简短说、消除歧义（12 场 + 串联结账）",
+  "model": "N→1",
+  "sceneCount": 12,
+  "totalDurationSec": 97.0,
+  "scenes": [
+    {
+      "id": "01-01",
+      "titleZh": "购物袋",
+      "titleJa": "",
+      "context": "",
+      "fullAudio": "audio/full/p01/01-01.mp3",
+      "durationSec": 5.3,
+      "lines": [
+        {
+          "id": "01-01-l01",
+          "speaker": "店員",
+          "isMe": false,
+          "side": "left",
+          "text": "レジ袋はご利用ですか？",
+          "zh": "需要购物袋吗？",
+          "audio": "audio/lines/p01/01-01/l01.mp3",
+          "durationMs": 1574,
+          "pauseAfterMs": 500,
+          "rateTag": "normal",
+          "kana": "れじぶくろわ ごりよおですか"
+        },
+        {
+          "id": "01-01-l02",
+          "speaker": "王（你）",
+          "isMe": true,
+          "side": "right",
+          "text": "あ、大丈夫です。",
+          "zh": "啊，不用了。",
+          "audio": "audio/lines/p01/01-01/l02.mp3",
+          "durationMs": 1287,
+          "pauseAfterMs": 450,
+          "rateTag": "normal",
+          "kana": "あ、 だいじょおぶです"
+        },
+        {
+          "id": "01-01-l03",
+          "speaker": "店員",
+          "isMe": false,
+          "side": "left",
+          "text": "かしこまりました。",
+          "zh": "好的。",
+          "audio": "audio/lines/p01/01-01/l03.mp3",
+          "durationMs": 860,
+          "pauseAfterMs": 650,
+          "rateTag": "normal"
+        }
+      ],
+      "altPrompts": [
+        {
+          "text": "レジ袋はご利用ですか？",
+          "note": "需要购物袋吗？",
+          "isTrap": false,
+          "audio": "audio/alts/p01/01-01/a01.mp3",
+          "kana": "れじぶくろわ ごりよおですか"
+        },
+        {
+          "text": "袋はおつけしますか？",
+          "note": "给您加袋子吗？",
+          "isTrap": false,
+          "audio": "audio/alts/p01/01-01/a02.mp3",
+          "kana": "ふくろわ おつけ しますか"
+        },
+        {
+          "text": "袋、お使いになりますか？",
+          "note": "您用袋子吗？",
+          "isTrap": false,
+          "audio": "audio/alts/p01/01-01/a03.mp3",
+          "kana": "ふくろ、 おつかいに なりますか"
+        },
+        {
+          "text": "袋、ご入用ですか？",
+          "note": "需要袋子吗？",
+          "isTrap": false,
+          "audio": "audio/alts/p01/01-01/a04.mp3",
+          "kana": "ふくろ、 ごいりよおですか"
+        },
+        {
+          "text": "袋、有料ですが、いかがなさいますか？",
+          "note": "袋子收费，您要吗？",
+          "isTrap": false,
+          "audio": "audio/alts/p01/01-01/a05.mp3",
+          "kana": "ふくろ、 ゆうりょおですが、 いかが なさいますか"
+        },
+        {
+          "text": "袋はお持ちですか？",
+          "note": "⚠️ 陷阱：问您自带袋子了吗！（有：持ってます／没有：一枚お願いします）",
+          "isTrap": true,
+          "audio": "audio/alts/p01/01-01/a06.mp3",
+          "kana": "ふくろわ おもちですか"
+        },
+        {
+          "text": "袋なしでよろしいですか？",
+          "note": "⚠️ 否定确认：不要袋子对吧？（不要：はい、なしで／要：やっぱりお願いします）",
+          "isTrap": true,
+          "audio": "audio/alts/p01/01-01/a07.mp3",
+          "kana": "ふくろ なしで よろしいですか"
+        },
+        {
+          "text": "袋は何枚おつけしますか？",
+          "note": "⚠️ 数字陷阱：问几个！（一枚で／二枚お願いします）",
+          "isTrap": true,
+          "audio": "audio/alts/p01/01-01/a08.mp3",
+          "kana": "ふくろわ なんまい おつけ しますか"
+        },
+        {
+          "text": "袋、お分けしますか？",
+          "note": "⚠️ 分装陷阱：冷热分开装吗？（分けてください／一緒で大丈夫です）",
+          "isTrap": true,
+          "audio": "audio/alts/p01/01-01/a09.mp3",
+          "kana": "ふくろ、 おわけしますか"
+        },
+        {
+          "text": "袋はよろしいですか？",
+          "note": "⚠️ 最模糊：别回はい/いいえ，直接说「お願いします」或「なしで大丈夫です」",
+          "isTrap": true,
+          "audio": "audio/alts/p01/01-01/a10.mp3",
+          "kana": "ふくろわ よろしいですか"
+        }
+      ],
+      "replyTiers": {
+        "short": "一枚ください。／大丈夫です。",
+        "natural": "袋、一枚お願いします。／あ、いらないです。",
+        "expand": "すみません、袋を一枚いただけますか？／マイバッグがあるので大丈夫です。"
+      },
+      "quickReplies": {
+        "yes": "お願いします。／一枚お願いします。",
+        "no": "大丈夫です。／いらないです。"
+      },
+      "katakana": [
+        {
+          "word": "レジ",
+          "mora": "レ・ジ",
+          "origin": "register",
+          "zh": "收银台",
+          "audio": "audio/kata/k_77654f51d5.mp3"
+        },
+        {
+          "word": "マイバッグ",
+          "mora": "マ・イ・バッ・グ",
+          "origin": "my bag",
+          "zh": "自带购物袋",
+          "audio": "audio/kata/k_3556eae4b3.mp3"
+        },
+        {
+          "word": "エコバッグ",
+          "mora": "エ・コ・バッ・グ",
+          "origin": "eco bag",
+          "zh": "环保袋",
+          "audio": "audio/kata/k_629d065602.mp3"
+        }
+      ],
+      "keywords": [],
+      "holdouts": [
+        {
+          "id": "01-01-h01",
+          "text": "袋、三円かかりますけど、どうされますか？",
+          "hintZh": "告知要收费 3 日元",
+          "sampleReply": "一枚お願いします。／なしで大丈夫です。",
+          "audio": "audio/holdout/p01/01-01/h01.mp3",
+          "durationMs": 3218,
+          "sampleReplyAudio": "audio/holdout/p01/01-01/r01.mp3",
+          "kana": "ふくろ、 さんえん かかりますけど、 どお されますか",
+          "sampleReplyKana": "いちまい おねがい します"
+        },
+        {
+          "id": "01-01-h02",
+          "text": "マイバッグ、お持ちですか？",
+          "hintZh": "问自带环保袋了吗",
+          "sampleReply": "持ってます。／ないです、一枚お願いします。",
+          "audio": "audio/holdout/p01/01-01/h02.mp3",
+          "durationMs": 1760,
+          "sampleReplyAudio": "audio/holdout/p01/01-01/r02.mp3",
+          "kana": "まいばっぐ、 おもちですか",
+          "sampleReplyKana": "もってます"
+        }
+      ],
+      "replyTiersAudio": {
+        "short": "audio/tiers/p01/01-01/short.mp3",
+        "natural": "audio/tiers/p01/01-01/natural.mp3",
+        "expand": "audio/tiers/p01/01-01/expand.mp3"
+      },
+      "replyTiersKana": {
+        "short": "いちまい ください",
+        "natural": "ふくろ、 いちまい おねがい します",
+        "expand": "すみません、 ふくろお いちまい いただけますか"
+      }
+    },
+    {
+      "id": "01-02",
+      "titleZh": "便当加热",
+      "titleJa": "",
+      "context": "",
+      "fullAudio": "audio/full/p01/01-02.mp3",
+      "durationSec": 9.7,
+      "lines": [
+        {
+          "id": "01-02-l01",
+          "speaker": "店員",
+          "isMe": false,
+          "side": "left",
+          "text": "こちら、温めますか？",
+          "zh": "这个要加热吗？",
+          "audio": "audio/lines/p01/01-02/l01.mp3",
+          "durationMs": 1657,
+          "pauseAfterMs": 450,
+          "rateTag": "normal",
+          "kana": "こちら、 あたためますか"
+        },
+        {
+          "id": "01-02-l02",
+          "speaker": "王（你）",
+          "isMe": true,
+          "side": "right",
+          "text": "お願いします。",
+          "zh": "麻烦了。",
+          "audio": "audio/lines/p01/01-02/l02.mp3",
+          "durationMs": 738,
+          "pauseAfterMs": 500,
+          "rateTag": "normal",
+          "kana": "おねがい します"
+        },
+        {
+          "id": "01-02-l03",
+          "speaker": "店員",
+          "isMe": false,
+          "side": "left",
+          "text": "少々お待ちください。",
+          "zh": "请稍等。",
+          "audio": "audio/lines/p01/01-02/l03.mp3",
+          "durationMs": 1227,
+          "pauseAfterMs": 1250,
+          "rateTag": "normal",
+          "kana": "しょおしょお おまち ください"
+        },
+        {
+          "id": "01-02-l04",
+          "speaker": "店員",
+          "isMe": false,
+          "side": "left",
+          "text": "お待たせしました。熱いので、お気をつけください。",
+          "zh": "让您久等了。很烫，请小心。",
+          "audio": "audio/lines/p01/01-02/l04.mp3",
+          "durationMs": 3251,
+          "pauseAfterMs": 650,
+          "rateTag": "normal",
+          "kana": "おまたせしました、 あついので、 おきお つけください"
+        }
+      ],
+      "altPrompts": [
+        {
+          "text": "こちら、温めますか？",
+          "note": "要加热吗？",
+          "isTrap": false,
+          "audio": "audio/alts/p01/01-02/a01.mp3",
+          "kana": "こちら、 あたためますか"
+        },
+        {
+          "text": "温めはどうされますか？",
+          "note": "加热怎么安排？",
+          "isTrap": false,
+          "audio": "audio/alts/p01/01-02/a02.mp3",
+          "kana": "あたためわ どお されますか"
+        },
+        {
+          "text": "お弁当、温めてもよろしいですか？",
+          "note": "便当可以帮您加热吗？",
+          "isTrap": false,
+          "audio": "audio/alts/p01/01-02/a03.mp3",
+          "kana": "おべんとお、 あたためても よろしいですか"
+        },
+        {
+          "text": "レンジ、かけますか？",
+          "note": "要放微波炉吗？",
+          "isTrap": false,
+          "audio": "audio/alts/p01/01-02/a04.mp3"
+        },
+        {
+          "text": "温めなくて大丈夫ですか？",
+          "note": "⚠️ 否定问句：不用加热对吧？（要热：いえ、温めてください）",
+          "isTrap": true,
+          "audio": "audio/alts/p01/01-02/a05.mp3",
+          "kana": "あたためなくて だいじょおぶですか"
+        },
+        {
+          "text": "お弁当とスープ、温めますか？",
+          "note": "只热一样：お弁当だけお願いします。",
+          "isTrap": true,
+          "audio": "audio/alts/p01/01-02/a06.mp3",
+          "kana": "おべんとおと すうぷ、 あたためますか"
+        },
+        {
+          "text": "温め、別々にしますか？",
+          "note": "分开装：別々でお願いします。／一緒で大丈夫です。",
+          "isTrap": true,
+          "audio": "audio/alts/p01/01-02/a07.mp3",
+          "kana": "あたため、 べつべつに しますか"
+        }
+      ],
+      "replyTiers": {
+        "short": "お願いします。／大丈夫です。",
+        "natural": "はい、温めてください。／そのままで大丈夫です。",
+        "expand": "はい、お願いします。あ、少しだけで大丈夫です。"
+      },
+      "quickReplies": {
+        "yes": "お願いします。",
+        "no": "そのままで大丈夫です。"
+      },
+      "katakana": [
+        {
+          "word": "レンジ",
+          "mora": "レ・ン・ジ",
+          "origin": "microwave range",
+          "zh": "微波炉",
+          "audio": "audio/kata/k_8aec2d833e.mp3"
+        },
+        {
+          "word": "スープ",
+          "mora": "スー・プ",
+          "origin": "soup",
+          "zh": "汤",
+          "audio": "audio/kata/k_5622965548.mp3"
+        }
+      ],
+      "keywords": [],
+      "holdouts": [
+        {
+          "id": "01-02-h01",
+          "text": "こちら、少しお時間かかりますが、よろしいですか？",
+          "hintZh": "加热需要稍等一会儿",
+          "sampleReply": "はい、待ちます。",
+          "audio": "audio/holdout/p01/01-02/h01.mp3",
+          "durationMs": 3575,
+          "sampleReplyAudio": "audio/holdout/p01/01-02/r01.mp3",
+          "kana": "こちら、 すこし お じかん かかりますが、 よろしいですか",
+          "sampleReplyKana": "はい、 まちます"
+        },
+        {
+          "id": "01-02-h02",
+          "text": "温めのほう、どうなさいますか？",
+          "hintZh": "更礼貌的问法",
+          "sampleReply": "お願いします。／そのままで大丈夫です。",
+          "audio": "audio/holdout/p01/01-02/h02.mp3",
+          "durationMs": 2329,
+          "sampleReplyAudio": "audio/holdout/p01/01-02/r02.mp3",
+          "kana": "あたための ほお、 どお なさいますか",
+          "sampleReplyKana": "おねがい します"
+        }
+      ],
+      "replyTiersAudio": {
+        "short": "audio/tiers/p01/01-02/short.mp3",
+        "natural": "audio/tiers/p01/01-02/natural.mp3",
+        "expand": "audio/tiers/p01/01-02/expand.mp3"
+      },
+      "replyTiersKana": {
+        "short": "おねがい します",
+        "natural": "はい、 あたためて ください",
+        "expand": "はい、 おねがい します、 あ、 すこしだけで だいじょおぶです"
+      }
+    },
+    {
+      "id": "01-03",
+      "titleZh": "筷子、勺子、吸管",
+      "titleJa": "",
+      "context": "",
+      "fullAudio": "audio/full/p01/01-03.mp3",
+      "durationSec": 4.9,
+      "lines": [
+        {
+          "id": "01-03-l01",
+          "speaker": "店員",
+          "isMe": false,
+          "side": "left",
+          "text": "お箸はおつけしますか？",
+          "zh": "需要筷子吗？",
+          "audio": "audio/lines/p01/01-03/l01.mp3",
+          "durationMs": 1348,
+          "pauseAfterMs": 450,
+          "rateTag": "normal",
+          "kana": "おはしわ おつけ しますか"
+        },
+        {
+          "id": "01-03-l02",
+          "speaker": "王（你）",
+          "isMe": true,
+          "side": "right",
+          "text": "一膳お願いします。",
+          "zh": "要一双。",
+          "audio": "audio/lines/p01/01-03/l02.mp3",
+          "durationMs": 1123,
+          "pauseAfterMs": 450,
+          "rateTag": "normal",
+          "kana": "いちぜん おねがい します"
+        },
+        {
+          "id": "01-03-l03",
+          "speaker": "店員",
+          "isMe": false,
+          "side": "left",
+          "text": "かしこまりました。",
+          "zh": "好的。",
+          "audio": "audio/lines/p01/01-03/l03.mp3",
+          "durationMs": 860,
+          "pauseAfterMs": 650,
+          "rateTag": "normal"
+        }
+      ],
+      "altPrompts": [
+        {
+          "text": "お箸、おつけしますか？",
+          "note": "需要筷子吗？",
+          "isTrap": false,
+          "audio": "audio/alts/p01/01-03/a01.mp3",
+          "kana": "おはし、 おつけ しますか"
+        },
+        {
+          "text": "お箸は何膳おつけしますか？",
+          "note": "⚠️ 问几双，答数字：一膳で／二膳お願いします。",
+          "isTrap": true,
+          "audio": "audio/alts/p01/01-03/a02.mp3",
+          "kana": "おはしわ なんぜん おつけ しますか"
+        },
+        {
+          "text": "スプーンはご利用ですか？",
+          "note": "需要勺子吗？",
+          "isTrap": false,
+          "audio": "audio/alts/p01/01-03/a03.mp3",
+          "kana": "すぷうんわ ごりよおですか"
+        },
+        {
+          "text": "ストロー、おつけしますか？",
+          "note": "需要吸管吗？",
+          "isTrap": false,
+          "audio": "audio/alts/p01/01-03/a04.mp3"
+        },
+        {
+          "text": "カトラリーはご入用ですか？",
+          "note": "需要餐具吗？",
+          "isTrap": false,
+          "audio": "audio/alts/p01/01-03/a05.mp3",
+          "kana": "かとらりいわ ごいりよおですか"
+        },
+        {
+          "text": "お箸とスプーン、どちらにしますか？",
+          "note": "⚠️ 二选一：お箸で／スプーンで",
+          "isTrap": true,
+          "audio": "audio/alts/p01/01-03/a06.mp3",
+          "kana": "おはしと すぷうん、 どちらに しますか"
+        },
+        {
+          "text": "お箸、袋に入れておきますね。",
+          "note": "⚠️ 告知而非提问，回はい即可",
+          "isTrap": true,
+          "audio": "audio/alts/p01/01-03/a07.mp3",
+          "kana": "おはし、 ふくろに いれて おきますね"
+        }
+      ],
+      "replyTiers": {
+        "short": "一膳お願いします。",
+        "natural": "お箸、一膳いただけますか？／いらないです。",
+        "expand": "すみません、お箸とスプーンを一つずつお願いします。"
+      },
+      "quickReplies": {
+        "yes": "お願いします。／一膳お願いします。",
+        "no": "大丈夫です。"
+      },
+      "katakana": [
+        {
+          "word": "スプーン",
+          "mora": "ス・プー・ン",
+          "origin": "spoon",
+          "zh": "勺子",
+          "audio": "audio/kata/k_7b890f2a0d.mp3"
+        },
+        {
+          "word": "フォーク",
+          "mora": "フォー・ク",
+          "origin": "fork",
+          "zh": "叉子",
+          "audio": "audio/kata/k_664380bd2d.mp3"
+        },
+        {
+          "word": "ストロー",
+          "mora": "ス・ト・ロー",
+          "origin": "straw",
+          "zh": "吸管",
+          "audio": "audio/kata/k_d576164c87.mp3"
+        },
+        {
+          "word": "カトラリー",
+          "mora": "カ・ト・ラ・リー",
+          "origin": "cutlery",
+          "zh": "餐具统称",
+          "audio": "audio/kata/k_4624cd4022.mp3"
+        }
+      ],
+      "keywords": [],
+      "holdouts": [
+        {
+          "id": "01-03-h01",
+          "text": "お手拭きはおつけしますか？",
+          "hintZh": "问要不要湿纸巾",
+          "sampleReply": "お願いします。／大丈夫です。",
+          "audio": "audio/holdout/p01/01-03/h01.mp3",
+          "durationMs": 1484,
+          "sampleReplyAudio": "audio/holdout/p01/01-03/r01.mp3",
+          "kana": "おてふきわ おつけ しますか",
+          "sampleReplyKana": "おねがい します"
+        },
+        {
+          "id": "01-03-h2",
+          "text": "スプーンかフォーク、どちらかお付けしますか？",
+          "hintZh": "要一个勺子",
+          "sampleReply": "スプーン、一つお願いします。",
+          "audio": "audio/holdout/p01/01-03/h02.mp3",
+          "durationMs": 3360,
+          "sampleReplyAudio": "audio/holdout/p01/01-03/r02.mp3",
+          "kana": "すぷうんか ふぉおく、 どちらか おつけ しますか",
+          "sampleReplyKana": "すぷうん、 ひとつおねがい します"
+        }
+      ],
+      "replyTiersAudio": {
+        "short": "audio/tiers/p01/01-03/short.mp3",
+        "natural": "audio/tiers/p01/01-03/natural.mp3",
+        "expand": "audio/tiers/p01/01-03/expand.mp3"
+      },
+      "replyTiersKana": {
+        "short": "いちぜん おねがい します",
+        "natural": "おはし、 いちぜん いただけますか",
+        "expand": "すみません、 おはしと すぷうんお ひとつずつ おねがい します"
+      }
+    },
+    {
+      "id": "01-04",
+      "titleZh": "积分卡",
+      "titleJa": "",
+      "context": "",
+      "fullAudio": "audio/full/p01/01-04.mp3",
+      "durationSec": 4.8,
+      "lines": [
+        {
+          "id": "01-04-l01",
+          "speaker": "店員",
+          "isMe": false,
+          "side": "left",
+          "text": "ポイントカードはお持ちですか？",
+          "zh": "有积分卡吗？",
+          "audio": "audio/lines/p01/01-04/l01.mp3",
+          "durationMs": 1637,
+          "pauseAfterMs": 450,
+          "rateTag": "normal",
+          "kana": "ぽいんとかあどわ おもちですか"
+        },
+        {
+          "id": "01-04-l02",
+          "speaker": "王（你）",
+          "isMe": true,
+          "side": "right",
+          "text": "持ってないです。",
+          "zh": "没有。",
+          "audio": "audio/lines/p01/01-04/l02.mp3",
+          "durationMs": 721,
+          "pauseAfterMs": 450,
+          "rateTag": "normal",
+          "kana": "もってないです"
+        },
+        {
+          "id": "01-04-l03",
+          "speaker": "店員",
+          "isMe": false,
+          "side": "left",
+          "text": "かしこまりました。",
+          "zh": "好的。",
+          "audio": "audio/lines/p01/01-04/l03.mp3",
+          "durationMs": 860,
+          "pauseAfterMs": 650,
+          "rateTag": "normal"
+        }
+      ],
+      "altPrompts": [
+        {
+          "text": "ポイントカードはお持ちですか？",
+          "note": "有积分卡吗？",
+          "isTrap": false,
+          "audio": "audio/alts/p01/01-04/a01.mp3",
+          "kana": "ぽいんとかあどわ おもちですか"
+        },
+        {
+          "text": "ポイントカード、ございますか？",
+          "note": "有积分卡吗？（礼貌）",
+          "isTrap": false,
+          "audio": "audio/alts/p01/01-04/a02.mp3"
+        },
+        {
+          "text": "dポイントカードはお持ちですか？",
+          "note": "有 d 积分卡吗？",
+          "isTrap": false,
+          "audio": "audio/alts/p01/01-04/a03.mp3",
+          "kana": "でぃい ぽいんとかあどわ おもちですか"
+        },
+        {
+          "text": "アプリはお持ちですか？",
+          "note": "有手机 App 吗？",
+          "isTrap": false,
+          "audio": "audio/alts/p01/01-04/a04.mp3",
+          "kana": "あぷりわ おもちですか"
+        },
+        {
+          "text": "ポイント、お使いになりますか？",
+          "note": "⚠️ 问要不要用积分抵扣（不用：いえ、貯めるだけで）",
+          "isTrap": true,
+          "audio": "audio/alts/p01/01-04/a05.mp3",
+          "kana": "ぽいんと、 おつかいに なりますか"
+        },
+        {
+          "text": "ポイントカード、お作りしましょうか？",
+          "note": "⚠️ 问要不要办卡（不要：大丈夫です）",
+          "isTrap": true,
+          "audio": "audio/alts/p01/01-04/a06.mp3",
+          "kana": "ぽいんとかあど、 おつくり しましょおか"
+        }
+      ],
+      "replyTiers": {
+        "short": "ないです。",
+        "natural": "持ってないです。",
+        "expand": "あ、カードは持ってないです。大丈夫です。"
+      },
+      "quickReplies": {
+        "yes": "あります。",
+        "no": "ないです。／持ってないです。"
+      },
+      "katakana": [
+        {
+          "word": "ポイントカード",
+          "mora": "ポ・イ・ン・ト・カー・ド",
+          "origin": "point card",
+          "zh": "积分卡",
+          "audio": "audio/kata/k_f77016e449.mp3"
+        },
+        {
+          "word": "アプリ",
+          "mora": "ア・プ・リ",
+          "origin": "application",
+          "zh": "手机 App",
+          "audio": "audio/kata/k_c6ae2b3d5b.mp3"
+        }
+      ],
+      "keywords": [],
+      "holdouts": [
+        {
+          "id": "01-04-h01",
+          "text": "ポイント、貯めますか？使いますか？",
+          "hintZh": "积分存还是用",
+          "sampleReply": "貯めます。",
+          "audio": "audio/holdout/p01/01-04/h01.mp3",
+          "durationMs": 2849,
+          "sampleReplyAudio": "audio/holdout/p01/01-04/r01.mp3",
+          "kana": "ぽいんと、 ためますか、 つかいますか",
+          "sampleReplyKana": "ためます"
+        },
+        {
+          "id": "01-04-h02",
+          "text": "お会計、ポイント払いにしますか？",
+          "hintZh": "问要不要全用积分付",
+          "sampleReply": "いえ、大丈夫です。",
+          "audio": "audio/holdout/p01/01-04/h02.mp3",
+          "durationMs": 2578,
+          "sampleReplyAudio": "audio/holdout/p01/01-04/r02.mp3",
+          "kana": "おかいけえ、 ぽいんとばらいに しますか",
+          "sampleReplyKana": "いえ、 だいじょおぶです"
+        }
+      ],
+      "replyTiersAudio": {
+        "short": "audio/tiers/p01/01-04/short.mp3",
+        "natural": "audio/tiers/p01/01-04/natural.mp3",
+        "expand": "audio/tiers/p01/01-04/expand.mp3"
+      },
+      "replyTiersKana": {
+        "natural": "もってないです",
+        "expand": "あ、 かあどわ もってないです、 だいじょおぶです"
+      }
+    },
+    {
+      "id": "01-05",
+      "titleZh": "优惠券",
+      "titleJa": "",
+      "context": "",
+      "fullAudio": "audio/full/p01/01-05.mp3",
+      "durationSec": 13.9,
+      "lines": [
+        {
+          "id": "01-05-l01",
+          "speaker": "王（你）",
+          "isMe": true,
+          "side": "right",
+          "text": "すみません、このクーポン、使えますか？",
+          "zh": "不好意思，这张优惠券能用吗？",
+          "audio": "audio/lines/p01/01-05/l01.mp3",
+          "durationMs": 3004,
+          "pauseAfterMs": 500,
+          "rateTag": "normal",
+          "kana": "すみません、 この くうぽん、 つかえますか"
+        },
+        {
+          "id": "01-05-l02",
+          "speaker": "店員",
+          "isMe": false,
+          "side": "left",
+          "text": "お預かりします。",
+          "zh": "我看一下。",
+          "audio": "audio/lines/p01/01-05/l02.mp3",
+          "durationMs": 873,
+          "pauseAfterMs": 1100,
+          "rateTag": "normal",
+          "kana": "おあずかりします"
+        },
+        {
+          "id": "01-05-l03",
+          "speaker": "店員",
+          "isMe": false,
+          "side": "left",
+          "text": "申し訳ございません、こちらは対象外の商品になります。",
+          "zh": "抱歉，这件商品不在优惠范围内。",
+          "audio": "audio/lines/p01/01-05/l03.mp3",
+          "durationMs": 4038,
+          "pauseAfterMs": 550,
+          "rateTag": "normal",
+          "kana": "もおしわけございません、 こちらわ たいしょおがいの しょおひんに なります"
+        },
+        {
+          "id": "01-05-l04",
+          "speaker": "王（你）",
+          "isMe": true,
+          "side": "right",
+          "text": "あ、そうですか。じゃあ、大丈夫です。",
+          "zh": "啊，这样啊。那就算了。",
+          "audio": "audio/lines/p01/01-05/l04.mp3",
+          "durationMs": 3229,
+          "pauseAfterMs": 650,
+          "rateTag": "normal",
+          "kana": "あ、 そおですか、 じゃあ、 だいじょおぶです"
+        }
+      ],
+      "altPrompts": [
+        {
+          "text": "クーポンはお持ちですか？",
+          "note": "有优惠券吗？",
+          "isTrap": false,
+          "audio": "audio/alts/p01/01-05/a01.mp3",
+          "kana": "くうぽんわ おもちですか"
+        },
+        {
+          "text": "アプリのクーポン、お使いになりますか？",
+          "note": "要用 App 里的券吗？",
+          "isTrap": false,
+          "audio": "audio/alts/p01/01-05/a02.mp3",
+          "kana": "あぷりの くうぽん、 おつかいに なりますか"
+        },
+        {
+          "text": "こちら、期限が切れておりまして……",
+          "note": "这张过期了……",
+          "isTrap": false,
+          "audio": "audio/alts/p01/01-05/a03.mp3",
+          "kana": "こちら、 きげんが きれて おりまして"
+        },
+        {
+          "text": "対象外となっております。",
+          "note": "不适用",
+          "isTrap": false,
+          "audio": "audio/alts/p01/01-05/a04.mp3",
+          "kana": "たいしょおがいと なって おります"
+        }
+      ],
+      "replyTiers": {
+        "short": "これ、使えますか？",
+        "natural": "すみません、このクーポン使えますか？",
+        "expand": "この画面のクーポン、ここで使えるか見てもらえますか？"
+      },
+      "quickReplies": null,
+      "katakana": [
+        {
+          "word": "クーポン",
+          "mora": "クー・ポ・ン",
+          "origin": "coupon",
+          "zh": "优惠券",
+          "audio": "audio/kata/k_d9831c64a8.mp3"
+        },
+        {
+          "word": "バーコード",
+          "mora": "バー・コー・ド",
+          "origin": "barcode",
+          "zh": "条形码",
+          "audio": "audio/kata/k_c5d5c279b7.mp3"
+        }
+      ],
+      "keywords": [
+        {
+          "word": "対象外",
+          "meaning": "不适用"
+        },
+        {
+          "word": "期限切れ",
+          "meaning": "过期"
+        },
+        {
+          "word": "割引",
+          "meaning": "打折"
+        }
+      ],
+      "holdouts": [
+        {
+          "id": "01-05-h01",
+          "text": "画面、もう少し明るくしていただけますか？",
+          "hintZh": "扫码时请你调亮屏幕",
+          "sampleReply": "はい、わかりました。",
+          "audio": "audio/holdout/p01/01-05/h01.mp3",
+          "durationMs": 2803,
+          "sampleReplyAudio": "audio/holdout/p01/01-05/r01.mp3",
+          "kana": "がめん、 もおすこし あかるくして いただけますか"
+        },
+        {
+          "id": "01-05-h02",
+          "text": "こちら、お一人様一点限りとなっております。",
+          "hintZh": "每人限购一件",
+          "sampleReply": "あ、わかりました。",
+          "audio": "audio/holdout/p01/01-05/h02.mp3",
+          "durationMs": 3015,
+          "sampleReplyAudio": "audio/holdout/p01/01-05/r02.mp3",
+          "kana": "こちら、 お ひとりさま いってん かぎりと なって おります"
+        }
+      ],
+      "replyTiersAudio": {
+        "short": "audio/tiers/p01/01-05/short.mp3",
+        "natural": "audio/tiers/p01/01-05/natural.mp3",
+        "expand": "audio/tiers/p01/01-05/expand.mp3"
+      },
+      "replyTiersKana": {
+        "short": "これ、 つかえますか",
+        "natural": "すみません、 この くうぽん つかえますか",
+        "expand": "この がめんの くうぽん、 ここで つかえるか みて もらえますか"
+      }
+    },
+    {
+      "id": "01-06",
+      "titleZh": "支付方式",
+      "titleJa": "",
+      "context": "",
+      "fullAudio": "audio/full/p01/01-06.mp3",
+      "durationSec": 6.0,
+      "lines": [
+        {
+          "id": "01-06-l01",
+          "speaker": "店員",
+          "isMe": false,
+          "side": "left",
+          "text": "お支払いはどうなさいますか？",
+          "zh": "您怎么付款？",
+          "audio": "audio/lines/p01/01-06/l01.mp3",
+          "durationMs": 1691,
+          "pauseAfterMs": 450,
+          "rateTag": "normal",
+          "kana": "おしはらいわ どお なさいますか"
+        },
+        {
+          "id": "01-06-l02",
+          "speaker": "王（你）",
+          "isMe": true,
+          "side": "right",
+          "text": "カードで。",
+          "zh": "刷卡。",
+          "audio": "audio/lines/p01/01-06/l02.mp3",
+          "durationMs": 420,
+          "pauseAfterMs": 450,
+          "rateTag": "normal"
+        },
+        {
+          "id": "01-06-l03",
+          "speaker": "店員",
+          "isMe": false,
+          "side": "left",
+          "text": "では、こちらにタッチをお願いします。",
+          "zh": "那请在这里碰一下。",
+          "audio": "audio/lines/p01/01-06/l03.mp3",
+          "durationMs": 2351,
+          "pauseAfterMs": 650,
+          "rateTag": "normal",
+          "kana": "でわ、 こちらに たっちお おねがい します"
+        }
+      ],
+      "altPrompts": [
+        {
+          "text": "お支払いはどうなさいますか？",
+          "note": "怎么付款？",
+          "isTrap": false,
+          "audio": "audio/alts/p01/01-06/a01.mp3",
+          "kana": "おしはらいわ どお なさいますか"
+        },
+        {
+          "text": "お支払い方法は？",
+          "note": "支付方式是？",
+          "isTrap": false,
+          "audio": "audio/alts/p01/01-06/a02.mp3",
+          "kana": "おしはらいほおほおわ"
+        },
+        {
+          "text": "お支払いは、そちらの画面でお選びください。",
+          "note": "请在那边的屏幕上选",
+          "isTrap": false,
+          "audio": "audio/alts/p01/01-06/a03.mp3",
+          "kana": "おしはらいわ、 そちらの がめんで おえらびください"
+        },
+        {
+          "text": "お支払いは現金ですか？",
+          "note": "⚠️ 是非问句：用卡答「いえ、カードで」",
+          "isTrap": true,
+          "audio": "audio/alts/p01/01-06/a04.mp3",
+          "kana": "おしはらいわ げんきんですか"
+        },
+        {
+          "text": "お支払い回数は、一括でよろしいですか？",
+          "note": "⚠️ 信用卡一次付清吗？答「はい」",
+          "isTrap": true,
+          "audio": "audio/alts/p01/01-06/a05.mp3",
+          "kana": "おしはらいかいすうわ、 いっかつで よろしいですか"
+        },
+        {
+          "text": "交通系ですか？QRですか？",
+          "note": "⚠️ 二选一：交通系で／QRで",
+          "isTrap": true,
+          "audio": "audio/alts/p01/01-06/a06.mp3",
+          "kana": "こおつうけえですか、 きゅうああるですか"
+        }
+      ],
+      "replyTiers": {
+        "short": "カードで。",
+        "natural": "クレジットカードでお願いします。",
+        "expand": "交通系ICで、タッチでお願いします。"
+      },
+      "quickReplies": {
+        "yes": "カードで。／現金で。",
+        "no": "PayPayで。／交通系で。"
+      },
+      "katakana": [
+        {
+          "word": "クレジットカード",
+          "mora": "ク・レ・ジッ・ト・カー・ド",
+          "origin": "credit card",
+          "zh": "信用卡",
+          "audio": "audio/kata/k_98ccfb7f77.mp3"
+        },
+        {
+          "word": "タッチ",
+          "mora": "タッ・チ",
+          "origin": "touch",
+          "zh": "感应支付",
+          "audio": "audio/kata/k_3b559e6d9c.mp3"
+        },
+        {
+          "word": "ペイペイ",
+          "mora": "ペ・イ・ペ・イ",
+          "origin": "PayPay",
+          "zh": "扫码支付",
+          "audio": "audio/kata/k_3d7c471a36.mp3"
+        }
+      ],
+      "keywords": [],
+      "holdouts": [
+        {
+          "id": "01-06-h01",
+          "text": "カードをお取りください。",
+          "hintZh": "提示拔卡/取卡",
+          "sampleReply": "はい、ありがとうございます。",
+          "audio": "audio/holdout/p01/01-06/h01.mp3",
+          "durationMs": 1122,
+          "sampleReplyAudio": "audio/holdout/p01/01-06/r01.mp3",
+          "kana": "かあどお おとりください"
+        },
+        {
+          "id": "01-06-h02",
+          "text": "暗証番号のご入力をお願いします。",
+          "hintZh": "请输入密码",
+          "sampleReply": "はい。",
+          "audio": "audio/holdout/p01/01-06/h02.mp3",
+          "durationMs": 2336,
+          "sampleReplyAudio": "audio/holdout/p01/01-06/r02.mp3",
+          "kana": "あんしょおばんごおの ごにゅうりょくお おねがい します"
+        }
+      ],
+      "replyTiersAudio": {
+        "short": "audio/tiers/p01/01-06/short.mp3",
+        "natural": "audio/tiers/p01/01-06/natural.mp3",
+        "expand": "audio/tiers/p01/01-06/expand.mp3"
+      },
+      "replyTiersKana": {
+        "natural": "くれじっとかあどで おねがい します",
+        "expand": "こおつうけえ あいしいで、 たっちで おねがい します"
+      }
+    },
+    {
+      "id": "01-07",
+      "titleZh": "价格、找零",
+      "titleJa": "",
+      "context": "",
+      "fullAudio": "audio/full/p01/01-07.mp3",
+      "durationSec": 9.1,
+      "lines": [
+        {
+          "id": "01-07-l01",
+          "speaker": "店員",
+          "isMe": false,
+          "side": "left",
+          "text": "合計で、八百五十二円です。",
+          "zh": "一共 852 日元。",
+          "audio": "audio/lines/p01/01-07/l01.mp3",
+          "durationMs": 2326,
+          "pauseAfterMs": 900,
+          "rateTag": "normal",
+          "kana": "ごおけえで、 はっぴゃく ごじゅう にえんです"
+        },
+        {
+          "id": "01-07-l02",
+          "speaker": "店員",
+          "isMe": false,
+          "side": "left",
+          "text": "千円お預かりします。百四十八円のお返しです。お確かめください。",
+          "zh": "收您一千日元。找您 148 日元，请点一下。",
+          "audio": "audio/lines/p01/01-07/l02.mp3",
+          "durationMs": 5226,
+          "pauseAfterMs": 650,
+          "rateTag": "normal",
+          "kana": "せんえん おあずかりします、 ひゃく よんじゅう はちえんの おかえしです、 おたしかめください"
+        }
+      ],
+      "altPrompts": [
+        {
+          "text": "合計で〜円になります。",
+          "note": "一共……日元",
+          "isTrap": false,
+          "kana": "ごおけえで えんに なります"
+        },
+        {
+          "text": "〜円ちょうど、お預かりします。",
+          "note": "正好收到……",
+          "isTrap": false,
+          "kana": "えん ちょおど、 おあずかりします"
+        },
+        {
+          "text": "細かいの、ございますか？",
+          "note": "有零钱吗？",
+          "isTrap": false,
+          "audio": "audio/alts/p01/01-07/a03.mp3",
+          "kana": "こまかい の、 ございますか"
+        },
+        {
+          "text": "二円ございますか？",
+          "note": "⚠️ 凑整好找零（有：あります／没有：ないです）",
+          "isTrap": true,
+          "audio": "audio/alts/p01/01-07/a04.mp3",
+          "kana": "にえん ございますか"
+        },
+        {
+          "text": "レシートと、お返しです。",
+          "note": "⚠️ 告知而非提问，接过即可",
+          "isTrap": true,
+          "audio": "audio/alts/p01/01-07/a05.mp3",
+          "kana": "れしいとと、 おかえしです"
+        }
+      ],
+      "replyTiers": {
+        "short": "はい、お願いします。",
+        "natural": "（金额确认）はい、ありがとうございます。",
+        "expand": "すみません、もう一度金額だけいいですか？"
+      },
+      "quickReplies": null,
+      "katakana": [
+        {
+          "word": "レシート",
+          "mora": "レ・シー・ト",
+          "origin": "receipt",
+          "zh": "小票",
+          "audio": "audio/kata/k_d54e923dbb.mp3"
+        }
+      ],
+      "keywords": [],
+      "holdouts": [
+        {
+          "id": "01-07-h01",
+          "text": "お釣りは、こちらからお取りください。",
+          "hintZh": "自动找零机出钱",
+          "sampleReply": "はい、ありがとうございます。",
+          "audio": "audio/holdout/p01/01-07/h01.mp3",
+          "durationMs": 2300,
+          "sampleReplyAudio": "audio/holdout/p01/01-07/r01.mp3",
+          "kana": "おつりわ、 こちらから おとりください"
+        },
+        {
+          "id": "01-07-h02",
+          "text": "千円札、入れていただけますか？",
+          "hintZh": "请把千元纸币放进去",
+          "sampleReply": "はい。",
+          "audio": "audio/holdout/p01/01-07/h02.mp3",
+          "durationMs": 2355,
+          "sampleReplyAudio": "audio/holdout/p01/01-07/r02.mp3",
+          "kana": "せんえんさつ、 いれて いただけますか"
+        }
+      ],
+      "replyTiersAudio": {
+        "short": "audio/tiers/p01/01-07/short.mp3",
+        "natural": "audio/tiers/p01/01-07/natural.mp3",
+        "expand": "audio/tiers/p01/01-07/expand.mp3"
+      },
+      "replyTiersKana": {
+        "short": "はい、 おねがい します",
+        "expand": "すみません、 もおいちど きんがくだけ いいですか"
+      }
+    },
+    {
+      "id": "01-08",
+      "titleZh": "小票",
+      "titleJa": "",
+      "context": "",
+      "fullAudio": "audio/full/p01/01-08.mp3",
+      "durationSec": 4.7,
+      "lines": [
+        {
+          "id": "01-08-l01",
+          "speaker": "店員",
+          "isMe": false,
+          "side": "left",
+          "text": "レシートはご入用ですか？",
+          "zh": "要小票吗？",
+          "audio": "audio/lines/p01/01-08/l01.mp3",
+          "durationMs": 1719,
+          "pauseAfterMs": 450,
+          "rateTag": "normal",
+          "kana": "れしいとわ ごいりよおですか"
+        },
+        {
+          "id": "01-08-l02",
+          "speaker": "王（你）",
+          "isMe": true,
+          "side": "right",
+          "text": "いらないです。",
+          "zh": "不要。",
+          "audio": "audio/lines/p01/01-08/l02.mp3",
+          "durationMs": 617,
+          "pauseAfterMs": 450,
+          "rateTag": "normal"
+        },
+        {
+          "id": "01-08-l03",
+          "speaker": "店員",
+          "isMe": false,
+          "side": "left",
+          "text": "かしこまりました。",
+          "zh": "好的。",
+          "audio": "audio/lines/p01/01-08/l03.mp3",
+          "durationMs": 860,
+          "pauseAfterMs": 650,
+          "rateTag": "normal"
+        }
+      ],
+      "altPrompts": [
+        {
+          "text": "レシートはいりますか？",
+          "note": "要小票吗？",
+          "isTrap": false,
+          "audio": "audio/alts/p01/01-08/a01.mp3"
+        },
+        {
+          "text": "レシート、ご利用ですか？",
+          "note": "要小票吗？",
+          "isTrap": false,
+          "audio": "audio/alts/p01/01-08/a02.mp3",
+          "kana": "れしいと、 ごりよおですか"
+        },
+        {
+          "text": "レシートは袋に入れておきますね。",
+          "note": "我把小票放袋子里",
+          "isTrap": false,
+          "audio": "audio/alts/p01/01-08/a03.mp3",
+          "kana": "れしいとわ ふくろに いれて おきますね"
+        },
+        {
+          "text": "レシート、袋に入れてよろしいですか？",
+          "note": "⚠️ 想直接拿答「いえ、ください」",
+          "isTrap": true,
+          "audio": "audio/alts/p01/01-08/a04.mp3",
+          "kana": "れしいと、 ふくろに いれて よろしいですか"
+        },
+        {
+          "text": "領収書はご入用ですか？",
+          "note": "⚠️ 这是正式报销收据，不是小票",
+          "isTrap": true,
+          "audio": "audio/alts/p01/01-08/a05.mp3",
+          "kana": "りょおしゅうしょわ ごいりよおですか"
+        },
+        {
+          "text": "宛名はいかがいたしますか？",
+          "note": "⚠️ 抬头写什么（公司名 / 上様）",
+          "isTrap": true,
+          "audio": "audio/alts/p01/01-08/a06.mp3",
+          "kana": "あてなわ いかが いたしますか"
+        }
+      ],
+      "replyTiers": {
+        "short": "いらないです。／ください。",
+        "natural": "レシート、大丈夫です。／お願いします。",
+        "expand": "あ、レシートはいただけますか？必要なので。"
+      },
+      "quickReplies": {
+        "yes": "ください。",
+        "no": "いらないです。／大丈夫です。"
+      },
+      "katakana": [
+        {
+          "word": "レシート",
+          "mora": "レ・シー・ト",
+          "origin": "receipt",
+          "zh": "小票",
+          "audio": "audio/kata/k_d54e923dbb.mp3"
+        }
+      ],
+      "keywords": [],
+      "holdouts": [
+        {
+          "id": "01-08-h01",
+          "text": "レシート、そちらからお取りください。",
+          "hintZh": "自助机取小票",
+          "sampleReply": "はい。",
+          "audio": "audio/holdout/p01/01-08/h01.mp3",
+          "durationMs": 2366,
+          "sampleReplyAudio": "audio/holdout/p01/01-08/r01.mp3",
+          "kana": "れしいと、 そちらから おとりください"
+        },
+        {
+          "id": "01-08-h2",
+          "text": "領収書はご必要ですか？",
+          "hintZh": "陷阱：问的是报销抬头收据（領収書），不需要",
+          "sampleReply": "いえ、大丈夫です。",
+          "audio": "audio/holdout/p01/01-08/h02.mp3",
+          "durationMs": 2080,
+          "sampleReplyAudio": "audio/holdout/p01/01-08/r02.mp3",
+          "kana": "りょおしゅうしょわ ごひつよおですか",
+          "sampleReplyKana": "いえ、 だいじょおぶです"
+        }
+      ],
+      "replyTiersAudio": {
+        "short": "audio/tiers/p01/01-08/short.mp3",
+        "natural": "audio/tiers/p01/01-08/natural.mp3",
+        "expand": "audio/tiers/p01/01-08/expand.mp3"
+      },
+      "replyTiersKana": {
+        "natural": "れしいと、 だいじょおぶです",
+        "expand": "あ、 れしいとわ いただけますか、 ひつよおなので"
+      }
+    },
+    {
+      "id": "01-09",
+      "titleZh": "堂食还是带走",
+      "titleJa": "",
+      "context": "",
+      "fullAudio": "audio/full/p01/01-09.mp3",
+      "durationSec": 4.7,
+      "lines": [
+        {
+          "id": "01-09-l01",
+          "speaker": "店員",
+          "isMe": false,
+          "side": "left",
+          "text": "店内でお召し上がりですか？",
+          "zh": "在店里吃吗？",
+          "audio": "audio/lines/p01/01-09/l01.mp3",
+          "durationMs": 1665,
+          "pauseAfterMs": 450,
+          "rateTag": "normal",
+          "kana": "てんないで おめしあがりですか"
+        },
+        {
+          "id": "01-09-l02",
+          "speaker": "王（你）",
+          "isMe": true,
+          "side": "right",
+          "text": "持ち帰りで。",
+          "zh": "带走。",
+          "audio": "audio/lines/p01/01-09/l02.mp3",
+          "durationMs": 666,
+          "pauseAfterMs": 450,
+          "rateTag": "normal",
+          "kana": "もちかえりで"
+        },
+        {
+          "id": "01-09-l03",
+          "speaker": "店員",
+          "isMe": false,
+          "side": "left",
+          "text": "かしこまりました。",
+          "zh": "好的。",
+          "audio": "audio/lines/p01/01-09/l03.mp3",
+          "durationMs": 860,
+          "pauseAfterMs": 650,
+          "rateTag": "normal"
+        }
+      ],
+      "altPrompts": [
+        {
+          "text": "こちらでお召し上がりですか？",
+          "note": "在这儿吃吗？",
+          "isTrap": false,
+          "audio": "audio/alts/p01/01-09/a01.mp3",
+          "kana": "こちらで おめしあがりですか"
+        },
+        {
+          "text": "店内ご利用ですか？",
+          "note": "用堂食吗？",
+          "isTrap": false,
+          "audio": "audio/alts/p01/01-09/a02.mp3",
+          "kana": "てんない ごりよおですか"
+        },
+        {
+          "text": "お持ち帰りですか？",
+          "note": "带走吗？",
+          "isTrap": false,
+          "audio": "audio/alts/p01/01-09/a03.mp3",
+          "kana": "おもちかえりですか"
+        },
+        {
+          "text": "イートイン、ご利用ですか？",
+          "note": "用堂食区吗？",
+          "isTrap": false,
+          "audio": "audio/alts/p01/01-09/a04.mp3",
+          "kana": "いいといん、 ごりよおですか"
+        },
+        {
+          "text": "お持ち帰りでよろしいですか？",
+          "note": "⚠️ 堂食答「いえ、ここで食べます」",
+          "isTrap": true,
+          "audio": "audio/alts/p01/01-09/a05.mp3",
+          "kana": "おもちかえりで よろしいですか"
+        }
+      ],
+      "replyTiers": {
+        "short": "持ち帰りで。",
+        "natural": "テイクアウトでお願いします。",
+        "expand": "ここで食べていきます。／持ち帰りでお願いします。"
+      },
+      "quickReplies": {
+        "yes": "ここで食べます。",
+        "no": "持ち帰りで。"
+      },
+      "katakana": [
+        {
+          "word": "イートイン",
+          "mora": "イー・ト・イ・ン",
+          "origin": "eat-in",
+          "zh": "堂食",
+          "audio": "audio/kata/k_bac40f3994.mp3"
+        },
+        {
+          "word": "テイクアウト",
+          "mora": "テ・イ・ク・ア・ウ・ト",
+          "origin": "take out",
+          "zh": "带走",
+          "audio": "audio/kata/k_30e28f20b8.mp3"
+        }
+      ],
+      "keywords": [],
+      "holdouts": [
+        {
+          "id": "01-09-h01",
+          "text": "イートインスペース、ご利用ですか？",
+          "hintZh": "用堂食区吗？",
+          "sampleReply": "持ち帰りで。／ここで食べます。",
+          "audio": "audio/holdout/p01/01-09/h01.mp3",
+          "durationMs": 2494,
+          "sampleReplyAudio": "audio/holdout/p01/01-09/r01.mp3",
+          "kana": "いいといんすぺえす、 ごりよおですか",
+          "sampleReplyKana": "もちかえりで"
+        },
+        {
+          "id": "01-09-h02",
+          "text": "こちらで召し上がる場合、お値段が変わりますが、よろしいですか？",
+          "hintZh": "堂食税率 10% 提醒",
+          "sampleReply": "はい、大丈夫です。",
+          "audio": "audio/holdout/p01/01-09/h02.mp3",
+          "durationMs": 4340,
+          "sampleReplyAudio": "audio/holdout/p01/01-09/r02.mp3",
+          "kana": "こちらで めしあがる ばあい、 おねだんが かわりますが、 よろしいですか",
+          "sampleReplyKana": "はい、 だいじょおぶです"
+        }
+      ],
+      "replyTiersAudio": {
+        "short": "audio/tiers/p01/01-09/short.mp3",
+        "natural": "audio/tiers/p01/01-09/natural.mp3",
+        "expand": "audio/tiers/p01/01-09/expand.mp3"
+      },
+      "replyTiersKana": {
+        "short": "もちかえりで",
+        "natural": "ていくあうとで おねがい します",
+        "expand": "ここで たべて いきます"
+      }
+    },
+    {
+      "id": "01-10",
+      "titleZh": "找商品位置",
+      "titleJa": "",
+      "context": "",
+      "fullAudio": "audio/full/p01/01-10.mp3",
+      "durationSec": 8.2,
+      "lines": [
+        {
+          "id": "01-10-l01",
+          "speaker": "王（你）",
+          "isMe": true,
+          "side": "right",
+          "text": "すみません、電池はどこにありますか？",
+          "zh": "不好意思，电池在哪里？",
+          "audio": "audio/lines/p01/01-10/l01.mp3",
+          "durationMs": 2372,
+          "pauseAfterMs": 500,
+          "rateTag": "normal",
+          "kana": "すみません、 でんちわ どこに ありますか"
+        },
+        {
+          "id": "01-10-l02",
+          "speaker": "店員",
+          "isMe": false,
+          "side": "left",
+          "text": "電池でしたら、あちらの雑誌コーナーの奥になります。",
+          "zh": "电池的话，在那边杂志区的里面。",
+          "audio": "audio/lines/p01/01-10/l02.mp3",
+          "durationMs": 3145,
+          "pauseAfterMs": 500,
+          "rateTag": "normal",
+          "kana": "でんちでしたら、 あちらの ざっしこおなあの おくに なります"
+        },
+        {
+          "id": "01-10-l03",
+          "speaker": "王（你）",
+          "isMe": true,
+          "side": "right",
+          "text": "ありがとうございます。",
+          "zh": "谢谢。",
+          "audio": "audio/lines/p01/01-10/l03.mp3",
+          "durationMs": 1063,
+          "pauseAfterMs": 650,
+          "rateTag": "normal"
+        }
+      ],
+      "altPrompts": [
+        {
+          "text": "あちらの〜の奥になります。",
+          "note": "在那边……里面",
+          "isTrap": false,
+          "kana": "あちらのの おくに なります"
+        },
+        {
+          "text": "入って右手の棚です。",
+          "note": "进门右手边货架",
+          "isTrap": false,
+          "audio": "audio/alts/p01/01-10/a02.mp3",
+          "kana": "はいって みぎての たなです"
+        },
+        {
+          "text": "レジの横です。",
+          "note": "收银台旁边",
+          "isTrap": false,
+          "audio": "audio/alts/p01/01-10/a03.mp3",
+          "kana": "れじの よこです"
+        },
+        {
+          "text": "〜は置いてないんですよ。",
+          "note": "⚠️ 这家店根本不卖",
+          "isTrap": true,
+          "kana": "わ おいてない んですよ"
+        },
+        {
+          "text": "〜は今、切らしてまして。",
+          "note": "⚠️ 有卖，只是暂时没货",
+          "isTrap": true,
+          "kana": "わ いま、 きらして まして"
+        }
+      ],
+      "replyTiers": {
+        "short": "〇〇はどこですか？",
+        "natural": "すみません、電池はどこにありますか？",
+        "expand": "あの、すみません。〇〇を探しているんですが、どちらにありますか？"
+      },
+      "quickReplies": null,
+      "katakana": [
+        {
+          "word": "コーナー",
+          "mora": "コー・ナー",
+          "origin": "corner",
+          "zh": "区域/专区",
+          "audio": "audio/kata/k_939a9d6b05.mp3"
+        },
+        {
+          "word": "ドリンク",
+          "mora": "ド・リ・ン・ク",
+          "origin": "drink",
+          "zh": "饮料",
+          "audio": "audio/kata/k_c5dc3aa7b1.mp3"
+        }
+      ],
+      "keywords": [],
+      "holdouts": [
+        {
+          "id": "01-10-h01",
+          "text": "冷蔵のほうですか？常温のほうですか？",
+          "hintZh": "冰的还是常温",
+          "sampleReply": "冷たいほうです。",
+          "audio": "audio/holdout/p01/01-10/h01.mp3",
+          "durationMs": 2756,
+          "sampleReplyAudio": "audio/holdout/p01/01-10/r01.mp3",
+          "kana": "れえぞおの ほおですか、 じょおおんの ほおですか",
+          "sampleReplyKana": "つめたい ほおです"
+        },
+        {
+          "id": "01-10-h2",
+          "text": "お探しのもの、ございましたか？",
+          "hintZh": "在找咖啡/水，还没找到",
+          "sampleReply": "すみません、水はどこにありますか？",
+          "audio": "audio/holdout/p01/01-10/h02.mp3",
+          "durationMs": 2485,
+          "sampleReplyAudio": "audio/holdout/p01/01-10/r02.mp3",
+          "kana": "おさがしの もの、 ございましたか",
+          "sampleReplyKana": "すみません、 みずわ どこに ありますか"
+        }
+      ],
+      "replyTiersAudio": {
+        "short": "audio/tiers/p01/01-10/short.mp3",
+        "natural": "audio/tiers/p01/01-10/natural.mp3",
+        "expand": "audio/tiers/p01/01-10/expand.mp3"
+      },
+      "replyTiersKana": {
+        "natural": "すみません、 でんちわ どこに ありますか",
+        "expand": "あの、 すみません、 ぜろぜろお さがして いる んですが、 どちらに ありますか"
+      }
+    },
+    {
+      "id": "01-11",
+      "titleZh": "缺货、替代",
+      "titleJa": "",
+      "context": "",
+      "fullAudio": "audio/full/p01/01-11.mp3",
+      "durationSec": 12.3,
+      "lines": [
+        {
+          "id": "01-11-l01",
+          "speaker": "王（你）",
+          "isMe": true,
+          "side": "right",
+          "text": "すみません、このおにぎり、もうないですか？",
+          "zh": "不好意思，这种饭团已经没有了吗？",
+          "audio": "audio/lines/p01/01-11/l01.mp3",
+          "durationMs": 2955,
+          "pauseAfterMs": 500,
+          "rateTag": "normal"
+        },
+        {
+          "id": "01-11-l02",
+          "speaker": "店員",
+          "isMe": false,
+          "side": "left",
+          "text": "申し訳ございません、ただいま切らしておりまして……。夕方には入る予定です。",
+          "zh": "非常抱歉，现在卖完了……预计傍晚会到货。",
+          "audio": "audio/lines/p01/01-11/l02.mp3",
+          "durationMs": 4994,
+          "pauseAfterMs": 550,
+          "rateTag": "normal",
+          "kana": "もおしわけございません、 ただ いま きらして おりまして、 ゆうがたにわ はいる よてえです"
+        },
+        {
+          "id": "01-11-l03",
+          "speaker": "王（你）",
+          "isMe": true,
+          "side": "right",
+          "text": "わかりました。じゃあ、これにします。",
+          "zh": "知道了。那我买这个吧。",
+          "audio": "audio/lines/p01/01-11/l03.mp3",
+          "durationMs": 2652,
+          "pauseAfterMs": 650,
+          "rateTag": "normal"
+        }
+      ],
+      "altPrompts": [
+        {
+          "text": "ただいま品切れです。",
+          "note": "现在断货",
+          "isTrap": false,
+          "audio": "audio/alts/p01/01-11/a01.mp3",
+          "kana": "ただ いま しなぎれです"
+        },
+        {
+          "text": "売り切れです。",
+          "note": "卖完了",
+          "isTrap": false,
+          "audio": "audio/alts/p01/01-11/a02.mp3",
+          "kana": "うりきれです"
+        },
+        {
+          "text": "〜時頃に入荷します。",
+          "note": "……点左右到货",
+          "isTrap": false,
+          "kana": "どきごろに にゅうか します"
+        }
+      ],
+      "replyTiers": {
+        "short": "もうないですか？",
+        "natural": "すみません、この商品、もう在庫ないですか？",
+        "expand": "わかりました。じゃあ、代わりにこれにします。"
+      },
+      "quickReplies": null,
+      "katakana": [],
+      "keywords": [
+        {
+          "word": "品切れ",
+          "meaning": "断货"
+        },
+        {
+          "word": "入荷",
+          "meaning": "到货"
+        },
+        {
+          "word": "売り切れ",
+          "meaning": "售罄"
+        }
+      ],
+      "holdouts": [
+        {
+          "id": "01-11-h01",
+          "text": "夕方の便で入ってくると思います。",
+          "hintZh": "傍晚配送车会到",
+          "sampleReply": "わかりました。ありがとうございます。",
+          "audio": "audio/holdout/p01/01-11/h01.mp3",
+          "durationMs": 2102,
+          "sampleReplyAudio": "audio/holdout/p01/01-11/r01.mp3",
+          "kana": "ゆうがたの びんで はいって くると おもいます"
+        },
+        {
+          "id": "01-11-h02",
+          "text": "似たようなものでしたら、こちらにございますよ。",
+          "hintZh": "推荐类似款",
+          "sampleReply": "あ、じゃあ、これにします。",
+          "audio": "audio/holdout/p01/01-11/h02.mp3",
+          "durationMs": 2861,
+          "sampleReplyAudio": "audio/holdout/p01/01-11/r02.mp3",
+          "kana": "にた よおな ものでしたら、 こちらに ございますよ"
+        }
+      ],
+      "replyTiersAudio": {
+        "short": "audio/tiers/p01/01-11/short.mp3",
+        "natural": "audio/tiers/p01/01-11/natural.mp3",
+        "expand": "audio/tiers/p01/01-11/expand.mp3"
+      },
+      "replyTiersKana": {
+        "natural": "すみません、 この しょおひん、 もお ざいこ ないですか",
+        "expand": "わかりました、 じゃあ、 かわりに これに します"
+      }
+    },
+    {
+      "id": "01-12",
+      "titleZh": "自助收银出错，叫店员",
+      "titleJa": "",
+      "context": "",
+      "fullAudio": "audio/full/p01/01-12.mp3",
+      "durationSec": 13.4,
+      "lines": [
+        {
+          "id": "01-12-l01",
+          "speaker": "王（你）",
+          "isMe": true,
+          "side": "right",
+          "text": "すみません、これ、読み取れないんですが……。",
+          "zh": "不好意思，这个扫不出来……",
+          "audio": "audio/lines/p01/01-12/l01.mp3",
+          "durationMs": 2698,
+          "pauseAfterMs": 500,
+          "rateTag": "normal",
+          "kana": "すみません、 これ、 よみとれない んですが"
+        },
+        {
+          "id": "01-12-l02",
+          "speaker": "店員",
+          "isMe": false,
+          "side": "left",
+          "text": "失礼します。",
+          "zh": "我看一下。",
+          "audio": "audio/lines/p01/01-12/l02.mp3",
+          "durationMs": 750,
+          "pauseAfterMs": 1000,
+          "rateTag": "normal",
+          "kana": "しつれえ します"
+        },
+        {
+          "id": "01-12-l03",
+          "speaker": "店員",
+          "isMe": false,
+          "side": "left",
+          "text": "あ、こちらはバーコードが二つあるので、上のほうをかざしてください。",
+          "zh": "啊，这个有两个条形码，请扫上面那个。",
+          "audio": "audio/lines/p01/01-12/l03.mp3",
+          "durationMs": 4830,
+          "pauseAfterMs": 550,
+          "rateTag": "normal",
+          "kana": "あ、 こちらわ ばあこおどが ふたつ あるので、 うえの ほおお かざして ください"
+        },
+        {
+          "id": "01-12-l04",
+          "speaker": "王（你）",
+          "isMe": true,
+          "side": "right",
+          "text": "あ、できました。ありがとうございます。",
+          "zh": "啊，好了。谢谢。",
+          "audio": "audio/lines/p01/01-12/l04.mp3",
+          "durationMs": 2464,
+          "pauseAfterMs": 650,
+          "rateTag": "normal"
+        }
+      ],
+      "altPrompts": [
+        {
+          "text": "店員をお呼びください。",
+          "note": "屏幕提示：呼叫店员",
+          "isTrap": false,
+          "audio": "audio/alts/p01/01-12/a01.mp3",
+          "kana": "てんいんお および ください"
+        },
+        {
+          "text": "商品をスキャンしてください。",
+          "note": "请扫描商品",
+          "isTrap": false,
+          "audio": "audio/alts/p01/01-12/a02.mp3",
+          "kana": "しょおひんお すきゃん して ください"
+        },
+        {
+          "text": "年齢確認が必要な商品です。",
+          "note": "需要年龄确认的商品",
+          "isTrap": false,
+          "audio": "audio/alts/p01/01-12/a03.mp3",
+          "kana": "ねんれえかくにんが ひつよおな しょおひんです"
+        }
+      ],
+      "replyTiers": {
+        "short": "エラーが出ました。",
+        "natural": "すみません、これ読み取れないんですが……。",
+        "expand": "すみません、ちょっと操作がわからなくなってしまって、見てもらえますか？"
+      },
+      "quickReplies": null,
+      "katakana": [
+        {
+          "word": "セルフレジ",
+          "mora": "セ・ル・フ・レ・ジ",
+          "origin": "self register",
+          "zh": "自助收银",
+          "audio": "audio/kata/k_37b0723502.mp3"
+        },
+        {
+          "word": "スキャン",
+          "mora": "ス・キャ・ン",
+          "origin": "scan",
+          "zh": "扫描",
+          "audio": "audio/kata/k_1ba514ad23.mp3"
+        },
+        {
+          "word": "エラー",
+          "mora": "エ・ラー",
+          "origin": "error",
+          "zh": "出错",
+          "audio": "audio/kata/k_ec6399d678.mp3"
+        },
+        {
+          "word": "バーコード",
+          "mora": "バー・コー・ド",
+          "origin": "barcode",
+          "zh": "条形码",
+          "audio": "audio/kata/k_c5d5c279b7.mp3"
+        }
+      ],
+      "keywords": [],
+      "holdouts": [
+        {
+          "id": "01-12-h01",
+          "text": "一度、取り消しますね。",
+          "hintZh": "先帮您取消一下",
+          "sampleReply": "はい、お願いします。",
+          "audio": "audio/holdout/p01/01-12/h01.mp3",
+          "durationMs": 1856,
+          "sampleReplyAudio": "audio/holdout/p01/01-12/r01.mp3",
+          "kana": "いちど、 とりけしますね",
+          "sampleReplyKana": "はい、 おねがい します"
+        },
+        {
+          "id": "01-12-h02",
+          "text": "こちらでお会計しますので、有人レジにどうぞ。",
+          "hintZh": "请到人工收银台结账",
+          "sampleReply": "わかりました。ありがとうございます。",
+          "audio": "audio/holdout/p01/01-12/h02.mp3",
+          "durationMs": 2976,
+          "sampleReplyAudio": "audio/holdout/p01/01-12/r02.mp3",
+          "kana": "こちらで おかいけえ しますので、 ゆうじんれじに どおぞ"
+        }
+      ],
+      "replyTiersAudio": {
+        "short": "audio/tiers/p01/01-12/short.mp3",
+        "natural": "audio/tiers/p01/01-12/natural.mp3",
+        "expand": "audio/tiers/p01/01-12/expand.mp3"
+      },
+      "replyTiersKana": {
+        "short": "えらあが でました",
+        "natural": "すみません、 これ よみとれない んですが",
+        "expand": "すみません、 ちょっと そおさが わからなく なって しまって、 みて もらえますか"
+      }
+    }
+  ],
+  "simulation": {
+    "id": "sim-konbini",
+    "titleZh": "便利店结账一次过",
+    "titleJa": "コンビニ会計シミュレーション",
+    "description": "晚上买了便当（要加热）、茶、冰淇淋。按顺序接住店员的连续提问。",
+    "missionZh": [
+      "便当要加热",
+      "要一双筷子",
+      "要袋子，且冰淇淋和便当分开装",
+      "没有积分卡",
+      "用交通卡付款",
+      "不要小票"
+    ],
+    "fullAudio": "audio/full/p01/sim.mp3",
+    "lines": [
+      {
+        "id": "sim-konbini-l01",
+        "speaker": "店員",
+        "isMe": false,
+        "text": "いらっしゃいませ。こちら、温めますか？",
+        "zh": "欢迎光临，要加热吗？",
+        "audio": "audio/sim/p01/s01.mp3",
+        "durationMs": 3079,
+        "kana": "いらっしゃいませ、 こちら、 あたためますか"
+      },
+      {
+        "id": "sim-konbini-l02",
+        "speaker": "王（你）",
+        "isMe": true,
+        "text": "お願いします。",
+        "zh": "麻烦了。",
+        "audio": "audio/sim/p01/s02.mp3",
+        "durationMs": 738,
+        "kana": "おねがい します"
+      },
+      {
+        "id": "sim-konbini-l03",
+        "speaker": "店員",
+        "isMe": false,
+        "text": "お箸はおつけしますか？",
+        "zh": "需要筷子吗？",
+        "audio": "audio/sim/p01/s03.mp3",
+        "durationMs": 1348,
+        "kana": "おはしわ おつけ しますか"
+      },
+      {
+        "id": "sim-konbini-l04",
+        "speaker": "王（你）",
+        "isMe": true,
+        "text": "一膳お願いします。",
+        "zh": "要一双。",
+        "audio": "audio/sim/p01/s04.mp3",
+        "durationMs": 1123,
+        "kana": "いちぜん おねがい します"
+      },
+      {
+        "id": "sim-konbini-l05",
+        "speaker": "店員",
+        "isMe": false,
+        "text": "レジ袋はご利用ですか？",
+        "zh": "需要购物袋吗？",
+        "audio": "audio/sim/p01/s05.mp3",
+        "durationMs": 1574,
+        "kana": "れじぶくろわ ごりよおですか"
+      },
+      {
+        "id": "sim-konbini-l06",
+        "speaker": "王（你）",
+        "isMe": true,
+        "text": "お願いします。",
+        "zh": "要的。",
+        "audio": "audio/sim/p01/s06.mp3",
+        "durationMs": 738,
+        "kana": "おねがい します"
+      },
+      {
+        "id": "sim-konbini-l07",
+        "speaker": "店員",
+        "isMe": false,
+        "text": "アイス、袋お分けしますか？",
+        "zh": "冰淇淋分开装吗？",
+        "audio": "audio/sim/p01/s07.mp3",
+        "durationMs": 2400,
+        "kana": "あいす、 ふくろ おわけしますか"
+      },
+      {
+        "id": "sim-konbini-l08",
+        "speaker": "王（你）",
+        "isMe": true,
+        "text": "分けてください。",
+        "zh": "请分开。",
+        "audio": "audio/sim/p01/s08.mp3",
+        "durationMs": 745,
+        "kana": "わけて ください"
+      },
+      {
+        "id": "sim-konbini-l09",
+        "speaker": "店員",
+        "isMe": false,
+        "text": "では、袋二枚になりますね。",
+        "zh": "那一共两个袋子哦。",
+        "audio": "audio/sim/p01/s09.mp3",
+        "durationMs": 2047,
+        "kana": "でわ、 ふくろ にまいに なりますね"
+      },
+      {
+        "id": "sim-konbini-l10",
+        "speaker": "王（你）",
+        "isMe": true,
+        "text": "はい。",
+        "zh": "好的。",
+        "audio": "audio/sim/p01/s10.mp3",
+        "durationMs": 198
+      },
+      {
+        "id": "sim-konbini-l11",
+        "speaker": "店員",
+        "isMe": false,
+        "text": "ポイントカードはお持ちですか？",
+        "zh": "有积分卡吗？",
+        "audio": "audio/sim/p01/s11.mp3",
+        "durationMs": 1637,
+        "kana": "ぽいんとかあどわ おもちですか"
+      },
+      {
+        "id": "sim-konbini-l12",
+        "speaker": "王（你）",
+        "isMe": true,
+        "text": "持ってないです。",
+        "zh": "没有。",
+        "audio": "audio/sim/p01/s12.mp3",
+        "durationMs": 721,
+        "kana": "もってないです"
+      },
+      {
+        "id": "sim-konbini-l13",
+        "speaker": "店員",
+        "isMe": false,
+        "text": "お支払いはどうなさいますか？",
+        "zh": "怎么付款？",
+        "audio": "audio/sim/p01/s13.mp3",
+        "durationMs": 1691,
+        "kana": "おしはらいわ どお なさいますか"
+      },
+      {
+        "id": "sim-konbini-l14",
+        "speaker": "王（你）",
+        "isMe": true,
+        "text": "交通系で。",
+        "zh": "刷交通卡。",
+        "audio": "audio/sim/p01/s14.mp3",
+        "durationMs": 694,
+        "kana": "こおつうけえで"
+      },
+      {
+        "id": "sim-konbini-l15",
+        "speaker": "店員",
+        "isMe": false,
+        "text": "こちらにタッチお願いします。",
+        "zh": "请在这里碰一下。",
+        "audio": "audio/sim/p01/s15.mp3",
+        "durationMs": 1518,
+        "kana": "こちらに たっちおねがい します"
+      },
+      {
+        "id": "sim-konbini-l16",
+        "speaker": "店員",
+        "isMe": false,
+        "text": "レシートはご入用ですか？",
+        "zh": "要小票吗？",
+        "audio": "audio/sim/p01/s16.mp3",
+        "durationMs": 1719,
+        "kana": "れしいとわ ごいりよおですか"
+      },
+      {
+        "id": "sim-konbini-l17",
+        "speaker": "王（你）",
+        "isMe": true,
+        "text": "いらないです。",
+        "zh": "不要。",
+        "audio": "audio/sim/p01/s17.mp3",
+        "durationMs": 617
+      },
+      {
+        "id": "sim-konbini-l18",
+        "speaker": "店員",
+        "isMe": false,
+        "text": "お弁当、熱いのでお気をつけください。ありがとうございました。",
+        "zh": "便当很烫请小心，谢谢惠顾。",
+        "audio": "audio/sim/p01/s18.mp3",
+        "durationMs": 4169,
+        "kana": "おべんとお、 あついので おきお つけください、 ありがとお ございました"
+      },
+      {
+        "id": "sim-konbini-l19",
+        "speaker": "王（你）",
+        "isMe": true,
+        "text": "ありがとうございます。",
+        "zh": "谢谢。",
+        "audio": "audio/sim/p01/s19.mp3",
+        "durationMs": 1063
+      }
+    ]
+  }
+}

@@ -1,0 +1,572 @@
+{
+  "id": "p11",
+  "code": "11",
+  "batch": 2,
+  "batchLabel": "第 2 批 · 生活刚需",
+  "title": "电话日语",
+  "shortTitle": "电话日语",
+  "subtitle": "开头、订餐厅、改约、语音菜单、报号码（10 场）",
+  "model": "1→N",
+  "sceneCount": 10,
+  "totalDurationSec": 76.4,
+  "scenes": [
+    {
+      "id": "11-01",
+      "titleZh": "打电话的开头",
+      "titleJa": "",
+      "context": "",
+      "fullAudio": "audio/full/p11/11-01.mp3",
+      "durationSec": 8.1,
+      "lines": [
+        {
+          "id": "11-01-l01",
+          "speaker": "王（你）",
+          "isMe": true,
+          "side": "right",
+          "text": "もしもし、ワンと申しますが、予約の件でお電話しました。",
+          "zh": "喂，我姓王，打电话为预约的事。",
+          "audio": "audio/lines/p11/11-01/l01.mp3",
+          "durationMs": 3939,
+          "pauseAfterMs": 500,
+          "rateTag": "normal"
+        },
+        {
+          "id": "11-01-l02",
+          "speaker": "窓口",
+          "isMe": false,
+          "side": "left",
+          "text": "お電話ありがとうございます。こちらでございます。",
+          "zh": "感谢来电。",
+          "audio": "audio/lines/p11/11-01/l02.mp3",
+          "durationMs": 2980,
+          "pauseAfterMs": 650,
+          "rateTag": "normal"
+        }
+      ],
+      "altPrompts": [],
+      "replyTiers": null,
+      "quickReplies": null,
+      "katakana": [],
+      "keywords": [],
+      "holdouts": [
+        {
+          "id": "11-01-h01",
+          "text": "恐れ入りますが、もう一度お名前を伺えますか？",
+          "hintZh": "再说一次名字",
+          "sampleReply": "ワンです。",
+          "audio": "audio/holdout/p11/11-01/h01.mp3",
+          "durationMs": 3368
+        }
+      ]
+    },
+    {
+      "id": "11-02",
+      "titleZh": "打电话订餐厅",
+      "titleJa": "",
+      "context": "",
+      "fullAudio": "audio/full/p11/11-02.mp3",
+      "durationSec": 11.3,
+      "lines": [
+        {
+          "id": "11-02-l01",
+          "speaker": "王（你）",
+          "isMe": true,
+          "side": "right",
+          "text": "予約をお願いしたいんですが。",
+          "zh": "我想预约。",
+          "audio": "audio/lines/p11/11-02/l01.mp3",
+          "durationMs": 1477,
+          "pauseAfterMs": 450,
+          "rateTag": "normal"
+        },
+        {
+          "id": "11-02-l02",
+          "speaker": "店員",
+          "isMe": false,
+          "side": "left",
+          "text": "何日の、何時ですか？",
+          "zh": "几号几点？",
+          "audio": "audio/lines/p11/11-02/l02.mp3",
+          "durationMs": 1809,
+          "pauseAfterMs": 450,
+          "rateTag": "normal"
+        },
+        {
+          "id": "11-02-l03",
+          "speaker": "王（你）",
+          "isMe": true,
+          "side": "right",
+          "text": "二十日の、七時です。",
+          "zh": "20 号 7 点。",
+          "audio": "audio/lines/p11/11-02/l03.mp3",
+          "durationMs": 1419,
+          "pauseAfterMs": 450,
+          "rateTag": "normal"
+        },
+        {
+          "id": "11-02-l04",
+          "speaker": "店員",
+          "isMe": false,
+          "side": "left",
+          "text": "何名様ですか？",
+          "zh": "几位？",
+          "audio": "audio/lines/p11/11-02/l04.mp3",
+          "durationMs": 1056,
+          "pauseAfterMs": 450,
+          "rateTag": "normal"
+        },
+        {
+          "id": "11-02-l05",
+          "speaker": "王（你）",
+          "isMe": true,
+          "side": "right",
+          "text": "二人です。",
+          "zh": "两位。",
+          "audio": "audio/lines/p11/11-02/l05.mp3",
+          "durationMs": 485,
+          "pauseAfterMs": 450,
+          "rateTag": "normal"
+        },
+        {
+          "id": "11-02-l06",
+          "speaker": "店員",
+          "isMe": false,
+          "side": "left",
+          "text": "お電話番号を、お願いします。",
+          "zh": "请留电话号码。",
+          "audio": "audio/lines/p11/11-02/l06.mp3",
+          "durationMs": 2184,
+          "pauseAfterMs": 650,
+          "rateTag": "normal"
+        }
+      ],
+      "altPrompts": [],
+      "replyTiers": null,
+      "quickReplies": null,
+      "katakana": [],
+      "keywords": [],
+      "holdouts": [
+        {
+          "id": "11-02-h01",
+          "text": "八時以降でしたら、ご用意できます。",
+          "hintZh": "8点后有位",
+          "sampleReply": "じゃあ、八時でお願いします。",
+          "audio": "audio/holdout/p11/11-02/h01.mp3",
+          "durationMs": 2412
+        }
+      ]
+    },
+    {
+      "id": "11-03",
+      "titleZh": "改约、取消",
+      "titleJa": "",
+      "context": "",
+      "fullAudio": "audio/full/p11/11-03.mp3",
+      "durationSec": 7.9,
+      "lines": [
+        {
+          "id": "11-03-l01",
+          "speaker": "王（你）",
+          "isMe": true,
+          "side": "right",
+          "text": "予約の日時を、変更したいんですが。",
+          "zh": "想改预约时间。",
+          "audio": "audio/lines/p11/11-03/l01.mp3",
+          "durationMs": 2376,
+          "pauseAfterMs": 450,
+          "rateTag": "normal"
+        },
+        {
+          "id": "11-03-l02",
+          "speaker": "店員",
+          "isMe": false,
+          "side": "left",
+          "text": "ご予約のお名前を、お願いします。",
+          "zh": "请说预约人姓名。",
+          "audio": "audio/lines/p11/11-03/l02.mp3",
+          "durationMs": 2231,
+          "pauseAfterMs": 450,
+          "rateTag": "normal"
+        },
+        {
+          "id": "11-03-l03",
+          "speaker": "店員",
+          "isMe": false,
+          "side": "left",
+          "text": "何日に変更されますか？",
+          "zh": "改到几号？",
+          "audio": "audio/lines/p11/11-03/l03.mp3",
+          "durationMs": 1701,
+          "pauseAfterMs": 650,
+          "rateTag": "normal"
+        }
+      ],
+      "altPrompts": [],
+      "replyTiers": null,
+      "quickReplies": null,
+      "katakana": [
+        {
+          "word": "キャンセル",
+          "mora": "キャ・ン・セ・ル",
+          "origin": "cancel",
+          "zh": "取消",
+          "audio": "audio/kata/k_269b0f92e4.mp3"
+        }
+      ],
+      "keywords": [],
+      "holdouts": [
+        {
+          "id": "11-03-h01",
+          "text": "当日のキャンセルは、キャンセル料がかかります。",
+          "hintZh": "当天取消收取消费",
+          "sampleReply": "わかりました。",
+          "audio": "audio/holdout/p11/11-03/h01.mp3",
+          "durationMs": 2787
+        }
+      ]
+    },
+    {
+      "id": "11-04",
+      "titleZh": "对方打来确认",
+      "titleJa": "",
+      "context": "",
+      "fullAudio": "audio/full/p11/11-04.mp3",
+      "durationSec": 8.8,
+      "lines": [
+        {
+          "id": "11-04-l01",
+          "speaker": "店員",
+          "isMe": false,
+          "side": "left",
+          "text": "ご予約の確認のお電話です。明日の七時、二名様で、お間違いないでしょうか？",
+          "zh": "确认预约：明天7点两位没错吧？",
+          "audio": "audio/lines/p11/11-04/l01.mp3",
+          "durationMs": 6073,
+          "pauseAfterMs": 500,
+          "rateTag": "normal"
+        },
+        {
+          "id": "11-04-l02",
+          "speaker": "王（你）",
+          "isMe": true,
+          "side": "right",
+          "text": "はい、間違いないです。",
+          "zh": "对，没错。",
+          "audio": "audio/lines/p11/11-04/l02.mp3",
+          "durationMs": 1600,
+          "pauseAfterMs": 650,
+          "rateTag": "normal"
+        }
+      ],
+      "altPrompts": [],
+      "replyTiers": null,
+      "quickReplies": null,
+      "katakana": [],
+      "keywords": [],
+      "holdouts": [
+        {
+          "id": "11-04-h01",
+          "text": "お席は、二時間制となっております。",
+          "hintZh": "限两小时",
+          "sampleReply": "わかりました。",
+          "audio": "audio/holdout/p11/11-04/h01.mp3",
+          "durationMs": 2358
+        }
+      ]
+    },
+    {
+      "id": "11-05",
+      "titleZh": "听懂语音菜单",
+      "titleJa": "",
+      "context": "",
+      "fullAudio": "audio/full/p11/11-05.mp3",
+      "durationSec": 6.5,
+      "lines": [
+        {
+          "id": "11-05-l01",
+          "speaker": "放送",
+          "isMe": false,
+          "side": "center",
+          "text": "お電話ありがとうございます。ご予約の方は一を、その他のお問い合わせは二を押してください。",
+          "zh": "感谢来电。预约按1，其他咨询按2。",
+          "audio": "audio/lines/p11/11-05/l01.mp3",
+          "durationMs": 5876,
+          "pauseAfterMs": 650,
+          "rateTag": "normal"
+        }
+      ],
+      "altPrompts": [],
+      "replyTiers": null,
+      "quickReplies": null,
+      "katakana": [],
+      "keywords": [],
+      "holdouts": [
+        {
+          "id": "11-05-h01",
+          "text": "ただいま、電話が大変混み合っております。",
+          "hintZh": "目前电话占线",
+          "sampleReply": "（继续等待或稍后再打）",
+          "audio": "audio/holdout/p11/11-05/h01.mp3",
+          "durationMs": 2725
+        }
+      ]
+    },
+    {
+      "id": "11-06",
+      "titleZh": "电话里听不清",
+      "titleJa": "",
+      "context": "",
+      "fullAudio": "audio/full/p11/11-06.mp3",
+      "durationSec": 6.9,
+      "lines": [
+        {
+          "id": "11-06-l01",
+          "speaker": "王（你）",
+          "isMe": true,
+          "side": "right",
+          "text": "すみません、お電話が少し遠いようなんですが。",
+          "zh": "不好意思电话声音有点小。",
+          "audio": "audio/lines/p11/11-06/l01.mp3",
+          "durationMs": 2815,
+          "pauseAfterMs": 500,
+          "rateTag": "normal"
+        },
+        {
+          "id": "11-06-l02",
+          "speaker": "窓口",
+          "isMe": false,
+          "side": "left",
+          "text": "あ、すみません。これで聞こえますか？",
+          "zh": "啊抱歉，现在听得到吗？",
+          "audio": "audio/lines/p11/11-06/l02.mp3",
+          "durationMs": 2901,
+          "pauseAfterMs": 650,
+          "rateTag": "normal"
+        }
+      ],
+      "altPrompts": [],
+      "replyTiers": null,
+      "quickReplies": null,
+      "katakana": [],
+      "keywords": [],
+      "holdouts": [
+        {
+          "id": "11-06-h01",
+          "text": "電波の状態が、悪いみたいですね。",
+          "hintZh": "信号不好",
+          "sampleReply": "一度かけ直します。",
+          "audio": "audio/holdout/p11/11-06/h01.mp3",
+          "durationMs": 2496
+        }
+      ]
+    },
+    {
+      "id": "11-07",
+      "titleZh": "对方不在，回电",
+      "titleJa": "",
+      "context": "",
+      "fullAudio": "audio/full/p11/11-07.mp3",
+      "durationSec": 8.8,
+      "lines": [
+        {
+          "id": "11-07-l01",
+          "speaker": "窓口",
+          "isMe": false,
+          "side": "left",
+          "text": "あいにく、田中は外出しております。",
+          "zh": "不巧田中外出了。",
+          "audio": "audio/lines/p11/11-07/l01.mp3",
+          "durationMs": 2458,
+          "pauseAfterMs": 450,
+          "rateTag": "normal"
+        },
+        {
+          "id": "11-07-l02",
+          "speaker": "窓口",
+          "isMe": false,
+          "side": "left",
+          "text": "戻りましたら、折り返しお電話いたしましょうか？",
+          "zh": "回来后给您回电吗？",
+          "audio": "audio/lines/p11/11-07/l02.mp3",
+          "durationMs": 3253,
+          "pauseAfterMs": 450,
+          "rateTag": "normal"
+        },
+        {
+          "id": "11-07-l03",
+          "speaker": "王（你）",
+          "isMe": true,
+          "side": "right",
+          "text": "はい、お願いします。",
+          "zh": "好的麻烦了。",
+          "audio": "audio/lines/p11/11-07/l03.mp3",
+          "durationMs": 1509,
+          "pauseAfterMs": 650,
+          "rateTag": "normal"
+        }
+      ],
+      "altPrompts": [],
+      "replyTiers": null,
+      "quickReplies": null,
+      "katakana": [],
+      "keywords": [],
+      "holdouts": [
+        {
+          "id": "11-07-h01",
+          "text": "ご伝言を、承りましょうか？",
+          "hintZh": "要帮您留言吗？",
+          "sampleReply": "また改めます。",
+          "audio": "audio/holdout/p11/11-07/h01.mp3",
+          "durationMs": 2562
+        }
+      ]
+    },
+    {
+      "id": "11-08",
+      "titleZh": "报电话号码",
+      "titleJa": "",
+      "context": "",
+      "fullAudio": "audio/full/p11/11-08.mp3",
+      "durationSec": 6.9,
+      "lines": [
+        {
+          "id": "11-08-l01",
+          "speaker": "窓口",
+          "isMe": false,
+          "side": "left",
+          "text": "お電話番号を、お願いします。",
+          "zh": "请告诉我电话号码。",
+          "audio": "audio/lines/p11/11-08/l01.mp3",
+          "durationMs": 2186,
+          "pauseAfterMs": 450,
+          "rateTag": "normal"
+        },
+        {
+          "id": "11-08-l02",
+          "speaker": "王（你）",
+          "isMe": true,
+          "side": "right",
+          "text": "ぜろはちぜろの、いちにーさんよんの、ごろくななはちです。",
+          "zh": "080-1234-5678。",
+          "audio": "audio/lines/p11/11-08/l02.mp3",
+          "durationMs": 3578,
+          "pauseAfterMs": 650,
+          "rateTag": "normal"
+        }
+      ],
+      "altPrompts": [],
+      "replyTiers": null,
+      "quickReplies": null,
+      "katakana": [],
+      "keywords": [],
+      "holdouts": [
+        {
+          "id": "11-08-h01",
+          "text": "念のため、復唱させていただきます。",
+          "hintZh": "保险起见复述一遍",
+          "sampleReply": "はい。",
+          "audio": "audio/holdout/p11/11-08/h01.mp3",
+          "durationMs": 2381
+        }
+      ]
+    },
+    {
+      "id": "11-09",
+      "titleZh": "接到推销电话",
+      "titleJa": "",
+      "context": "",
+      "fullAudio": "audio/full/p11/11-09.mp3",
+      "durationSec": 6.5,
+      "lines": [
+        {
+          "id": "11-09-l01",
+          "speaker": "訪問者",
+          "isMe": false,
+          "side": "left",
+          "text": "光回線の者ですが、お得なプランのご案内で。",
+          "zh": "介绍优惠套餐……",
+          "audio": "audio/lines/p11/11-09/l01.mp3",
+          "durationMs": 3588,
+          "pauseAfterMs": 500,
+          "rateTag": "normal"
+        },
+        {
+          "id": "11-09-l02",
+          "speaker": "王（你）",
+          "isMe": true,
+          "side": "right",
+          "text": "結構です。失礼します。",
+          "zh": "不需要，再见。",
+          "audio": "audio/lines/p11/11-09/l02.mp3",
+          "durationMs": 1748,
+          "pauseAfterMs": 650,
+          "rateTag": "normal"
+        }
+      ],
+      "altPrompts": [],
+      "replyTiers": null,
+      "quickReplies": null,
+      "katakana": [],
+      "keywords": [],
+      "holdouts": [
+        {
+          "id": "11-09-h01",
+          "text": "今、少しだけお時間よろしいでしょうか？",
+          "hintZh": "方便聊一下吗",
+          "sampleReply": "すみません、今忙しいので。",
+          "audio": "audio/holdout/p11/11-09/h01.mp3",
+          "durationMs": 2848
+        }
+      ]
+    },
+    {
+      "id": "11-10",
+      "titleZh": "打错电话",
+      "titleJa": "",
+      "context": "",
+      "fullAudio": "audio/full/p11/11-10.mp3",
+      "durationSec": 4.7,
+      "lines": [
+        {
+          "id": "11-10-l01",
+          "speaker": "窓口",
+          "isMe": false,
+          "side": "left",
+          "text": "はい、山田です。",
+          "zh": "喂，山田。",
+          "audio": "audio/lines/p11/11-10/l01.mp3",
+          "durationMs": 1211,
+          "pauseAfterMs": 450,
+          "rateTag": "normal"
+        },
+        {
+          "id": "11-10-l02",
+          "speaker": "王（你）",
+          "isMe": true,
+          "side": "right",
+          "text": "あ、すみません、間違えました。",
+          "zh": "啊不好意思打错了。",
+          "audio": "audio/lines/p11/11-10/l02.mp3",
+          "durationMs": 2386,
+          "pauseAfterMs": 650,
+          "rateTag": "normal"
+        }
+      ],
+      "altPrompts": [],
+      "replyTiers": null,
+      "quickReplies": null,
+      "katakana": [],
+      "keywords": [],
+      "holdouts": [
+        {
+          "id": "11-10-h01",
+          "text": "どちらにおかけですか？",
+          "hintZh": "您要打哪里？",
+          "sampleReply": "すみません、間違えました。",
+          "audio": "audio/holdout/p11/11-10/h01.mp3",
+          "durationMs": 1327
+        }
+      ]
+    }
+  ]
+}

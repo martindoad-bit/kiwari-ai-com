@@ -1,0 +1,637 @@
+{
+  "id": "p17",
+  "code": "17",
+  "batch": 4,
+  "batchLabel": "第 4 批 · 职场商务",
+  "title": "会议与谈判",
+  "shortTitle": "会议与谈判",
+  "subtitle": "开场、提案、预算、让步、听懂「検討します」、谈延期（12 场）",
+  "model": "N→2",
+  "sceneCount": 12,
+  "totalDurationSec": 98.7,
+  "scenes": [
+    {
+      "id": "17-01",
+      "titleZh": "开场、确认议题",
+      "titleJa": "",
+      "context": "",
+      "fullAudio": "audio/full/p17/17-01.mp3",
+      "durationSec": 8.4,
+      "lines": [
+        {
+          "id": "17-01-l01",
+          "speaker": "王（你）",
+          "isMe": true,
+          "side": "right",
+          "text": "本日は、新しいプロジェクトの件について、ご相談させていただければと思います。",
+          "zh": "今天想就新项目的事商量一下。",
+          "audio": "audio/lines/p17/17-01/l01.mp3",
+          "durationMs": 5174,
+          "pauseAfterMs": 500,
+          "rateTag": "normal"
+        },
+        {
+          "id": "17-01-l02",
+          "speaker": "佐藤",
+          "isMe": false,
+          "side": "left",
+          "text": "はい、よろしくお願いします。",
+          "zh": "好的请多指教。",
+          "audio": "audio/lines/p17/17-01/l02.mp3",
+          "durationMs": 2029,
+          "pauseAfterMs": 650,
+          "rateTag": "normal"
+        }
+      ],
+      "altPrompts": [],
+      "replyTiers": {
+        "short": "今日は、新案件の件でお願いします。",
+        "natural": "本日は、新案件の件についてご相談させていただければと思います。",
+        "expand": "本日はお時間をいただきありがとうございます。新案件の件についてご相談させていただければと思います。一時間ほどで考えております。"
+      },
+      "quickReplies": null,
+      "katakana": [],
+      "keywords": [],
+      "holdouts": [
+        {
+          "id": "17-01-h01",
+          "text": "時間は、一時間ほどで大丈夫でしょうか？",
+          "hintZh": "一小时可以吗",
+          "sampleReply": "はい、大丈夫です。",
+          "audio": "audio/holdout/p17/17-01/h01.mp3",
+          "durationMs": 2987
+        }
+      ]
+    },
+    {
+      "id": "17-02",
+      "titleZh": "提方案",
+      "titleJa": "",
+      "context": "",
+      "fullAudio": "audio/full/p17/17-02.mp3",
+      "durationSec": 7.9,
+      "lines": [
+        {
+          "id": "17-02-l01",
+          "speaker": "王（你）",
+          "isMe": true,
+          "side": "right",
+          "text": "弊社としては、こちらの二つの案を考えております。",
+          "zh": "我们考虑了这两个方案。",
+          "audio": "audio/lines/p17/17-02/l01.mp3",
+          "durationMs": 3167,
+          "pauseAfterMs": 450,
+          "rateTag": "normal"
+        },
+        {
+          "id": "17-02-l02",
+          "speaker": "佐藤",
+          "isMe": false,
+          "side": "left",
+          "text": "それぞれのメリットとデメリットを、教えていただけますか？",
+          "zh": "能说下各自优缺点吗？",
+          "audio": "audio/lines/p17/17-02/l02.mp3",
+          "durationMs": 3625,
+          "pauseAfterMs": 650,
+          "rateTag": "normal"
+        }
+      ],
+      "altPrompts": [],
+      "replyTiers": null,
+      "quickReplies": null,
+      "katakana": [
+        {
+          "word": "メリット",
+          "mora": "メ・リッ・ト",
+          "origin": "merit",
+          "zh": "优点",
+          "audio": "audio/kata/k_56aad9db8d.mp3"
+        },
+        {
+          "word": "デメリット",
+          "mora": "デ・メ・リッ・ト",
+          "origin": "demerit",
+          "zh": "缺点",
+          "audio": "audio/kata/k_0b3f68650c.mp3"
+        }
+      ],
+      "keywords": [],
+      "holdouts": [
+        {
+          "id": "17-02-h01",
+          "text": "御社としては、どちらがおすすめですか？",
+          "hintZh": "贵司推荐哪个",
+          "sampleReply": "案Aをおすすめしております。",
+          "audio": "audio/holdout/p17/17-02/h01.mp3",
+          "durationMs": 2624
+        }
+      ]
+    },
+    {
+      "id": "17-03",
+      "titleZh": "问预算",
+      "titleJa": "",
+      "context": "",
+      "fullAudio": "audio/full/p17/17-03.mp3",
+      "durationSec": 6.5,
+      "lines": [
+        {
+          "id": "17-03-l01",
+          "speaker": "王（你）",
+          "isMe": true,
+          "side": "right",
+          "text": "ちなみに、ご予算は、どのくらいでお考えでしょうか？",
+          "zh": "顺便问下预算怎么考虑？",
+          "audio": "audio/lines/p17/17-03/l01.mp3",
+          "durationMs": 3568,
+          "pauseAfterMs": 450,
+          "rateTag": "normal"
+        },
+        {
+          "id": "17-03-l02",
+          "speaker": "佐藤",
+          "isMe": false,
+          "side": "left",
+          "text": "まだ社内で決まっていないんですが。",
+          "zh": "公司内部还没定……",
+          "audio": "audio/lines/p17/17-03/l02.mp3",
+          "durationMs": 1795,
+          "pauseAfterMs": 650,
+          "rateTag": "normal"
+        }
+      ],
+      "altPrompts": [],
+      "replyTiers": null,
+      "quickReplies": null,
+      "katakana": [],
+      "keywords": [],
+      "holdouts": [
+        {
+          "id": "17-03-h01",
+          "text": "概算で結構ですので、お見積もりをいただけますか？",
+          "hintZh": "大概报个价",
+          "sampleReply": "承知いたしました。",
+          "audio": "audio/holdout/p17/17-03/h01.mp3",
+          "durationMs": 3306
+        }
+      ]
+    },
+    {
+      "id": "17-04",
+      "titleZh": "对方嫌贵",
+      "titleJa": "",
+      "context": "",
+      "fullAudio": "audio/full/p17/17-04.mp3",
+      "durationSec": 7.2,
+      "lines": [
+        {
+          "id": "17-04-l01",
+          "speaker": "佐藤",
+          "isMe": false,
+          "side": "left",
+          "text": "正直、ちょっと予算オーバーですね。",
+          "zh": "说实话有点超预算。",
+          "audio": "audio/lines/p17/17-04/l01.mp3",
+          "durationMs": 2460,
+          "pauseAfterMs": 450,
+          "rateTag": "normal"
+        },
+        {
+          "id": "17-04-l02",
+          "speaker": "王（你）",
+          "isMe": true,
+          "side": "right",
+          "text": "そうですか。どのくらいでしたら、ご検討いただけますか？",
+          "zh": "是吗，多少您能考虑？",
+          "audio": "audio/lines/p17/17-04/l02.mp3",
+          "durationMs": 3637,
+          "pauseAfterMs": 650,
+          "rateTag": "normal"
+        }
+      ],
+      "altPrompts": [],
+      "replyTiers": {
+        "short": "そうですか……",
+        "natural": "どのくらいでしたら、ご検討いただけますか？",
+        "expand": "そうですか。どの部分が一番ご負担になりそうか、教えていただけますか？内容を調整できるかもしれません。"
+      },
+      "quickReplies": null,
+      "katakana": [
+        {
+          "word": "オーバー",
+          "mora": "オー・バー",
+          "origin": "over",
+          "zh": "超出",
+          "audio": "audio/kata/k_abde4ea2d9.mp3"
+        }
+      ],
+      "keywords": [],
+      "holdouts": [
+        {
+          "id": "17-04-h01",
+          "text": "他社さんからも、お見積もりをいただいておりまして。",
+          "hintZh": "拿了别家报价",
+          "sampleReply": "承知いたしました。",
+          "audio": "audio/holdout/p17/17-04/h01.mp3",
+          "durationMs": 2988
+        }
+      ]
+    },
+    {
+      "id": "17-05",
+      "titleZh": "让步",
+      "titleJa": "",
+      "context": "",
+      "fullAudio": "audio/full/p17/17-05.mp3",
+      "durationSec": 5.4,
+      "lines": [
+        {
+          "id": "17-05-l01",
+          "speaker": "王（你）",
+          "isMe": true,
+          "side": "right",
+          "text": "でしたら、初期費用を、少し調整させていただきます。",
+          "zh": "那初期费用我们调整一下。",
+          "audio": "audio/lines/p17/17-05/l01.mp3",
+          "durationMs": 3649,
+          "pauseAfterMs": 450,
+          "rateTag": "normal"
+        },
+        {
+          "id": "17-05-l02",
+          "speaker": "佐藤",
+          "isMe": false,
+          "side": "left",
+          "text": "助かります。",
+          "zh": "那太好了。",
+          "audio": "audio/lines/p17/17-05/l02.mp3",
+          "durationMs": 658,
+          "pauseAfterMs": 650,
+          "rateTag": "normal"
+        }
+      ],
+      "altPrompts": [],
+      "replyTiers": null,
+      "quickReplies": null,
+      "katakana": [],
+      "keywords": [],
+      "holdouts": [
+        {
+          "id": "17-05-h01",
+          "text": "長くお付き合いいただけるのであれば、もう少し考えられるかもしれません。",
+          "hintZh": "长期合作可再谈",
+          "sampleReply": "ありがとうございます。",
+          "audio": "audio/holdout/p17/17-05/h01.mp3",
+          "durationMs": 4574
+        }
+      ]
+    },
+    {
+      "id": "17-06",
+      "titleZh": "委婉地提出异议",
+      "titleJa": "",
+      "context": "",
+      "fullAudio": "audio/full/p17/17-06.mp3",
+      "durationSec": 10.3,
+      "lines": [
+        {
+          "id": "17-06-l01",
+          "speaker": "佐藤",
+          "isMe": false,
+          "side": "left",
+          "text": "納期を、二週間早めてもらうことはできますか？",
+          "zh": "交期能提前两周吗？",
+          "audio": "audio/lines/p17/17-06/l01.mp3",
+          "durationMs": 3081,
+          "pauseAfterMs": 450,
+          "rateTag": "normal"
+        },
+        {
+          "id": "17-06-l02",
+          "speaker": "王（你）",
+          "isMe": true,
+          "side": "right",
+          "text": "おっしゃることは、よくわかります。ただ、その点については、少し難しいかもしれません。",
+          "zh": "我理解，但这一点可能有点难。",
+          "audio": "audio/lines/p17/17-06/l02.mp3",
+          "durationMs": 6120,
+          "pauseAfterMs": 650,
+          "rateTag": "normal"
+        }
+      ],
+      "altPrompts": [],
+      "replyTiers": null,
+      "quickReplies": null,
+      "katakana": [],
+      "keywords": [],
+      "holdouts": [
+        {
+          "id": "17-06-h01",
+          "text": "なかなか、厳しいですね。",
+          "hintZh": "挺难的",
+          "sampleReply": "申し訳ございません。",
+          "audio": "audio/holdout/p17/17-06/h01.mp3",
+          "durationMs": 1766
+        }
+      ]
+    },
+    {
+      "id": "17-07",
+      "titleZh": "听懂「検討します」",
+      "titleJa": "",
+      "context": "",
+      "fullAudio": "audio/full/p17/17-07.mp3",
+      "durationSec": 8.0,
+      "lines": [
+        {
+          "id": "17-07-l01",
+          "speaker": "佐藤",
+          "isMe": false,
+          "side": "left",
+          "text": "では、前向きに検討させていただきます。",
+          "zh": "我们会积极考虑。",
+          "audio": "audio/lines/p17/17-07/l01.mp3",
+          "durationMs": 2836,
+          "pauseAfterMs": 450,
+          "rateTag": "normal"
+        },
+        {
+          "id": "17-07-l02",
+          "speaker": "王（你）",
+          "isMe": true,
+          "side": "right",
+          "text": "ありがとうございます。いつ頃、お返事いただけそうでしょうか？",
+          "zh": "谢谢，大概什么时候能答复？",
+          "audio": "audio/lines/p17/17-07/l02.mp3",
+          "durationMs": 4021,
+          "pauseAfterMs": 650,
+          "rateTag": "normal"
+        }
+      ],
+      "altPrompts": [],
+      "replyTiers": null,
+      "quickReplies": null,
+      "katakana": [],
+      "keywords": [],
+      "holdouts": [
+        {
+          "id": "17-07-h01",
+          "text": "一度、社内に持ち帰らせてください。",
+          "hintZh": "带回公司讨论",
+          "sampleReply": "承知いたしました。",
+          "audio": "audio/holdout/p17/17-07/h01.mp3",
+          "durationMs": 2540
+        }
+      ]
+    },
+    {
+      "id": "17-08",
+      "titleZh": "确认理解",
+      "titleJa": "",
+      "context": "",
+      "fullAudio": "audio/full/p17/17-08.mp3",
+      "durationSec": 7.9,
+      "lines": [
+        {
+          "id": "17-08-l01",
+          "speaker": "王（你）",
+          "isMe": true,
+          "side": "right",
+          "text": "つまり、来月中に納品できれば、問題ないということでしょうか？",
+          "zh": "也就是说下个月内交货就没问题对吗？",
+          "audio": "audio/lines/p17/17-08/l01.mp3",
+          "durationMs": 4377,
+          "pauseAfterMs": 500,
+          "rateTag": "normal"
+        },
+        {
+          "id": "17-08-l02",
+          "speaker": "佐藤",
+          "isMe": false,
+          "side": "left",
+          "text": "はい、その認識で大丈夫です。",
+          "zh": "是的，这样理解没错。",
+          "audio": "audio/lines/p17/17-08/l02.mp3",
+          "durationMs": 2394,
+          "pauseAfterMs": 650,
+          "rateTag": "normal"
+        }
+      ],
+      "altPrompts": [],
+      "replyTiers": null,
+      "quickReplies": null,
+      "katakana": [],
+      "keywords": [],
+      "holdouts": [
+        {
+          "id": "17-08-h01",
+          "text": "認識に相違はないかと思います。",
+          "hintZh": "理解没出入",
+          "sampleReply": "ありがとうございます。",
+          "audio": "audio/holdout/p17/17-08/h01.mp3",
+          "durationMs": 2029
+        }
+      ]
+    },
+    {
+      "id": "17-09",
+      "titleZh": "谈延期",
+      "titleJa": "",
+      "context": "",
+      "fullAudio": "audio/full/p17/17-09.mp3",
+      "durationSec": 9.0,
+      "lines": [
+        {
+          "id": "17-09-l01",
+          "speaker": "王（你）",
+          "isMe": true,
+          "side": "right",
+          "text": "誠に申し訳ないのですが、納期を一週間ほど、延ばしていただけないでしょうか。",
+          "zh": "实在抱歉，交期能否延后一周？",
+          "audio": "audio/lines/p17/17-09/l01.mp3",
+          "durationMs": 5145,
+          "pauseAfterMs": 500,
+          "rateTag": "normal"
+        },
+        {
+          "id": "17-09-l02",
+          "speaker": "佐藤",
+          "isMe": false,
+          "side": "left",
+          "text": "理由を、詳しくお聞かせいただけますか？",
+          "zh": "能详细说下原因吗？",
+          "audio": "audio/lines/p17/17-09/l02.mp3",
+          "durationMs": 2749,
+          "pauseAfterMs": 650,
+          "rateTag": "normal"
+        }
+      ],
+      "altPrompts": [],
+      "replyTiers": {
+        "short": "すみません、一週間延ばしていただけませんか？",
+        "natural": "誠に申し訳ないのですが、納期を一週間ほど延ばしていただけないでしょうか。",
+        "expand": "誠に申し訳ないのですが、仕様の確認に時間がかかっておりまして、納期を一週間ほど延ばしていただけないでしょうか。"
+      },
+      "quickReplies": null,
+      "katakana": [],
+      "keywords": [],
+      "holdouts": [
+        {
+          "id": "17-09-h01",
+          "text": "今回だけ、ということでお願いしますね。",
+          "hintZh": "就这一次啊",
+          "sampleReply": "誠にありがとうございます。",
+          "audio": "audio/holdout/p17/17-09/h01.mp3",
+          "durationMs": 2637
+        }
+      ]
+    },
+    {
+      "id": "17-10",
+      "titleZh": "被问到不知道的事",
+      "titleJa": "",
+      "context": "",
+      "fullAudio": "audio/full/p17/17-10.mp3",
+      "durationSec": 7.8,
+      "lines": [
+        {
+          "id": "17-10-l01",
+          "speaker": "佐藤",
+          "isMe": false,
+          "side": "left",
+          "text": "その場合、保守費用はどうなりますか？",
+          "zh": "那样的话维护费怎么算？",
+          "audio": "audio/lines/p17/17-10/l01.mp3",
+          "durationMs": 2613,
+          "pauseAfterMs": 450,
+          "rateTag": "normal"
+        },
+        {
+          "id": "17-10-l02",
+          "speaker": "王（你）",
+          "isMe": true,
+          "side": "right",
+          "text": "申し訳ありません。確認して、改めてご連絡いたします。",
+          "zh": "抱歉，确认后再联系您。",
+          "audio": "audio/lines/p17/17-10/l02.mp3",
+          "durationMs": 4076,
+          "pauseAfterMs": 650,
+          "rateTag": "normal"
+        }
+      ],
+      "altPrompts": [],
+      "replyTiers": null,
+      "quickReplies": null,
+      "katakana": [],
+      "keywords": [],
+      "holdouts": [
+        {
+          "id": "17-10-h01",
+          "text": "その場で、決めていただくことはできないんですか？",
+          "hintZh": "不能当场决定吗",
+          "sampleReply": "申し訳ありません、社内で確認させてください。",
+          "audio": "audio/holdout/p17/17-10/h01.mp3",
+          "durationMs": 2892
+        }
+      ]
+    },
+    {
+      "id": "17-11",
+      "titleZh": "总结下一步",
+      "titleJa": "",
+      "context": "",
+      "fullAudio": "audio/full/p17/17-11.mp3",
+      "durationSec": 10.4,
+      "lines": [
+        {
+          "id": "17-11-l01",
+          "speaker": "王（你）",
+          "isMe": true,
+          "side": "right",
+          "text": "では、本日の内容をまとめますと、次回までに、弊社がお見積もりをお送りする、ということでよろしいでしょうか。",
+          "zh": "总结一下：下次之前由我们发报价，可以吗？",
+          "audio": "audio/lines/p17/17-11/l01.mp3",
+          "durationMs": 7624,
+          "pauseAfterMs": 550,
+          "rateTag": "normal"
+        },
+        {
+          "id": "17-11-l02",
+          "speaker": "佐藤",
+          "isMe": false,
+          "side": "left",
+          "text": "はい、お願いします。",
+          "zh": "好的拜托了。",
+          "audio": "audio/lines/p17/17-11/l02.mp3",
+          "durationMs": 1574,
+          "pauseAfterMs": 650,
+          "rateTag": "normal"
+        }
+      ],
+      "altPrompts": [],
+      "replyTiers": null,
+      "quickReplies": null,
+      "katakana": [],
+      "keywords": [],
+      "holdouts": [
+        {
+          "id": "17-11-h01",
+          "text": "議事録は、こちらでお送りしますね。",
+          "hintZh": "纪要我们来发",
+          "sampleReply": "ありがとうございます。",
+          "audio": "audio/holdout/p17/17-11/h01.mp3",
+          "durationMs": 2444
+        }
+      ]
+    },
+    {
+      "id": "17-12",
+      "titleZh": "会后道别",
+      "titleJa": "",
+      "context": "",
+      "fullAudio": "audio/full/p17/17-12.mp3",
+      "durationSec": 9.9,
+      "lines": [
+        {
+          "id": "17-12-l01",
+          "speaker": "佐藤",
+          "isMe": false,
+          "side": "left",
+          "text": "今日は、長い時間ありがとうございました。",
+          "zh": "谢谢您花这么长时间。",
+          "audio": "audio/lines/p17/17-12/l01.mp3",
+          "durationMs": 2824,
+          "pauseAfterMs": 450,
+          "rateTag": "normal"
+        },
+        {
+          "id": "17-12-l02",
+          "speaker": "王（你）",
+          "isMe": true,
+          "side": "right",
+          "text": "こちらこそ、有意義なお時間をありがとうございました。引き続き、よろしくお願いいたします。",
+          "zh": "我才要谢谢，很有收获，后续请多关照。",
+          "audio": "audio/lines/p17/17-12/l02.mp3",
+          "durationMs": 6022,
+          "pauseAfterMs": 650,
+          "rateTag": "normal"
+        }
+      ],
+      "altPrompts": [],
+      "replyTiers": null,
+      "quickReplies": null,
+      "katakana": [],
+      "keywords": [],
+      "holdouts": [
+        {
+          "id": "17-12-h01",
+          "text": "何かあれば、いつでもご連絡ください。",
+          "hintZh": "有事随时联系",
+          "sampleReply": "ありがとうございます。",
+          "audio": "audio/holdout/p17/17-12/h01.mp3",
+          "durationMs": 2547
+        }
+      ]
+    }
+  ]
+}

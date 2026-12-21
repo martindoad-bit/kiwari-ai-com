@@ -1,0 +1,490 @@
+{
+  "id": "p10",
+  "code": "10",
+  "batch": 2,
+  "batchLabel": "第 2 批 · 生活刚需",
+  "title": "紧急情况",
+  "shortTitle": "紧急情况",
+  "subtitle": "派出所、110/119、受伤、地震、诈骗求助（8 场）",
+  "model": "1→N",
+  "sceneCount": 8,
+  "totalDurationSec": 67.2,
+  "scenes": [
+    {
+      "id": "10-01",
+      "titleZh": "丢东西，去派出所",
+      "titleJa": "",
+      "context": "",
+      "fullAudio": "audio/full/p10/10-01.mp3",
+      "durationSec": 9.6,
+      "lines": [
+        {
+          "id": "10-01-l01",
+          "speaker": "王（你）",
+          "isMe": true,
+          "side": "right",
+          "text": "すみません、財布を落としたんですが。",
+          "zh": "不好意思，我钱包丢了。",
+          "audio": "audio/lines/p10/10-01/l01.mp3",
+          "durationMs": 2333,
+          "pauseAfterMs": 450,
+          "rateTag": "normal"
+        },
+        {
+          "id": "10-01-l02",
+          "speaker": "警察",
+          "isMe": false,
+          "side": "left",
+          "text": "どこで落としましたか？",
+          "zh": "在哪里丢的？",
+          "audio": "audio/lines/p10/10-01/l02.mp3",
+          "durationMs": 1255,
+          "pauseAfterMs": 450,
+          "rateTag": "normal"
+        },
+        {
+          "id": "10-01-l03",
+          "speaker": "王（你）",
+          "isMe": true,
+          "side": "right",
+          "text": "たぶん、駅の近くです。",
+          "zh": "大概车站附近。",
+          "audio": "audio/lines/p10/10-01/l03.mp3",
+          "durationMs": 1749,
+          "pauseAfterMs": 450,
+          "rateTag": "normal"
+        },
+        {
+          "id": "10-01-l04",
+          "speaker": "警察",
+          "isMe": false,
+          "side": "left",
+          "text": "では、遺失届を書いてください。",
+          "zh": "请填遗失申报。",
+          "audio": "audio/lines/p10/10-01/l04.mp3",
+          "durationMs": 2249,
+          "pauseAfterMs": 650,
+          "rateTag": "normal"
+        }
+      ],
+      "altPrompts": [],
+      "replyTiers": null,
+      "quickReplies": null,
+      "katakana": [],
+      "keywords": [],
+      "holdouts": [
+        {
+          "id": "10-01-h01",
+          "text": "届いていないか、確認してみますね。",
+          "hintZh": "查一下有没有人交上来",
+          "sampleReply": "お願いします。",
+          "audio": "audio/holdout/p10/10-01/h01.mp3",
+          "durationMs": 2411
+        }
+      ]
+    },
+    {
+      "id": "10-02",
+      "titleZh": "打 110 报警",
+      "titleJa": "",
+      "context": "",
+      "fullAudio": "audio/full/p10/10-02.mp3",
+      "durationSec": 8.0,
+      "lines": [
+        {
+          "id": "10-02-l01",
+          "speaker": "警察",
+          "isMe": false,
+          "side": "left",
+          "text": "110番です。事件ですか、事故ですか？",
+          "zh": "110，案件还是事故？",
+          "audio": "audio/lines/p10/10-02/l01.mp3",
+          "durationMs": 3275,
+          "pauseAfterMs": 450,
+          "rateTag": "normal"
+        },
+        {
+          "id": "10-02-l02",
+          "speaker": "王（你）",
+          "isMe": true,
+          "side": "right",
+          "text": "事故です。車とぶつかりました。",
+          "zh": "事故，跟车撞了。",
+          "audio": "audio/lines/p10/10-02/l02.mp3",
+          "durationMs": 2036,
+          "pauseAfterMs": 450,
+          "rateTag": "normal"
+        },
+        {
+          "id": "10-02-l03",
+          "speaker": "警察",
+          "isMe": false,
+          "side": "left",
+          "text": "場所はどこですか？",
+          "zh": "在哪里？",
+          "audio": "audio/lines/p10/10-02/l03.mp3",
+          "durationMs": 1109,
+          "pauseAfterMs": 650,
+          "rateTag": "normal"
+        }
+      ],
+      "altPrompts": [],
+      "replyTiers": null,
+      "quickReplies": null,
+      "katakana": [],
+      "keywords": [],
+      "holdouts": [
+        {
+          "id": "10-02-h01",
+          "text": "近くに、目印になる建物はありますか？",
+          "hintZh": "附近有标志性建筑吗",
+          "sampleReply": "コンビニがあります。",
+          "audio": "audio/holdout/p10/10-02/h01.mp3",
+          "durationMs": 2839
+        }
+      ]
+    },
+    {
+      "id": "10-03",
+      "titleZh": "打 119 叫救护车",
+      "titleJa": "",
+      "context": "",
+      "fullAudio": "audio/full/p10/10-03.mp3",
+      "durationSec": 9.8,
+      "lines": [
+        {
+          "id": "10-03-l01",
+          "speaker": "警察",
+          "isMe": false,
+          "side": "left",
+          "text": "119番、消防です。火事ですか、救急ですか？",
+          "zh": "119消防，火警还是急救？",
+          "audio": "audio/lines/p10/10-03/l01.mp3",
+          "durationMs": 4742,
+          "pauseAfterMs": 450,
+          "rateTag": "normal"
+        },
+        {
+          "id": "10-03-l02",
+          "speaker": "王（你）",
+          "isMe": true,
+          "side": "right",
+          "text": "救急です。友達が倒れました。",
+          "zh": "急救，朋友倒下了。",
+          "audio": "audio/lines/p10/10-03/l02.mp3",
+          "durationMs": 2209,
+          "pauseAfterMs": 450,
+          "rateTag": "normal"
+        },
+        {
+          "id": "10-03-l03",
+          "speaker": "警察",
+          "isMe": false,
+          "side": "left",
+          "text": "住所を教えてください。",
+          "zh": "请告诉我地址。",
+          "audio": "audio/lines/p10/10-03/l03.mp3",
+          "durationMs": 1283,
+          "pauseAfterMs": 650,
+          "rateTag": "normal"
+        }
+      ],
+      "altPrompts": [],
+      "replyTiers": null,
+      "quickReplies": null,
+      "katakana": [],
+      "keywords": [],
+      "holdouts": [
+        {
+          "id": "10-03-h01",
+          "text": "意識はありますか？呼吸はしていますか？",
+          "hintZh": "有意识和呼吸吗？",
+          "sampleReply": "はい、あります。",
+          "audio": "audio/holdout/p10/10-03/h01.mp3",
+          "durationMs": 2869
+        }
+      ]
+    },
+    {
+      "id": "10-04",
+      "titleZh": "受伤，请人帮忙",
+      "titleJa": "",
+      "context": "",
+      "fullAudio": "audio/full/p10/10-04.mp3",
+      "durationSec": 7.3,
+      "lines": [
+        {
+          "id": "10-04-l01",
+          "speaker": "王（你）",
+          "isMe": true,
+          "side": "right",
+          "text": "すみません、救急車を呼んでもらえますか？",
+          "zh": "不好意思能帮我叫救护车吗？",
+          "audio": "audio/lines/p10/10-04/l01.mp3",
+          "durationMs": 2689,
+          "pauseAfterMs": 500,
+          "rateTag": "normal"
+        },
+        {
+          "id": "10-04-l02",
+          "speaker": "通行人",
+          "isMe": false,
+          "side": "left",
+          "text": "大丈夫ですか？どこが痛いですか？",
+          "zh": "没事吧？哪里疼？",
+          "audio": "audio/lines/p10/10-04/l02.mp3",
+          "durationMs": 2650,
+          "pauseAfterMs": 450,
+          "rateTag": "normal"
+        },
+        {
+          "id": "10-04-l03",
+          "speaker": "王（你）",
+          "isMe": true,
+          "side": "right",
+          "text": "足です。",
+          "zh": "脚。",
+          "audio": "audio/lines/p10/10-04/l03.mp3",
+          "durationMs": 409,
+          "pauseAfterMs": 650,
+          "rateTag": "normal"
+        }
+      ],
+      "altPrompts": [],
+      "replyTiers": null,
+      "quickReplies": null,
+      "katakana": [],
+      "keywords": [],
+      "holdouts": [
+        {
+          "id": "10-04-h01",
+          "text": "無理に動かないほうがいいですよ。",
+          "hintZh": "别勉强动",
+          "sampleReply": "ありがとうございます。",
+          "audio": "audio/holdout/p10/10-04/h01.mp3",
+          "durationMs": 1708
+        }
+      ]
+    },
+    {
+      "id": "10-05",
+      "titleZh": "地震之后",
+      "titleJa": "",
+      "context": "",
+      "fullAudio": "audio/full/p10/10-05.mp3",
+      "durationSec": 11.6,
+      "lines": [
+        {
+          "id": "10-05-l01",
+          "speaker": "鈴木",
+          "isMe": false,
+          "side": "left",
+          "text": "大丈夫でしたか？かなり揺れましたね。",
+          "zh": "没事吧？晃得挺厉害。",
+          "audio": "audio/lines/p10/10-05/l01.mp3",
+          "durationMs": 4281,
+          "pauseAfterMs": 450,
+          "rateTag": "normal"
+        },
+        {
+          "id": "10-05-l02",
+          "speaker": "王（你）",
+          "isMe": true,
+          "side": "right",
+          "text": "はい、大丈夫です。避難所は、どこですか？",
+          "zh": "我没事，避难所在哪里？",
+          "audio": "audio/lines/p10/10-05/l02.mp3",
+          "durationMs": 3473,
+          "pauseAfterMs": 450,
+          "rateTag": "normal"
+        },
+        {
+          "id": "10-05-l03",
+          "speaker": "鈴木",
+          "isMe": false,
+          "side": "left",
+          "text": "近くの小学校ですよ。",
+          "zh": "在附近小学。",
+          "audio": "audio/lines/p10/10-05/l03.mp3",
+          "durationMs": 2287,
+          "pauseAfterMs": 650,
+          "rateTag": "normal"
+        }
+      ],
+      "altPrompts": [],
+      "replyTiers": null,
+      "quickReplies": null,
+      "katakana": [],
+      "keywords": [],
+      "holdouts": [
+        {
+          "id": "10-05-h01",
+          "text": "念のため、ガスの元栓を閉めておいてください。",
+          "hintZh": "关上燃气总阀",
+          "sampleReply": "はい、ありがとうございます。",
+          "audio": "audio/holdout/p10/10-05/h01.mp3",
+          "durationMs": 3015
+        }
+      ]
+    },
+    {
+      "id": "10-06",
+      "titleZh": "迷路，向警察求助",
+      "titleJa": "",
+      "context": "",
+      "fullAudio": "audio/full/p10/10-06.mp3",
+      "durationSec": 5.0,
+      "lines": [
+        {
+          "id": "10-06-l01",
+          "speaker": "王（你）",
+          "isMe": true,
+          "side": "right",
+          "text": "道に迷ってしまったんですが。",
+          "zh": "我迷路了。",
+          "audio": "audio/lines/p10/10-06/l01.mp3",
+          "durationMs": 1558,
+          "pauseAfterMs": 450,
+          "rateTag": "normal"
+        },
+        {
+          "id": "10-06-l02",
+          "speaker": "警察",
+          "isMe": false,
+          "side": "left",
+          "text": "どちらに行かれますか？",
+          "zh": "您要去哪儿？",
+          "audio": "audio/lines/p10/10-06/l02.mp3",
+          "durationMs": 1235,
+          "pauseAfterMs": 450,
+          "rateTag": "normal"
+        },
+        {
+          "id": "10-06-l03",
+          "speaker": "王（你）",
+          "isMe": true,
+          "side": "right",
+          "text": "このホテルです。",
+          "zh": "这家酒店。",
+          "audio": "audio/lines/p10/10-06/l03.mp3",
+          "durationMs": 705,
+          "pauseAfterMs": 650,
+          "rateTag": "normal"
+        }
+      ],
+      "altPrompts": [],
+      "replyTiers": null,
+      "quickReplies": null,
+      "katakana": [],
+      "keywords": [],
+      "holdouts": [
+        {
+          "id": "10-06-h01",
+          "text": "ここからだと、タクシーのほうが早いですね。",
+          "hintZh": "打车更快",
+          "sampleReply": "わかりました。",
+          "audio": "audio/holdout/p10/10-06/h01.mp3",
+          "durationMs": 2815
+        }
+      ]
+    },
+    {
+      "id": "10-07",
+      "titleZh": "可疑电话、诈骗",
+      "titleJa": "",
+      "context": "",
+      "fullAudio": "audio/full/p10/10-07.mp3",
+      "durationSec": 8.3,
+      "lines": [
+        {
+          "id": "10-07-l01",
+          "speaker": "王（你）",
+          "isMe": true,
+          "side": "right",
+          "text": "変な電話がかかってきて、お金を払えと言われたんですが。",
+          "zh": "接到奇怪电话让我付钱。",
+          "audio": "audio/lines/p10/10-07/l01.mp3",
+          "durationMs": 3490,
+          "pauseAfterMs": 500,
+          "rateTag": "normal"
+        },
+        {
+          "id": "10-07-l02",
+          "speaker": "警察",
+          "isMe": false,
+          "side": "left",
+          "text": "絶対に払わないでください。詐欺の可能性が高いです。",
+          "zh": "千万别付，很可能是诈骗。",
+          "audio": "audio/lines/p10/10-07/l02.mp3",
+          "durationMs": 3637,
+          "pauseAfterMs": 650,
+          "rateTag": "normal"
+        }
+      ],
+      "altPrompts": [],
+      "replyTiers": null,
+      "quickReplies": null,
+      "katakana": [],
+      "keywords": [],
+      "holdouts": [
+        {
+          "id": "10-07-h01",
+          "text": "警察の相談窓口、シャープ9110にも電話できますよ。",
+          "hintZh": "咨询窗口 #9110",
+          "sampleReply": "ありがとうございます。",
+          "audio": "audio/holdout/p10/10-07/h01.mp3",
+          "durationMs": 4319
+        }
+      ]
+    },
+    {
+      "id": "10-08",
+      "titleZh": "在店里身体不舒服",
+      "titleJa": "",
+      "context": "",
+      "fullAudio": "audio/full/p10/10-08.mp3",
+      "durationSec": 7.6,
+      "lines": [
+        {
+          "id": "10-08-l01",
+          "speaker": "王（你）",
+          "isMe": true,
+          "side": "right",
+          "text": "すみません、気分が悪くて。少し休めるところはありますか？",
+          "zh": "不太舒服，有休息的地方吗？",
+          "audio": "audio/lines/p10/10-08/l01.mp3",
+          "durationMs": 4141,
+          "pauseAfterMs": 500,
+          "rateTag": "normal"
+        },
+        {
+          "id": "10-08-l02",
+          "speaker": "店員",
+          "isMe": false,
+          "side": "left",
+          "text": "大丈夫ですか？こちらにどうぞ。",
+          "zh": "没事吧？这边请。",
+          "audio": "audio/lines/p10/10-08/l02.mp3",
+          "durationMs": 2347,
+          "pauseAfterMs": 650,
+          "rateTag": "normal"
+        }
+      ],
+      "altPrompts": [],
+      "replyTiers": null,
+      "quickReplies": null,
+      "katakana": [],
+      "keywords": [],
+      "holdouts": [
+        {
+          "id": "10-08-h01",
+          "text": "救急車、呼びましょうか？",
+          "hintZh": "要叫救护车吗？",
+          "sampleReply": "大丈夫です、少し休めば。",
+          "audio": "audio/holdout/p10/10-08/h01.mp3",
+          "durationMs": 2050
+        }
+      ]
+    }
+  ]
+}

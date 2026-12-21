@@ -1,0 +1,444 @@
+{
+  "id": "ear2",
+  "code": "耳2",
+  "batch": 5,
+  "batchLabel": "贯穿 · 只练耳朵",
+  "title": "方言与口语",
+  "shortTitle": "方言与口语",
+  "subtitle": "只要听懂不用学着说：关西、年轻人、男性随意、老人、北海道（8 场）",
+  "model": "N→0",
+  "sceneCount": 8,
+  "totalDurationSec": 45.6,
+  "scenes": [
+    {
+      "id": "ear2-01",
+      "titleZh": "关西话：买东西",
+      "titleJa": "",
+      "context": "",
+      "fullAudio": "audio/full/ear2/ear2-01.mp3",
+      "durationSec": 10.1,
+      "lines": [
+        {
+          "id": "ear2-01-l01",
+          "speaker": "年長者",
+          "isMe": false,
+          "side": "left",
+          "text": "らっしゃい！それ、今日はなんぼでもええで。",
+          "zh": "欢迎！那个今天随便挑。",
+          "audio": "audio/lines/ear2/ear2-01/l01.mp3",
+          "durationMs": 2793,
+          "pauseAfterMs": 450,
+          "rateTag": "normal"
+        },
+        {
+          "id": "ear2-01-l02",
+          "speaker": "王（你）",
+          "isMe": true,
+          "side": "right",
+          "text": "これ、いくらですか？",
+          "zh": "这个多少钱？",
+          "audio": "audio/lines/ear2/ear2-01/l02.mp3",
+          "durationMs": 1408,
+          "pauseAfterMs": 450,
+          "rateTag": "normal"
+        },
+        {
+          "id": "ear2-01-l03",
+          "speaker": "年長者",
+          "isMe": false,
+          "side": "left",
+          "text": "それは千円や。二つ買うてくれたら、千五百円にまけとくわ。",
+          "zh": "一个一千，买两个算你一千五。",
+          "audio": "audio/lines/ear2/ear2-01/l03.mp3",
+          "durationMs": 4310,
+          "pauseAfterMs": 650,
+          "rateTag": "normal"
+        }
+      ],
+      "altPrompts": [],
+      "replyTiers": null,
+      "quickReplies": null,
+      "katakana": [],
+      "keywords": [
+        {
+          "word": "なんぼ",
+          "meaning": "いくら"
+        },
+        {
+          "word": "ええ",
+          "meaning": "いい"
+        },
+        {
+          "word": "まける",
+          "meaning": "便宜点"
+        }
+      ],
+      "holdouts": []
+    },
+    {
+      "id": "ear2-02",
+      "titleZh": "关西话：日常聊天",
+      "titleJa": "",
+      "context": "",
+      "fullAudio": "audio/full/ear2/ear2-02.mp3",
+      "durationSec": 5.1,
+      "lines": [
+        {
+          "id": "ear2-02-l01",
+          "speaker": "先輩",
+          "isMe": false,
+          "side": "left",
+          "text": "あかんあかん、それちゃうで。",
+          "zh": "不行不行不是那样。",
+          "audio": "audio/lines/ear2/ear2-02/l01.mp3",
+          "durationMs": 1859,
+          "pauseAfterMs": 450,
+          "rateTag": "normal"
+        },
+        {
+          "id": "ear2-02-l02",
+          "speaker": "先輩",
+          "isMe": false,
+          "side": "left",
+          "text": "ほんまに？めっちゃおもろいやん。",
+          "zh": "真的？太有意思了。",
+          "audio": "audio/lines/ear2/ear2-02/l02.mp3",
+          "durationMs": 2105,
+          "pauseAfterMs": 650,
+          "rateTag": "normal"
+        }
+      ],
+      "altPrompts": [],
+      "replyTiers": null,
+      "quickReplies": null,
+      "katakana": [],
+      "keywords": [
+        {
+          "word": "あかん",
+          "meaning": "だめ"
+        },
+        {
+          "word": "ちゃう",
+          "meaning": "違う"
+        },
+        {
+          "word": "ほんま",
+          "meaning": "本当"
+        },
+        {
+          "word": "おもろい",
+          "meaning": "面白い"
+        }
+      ],
+      "holdouts": []
+    },
+    {
+      "id": "ear2-03",
+      "titleZh": "年轻人：附和",
+      "titleJa": "",
+      "context": "",
+      "fullAudio": "audio/full/ear2/ear2-03.mp3",
+      "durationSec": 5.1,
+      "lines": [
+        {
+          "id": "ear2-03-l01",
+          "speaker": "先輩",
+          "isMe": false,
+          "side": "left",
+          "text": "明日の授業、マジでだるくない？",
+          "zh": "明天课真好烦。",
+          "audio": "audio/lines/ear2/ear2-03/l01.mp3",
+          "durationMs": 2326,
+          "pauseAfterMs": 450,
+          "rateTag": "normal"
+        },
+        {
+          "id": "ear2-03-l02",
+          "speaker": "王（你）",
+          "isMe": true,
+          "side": "right",
+          "text": "それな。ガチで行きたくない。",
+          "zh": "就是说，真心不想去。",
+          "audio": "audio/lines/ear2/ear2-03/l02.mp3",
+          "durationMs": 1647,
+          "pauseAfterMs": 650,
+          "rateTag": "normal"
+        }
+      ],
+      "altPrompts": [],
+      "replyTiers": null,
+      "quickReplies": null,
+      "katakana": [
+        {
+          "word": "マジ",
+          "mora": "マ・ジ",
+          "origin": "真面目缩略",
+          "zh": "真的",
+          "audio": "audio/kata/k_73193169ca.mp3"
+        },
+        {
+          "word": "ガチ",
+          "mora": "ガ・チ",
+          "origin": "ガチンコ缩略",
+          "zh": "真心",
+          "audio": "audio/kata/k_ef92bc286c.mp3"
+        }
+      ],
+      "keywords": [
+        {
+          "word": "だるい",
+          "meaning": "烦/累"
+        },
+        {
+          "word": "それな",
+          "meaning": "就是说"
+        }
+      ],
+      "holdouts": []
+    },
+    {
+      "id": "ear2-04",
+      "titleZh": "年轻人：「ヤバイ」的两种意思",
+      "titleJa": "",
+      "context": "",
+      "fullAudio": "audio/full/ear2/ear2-04.mp3",
+      "durationSec": 4.9,
+      "lines": [
+        {
+          "id": "ear2-04-l01",
+          "speaker": "先輩",
+          "isMe": false,
+          "side": "left",
+          "text": "このラーメン、ヤバい！",
+          "zh": "这拉面绝了！（好）",
+          "audio": "audio/lines/ear2/ear2-04/l01.mp3",
+          "durationMs": 1623,
+          "pauseAfterMs": 850,
+          "rateTag": "normal"
+        },
+        {
+          "id": "ear2-04-l02",
+          "speaker": "先輩",
+          "isMe": false,
+          "side": "left",
+          "text": "明日のテスト、ヤバい……。",
+          "zh": "明天考试完蛋了……（坏）",
+          "audio": "audio/lines/ear2/ear2-04/l02.mp3",
+          "durationMs": 1751,
+          "pauseAfterMs": 650,
+          "rateTag": "normal"
+        }
+      ],
+      "altPrompts": [],
+      "replyTiers": null,
+      "quickReplies": null,
+      "katakana": [
+        {
+          "word": "ヤバい",
+          "mora": "ヤ・バ・い",
+          "origin": "俗语",
+          "zh": "绝了 / 完蛋了（看语气）",
+          "audio": "audio/kata/k_1397ac0d88.mp3"
+        }
+      ],
+      "keywords": [],
+      "holdouts": []
+    },
+    {
+      "id": "ear2-05",
+      "titleZh": "年轻人：缩略语",
+      "titleJa": "",
+      "context": "",
+      "fullAudio": "audio/full/ear2/ear2-05.mp3",
+      "durationSec": 5.3,
+      "lines": [
+        {
+          "id": "ear2-05-l01",
+          "speaker": "先輩",
+          "isMe": false,
+          "side": "left",
+          "text": "りょ！あけおめ！バイト行ってくる。コンビニでスマホ忘れた。",
+          "zh": "收到！新年快乐！打工去，便利店忘拿手机了。",
+          "audio": "audio/lines/ear2/ear2-05/l01.mp3",
+          "durationMs": 4666,
+          "pauseAfterMs": 650,
+          "rateTag": "normal"
+        }
+      ],
+      "altPrompts": [],
+      "replyTiers": null,
+      "quickReplies": null,
+      "katakana": [],
+      "keywords": [
+        {
+          "word": "りょ",
+          "meaning": "了解"
+        },
+        {
+          "word": "あけおめ",
+          "meaning": "新年快乐"
+        },
+        {
+          "word": "バイト",
+          "meaning": "アルバイト"
+        },
+        {
+          "word": "コンビニ",
+          "meaning": "便利店"
+        },
+        {
+          "word": "スマホ",
+          "meaning": "智能手机"
+        }
+      ],
+      "holdouts": []
+    },
+    {
+      "id": "ear2-06",
+      "titleZh": "男性随意口语",
+      "titleJa": "",
+      "context": "",
+      "fullAudio": "audio/full/ear2/ear2-06.mp3",
+      "durationSec": 4.4,
+      "lines": [
+        {
+          "id": "ear2-06-l01",
+          "speaker": "先輩",
+          "isMe": false,
+          "side": "left",
+          "text": "腹減った。飯行こうぜ。",
+          "zh": "饿了吃饭去。",
+          "audio": "audio/lines/ear2/ear2-06/l01.mp3",
+          "durationMs": 1845,
+          "pauseAfterMs": 450,
+          "rateTag": "normal"
+        },
+        {
+          "id": "ear2-06-l02",
+          "speaker": "佐藤",
+          "isMe": false,
+          "side": "left",
+          "text": "おう、どこ行く？",
+          "zh": "好啊去哪儿？",
+          "audio": "audio/lines/ear2/ear2-06/l02.mp3",
+          "durationMs": 1488,
+          "pauseAfterMs": 650,
+          "rateTag": "normal"
+        }
+      ],
+      "altPrompts": [],
+      "replyTiers": null,
+      "quickReplies": null,
+      "katakana": [],
+      "keywords": [
+        {
+          "word": "腹減った",
+          "meaning": "饿了"
+        },
+        {
+          "word": "飯",
+          "meaning": "饭"
+        },
+        {
+          "word": "〜ぜ",
+          "meaning": "男性语气"
+        }
+      ],
+      "holdouts": []
+    },
+    {
+      "id": "ear2-07",
+      "titleZh": "老年人说话",
+      "titleJa": "",
+      "context": "",
+      "fullAudio": "audio/full/ear2/ear2-07.mp3",
+      "durationSec": 6.1,
+      "lines": [
+        {
+          "id": "ear2-07-l01",
+          "speaker": "おばあさん",
+          "isMe": false,
+          "side": "left",
+          "text": "あんた、どっから来たの？えらいねえ、こんな遠くまで。",
+          "zh": "你从哪儿来的？真了不起跑这么远。",
+          "audio": "audio/lines/ear2/ear2-07/l01.mp3",
+          "durationMs": 5470,
+          "pauseAfterMs": 650,
+          "rateTag": "normal"
+        }
+      ],
+      "altPrompts": [],
+      "replyTiers": null,
+      "quickReplies": null,
+      "katakana": [],
+      "keywords": [
+        {
+          "word": "あんた",
+          "meaning": "あなた"
+        },
+        {
+          "word": "どっから",
+          "meaning": "どこから"
+        },
+        {
+          "word": "えらい",
+          "meaning": "了不起"
+        }
+      ],
+      "holdouts": []
+    },
+    {
+      "id": "ear2-08",
+      "titleZh": "北海道话",
+      "titleJa": "",
+      "context": "",
+      "fullAudio": "audio/full/ear2/ear2-08.mp3",
+      "durationSec": 4.6,
+      "lines": [
+        {
+          "id": "ear2-08-l01",
+          "speaker": "佐藤",
+          "isMe": false,
+          "side": "left",
+          "text": "今日、なまら寒いっしょ。",
+          "zh": "今天冷得要命吧。",
+          "audio": "audio/lines/ear2/ear2-08/l01.mp3",
+          "durationMs": 1864,
+          "pauseAfterMs": 450,
+          "rateTag": "normal"
+        },
+        {
+          "id": "ear2-08-l02",
+          "speaker": "佐藤",
+          "isMe": false,
+          "side": "left",
+          "text": "したっけ、また明日ね。",
+          "zh": "那么明天见。",
+          "audio": "audio/lines/ear2/ear2-08/l02.mp3",
+          "durationMs": 1600,
+          "pauseAfterMs": 650,
+          "rateTag": "normal"
+        }
+      ],
+      "altPrompts": [],
+      "replyTiers": null,
+      "quickReplies": null,
+      "katakana": [],
+      "keywords": [
+        {
+          "word": "なまら",
+          "meaning": "とても"
+        },
+        {
+          "word": "〜っしょ",
+          "meaning": "〜でしょう"
+        },
+        {
+          "word": "したっけ",
+          "meaning": "じゃあ/那么"
+        }
+      ],
+      "holdouts": []
+    }
+  ]
+}

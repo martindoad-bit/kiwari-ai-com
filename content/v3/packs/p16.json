@@ -1,0 +1,572 @@
+{
+  "id": "p16",
+  "code": "16",
+  "batch": 4,
+  "batchLabel": "第 4 批 · 职场商务",
+  "title": "商务初见",
+  "shortTitle": "商务初见",
+  "subtitle": "到访前台、名片、寒暄、介绍公司、确认姓氏读法（10 场）",
+  "model": "N→2",
+  "sceneCount": 10,
+  "totalDurationSec": 98.4,
+  "scenes": [
+    {
+      "id": "16-01",
+      "titleZh": "到访前台",
+      "titleJa": "",
+      "context": "",
+      "fullAudio": "audio/full/p16/16-01.mp3",
+      "durationSec": 10.8,
+      "lines": [
+        {
+          "id": "16-01-l01",
+          "speaker": "王（你）",
+          "isMe": true,
+          "side": "right",
+          "text": "お世話になっております。東和商事のワンと申します。三時に、営業部の佐藤様とお約束をしております。",
+          "zh": "承蒙关照，我是东和商事的王，约了三点拜访佐藤先生。",
+          "audio": "audio/lines/p16/16-01/l01.mp3",
+          "durationMs": 7167,
+          "pauseAfterMs": 550,
+          "rateTag": "normal"
+        },
+        {
+          "id": "16-01-l02",
+          "speaker": "窓口",
+          "isMe": false,
+          "side": "left",
+          "text": "ワン様ですね。少々お待ちください。",
+          "zh": "王先生对吧，请稍等。",
+          "audio": "audio/lines/p16/16-01/l02.mp3",
+          "durationMs": 2479,
+          "pauseAfterMs": 650,
+          "rateTag": "normal"
+        }
+      ],
+      "altPrompts": [],
+      "replyTiers": {
+        "short": "東和商事のワンです。佐藤様と三時にお約束しています。",
+        "natural": "お世話になっております。東和商事のワンと申します。三時に営業部の佐藤様とお約束しております。",
+        "expand": "お世話になっております。東和商事のワンと申します。本日三時に、営業部の佐藤様とお約束をいただいております。"
+      },
+      "quickReplies": null,
+      "katakana": [],
+      "keywords": [],
+      "holdouts": [
+        {
+          "id": "16-01-h01",
+          "text": "こちらの入館証を、お付けください。",
+          "hintZh": "请戴上访客证",
+          "sampleReply": "はい、ありがとうございます。",
+          "audio": "audio/holdout/p16/16-01/h01.mp3",
+          "durationMs": 2516
+        }
+      ]
+    },
+    {
+      "id": "16-02",
+      "titleZh": "交换名片",
+      "titleJa": "",
+      "context": "",
+      "fullAudio": "audio/full/p16/16-02.mp3",
+      "durationSec": 15.2,
+      "lines": [
+        {
+          "id": "16-02-l01",
+          "speaker": "佐藤",
+          "isMe": false,
+          "side": "left",
+          "text": "はじめまして。佐藤と申します。",
+          "zh": "初次见面，我是佐藤。",
+          "audio": "audio/lines/p16/16-02/l01.mp3",
+          "durationMs": 2100,
+          "pauseAfterMs": 450,
+          "rateTag": "normal"
+        },
+        {
+          "id": "16-02-l02",
+          "speaker": "王（你）",
+          "isMe": true,
+          "side": "right",
+          "text": "はじめまして。東和商事のワンと申します。よろしくお願いいたします。",
+          "zh": "初次见面，我是东和商事的王，请多关照。",
+          "audio": "audio/lines/p16/16-02/l02.mp3",
+          "durationMs": 4412,
+          "pauseAfterMs": 500,
+          "rateTag": "normal"
+        },
+        {
+          "id": "16-02-l03",
+          "speaker": "佐藤",
+          "isMe": false,
+          "side": "left",
+          "text": "頂戴いたします。ワン様は、営業部の方なんですね。",
+          "zh": "收下了。王先生是营业部的啊。",
+          "audio": "audio/lines/p16/16-02/l03.mp3",
+          "durationMs": 4307,
+          "pauseAfterMs": 500,
+          "rateTag": "normal"
+        },
+        {
+          "id": "16-02-l04",
+          "speaker": "王（你）",
+          "isMe": true,
+          "side": "right",
+          "text": "はい、営業を担当しております。",
+          "zh": "是的，负责销售。",
+          "audio": "audio/lines/p16/16-02/l04.mp3",
+          "durationMs": 2263,
+          "pauseAfterMs": 650,
+          "rateTag": "normal"
+        }
+      ],
+      "altPrompts": [],
+      "replyTiers": null,
+      "quickReplies": null,
+      "katakana": [],
+      "keywords": [],
+      "holdouts": [
+        {
+          "id": "16-02-h01",
+          "text": "申し訳ございません、あいにく名刺を切らしておりまして。",
+          "hintZh": "抱歉名片刚好用完了",
+          "sampleReply": "とんでもないです。お気になさらず。",
+          "audio": "audio/holdout/p16/16-02/h01.mp3",
+          "durationMs": 3609
+        }
+      ]
+    },
+    {
+      "id": "16-03",
+      "titleZh": "开场寒暄",
+      "titleJa": "",
+      "context": "",
+      "fullAudio": "audio/full/p16/16-03.mp3",
+      "durationSec": 8.6,
+      "lines": [
+        {
+          "id": "16-03-l01",
+          "speaker": "佐藤",
+          "isMe": false,
+          "side": "left",
+          "text": "本日はお忙しい中、ありがとうございます。迷わずに来られましたか？",
+          "zh": "百忙之中谢谢，没迷路吧？",
+          "audio": "audio/lines/p16/16-03/l01.mp3",
+          "durationMs": 5112,
+          "pauseAfterMs": 500,
+          "rateTag": "normal"
+        },
+        {
+          "id": "16-03-l02",
+          "speaker": "王（你）",
+          "isMe": true,
+          "side": "right",
+          "text": "はい、駅から近くて助かりました。",
+          "zh": "没有，离车站很近很方便。",
+          "audio": "audio/lines/p16/16-03/l02.mp3",
+          "durationMs": 2303,
+          "pauseAfterMs": 650,
+          "rateTag": "normal"
+        }
+      ],
+      "altPrompts": [],
+      "replyTiers": {
+        "short": "はい、大丈夫でした。",
+        "natural": "はい、駅から近くて助かりました。",
+        "expand": "はい、駅から近くて助かりました。素敵なオフィスですね。"
+      },
+      "quickReplies": null,
+      "katakana": [],
+      "keywords": [],
+      "holdouts": [
+        {
+          "id": "16-03-h01",
+          "text": "最近、急に寒くなりましたね。",
+          "hintZh": "最近突然冷了",
+          "sampleReply": "本当にそうですね。",
+          "audio": "audio/holdout/p16/16-03/h01.mp3",
+          "durationMs": 2190
+        }
+      ]
+    },
+    {
+      "id": "16-04",
+      "titleZh": "介绍自己公司",
+      "titleJa": "",
+      "context": "",
+      "fullAudio": "audio/full/p16/16-04.mp3",
+      "durationSec": 9.0,
+      "lines": [
+        {
+          "id": "16-04-l01",
+          "speaker": "佐藤",
+          "isMe": false,
+          "side": "left",
+          "text": "御社は、どのような事業をされているんですか？",
+          "zh": "贵公司主要做什么业务？",
+          "audio": "audio/lines/p16/16-04/l01.mp3",
+          "durationMs": 3073,
+          "pauseAfterMs": 450,
+          "rateTag": "normal"
+        },
+        {
+          "id": "16-04-l02",
+          "speaker": "王（你）",
+          "isMe": true,
+          "side": "right",
+          "text": "弊社は、中国と日本の企業向けに、マーケティングの支援をしております。",
+          "zh": "我们面向中日企业提供营销支持。",
+          "audio": "audio/lines/p16/16-04/l02.mp3",
+          "durationMs": 4830,
+          "pauseAfterMs": 650,
+          "rateTag": "normal"
+        }
+      ],
+      "altPrompts": [],
+      "replyTiers": {
+        "short": "マーケティングの支援をしています。",
+        "natural": "弊社は、中国と日本の企業向けに、マーケティングの支援をしております。",
+        "expand": "弊社は、中国と日本の企業向けに、マーケティングの支援をしております。最近は、日本企業の中国進出のご相談が増えております。"
+      },
+      "quickReplies": null,
+      "katakana": [],
+      "keywords": [],
+      "holdouts": [
+        {
+          "id": "16-04-h01",
+          "text": "主なお客様は、どういった業界の方ですか？",
+          "hintZh": "主要客户什么行业",
+          "sampleReply": "ITやメーカーが多いです。",
+          "audio": "audio/holdout/p16/16-04/h01.mp3",
+          "durationMs": 3253
+        }
+      ]
+    },
+    {
+      "id": "16-05",
+      "titleZh": "听懂对方的公司介绍",
+      "titleJa": "",
+      "context": "",
+      "fullAudio": "audio/full/p16/16-05.mp3",
+      "durationSec": 9.6,
+      "lines": [
+        {
+          "id": "16-05-l01",
+          "speaker": "佐藤",
+          "isMe": false,
+          "side": "left",
+          "text": "弊社は創業三十年で、主に関東エリアで、物流の事業を展開しております。",
+          "zh": "敝司创立三十年，主要在关东做物流。",
+          "audio": "audio/lines/p16/16-05/l01.mp3",
+          "durationMs": 6099,
+          "pauseAfterMs": 500,
+          "rateTag": "normal"
+        },
+        {
+          "id": "16-05-l02",
+          "speaker": "王（你）",
+          "isMe": true,
+          "side": "right",
+          "text": "三十年ですか。歴史がありますね。",
+          "zh": "三十年啊，很有历史。",
+          "audio": "audio/lines/p16/16-05/l02.mp3",
+          "durationMs": 2303,
+          "pauseAfterMs": 650,
+          "rateTag": "normal"
+        }
+      ],
+      "altPrompts": [],
+      "replyTiers": null,
+      "quickReplies": null,
+      "katakana": [
+        {
+          "word": "エリア",
+          "mora": "エ・リ・ア",
+          "origin": "area",
+          "zh": "地区",
+          "audio": "audio/kata/k_e61e12908c.mp3"
+        }
+      ],
+      "keywords": [],
+      "holdouts": [
+        {
+          "id": "16-05-h01",
+          "text": "詳しくは、こちらの資料をご覧いただければと思います。",
+          "hintZh": "详情请看这份资料",
+          "sampleReply": "ありがとうございます、拝見します。",
+          "audio": "audio/holdout/p16/16-05/h01.mp3",
+          "durationMs": 3606
+        }
+      ]
+    },
+    {
+      "id": "16-06",
+      "titleZh": "确认名字读法",
+      "titleJa": "",
+      "context": "",
+      "fullAudio": "audio/full/p16/16-06.mp3",
+      "durationSec": 11.8,
+      "lines": [
+        {
+          "id": "16-06-l01",
+          "speaker": "王（你）",
+          "isMe": true,
+          "side": "right",
+          "text": "恐れ入りますが、お名前は何とお読みすればよろしいでしょうか？",
+          "zh": "冒昧问一下您名字怎么读？",
+          "audio": "audio/lines/p16/16-06/l01.mp3",
+          "durationMs": 3794,
+          "pauseAfterMs": 500,
+          "rateTag": "normal"
+        },
+        {
+          "id": "16-06-l02",
+          "speaker": "佐藤",
+          "isMe": false,
+          "side": "left",
+          "text": "「しょうじ」と読みます。よく間違えられるんですよ。",
+          "zh": "读作しょうじ，常被读错。",
+          "audio": "audio/lines/p16/16-06/l02.mp3",
+          "durationMs": 3501,
+          "pauseAfterMs": 450,
+          "rateTag": "normal"
+        },
+        {
+          "id": "16-06-l03",
+          "speaker": "王（你）",
+          "isMe": true,
+          "side": "right",
+          "text": "「しょうじ」様ですね。失礼いたしました。",
+          "zh": "しょうじ先生对吧，失礼了。",
+          "audio": "audio/lines/p16/16-06/l03.mp3",
+          "durationMs": 2857,
+          "pauseAfterMs": 650,
+          "rateTag": "normal"
+        }
+      ],
+      "altPrompts": [],
+      "replyTiers": null,
+      "quickReplies": null,
+      "katakana": [],
+      "keywords": [],
+      "holdouts": [
+        {
+          "id": "16-06-h01",
+          "text": "下の名前は、珍しいとよく言われます。",
+          "hintZh": "名字少见",
+          "sampleReply": "素敵なお名前ですね。",
+          "audio": "audio/holdout/p16/16-06/h01.mp3",
+          "durationMs": 2765
+        }
+      ]
+    },
+    {
+      "id": "16-07",
+      "titleZh": "介绍自己的上司",
+      "titleJa": "",
+      "context": "",
+      "fullAudio": "audio/full/p16/16-07.mp3",
+      "durationSec": 8.3,
+      "lines": [
+        {
+          "id": "16-07-l01",
+          "speaker": "王（你）",
+          "isMe": true,
+          "side": "right",
+          "text": "ご紹介いたします。こちらが、弊社の部長の李です。",
+          "zh": "介绍一下，这是敝司部长李。",
+          "audio": "audio/lines/p16/16-07/l01.mp3",
+          "durationMs": 3724,
+          "pauseAfterMs": 500,
+          "rateTag": "normal"
+        },
+        {
+          "id": "16-07-l02",
+          "speaker": "佐藤",
+          "isMe": false,
+          "side": "left",
+          "text": "はじめまして。いつもワンさんにはお世話になっております。",
+          "zh": "初次见面，一直承蒙王先生关照。",
+          "audio": "audio/lines/p16/16-07/l02.mp3",
+          "durationMs": 3382,
+          "pauseAfterMs": 650,
+          "rateTag": "normal"
+        }
+      ],
+      "altPrompts": [],
+      "replyTiers": null,
+      "quickReplies": null,
+      "katakana": [],
+      "keywords": [],
+      "holdouts": [
+        {
+          "id": "16-07-h01",
+          "text": "お噂は、かねがね伺っております。",
+          "hintZh": "久仰大名",
+          "sampleReply": "とんでもございません。",
+          "audio": "audio/holdout/p16/16-07/h01.mp3",
+          "durationMs": 2517
+        }
+      ]
+    },
+    {
+      "id": "16-08",
+      "titleZh": "会面结束",
+      "titleJa": "",
+      "context": "",
+      "fullAudio": "audio/full/p16/16-08.mp3",
+      "durationSec": 9.1,
+      "lines": [
+        {
+          "id": "16-08-l01",
+          "speaker": "佐藤",
+          "isMe": false,
+          "side": "left",
+          "text": "本日は、ありがとうございました。では、資料を送っていただけますか？",
+          "zh": "今天谢谢，请把资料发我好吗？",
+          "audio": "audio/lines/p16/16-08/l01.mp3",
+          "durationMs": 5046,
+          "pauseAfterMs": 500,
+          "rateTag": "normal"
+        },
+        {
+          "id": "16-08-l02",
+          "speaker": "王（你）",
+          "isMe": true,
+          "side": "right",
+          "text": "承知いたしました。本日中にお送りいたします。",
+          "zh": "明白了，今天之内发您。",
+          "audio": "audio/lines/p16/16-08/l02.mp3",
+          "durationMs": 2930,
+          "pauseAfterMs": 650,
+          "rateTag": "normal"
+        }
+      ],
+      "altPrompts": [],
+      "replyTiers": null,
+      "quickReplies": null,
+      "katakana": [],
+      "keywords": [],
+      "holdouts": [
+        {
+          "id": "16-08-h01",
+          "text": "では、次回は弊社にお越しいただければと思います。",
+          "hintZh": "下次欢迎来敝司",
+          "sampleReply": "ぜひお伺いいたします。",
+          "audio": "audio/holdout/p16/16-08/h01.mp3",
+          "durationMs": 3390
+        }
+      ]
+    },
+    {
+      "id": "16-09",
+      "titleZh": "送客",
+      "titleJa": "",
+      "context": "",
+      "fullAudio": "audio/full/p16/16-09.mp3",
+      "durationSec": 8.5,
+      "lines": [
+        {
+          "id": "16-09-l01",
+          "speaker": "佐藤",
+          "isMe": false,
+          "side": "left",
+          "text": "エレベーターまで、お送りします。",
+          "zh": "送您到电梯。",
+          "audio": "audio/lines/p16/16-09/l01.mp3",
+          "durationMs": 2120,
+          "pauseAfterMs": 450,
+          "rateTag": "normal"
+        },
+        {
+          "id": "16-09-l02",
+          "speaker": "王（你）",
+          "isMe": true,
+          "side": "right",
+          "text": "いえ、こちらで大丈夫です。本日はありがとうございました。",
+          "zh": "不用，送到这里就好。谢谢。",
+          "audio": "audio/lines/p16/16-09/l02.mp3",
+          "durationMs": 4101,
+          "pauseAfterMs": 450,
+          "rateTag": "normal"
+        },
+        {
+          "id": "16-09-l03",
+          "speaker": "佐藤",
+          "isMe": false,
+          "side": "left",
+          "text": "お気をつけて。",
+          "zh": "路上小心。",
+          "audio": "audio/lines/p16/16-09/l03.mp3",
+          "durationMs": 683,
+          "pauseAfterMs": 650,
+          "rateTag": "normal"
+        }
+      ],
+      "altPrompts": [],
+      "replyTiers": null,
+      "quickReplies": null,
+      "katakana": [],
+      "keywords": [],
+      "holdouts": [
+        {
+          "id": "16-09-h01",
+          "text": "お足元に、お気をつけください。",
+          "hintZh": "小心脚下",
+          "sampleReply": "ありがとうございます。",
+          "audio": "audio/holdout/p16/16-09/h01.mp3",
+          "durationMs": 2160
+        }
+      ]
+    },
+    {
+      "id": "16-10",
+      "titleZh": "第二次见面",
+      "titleJa": "",
+      "context": "",
+      "fullAudio": "audio/full/p16/16-10.mp3",
+      "durationSec": 7.5,
+      "lines": [
+        {
+          "id": "16-10-l01",
+          "speaker": "佐藤",
+          "isMe": false,
+          "side": "left",
+          "text": "先日は、わざわざありがとうございました。",
+          "zh": "前几天特意过来，谢谢。",
+          "audio": "audio/lines/p16/16-10/l01.mp3",
+          "durationMs": 2845,
+          "pauseAfterMs": 450,
+          "rateTag": "normal"
+        },
+        {
+          "id": "16-10-l02",
+          "speaker": "王（你）",
+          "isMe": true,
+          "side": "right",
+          "text": "こちらこそ、お時間をいただき、ありがとうございました。",
+          "zh": "我才要谢谢您抽出时间。",
+          "audio": "audio/lines/p16/16-10/l02.mp3",
+          "durationMs": 3573,
+          "pauseAfterMs": 650,
+          "rateTag": "normal"
+        }
+      ],
+      "altPrompts": [],
+      "replyTiers": null,
+      "quickReplies": null,
+      "katakana": [],
+      "keywords": [],
+      "holdouts": [
+        {
+          "id": "16-10-h01",
+          "text": "その後、社内で検討しまして。",
+          "hintZh": "之后内部讨论了一下",
+          "sampleReply": "いかがでしょうか。",
+          "audio": "audio/holdout/p16/16-10/h01.mp3",
+          "durationMs": 2207
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,1673 @@
+{
+  "id": "p00",
+  "code": "00",
+  "batch": 0,
+  "batchLabel": "第 0 批 · 底座",
+  "title": "救命表达：不会说、听不懂时怎么办",
+  "shortTitle": "救命表达",
+  "subtitle": "每句整块记住，拿来就能说（12 个极短微场景）",
+  "model": "MIX",
+  "sceneCount": 12,
+  "totalDurationSec": 190.5,
+  "scenes": [
+    {
+      "id": "00-01",
+      "titleZh": "没听清，请对方再说一遍",
+      "titleJa": "",
+      "context": "便利店收银台",
+      "fullAudio": "audio/full/p00/00-01.mp3",
+      "durationSec": 12.0,
+      "lines": [
+        {
+          "id": "00-01-l01",
+          "speaker": "店員",
+          "isMe": false,
+          "side": "left",
+          "text": "袋、ご一緒でよろしいですか？",
+          "zh": "袋子装在一起可以吗？",
+          "audio": "audio/lines/p00/00-01/l01.mp3",
+          "durationMs": 2143,
+          "pauseAfterMs": 550,
+          "rateTag": "normal",
+          "kana": "ふくろ、 ごいっしょで よろしいですか"
+        },
+        {
+          "id": "00-01-l02",
+          "speaker": "王（你）",
+          "isMe": true,
+          "side": "right",
+          "text": "すみません、もう一度お願いします。",
+          "zh": "不好意思，请再说一遍。",
+          "audio": "audio/lines/p00/00-01/l02.mp3",
+          "durationMs": 2307,
+          "pauseAfterMs": 550,
+          "rateTag": "normal",
+          "kana": "すみません、 もおいちど おねがい します"
+        },
+        {
+          "id": "00-01-l03",
+          "speaker": "店員",
+          "isMe": false,
+          "side": "left",
+          "text": "袋、ご一緒で、よろしいですか？",
+          "zh": "袋子，装在一起，可以吗？",
+          "audio": "audio/lines/p00/00-01/l03.mp3",
+          "durationMs": 3341,
+          "pauseAfterMs": 550,
+          "rateTag": "slow",
+          "kana": "ふくろ、 ごいっしょで、 よろしいですか"
+        },
+        {
+          "id": "00-01-l04",
+          "speaker": "王（你）",
+          "isMe": true,
+          "side": "right",
+          "text": "はい、一緒で大丈夫です。",
+          "zh": "可以，装一起就行。",
+          "audio": "audio/lines/p00/00-01/l04.mp3",
+          "durationMs": 1869,
+          "pauseAfterMs": 650,
+          "rateTag": "normal",
+          "kana": "はい、 いっしょで だいじょおぶです"
+        }
+      ],
+      "altPrompts": [
+        {
+          "text": "あ、すみません。",
+          "note": "对方回应：啊，抱歉",
+          "isTrap": false,
+          "audio": "audio/alts/p00/00-01/a01.mp3"
+        },
+        {
+          "text": "もう一度言いますね。",
+          "note": "对方回应：我再说一遍",
+          "isTrap": false,
+          "audio": "audio/alts/p00/00-01/a02.mp3",
+          "kana": "もおいちど いいますね"
+        }
+      ],
+      "replyTiers": {
+        "short": "もう一回お願いします。",
+        "natural": "すみません、もう一度お願いします。",
+        "expand": "すみません、聞き取れなかったので、もう一度おっしゃっていただけますか？"
+      },
+      "quickReplies": null,
+      "katakana": [],
+      "keywords": [
+        {
+          "word": "もう一度お願いします。",
+          "meaning": "请再说一遍"
+        },
+        {
+          "word": "もう一回いいですか？",
+          "meaning": "口语一些"
+        }
+      ],
+      "holdouts": [
+        {
+          "id": "00-01-h01",
+          "text": "恐れ入りますが、もう一度お伺いできますか？",
+          "hintZh": "正式场合请对方重复",
+          "sampleReply": "すみません、もう一度お願いします。",
+          "audio": "audio/holdout/p00/00-01/h01.mp3",
+          "durationMs": 3112,
+          "sampleReplyAudio": "audio/holdout/p00/00-01/r01.mp3",
+          "kana": "おそれいりますが、 もおいちど おうかがいできますか",
+          "sampleReplyKana": "すみません、 もおいちど おねがい します"
+        },
+        {
+          "id": "00-01-h2",
+          "text": "お名前、お伺いしてもよろしいですか？",
+          "hintZh": "没听清对方问题，请对方再说一遍",
+          "sampleReply": "すみません、もう一度お願いします。",
+          "audio": "audio/holdout/p00/00-01/h02.mp3",
+          "durationMs": 3008,
+          "sampleReplyAudio": "audio/holdout/p00/00-01/r02.mp3",
+          "kana": "おなまえ、 おうかがい しても よろしいですか",
+          "sampleReplyKana": "すみません、 もおいちど おねがい します"
+        }
+      ],
+      "altPromptsKind": "reaction",
+      "replyTiersAudio": {
+        "short": "audio/tiers/p00/00-01/short.mp3",
+        "natural": "audio/tiers/p00/00-01/natural.mp3",
+        "expand": "audio/tiers/p00/00-01/expand.mp3"
+      },
+      "replyTiersKana": {
+        "short": "もお いっかい おねがい します",
+        "natural": "すみません、 もおいちど おねがい します",
+        "expand": "すみません、 ききとれなかったので、 もおいちど おっしゃって いただけますか"
+      }
+    },
+    {
+      "id": "00-02",
+      "titleZh": "说得太快，请放慢",
+      "titleJa": "",
+      "context": "邻居在门口打招呼，一口气说了很多",
+      "fullAudio": "audio/full/p00/00-02.mp3",
+      "durationSec": 27.1,
+      "lines": [
+        {
+          "id": "00-02-l01",
+          "speaker": "鈴木",
+          "isMe": false,
+          "side": "left",
+          "text": "来週の水曜日、ここの水道工事があるので、昼間ちょっと水が止まるみたいですよ。",
+          "zh": "下周三这里要修水管，白天好像会停一会儿水。",
+          "audio": "audio/lines/p00/00-02/l01.mp3",
+          "durationMs": 7731,
+          "pauseAfterMs": 550,
+          "rateTag": "fast",
+          "kana": "らいしゅうの すいよおび、 ここの すいどおこおじが あるので、 ひるま ちょっと みずが とまる みたいですよ"
+        },
+        {
+          "id": "00-02-l02",
+          "speaker": "王（你）",
+          "isMe": true,
+          "side": "right",
+          "text": "すみません、もう少しゆっくり話していただけますか？",
+          "zh": "不好意思，能说慢一点吗？",
+          "audio": "audio/lines/p00/00-02/l02.mp3",
+          "durationMs": 3116,
+          "pauseAfterMs": 550,
+          "rateTag": "normal",
+          "kana": "すみません、 もおすこし ゆっくり はなして いただけますか"
+        },
+        {
+          "id": "00-02-l03",
+          "speaker": "鈴木",
+          "isMe": false,
+          "side": "left",
+          "text": "あ、ごめんなさい。来週の水曜日、水が止まります。昼間だけです。",
+          "zh": "啊，抱歉。下周三，会停水。只在白天。",
+          "audio": "audio/lines/p00/00-02/l03.mp3",
+          "durationMs": 11887,
+          "pauseAfterMs": 550,
+          "rateTag": "slow",
+          "kana": "あ、 ごめんなさい、 らいしゅうの すいよおび、 みずが とまります、 ひるまだけです"
+        },
+        {
+          "id": "00-02-l04",
+          "speaker": "王（你）",
+          "isMe": true,
+          "side": "right",
+          "text": "わかりました。ありがとうございます。",
+          "zh": "明白了，谢谢您。",
+          "audio": "audio/lines/p00/00-02/l04.mp3",
+          "durationMs": 2049,
+          "pauseAfterMs": 650,
+          "rateTag": "normal"
+        }
+      ],
+      "altPrompts": [
+        {
+          "text": "あ、ごめんなさい。早かったですね。",
+          "note": "对方回应：抱歉我说快了",
+          "isTrap": false,
+          "audio": "audio/alts/p00/00-02/a01.mp3",
+          "kana": "あ、 ごめんなさい、 はやかったですね"
+        },
+        {
+          "text": "ゆっくり言いますね。",
+          "note": "对方回应：我慢点说",
+          "isTrap": false,
+          "audio": "audio/alts/p00/00-02/a02.mp3",
+          "kana": "ゆっくり いいますね"
+        }
+      ],
+      "replyTiers": {
+        "short": "ゆっくりお願いします。",
+        "natural": "もう少しゆっくり話していただけますか？",
+        "expand": "すみません、日本語が少し苦手なので、もう少しゆっくりお願いします。"
+      },
+      "quickReplies": null,
+      "katakana": [],
+      "keywords": [
+        {
+          "word": "もう少しゆっくりお願いします。",
+          "meaning": "请再慢一点"
+        },
+        {
+          "word": "もう少しゆっくり話していただけますか？",
+          "meaning": "更礼貌"
+        }
+      ],
+      "holdouts": [
+        {
+          "id": "00-02-h01",
+          "text": "すみません、少し早くて聞き取れませんでした。",
+          "hintZh": "另一种礼貌请放慢",
+          "sampleReply": "ゆっくり言いますね。",
+          "audio": "audio/holdout/p00/00-02/h01.mp3",
+          "durationMs": 2984,
+          "sampleReplyAudio": "audio/holdout/p00/00-02/r01.mp3",
+          "kana": "すみません、 すこし はやくて ききとれませんでした",
+          "sampleReplyKana": "ゆっくり いいますね"
+        },
+        {
+          "id": "00-02-h2",
+          "text": "こちらでお召し上がりになりますか、お持ち帰りですか？",
+          "hintZh": "对方语速快，请求放慢一点",
+          "sampleReply": "すみません、もう少しゆっくりお願いします。",
+          "audio": "audio/holdout/p00/00-02/h02.mp3",
+          "durationMs": 3829,
+          "sampleReplyAudio": "audio/holdout/p00/00-02/r02.mp3",
+          "kana": "こちらで おめしあがりに なりますか、 おもちかえりですか",
+          "sampleReplyKana": "すみません、 もおすこし ゆっくり おねがい します"
+        }
+      ],
+      "altPromptsKind": "reaction",
+      "replyTiersAudio": {
+        "short": "audio/tiers/p00/00-02/short.mp3",
+        "natural": "audio/tiers/p00/00-02/natural.mp3",
+        "expand": "audio/tiers/p00/00-02/expand.mp3"
+      },
+      "replyTiersKana": {
+        "short": "ゆっくり おねがい します",
+        "natural": "もおすこし ゆっくり はなして いただけますか",
+        "expand": "すみません、 にほんごが すこし にがてなので、 もおすこし ゆっくり おねがい します"
+      }
+    },
+    {
+      "id": "00-03",
+      "titleZh": "明确说「我不明白」",
+      "titleJa": "",
+      "context": "区役所窗口",
+      "fullAudio": "audio/full/p00/00-03.mp3",
+      "durationSec": 14.5,
+      "lines": [
+        {
+          "id": "00-03-l01",
+          "speaker": "窓口",
+          "isMe": false,
+          "side": "left",
+          "text": "こちらの書類に、マイナンバーのご記載をお願いします。",
+          "zh": "请在这份材料上填写个人编号。",
+          "audio": "audio/lines/p00/00-03/l01.mp3",
+          "durationMs": 3358,
+          "pauseAfterMs": 550,
+          "rateTag": "normal",
+          "kana": "こちらの しょるいに、 まいなんばあの ごきさいお おねがい します"
+        },
+        {
+          "id": "00-03-l02",
+          "speaker": "王（你）",
+          "isMe": true,
+          "side": "right",
+          "text": "すみません、ちょっとよくわからないんですが……。",
+          "zh": "不好意思，我不太明白……",
+          "audio": "audio/lines/p00/00-03/l02.mp3",
+          "durationMs": 2472,
+          "pauseAfterMs": 600,
+          "rateTag": "normal"
+        },
+        {
+          "id": "00-03-l03",
+          "speaker": "窓口",
+          "isMe": false,
+          "side": "left",
+          "text": "あ、えっと、このカードの番号を、ここに書いてください。",
+          "zh": "啊，就是把这张卡上的号码写在这里。",
+          "audio": "audio/lines/p00/00-03/l03.mp3",
+          "durationMs": 4995,
+          "pauseAfterMs": 550,
+          "rateTag": "slow",
+          "kana": "あ、 えっと、 この かあどの ばんごおお、 ここに かいて ください"
+        },
+        {
+          "id": "00-03-l04",
+          "speaker": "王（你）",
+          "isMe": true,
+          "side": "right",
+          "text": "はい、わかりました。",
+          "zh": "好的，明白了。",
+          "audio": "audio/lines/p00/00-03/l04.mp3",
+          "durationMs": 1316,
+          "pauseAfterMs": 650,
+          "rateTag": "normal"
+        }
+      ],
+      "altPrompts": [
+        {
+          "text": "えっと、つまり〜",
+          "note": "对方解释：就是说……",
+          "isTrap": false
+        },
+        {
+          "text": "簡単に言うと〜",
+          "note": "对方解释：简单来说……",
+          "isTrap": false,
+          "kana": "かんたんに いうと"
+        },
+        {
+          "text": "こういうことです。",
+          "note": "对方解释：就是这样（一边指）",
+          "isTrap": false,
+          "audio": "audio/alts/p00/00-03/a03.mp3"
+        }
+      ],
+      "replyTiers": {
+        "short": "よくわかりません。",
+        "natural": "すみません、ちょっとよくわからないんですが……。",
+        "expand": "すみません、意味がよくわからないんですが、簡単に教えていただけますか？"
+      },
+      "quickReplies": null,
+      "katakana": [],
+      "keywords": [
+        {
+          "word": "よくわからないんですが……",
+          "meaning": "句尾不说完，对方会主动换简单说法"
+        },
+        {
+          "word": "すみません、わかりません。",
+          "meaning": "更直接"
+        }
+      ],
+      "holdouts": [
+        {
+          "id": "00-03-h01",
+          "text": "こちらの欄、ご記入がお済みでないようですが。",
+          "hintZh": "窗口提醒没填完",
+          "sampleReply": "すみません、ちょっとよくわからないんですが……。",
+          "audio": "audio/holdout/p00/00-03/h01.mp3",
+          "durationMs": 2934,
+          "sampleReplyAudio": "audio/holdout/p00/00-03/r01.mp3",
+          "kana": "こちらの らん、 ごきにゅうが おすみでない よおですが"
+        },
+        {
+          "id": "00-03-h2",
+          "text": "こちらの手続きは、まず控えをお取りになってから窓口へお願いします。",
+          "hintZh": "听不懂复杂指示，直接说明白不了",
+          "sampleReply": "すみません、ちょっとよくわからないんですが……。",
+          "audio": "audio/holdout/p00/00-03/h02.mp3",
+          "durationMs": 4789,
+          "sampleReplyAudio": "audio/holdout/p00/00-03/r02.mp3",
+          "kana": "こちらの てつずきわ、 まず ひかえお おとりに なってから まどぐちえ おねがい します"
+        }
+      ],
+      "altPromptsKind": "reaction",
+      "replyTiersAudio": {
+        "short": "audio/tiers/p00/00-03/short.mp3",
+        "natural": "audio/tiers/p00/00-03/natural.mp3",
+        "expand": "audio/tiers/p00/00-03/expand.mp3"
+      },
+      "replyTiersKana": {
+        "expand": "すみません、 いみが よく わからない んですが、 かんたんに おしえて いただけますか"
+      }
+    },
+    {
+      "id": "00-04",
+      "titleZh": "问某个词是什么意思",
+      "titleJa": "",
+      "context": "便利店，店员提醒商品快过期",
+      "fullAudio": "audio/full/p00/00-04.mp3",
+      "durationSec": 15.1,
+      "lines": [
+        {
+          "id": "00-04-l01",
+          "speaker": "店員",
+          "isMe": false,
+          "side": "left",
+          "text": "こちら、賞味期限が本日までなんですが、よろしいですか？",
+          "zh": "这个的保质期到今天，可以吗？",
+          "audio": "audio/lines/p00/00-04/l01.mp3",
+          "durationMs": 4200,
+          "pauseAfterMs": 550,
+          "rateTag": "normal",
+          "kana": "こちら、 しょおみきげんが ほんじつまでな んですが、 よろしいですか"
+        },
+        {
+          "id": "00-04-l02",
+          "speaker": "王（你）",
+          "isMe": true,
+          "side": "right",
+          "text": "すみません、「しょうみきげん」って何ですか？",
+          "zh": "不好意思，「しょうみきげん」是什么？",
+          "audio": "audio/lines/p00/00-04/l02.mp3",
+          "durationMs": 2928,
+          "pauseAfterMs": 500,
+          "rateTag": "normal",
+          "kana": "すみません、 しょおみきげんって なにですか"
+        },
+        {
+          "id": "00-04-l03",
+          "speaker": "店員",
+          "isMe": false,
+          "side": "left",
+          "text": "おいしく食べられる期限のことです。今日まで、ということですね。",
+          "zh": "就是能好吃地吃的期限。意思是到今天为止。",
+          "audio": "audio/lines/p00/00-04/l03.mp3",
+          "durationMs": 4415,
+          "pauseAfterMs": 550,
+          "rateTag": "normal",
+          "kana": "おいしくたべられる きげんの ことです、 きょおまで、 と いう ことですね"
+        },
+        {
+          "id": "00-04-l04",
+          "speaker": "王（你）",
+          "isMe": true,
+          "side": "right",
+          "text": "あ、大丈夫です。",
+          "zh": "啊，没关系。",
+          "audio": "audio/lines/p00/00-04/l04.mp3",
+          "durationMs": 1287,
+          "pauseAfterMs": 650,
+          "rateTag": "normal",
+          "kana": "あ、 だいじょおぶです"
+        }
+      ],
+      "altPrompts": [
+        {
+          "text": "〜のことです。",
+          "note": "对方解释：就是……",
+          "isTrap": false
+        },
+        {
+          "text": "〜という意味です。",
+          "note": "对方解释：是……的意思",
+          "isTrap": false,
+          "kana": "と いう いみです"
+        },
+        {
+          "text": "たとえば〜",
+          "note": "对方解释：比如……",
+          "isTrap": false
+        }
+      ],
+      "replyTiers": {
+        "short": "それ、どういう意味ですか？",
+        "natural": "すみません、〇〇って何ですか？",
+        "expand": "すみません、今の「〇〇」という言葉は、どういう意味ですか？"
+      },
+      "quickReplies": null,
+      "katakana": [],
+      "keywords": [
+        {
+          "word": "〜って何ですか？",
+          "meaning": "……是什么？"
+        },
+        {
+          "word": "〜って、どういう意味ですか？",
+          "meaning": "……是什么意思？"
+        }
+      ],
+      "holdouts": [
+        {
+          "id": "00-04-h01",
+          "text": "消費期限は明日までになっております。",
+          "hintZh": "考听懂生词并主动追问",
+          "sampleReply": "すみません、「しょうひきげん」って何ですか？",
+          "audio": "audio/holdout/p00/00-04/h01.mp3",
+          "durationMs": 2002,
+          "sampleReplyAudio": "audio/holdout/p00/00-04/r01.mp3",
+          "kana": "しょおひきげんわ あしたまでに なって おります",
+          "sampleReplyKana": "すみません、 しょおひきげんって なにですか"
+        },
+        {
+          "id": "00-04-h2",
+          "text": "こちらの商品は、本日ポイント二倍対象外となっております。",
+          "hintZh": "问「対象外」是什么意思",
+          "sampleReply": "すみません、「たいしょうがい」って何ですか？",
+          "audio": "audio/holdout/p00/00-04/h02.mp3",
+          "durationMs": 4405,
+          "sampleReplyAudio": "audio/holdout/p00/00-04/r02.mp3",
+          "kana": "こちらの しょおひんわ、 ほんじつ ぽいんと にばい たいしょおがいと なって おります",
+          "sampleReplyKana": "すみません、 たいしょおが いって なにですか"
+        }
+      ],
+      "altPromptsKind": "reaction",
+      "replyTiersAudio": {
+        "short": "audio/tiers/p00/00-04/short.mp3",
+        "natural": "audio/tiers/p00/00-04/natural.mp3",
+        "expand": "audio/tiers/p00/00-04/expand.mp3"
+      },
+      "replyTiersKana": {
+        "short": "それ、 どおゆう いみですか",
+        "natural": "すみません、 ぜろぜろって なにですか",
+        "expand": "すみません、 いまの ぜろぜろと いう ことばわ、 どおゆう いみですか"
+      }
+    },
+    {
+      "id": "00-05",
+      "titleZh": "问日语怎么说",
+      "titleJa": "",
+      "context": "药妆店，指着手上的伤口",
+      "fullAudio": "audio/full/p00/00-05.mp3",
+      "durationSec": 11.9,
+      "lines": [
+        {
+          "id": "00-05-l01",
+          "speaker": "王（你）",
+          "isMe": true,
+          "side": "right",
+          "text": "すみません、これに貼るもの、日本語で何て言いますか？",
+          "zh": "不好意思，贴这个的东西，日语怎么说？",
+          "audio": "audio/lines/p00/00-05/l01.mp3",
+          "durationMs": 3568,
+          "pauseAfterMs": 600,
+          "rateTag": "normal",
+          "kana": "すみません、 これに はる もの、 にほんごで なにて いいますか"
+        },
+        {
+          "id": "00-05-l02",
+          "speaker": "店員",
+          "isMe": false,
+          "side": "left",
+          "text": "ああ、絆創膏ですね。",
+          "zh": "啊，创可贴吧。",
+          "audio": "audio/lines/p00/00-05/l02.mp3",
+          "durationMs": 1643,
+          "pauseAfterMs": 550,
+          "rateTag": "normal",
+          "kana": "ああ、 ばんそおこおですね"
+        },
+        {
+          "id": "00-05-l03",
+          "speaker": "王（你）",
+          "isMe": true,
+          "side": "right",
+          "text": "ばんそうこう……。どこにありますか？",
+          "zh": "创可贴……在哪里？",
+          "audio": "audio/lines/p00/00-05/l03.mp3",
+          "durationMs": 2021,
+          "pauseAfterMs": 550,
+          "rateTag": "normal"
+        },
+        {
+          "id": "00-05-l04",
+          "speaker": "店員",
+          "isMe": false,
+          "side": "left",
+          "text": "こちらです。ご案内しますね。",
+          "zh": "在这边，我带您去。",
+          "audio": "audio/lines/p00/00-05/l04.mp3",
+          "durationMs": 2299,
+          "pauseAfterMs": 650,
+          "rateTag": "normal",
+          "kana": "こちらです、 ごあんない しますね"
+        }
+      ],
+      "altPrompts": [
+        {
+          "text": "〜ですね。",
+          "note": "是……吧",
+          "isTrap": false
+        },
+        {
+          "text": "〜って言います。",
+          "note": "叫……",
+          "isTrap": false,
+          "kana": "って いいます"
+        },
+        {
+          "text": "〜とも言いますね。",
+          "note": "也叫……",
+          "isTrap": false,
+          "kana": "とも いいますね"
+        }
+      ],
+      "replyTiers": {
+        "short": "これ、何と言いますか？",
+        "natural": "これ、日本語で何て言いますか？",
+        "expand": "すみません、これは日本語で何と言えばいいですか？"
+      },
+      "quickReplies": null,
+      "katakana": [],
+      "keywords": [
+        {
+          "word": "これ、日本語で何て言いますか？",
+          "meaning": "这个日语怎么说？"
+        },
+        {
+          "word": "〜は、日本語で何ですか？",
+          "meaning": "……日语是什么？"
+        }
+      ],
+      "holdouts": [
+        {
+          "id": "00-05-h01",
+          "text": "それは、英語だとバンドエイドって言うんですか？",
+          "hintZh": "店员反问确认",
+          "sampleReply": "はい、そうです。ありがとうございます。",
+          "audio": "audio/holdout/p00/00-05/h01.mp3",
+          "durationMs": 3006,
+          "sampleReplyAudio": "audio/holdout/p00/00-05/r01.mp3",
+          "kana": "それわ、 ええごだと ばんどえいどって いう んですか"
+        },
+        {
+          "id": "00-05-h2",
+          "text": "何かお探しですか？",
+          "hintZh": "指着手机图片问这个东西日语怎么说",
+          "sampleReply": "すみません、これ、日本語で何て言いますか？",
+          "audio": "audio/holdout/p00/00-05/h02.mp3",
+          "durationMs": 1664,
+          "sampleReplyAudio": "audio/holdout/p00/00-05/r02.mp3",
+          "kana": "なにか おさがしですか",
+          "sampleReplyKana": "すみません、 これ、 にほんごで なにて いいますか"
+        }
+      ],
+      "altPromptsKind": "reaction",
+      "replyTiersAudio": {
+        "short": "audio/tiers/p00/00-05/short.mp3",
+        "natural": "audio/tiers/p00/00-05/natural.mp3",
+        "expand": "audio/tiers/p00/00-05/expand.mp3"
+      },
+      "replyTiersKana": {
+        "short": "これ、 なにと いいますか",
+        "natural": "これ、 にほんごで なにて いいますか",
+        "expand": "すみません、 これわ にほんごで なにと いえば いいですか"
+      }
+    },
+    {
+      "id": "00-06",
+      "titleZh": "复述，确认自己理解了",
+      "titleJa": "",
+      "context": "车站问路",
+      "fullAudio": "audio/full/p00/00-06.mp3",
+      "durationSec": 10.7,
+      "lines": [
+        {
+          "id": "00-06-l01",
+          "speaker": "駅員",
+          "isMe": false,
+          "side": "left",
+          "text": "三番線から乗って、新宿で乗り換えてください。",
+          "zh": "从 3 号站台上车，在新宿换乘。",
+          "audio": "audio/lines/p00/00-06/l01.mp3",
+          "durationMs": 3080,
+          "pauseAfterMs": 550,
+          "rateTag": "normal",
+          "kana": "さんばんせんから のって、 しんじゅくで のりかえて ください"
+        },
+        {
+          "id": "00-06-l02",
+          "speaker": "王（你）",
+          "isMe": true,
+          "side": "right",
+          "text": "三番線で、新宿で乗り換え、ですね？",
+          "zh": "3 号站台，在新宿换乘，对吧？",
+          "audio": "audio/lines/p00/00-06/l02.mp3",
+          "durationMs": 3090,
+          "pauseAfterMs": 500,
+          "rateTag": "normal",
+          "kana": "さんばんせんで、 しんじゅくで のりかえ、 ですね"
+        },
+        {
+          "id": "00-06-l03",
+          "speaker": "駅員",
+          "isMe": false,
+          "side": "left",
+          "text": "はい、そうです。",
+          "zh": "对，没错。",
+          "audio": "audio/lines/p00/00-06/l03.mp3",
+          "durationMs": 1354,
+          "pauseAfterMs": 450,
+          "rateTag": "normal"
+        },
+        {
+          "id": "00-06-l04",
+          "speaker": "王（你）",
+          "isMe": true,
+          "side": "right",
+          "text": "ありがとうございます。",
+          "zh": "谢谢。",
+          "audio": "audio/lines/p00/00-06/l04.mp3",
+          "durationMs": 1063,
+          "pauseAfterMs": 650,
+          "rateTag": "normal"
+        }
+      ],
+      "altPrompts": [
+        {
+          "text": "はい、そうです。",
+          "note": "对，没错",
+          "isTrap": false,
+          "audio": "audio/alts/p00/00-06/a01.mp3"
+        },
+        {
+          "text": "いえ、〜です。",
+          "note": "不，是……",
+          "isTrap": false
+        },
+        {
+          "text": "そうそう。",
+          "note": "对对",
+          "isTrap": false,
+          "audio": "audio/alts/p00/00-06/a03.mp3"
+        }
+      ],
+      "replyTiers": {
+        "short": "〇〇ですね？",
+        "natural": "ということは、〇〇ということですか？",
+        "expand": "念のため確認ですが、〇〇で間違いないですか？"
+      },
+      "quickReplies": null,
+      "katakana": [],
+      "keywords": [
+        {
+          "word": "〜ですね？",
+          "meaning": "复述对方的话，句尾上扬"
+        },
+        {
+          "word": "つまり、〜ということですか？",
+          "meaning": "也就是说……对吗？"
+        }
+      ],
+      "holdouts": [
+        {
+          "id": "00-06-h01",
+          "text": "二番線の各駅停車に乗って、渋谷で急行に乗り換えてください。",
+          "hintZh": "听信息并复述确认",
+          "sampleReply": "二番線で、渋谷で乗り換え、ですね？",
+          "audio": "audio/holdout/p00/00-06/h01.mp3",
+          "durationMs": 4308,
+          "sampleReplyAudio": "audio/holdout/p00/00-06/r01.mp3",
+          "kana": "にばんせんの かくえきてえしゃに のって、 しぶやで きゅうこおに のりかえて ください",
+          "sampleReplyKana": "にばんせんで、 しぶやで のりかえ、 ですね"
+        },
+        {
+          "id": "00-06-h2",
+          "text": "来週の水曜日の午後二時ですね。",
+          "hintZh": "复述确认时间和星期几",
+          "sampleReply": "来週の水曜日、午後二時ですね？",
+          "audio": "audio/holdout/p00/00-06/h02.mp3",
+          "durationMs": 2389,
+          "sampleReplyAudio": "audio/holdout/p00/00-06/r02.mp3",
+          "kana": "らいしゅうの すいよおびの ごご にじですね",
+          "sampleReplyKana": "らいしゅうの すいよおび、 ごご にじですね"
+        }
+      ],
+      "altPromptsKind": "reaction",
+      "replyTiersAudio": {
+        "short": "audio/tiers/p00/00-06/short.mp3",
+        "natural": "audio/tiers/p00/00-06/natural.mp3",
+        "expand": "audio/tiers/p00/00-06/expand.mp3"
+      },
+      "replyTiersKana": {
+        "expand": "ねんの ためかくにんですが、 ぜろぜろで まちがいないですか"
+      }
+    },
+    {
+      "id": "00-07",
+      "titleZh": "请对方写下来",
+      "titleJa": "",
+      "context": "医院前台预约下次看诊",
+      "fullAudio": "audio/full/p00/00-07.mp3",
+      "durationSec": 11.0,
+      "lines": [
+        {
+          "id": "00-07-l01",
+          "speaker": "窓口",
+          "isMe": false,
+          "side": "left",
+          "text": "次回のご予約は、十二日の午後二時半です。",
+          "zh": "下次预约是 12 号下午两点半。",
+          "audio": "audio/lines/p00/00-07/l01.mp3",
+          "durationMs": 3032,
+          "pauseAfterMs": 550,
+          "rateTag": "normal",
+          "kana": "じかいの ごよやくわ、 じゅう ににちの ごご にじはんです"
+        },
+        {
+          "id": "00-07-l02",
+          "speaker": "王（你）",
+          "isMe": true,
+          "side": "right",
+          "text": "すみません、紙に書いていただけますか？",
+          "zh": "不好意思，能写在纸上吗？",
+          "audio": "audio/lines/p00/00-07/l02.mp3",
+          "durationMs": 2504,
+          "pauseAfterMs": 550,
+          "rateTag": "normal",
+          "kana": "すみません、 かみに かいて いただけますか"
+        },
+        {
+          "id": "00-07-l03",
+          "speaker": "窓口",
+          "isMe": false,
+          "side": "left",
+          "text": "はい、こちらにお書きしますね。",
+          "zh": "好的，我写在这里。",
+          "audio": "audio/lines/p00/00-07/l03.mp3",
+          "durationMs": 2062,
+          "pauseAfterMs": 550,
+          "rateTag": "normal",
+          "kana": "はい、 こちらに おがき しますね"
+        },
+        {
+          "id": "00-07-l04",
+          "speaker": "王（你）",
+          "isMe": true,
+          "side": "right",
+          "text": "ありがとうございます。",
+          "zh": "谢谢。",
+          "audio": "audio/lines/p00/00-07/l04.mp3",
+          "durationMs": 1063,
+          "pauseAfterMs": 650,
+          "rateTag": "normal"
+        }
+      ],
+      "altPrompts": [
+        {
+          "text": "はい、どうぞ。",
+          "note": "好的，给您",
+          "isTrap": false,
+          "audio": "audio/alts/p00/00-07/a01.mp3"
+        },
+        {
+          "text": "診察券に書いておきますね。",
+          "note": "写在挂号卡上",
+          "isTrap": false,
+          "audio": "audio/alts/p00/00-07/a02.mp3",
+          "kana": "しんさつけんに かいて おきますね"
+        }
+      ],
+      "replyTiers": {
+        "short": "書いていただけますか？",
+        "natural": "すみません、紙に書いていただけますか？",
+        "expand": "聞き間違いが怖いので、ここに書いていただけますか？"
+      },
+      "quickReplies": null,
+      "katakana": [],
+      "keywords": [
+        {
+          "word": "書いていただけますか？",
+          "meaning": "能写下来吗？"
+        },
+        {
+          "word": "メモしてもらえますか？",
+          "meaning": "口语一些"
+        }
+      ],
+      "holdouts": [
+        {
+          "id": "00-07-h01",
+          "text": "お薬は一日三回、毎食後にお飲みください。",
+          "hintZh": "信息太多请写下来",
+          "sampleReply": "すみません、紙に書いていただけますか？",
+          "audio": "audio/holdout/p00/00-07/h01.mp3",
+          "durationMs": 3343,
+          "sampleReplyAudio": "audio/holdout/p00/00-07/r01.mp3",
+          "kana": "おくすりわ いちにち さんかい、 まいしょくごに おのみください",
+          "sampleReplyKana": "すみません、 かみに かいて いただけますか"
+        },
+        {
+          "id": "00-07-h2",
+          "text": "お薬は食後三十分以内に、一日三回です。",
+          "hintZh": "请对方写下来避免听错",
+          "sampleReply": "すみません、紙に書いていただけますか？",
+          "audio": "audio/holdout/p00/00-07/h02.mp3",
+          "durationMs": 3851,
+          "sampleReplyAudio": "audio/holdout/p00/00-07/r02.mp3",
+          "kana": "おくすりわ しょくご さんじゅっぷん いないに、 いちにち さんかいです",
+          "sampleReplyKana": "すみません、 かみに かいて いただけますか"
+        }
+      ],
+      "altPromptsKind": "reaction",
+      "replyTiersAudio": {
+        "short": "audio/tiers/p00/00-07/short.mp3",
+        "natural": "audio/tiers/p00/00-07/natural.mp3",
+        "expand": "audio/tiers/p00/00-07/expand.mp3"
+      },
+      "replyTiersKana": {
+        "short": "かいて いただけますか",
+        "natural": "すみません、 かみに かいて いただけますか",
+        "expand": "きき まちがいが こわいので、 ここに かいて いただけますか"
+      }
+    },
+    {
+      "id": "00-08",
+      "titleZh": "请对方稍等",
+      "titleJa": "",
+      "context": "餐厅，还没想好点什么",
+      "fullAudio": "audio/full/p00/00-08.mp3",
+      "durationSec": 10.1,
+      "lines": [
+        {
+          "id": "00-08-l01",
+          "speaker": "店員",
+          "isMe": false,
+          "side": "left",
+          "text": "ご注文はお決まりですか？",
+          "zh": "决定好点什么了吗？",
+          "audio": "audio/lines/p00/00-08/l01.mp3",
+          "durationMs": 1513,
+          "pauseAfterMs": 500,
+          "rateTag": "normal",
+          "kana": "ごちゅうもんわ おきまりですか"
+        },
+        {
+          "id": "00-08-l02",
+          "speaker": "王（你）",
+          "isMe": true,
+          "side": "right",
+          "text": "あ、ちょっと待ってください。",
+          "zh": "啊，请稍等。",
+          "audio": "audio/lines/p00/00-08/l02.mp3",
+          "durationMs": 1592,
+          "pauseAfterMs": 900,
+          "rateTag": "normal",
+          "kana": "あ、 ちょっと まって ください"
+        },
+        {
+          "id": "00-08-l03",
+          "speaker": "王（你）",
+          "isMe": true,
+          "side": "right",
+          "text": "すみません、まだです。",
+          "zh": "不好意思，还没好。",
+          "audio": "audio/lines/p00/00-08/l03.mp3",
+          "durationMs": 1486,
+          "pauseAfterMs": 550,
+          "rateTag": "normal"
+        },
+        {
+          "id": "00-08-l04",
+          "speaker": "店員",
+          "isMe": false,
+          "side": "left",
+          "text": "はい。お決まりになりましたら、お呼びください。",
+          "zh": "好的。决定了请叫我。",
+          "audio": "audio/lines/p00/00-08/l04.mp3",
+          "durationMs": 2890,
+          "pauseAfterMs": 650,
+          "rateTag": "normal",
+          "kana": "はい、 おきまりに なりましたら、 および ください"
+        }
+      ],
+      "altPrompts": [
+        {
+          "text": "はい、ごゆっくりどうぞ。",
+          "note": "好的，您慢慢看",
+          "isTrap": false,
+          "audio": "audio/alts/p00/00-08/a01.mp3"
+        },
+        {
+          "text": "お決まりになりましたら、お呼びください。",
+          "note": "决定了叫我",
+          "isTrap": false,
+          "audio": "audio/alts/p00/00-08/a02.mp3",
+          "kana": "おきまりに なりましたら、 および ください"
+        }
+      ],
+      "replyTiers": {
+        "short": "ちょっと待ってください。",
+        "natural": "すみません、少し待っていただけますか？",
+        "expand": "あ、すみません。今すぐ準備しますので、少々お待ちください。"
+      },
+      "quickReplies": null,
+      "katakana": [],
+      "keywords": [
+        {
+          "word": "ちょっと待ってください。",
+          "meaning": "请稍等"
+        },
+        {
+          "word": "まだです。",
+          "meaning": "还没好"
+        },
+        {
+          "word": "もう少し考えます。",
+          "meaning": "我再想想"
+        }
+      ],
+      "holdouts": [
+        {
+          "id": "00-08-h01",
+          "text": "お飲み物だけでも、先にお伺いしましょうか？",
+          "hintZh": "店员先问饮料",
+          "sampleReply": "ちょっと待ってください。まだ決まってないです。",
+          "audio": "audio/holdout/p00/00-08/h01.mp3",
+          "durationMs": 3176,
+          "sampleReplyAudio": "audio/holdout/p00/00-08/r01.mp3",
+          "kana": "おのみものだけでも、 さきに おうかがい しましょおか",
+          "sampleReplyKana": "ちょっと まって ください、 まだ きまってないです"
+        },
+        {
+          "id": "00-08-h2",
+          "text": "ご注文はお決まりですか？",
+          "hintZh": "还没选好，请对方稍等",
+          "sampleReply": "すみません、ちょっと待ってください。",
+          "audio": "audio/holdout/p00/00-08/h02.mp3",
+          "durationMs": 1952,
+          "sampleReplyAudio": "audio/holdout/p00/00-08/r02.mp3",
+          "kana": "ごちゅうもんわ おきまりですか",
+          "sampleReplyKana": "すみません、 ちょっと まって ください"
+        }
+      ],
+      "altPromptsKind": "reaction",
+      "replyTiersAudio": {
+        "short": "audio/tiers/p00/00-08/short.mp3",
+        "natural": "audio/tiers/p00/00-08/natural.mp3",
+        "expand": "audio/tiers/p00/00-08/expand.mp3"
+      },
+      "replyTiersKana": {
+        "short": "ちょっと まって ください",
+        "natural": "すみません、 すこし まって いただけますか",
+        "expand": "あ、 すみません、 いま すぐ じゅんび しますので、 しょおしょお おまち ください"
+      }
+    },
+    {
+      "id": "00-09",
+      "titleZh": "用翻译软件",
+      "titleJa": "",
+      "context": "区役所窗口，想办的手续说不出来",
+      "fullAudio": "audio/full/p00/00-09.mp3",
+      "durationSec": 10.9,
+      "lines": [
+        {
+          "id": "00-09-l01",
+          "speaker": "王（你）",
+          "isMe": true,
+          "side": "right",
+          "text": "すみません、翻訳アプリを使ってもいいですか？",
+          "zh": "不好意思，我可以用翻译软件吗？",
+          "audio": "audio/lines/p00/00-09/l01.mp3",
+          "durationMs": 2867,
+          "pauseAfterMs": 500,
+          "rateTag": "normal",
+          "kana": "すみません、 ほんやくあぷりお つかっても いいですか"
+        },
+        {
+          "id": "00-09-l02",
+          "speaker": "窓口",
+          "isMe": false,
+          "side": "left",
+          "text": "はい、どうぞ。",
+          "zh": "可以，请用。",
+          "audio": "audio/lines/p00/00-09/l02.mp3",
+          "durationMs": 1133,
+          "pauseAfterMs": 850,
+          "rateTag": "normal"
+        },
+        {
+          "id": "00-09-l03",
+          "speaker": "王（你）",
+          "isMe": true,
+          "side": "right",
+          "text": "これを申し込みたいんです。",
+          "zh": "我想办这个。",
+          "audio": "audio/lines/p00/00-09/l03.mp3",
+          "durationMs": 1255,
+          "pauseAfterMs": 550,
+          "rateTag": "normal",
+          "kana": "これお もおしこみたい んです"
+        },
+        {
+          "id": "00-09-l04",
+          "speaker": "窓口",
+          "isMe": false,
+          "side": "left",
+          "text": "ああ、転入届ですね。かしこまりました。",
+          "zh": "啊，是迁入登记吧。好的。",
+          "audio": "audio/lines/p00/00-09/l04.mp3",
+          "durationMs": 3116,
+          "pauseAfterMs": 650,
+          "rateTag": "normal",
+          "kana": "ああ、 てんにゅうとどけですね、 かしこまりました"
+        }
+      ],
+      "altPrompts": [
+        {
+          "text": "こちらに話しかけてください。",
+          "note": "对方拿出翻译机让你对着说",
+          "isTrap": false,
+          "audio": "audio/alts/p00/00-09/a01.mp3",
+          "kana": "こちらに はなしかけて ください"
+        }
+      ],
+      "replyTiers": {
+        "short": "翻訳アプリ、いいですか？",
+        "natural": "すみません、翻訳アプリを使ってもいいですか？",
+        "expand": "うまく説明できないので、翻訳アプリを使わせてもらってもいいですか？"
+      },
+      "quickReplies": null,
+      "katakana": [],
+      "keywords": [
+        {
+          "word": "翻訳アプリを使ってもいいですか？",
+          "meaning": "可以用翻译软件吗？"
+        },
+        {
+          "word": "ちょっと調べてもいいですか？",
+          "meaning": "我查一下可以吗？"
+        }
+      ],
+      "holdouts": [
+        {
+          "id": "00-09-h01",
+          "text": "こちらの端末、多言語対応しておりますので。",
+          "hintZh": "窗口提示有多语言翻译机",
+          "sampleReply": "ありがとうございます。翻訳アプリを使ってもいいですか？",
+          "audio": "audio/holdout/p00/00-09/h01.mp3",
+          "durationMs": 3152,
+          "sampleReplyAudio": "audio/holdout/p00/00-09/r01.mp3",
+          "kana": "こちらの たんまつ、 たげんご たいおお して おりますので",
+          "sampleReplyKana": "ありがとお ございます、 ほんやくあぷりお つかっても いいですか"
+        },
+        {
+          "id": "00-09-h2",
+          "text": "どのようなご用件でしょうか？",
+          "hintZh": "表达不出来，申请用翻译软件",
+          "sampleReply": "すみません、翻訳アプリを使ってもいいですか？",
+          "audio": "audio/holdout/p00/00-09/h02.mp3",
+          "durationMs": 2048,
+          "sampleReplyAudio": "audio/holdout/p00/00-09/r02.mp3",
+          "kana": "どの よおな ごよおけんでしょおか",
+          "sampleReplyKana": "すみません、 ほんやくあぷりお つかっても いいですか"
+        }
+      ],
+      "altPromptsKind": "reaction",
+      "replyTiersAudio": {
+        "short": "audio/tiers/p00/00-09/short.mp3",
+        "natural": "audio/tiers/p00/00-09/natural.mp3",
+        "expand": "audio/tiers/p00/00-09/expand.mp3"
+      },
+      "replyTiersKana": {
+        "short": "ほんやくあぷり、 いいですか",
+        "natural": "すみません、 ほんやくあぷりお つかっても いいですか",
+        "expand": "うまく せつめえ できないので、 ほんやくあぷりお つかわせて もらっても いいですか"
+      }
+    },
+    {
+      "id": "00-10",
+      "titleZh": "说明自己还在学日语",
+      "titleJa": "",
+      "context": "公司楼下，被不认识的人搭话",
+      "fullAudio": "audio/full/p00/00-10.mp3",
+      "durationSec": 23.1,
+      "lines": [
+        {
+          "id": "00-10-l01",
+          "speaker": "鈴木",
+          "isMe": false,
+          "side": "left",
+          "text": "すみません、このビルの三階って、まだ工事中なんですかね？",
+          "zh": "不好意思，这栋楼三楼还在施工吗？",
+          "audio": "audio/lines/p00/00-10/l01.mp3",
+          "durationMs": 6083,
+          "pauseAfterMs": 550,
+          "rateTag": "fast",
+          "kana": "すみません、 この びるの さんがいって、 まだ こおじちゅうな んですかね"
+        },
+        {
+          "id": "00-10-l02",
+          "speaker": "王（你）",
+          "isMe": true,
+          "side": "right",
+          "text": "すみません、日本語はまだ勉強中なので、ゆっくりだと助かります。",
+          "zh": "不好意思，我日语还在学，说慢一点就太好了。",
+          "audio": "audio/lines/p00/00-10/l02.mp3",
+          "durationMs": 4391,
+          "pauseAfterMs": 550,
+          "rateTag": "normal",
+          "kana": "すみません、 にほんごわ まだ べんきょおちゅうなので、 ゆっくりだと たすかります"
+        },
+        {
+          "id": "00-10-l03",
+          "speaker": "鈴木",
+          "isMe": false,
+          "side": "left",
+          "text": "あ、そうなんですね。三階は、工事中ですか？",
+          "zh": "啊，这样啊。三楼，在施工吗？",
+          "audio": "audio/lines/p00/00-10/l03.mp3",
+          "durationMs": 8511,
+          "pauseAfterMs": 550,
+          "rateTag": "slow",
+          "kana": "あ、 そおな んですね、 さんがいわ、 こおじちゅうですか"
+        },
+        {
+          "id": "00-10-l04",
+          "speaker": "王（你）",
+          "isMe": true,
+          "side": "right",
+          "text": "すみません、わからないです。",
+          "zh": "不好意思，我不知道。",
+          "audio": "audio/lines/p00/00-10/l04.mp3",
+          "durationMs": 1768,
+          "pauseAfterMs": 650,
+          "rateTag": "normal"
+        }
+      ],
+      "altPrompts": [
+        {
+          "text": "大丈夫ですよ。",
+          "note": "没关系的",
+          "isTrap": false,
+          "audio": "audio/alts/p00/00-10/a01.mp3",
+          "kana": "だいじょおぶですよ"
+        },
+        {
+          "text": "ゆっくり話しますね。",
+          "note": "我慢点说",
+          "isTrap": false,
+          "audio": "audio/alts/p00/00-10/a02.mp3",
+          "kana": "ゆっくり はなしますね"
+        },
+        {
+          "text": "上手じゃないですか。",
+          "note": "这不是挺好的嘛",
+          "isTrap": false,
+          "audio": "audio/alts/p00/00-10/a03.mp3",
+          "kana": "じょおずじゃないですか"
+        }
+      ],
+      "replyTiers": {
+        "short": "まだ勉強中です。",
+        "natural": "まだ日本語を勉強中なので、ゆっくりだと助かります。",
+        "expand": "日本に来たばかりでまだ勉強中なので、簡単な言葉だとありがたいです。"
+      },
+      "quickReplies": null,
+      "katakana": [],
+      "keywords": [
+        {
+          "word": "日本語はまだ勉強中です。",
+          "meaning": "我日语还在学"
+        },
+        {
+          "word": "簡単な日本語なら、わかります。",
+          "meaning": "简单的日语我能听懂"
+        },
+        {
+          "word": "ゆっくりだと助かります。",
+          "meaning": "慢一点就帮大忙了"
+        }
+      ],
+      "holdouts": [
+        {
+          "id": "00-10-h01",
+          "text": "あ、お急ぎのところすみません、ここって郵便局近いですか？",
+          "hintZh": "陌生人问路",
+          "sampleReply": "すみません、日本語はまだ勉強中なので、ゆっくりだと助かります。",
+          "audio": "audio/holdout/p00/00-10/h01.mp3",
+          "durationMs": 4494,
+          "sampleReplyAudio": "audio/holdout/p00/00-10/r01.mp3",
+          "kana": "あ、 おいそぎの ところすみません、 ここって ゆうびんきょく ちかいですか",
+          "sampleReplyKana": "すみません、 にほんごわ まだ べんきょおちゅうなので、 ゆっくりだと たすかります"
+        },
+        {
+          "id": "00-10-h2",
+          "text": "お仕事はどちらの分野でいらっしゃいますか？",
+          "hintZh": "先表明自己还在学日语，降低压力",
+          "sampleReply": "すみません、日本語はまだ勉強中なので、ゆっくりだと助かります。",
+          "audio": "audio/holdout/p00/00-10/h02.mp3",
+          "durationMs": 2773,
+          "sampleReplyAudio": "audio/holdout/p00/00-10/r02.mp3",
+          "kana": "おしごとわ どちらの ぶんやで いらっしゃいますか",
+          "sampleReplyKana": "すみません、 にほんごわ まだ べんきょおちゅうなので、 ゆっくりだと たすかります"
+        }
+      ],
+      "altPromptsKind": "reaction",
+      "replyTiersAudio": {
+        "short": "audio/tiers/p00/00-10/short.mp3",
+        "natural": "audio/tiers/p00/00-10/natural.mp3",
+        "expand": "audio/tiers/p00/00-10/expand.mp3"
+      },
+      "replyTiersKana": {
+        "short": "まだ べんきょおちゅうです",
+        "natural": "まだ にほんごお べんきょおちゅうなので、 ゆっくりだと たすかります",
+        "expand": "にっぽんに きたばかりで まだ べんきょおちゅうなので、 かんたんな ことばだと ありがたいです"
+      }
+    },
+    {
+      "id": "00-11",
+      "titleZh": "没听清数字、时间",
+      "titleJa": "",
+      "context": "收银台 / 问公交车",
+      "fullAudio": "audio/full/p00/00-11.mp3",
+      "durationSec": 19.4,
+      "lines": [
+        {
+          "id": "00-11-l01",
+          "speaker": "店員",
+          "isMe": false,
+          "side": "left",
+          "text": "お会計、千三百八十円です。",
+          "zh": "一共 1380 日元。",
+          "audio": "audio/lines/p00/00-11/l01.mp3",
+          "durationMs": 2642,
+          "pauseAfterMs": 550,
+          "rateTag": "normal",
+          "kana": "おかいけえ、 せん さんびゃく はちじゅうえんです"
+        },
+        {
+          "id": "00-11-l02",
+          "speaker": "王（你）",
+          "isMe": true,
+          "side": "right",
+          "text": "すみません、いくらですか？",
+          "zh": "不好意思，多少钱？",
+          "audio": "audio/lines/p00/00-11/l02.mp3",
+          "durationMs": 1775,
+          "pauseAfterMs": 500,
+          "rateTag": "normal"
+        },
+        {
+          "id": "00-11-l03",
+          "speaker": "店員",
+          "isMe": false,
+          "side": "left",
+          "text": "千、三百、八十円です。",
+          "zh": "一千、三百、八十日元。",
+          "audio": "audio/lines/p00/00-11/l03.mp3",
+          "durationMs": 3694,
+          "pauseAfterMs": 450,
+          "rateTag": "slow",
+          "kana": "せん、 さんびゃく、 はちじゅうえんです"
+        },
+        {
+          "id": "00-11-l04",
+          "speaker": "王（你）",
+          "isMe": true,
+          "side": "right",
+          "text": "はい。",
+          "zh": "好。",
+          "audio": "audio/lines/p00/00-11/l04.mp3",
+          "durationMs": 198,
+          "pauseAfterMs": 1200,
+          "rateTag": "normal"
+        },
+        {
+          "id": "00-11-l05",
+          "speaker": "王（你）",
+          "isMe": true,
+          "side": "right",
+          "text": "次のバスは何時ですか？",
+          "zh": "下一班公交几点？",
+          "audio": "audio/lines/p00/00-11/l05.mp3",
+          "durationMs": 1336,
+          "pauseAfterMs": 500,
+          "rateTag": "normal",
+          "kana": "つぎの ばすわ なんじですか"
+        },
+        {
+          "id": "00-11-l06",
+          "speaker": "駅員",
+          "isMe": false,
+          "side": "left",
+          "text": "十時十五分です。",
+          "zh": "10 点 15 分。",
+          "audio": "audio/lines/p00/00-11/l06.mp3",
+          "durationMs": 1152,
+          "pauseAfterMs": 500,
+          "rateTag": "normal",
+          "kana": "じゅうじ じゅう ごふんです"
+        },
+        {
+          "id": "00-11-l07",
+          "speaker": "王（你）",
+          "isMe": true,
+          "side": "right",
+          "text": "十時……十五分ですか？",
+          "zh": "10 点……15 分吗？",
+          "audio": "audio/lines/p00/00-11/l07.mp3",
+          "durationMs": 1875,
+          "pauseAfterMs": 450,
+          "rateTag": "normal",
+          "kana": "じゅうじ、 じゅう ごふんですか"
+        },
+        {
+          "id": "00-11-l08",
+          "speaker": "駅員",
+          "isMe": false,
+          "side": "left",
+          "text": "はい、十時十五分です。",
+          "zh": "对，10 点 15 分。",
+          "audio": "audio/lines/p00/00-11/l08.mp3",
+          "durationMs": 1923,
+          "pauseAfterMs": 650,
+          "rateTag": "normal",
+          "kana": "はい、 じゅうじ じゅう ごふんです"
+        }
+      ],
+      "altPrompts": [
+        {
+          "text": "画面に出ています。",
+          "note": "屏幕上有显示",
+          "isTrap": false,
+          "audio": "audio/alts/p00/00-11/a01.mp3",
+          "kana": "がめんに でて います"
+        },
+        {
+          "text": "こちらです。",
+          "note": "指给你看",
+          "isTrap": false,
+          "audio": "audio/alts/p00/00-11/a02.mp3"
+        }
+      ],
+      "replyTiers": {
+        "short": "すみません、いくらですか？",
+        "natural": "すみません、何時かもう一回いいですか？",
+        "expand": "数字が聞き取れなかったので、もう一度お願いできますか？"
+      },
+      "quickReplies": null,
+      "katakana": [],
+      "keywords": [
+        {
+          "word": "いくらですか？",
+          "meaning": "多少钱？"
+        },
+        {
+          "word": "何時ですか？",
+          "meaning": "几点？"
+        },
+        {
+          "word": "〜時〜分ですか？",
+          "meaning": "复述确认"
+        }
+      ],
+      "holdouts": [
+        {
+          "id": "00-11-h01",
+          "text": "お会計、四千八百七十円になります。",
+          "hintZh": "没听清金额请重说",
+          "sampleReply": "すみません、いくらですか？",
+          "audio": "audio/holdout/p00/00-11/h01.mp3",
+          "durationMs": 2943,
+          "sampleReplyAudio": "audio/holdout/p00/00-11/r01.mp3",
+          "kana": "おかいけえ、 よんせん はっぴゃく ななじゅうえんに なります"
+        },
+        {
+          "id": "00-11-h2",
+          "text": "お会計は、せんよんひゃくはちじゅうえんになります。",
+          "hintZh": "没听清金额，直接确认",
+          "sampleReply": "すみません、いくらですか？",
+          "audio": "audio/holdout/p00/00-11/h02.mp3",
+          "durationMs": 3179,
+          "sampleReplyAudio": "audio/holdout/p00/00-11/r02.mp3",
+          "kana": "おかいけえわ、 せんよんひゃくはちじゅうえんに なります"
+        }
+      ],
+      "altPromptsKind": "reaction",
+      "replyTiersAudio": {
+        "short": "audio/tiers/p00/00-11/short.mp3",
+        "natural": "audio/tiers/p00/00-11/natural.mp3",
+        "expand": "audio/tiers/p00/00-11/expand.mp3"
+      },
+      "replyTiersKana": {
+        "natural": "すみません、 なんじか もお いっかい いいですか",
+        "expand": "すうじが ききとれなかったので、 もおいちど おねがい できますか"
+      }
+    },
+    {
+      "id": "00-12",
+      "titleZh": "礼貌拒绝、请求帮助",
+      "titleJa": "",
+      "context": "超市推销会员卡 / 车站售票机求助",
+      "fullAudio": "audio/full/p00/00-12.mp3",
+      "durationSec": 24.7,
+      "lines": [
+        {
+          "id": "00-12-l01",
+          "speaker": "店員",
+          "isMe": false,
+          "side": "left",
+          "text": "ただいま、こちらの会員登録をしていただくと、今日のお買い物が五パーセント引きになりますが……。",
+          "zh": "现在注册会员的话，今天购物可以打九五折……",
+          "audio": "audio/lines/p00/00-12/l01.mp3",
+          "durationMs": 6074,
+          "pauseAfterMs": 550,
+          "rateTag": "normal",
+          "kana": "ただいま、 こちらの かいいんとおろくお して いただくと、 きょおの おかいものが ごぱあせんとびきに なりますが"
+        },
+        {
+          "id": "00-12-l02",
+          "speaker": "王（你）",
+          "isMe": true,
+          "side": "right",
+          "text": "あ、大丈夫です。ありがとうございます。",
+          "zh": "啊，不用了，谢谢。",
+          "audio": "audio/lines/p00/00-12/l02.mp3",
+          "durationMs": 2763,
+          "pauseAfterMs": 500,
+          "rateTag": "normal",
+          "kana": "あ、 だいじょおぶです、 ありがとお ございます"
+        },
+        {
+          "id": "00-12-l03",
+          "speaker": "店員",
+          "isMe": false,
+          "side": "left",
+          "text": "失礼しました。",
+          "zh": "打扰了。",
+          "audio": "audio/lines/p00/00-12/l03.mp3",
+          "durationMs": 805,
+          "pauseAfterMs": 1200,
+          "rateTag": "normal",
+          "kana": "しつれえ しました"
+        },
+        {
+          "id": "00-12-l04",
+          "speaker": "王（你）",
+          "isMe": true,
+          "side": "right",
+          "text": "すみません、ちょっといいですか？この機械の使い方がわからなくて……。",
+          "zh": "不好意思，打扰一下。这台机器我不会用……",
+          "audio": "audio/lines/p00/00-12/l04.mp3",
+          "durationMs": 4409,
+          "pauseAfterMs": 550,
+          "rateTag": "normal",
+          "kana": "すみません、 ちょっと いいですか、 この きかいの つかいかたが わからなくて"
+        },
+        {
+          "id": "00-12-l05",
+          "speaker": "駅員",
+          "isMe": false,
+          "side": "left",
+          "text": "はい、どうされました？",
+          "zh": "好的，怎么了？",
+          "audio": "audio/lines/p00/00-12/l05.mp3",
+          "durationMs": 1670,
+          "pauseAfterMs": 500,
+          "rateTag": "normal"
+        },
+        {
+          "id": "00-12-l06",
+          "speaker": "王（你）",
+          "isMe": true,
+          "side": "right",
+          "text": "新宿までの切符を買いたいんです。",
+          "zh": "我想买到新宿的票。",
+          "audio": "audio/lines/p00/00-12/l06.mp3",
+          "durationMs": 1823,
+          "pauseAfterMs": 500,
+          "rateTag": "normal",
+          "kana": "しんじゅくまでの きっぷお かいたい んです"
+        },
+        {
+          "id": "00-12-l07",
+          "speaker": "駅員",
+          "isMe": false,
+          "side": "left",
+          "text": "はい、ではこちらのボタンを押してください。",
+          "zh": "好，那请按这个按钮。",
+          "audio": "audio/lines/p00/00-12/l07.mp3",
+          "durationMs": 2682,
+          "pauseAfterMs": 650,
+          "rateTag": "normal",
+          "kana": "はい、 でわ こちらの ぼたんお おして ください"
+        }
+      ],
+      "altPrompts": [
+        {
+          "text": "失礼しました。／かしこまりました。",
+          "note": "被拒绝后",
+          "isTrap": false,
+          "kana": "しつれえ しました"
+        },
+        {
+          "text": "どうされました？／どうしましたか？",
+          "note": "被求助时",
+          "isTrap": false
+        },
+        {
+          "text": "ご案内しますね。",
+          "note": "我带您去",
+          "isTrap": false,
+          "audio": "audio/alts/p00/00-12/a03.mp3",
+          "kana": "ごあんない しますね"
+        }
+      ],
+      "replyTiers": {
+        "short": "大丈夫です。／ちょっといいですか？",
+        "natural": "あ、大丈夫です。ありがとうございます。",
+        "expand": "すみません、今お時間よろしいでしょうか？少し手伝っていただけると助かります。"
+      },
+      "quickReplies": null,
+      "katakana": [],
+      "keywords": [
+        {
+          "word": "大丈夫です、ありがとうございます。",
+          "meaning": "拒绝（配合摆手）"
+        },
+        {
+          "word": "すみません、ちょっといいですか？",
+          "meaning": "求助的开头"
+        },
+        {
+          "word": "〜がわからなくて……",
+          "meaning": "说明困难"
+        },
+        {
+          "word": "手伝っていただけますか？",
+          "meaning": "能帮我一下吗"
+        }
+      ],
+      "holdouts": [
+        {
+          "id": "00-12-h01",
+          "text": "今ならポイント五倍キャンペーン中ですが、いかがでしょうか？",
+          "hintZh": "推销礼貌拒绝",
+          "sampleReply": "あ、大丈夫です。ありがとうございます。",
+          "audio": "audio/holdout/p00/00-12/h01.mp3",
+          "durationMs": 3762,
+          "sampleReplyAudio": "audio/holdout/p00/00-12/r01.mp3",
+          "kana": "いまなら ぽいんと ごばい きゃんぺえんちゅうですが、 いかがでしょおか",
+          "sampleReplyKana": "あ、 だいじょおぶです、 ありがとお ございます"
+        },
+        {
+          "id": "00-12-h2",
+          "text": "こちらのカードも一緒にいかがですか？",
+          "hintZh": "礼貌拒绝推销",
+          "sampleReply": "あ、大丈夫です。ありがとうございます。",
+          "audio": "audio/holdout/p00/00-12/h02.mp3",
+          "durationMs": 2464,
+          "sampleReplyAudio": "audio/holdout/p00/00-12/r02.mp3",
+          "kana": "こちらの かあども いっしょに いかがですか",
+          "sampleReplyKana": "あ、 だいじょおぶです、 ありがとお ございます"
+        }
+      ],
+      "altPromptsKind": "reaction",
+      "replyTiersAudio": {
+        "short": "audio/tiers/p00/00-12/short.mp3",
+        "natural": "audio/tiers/p00/00-12/natural.mp3",
+        "expand": "audio/tiers/p00/00-12/expand.mp3"
+      },
+      "replyTiersKana": {
+        "short": "だいじょおぶです",
+        "natural": "あ、 だいじょおぶです、 ありがとお ございます",
+        "expand": "すみません、 いま お じかん よろしいでしょおか、 すこし てつだって いただけると たすかります"
+      }
+    }
+  ]
+}

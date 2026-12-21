@@ -1,0 +1,61 @@
+{
+  "version": "2.0.0",
+  "defaultPackId": "social-20",
+  "packs": [
+    {
+      "id": "03-greeting-basic",
+      "code": "03",
+      "title": "初次见面与寒暄 · 基础版",
+      "subtitle": "听难说简 · 3 档回答（先攻克这一课）",
+      "models": ["C"],
+      "priority": "P0",
+      "plannedScenes": 12,
+      "status": "planned",
+      "lifeArea": "greeting"
+    },
+    {
+      "id": "00-survival",
+      "code": "00",
+      "title": "救命包 · 听不懂时怎么办",
+      "subtitle": "所有人的安全气囊，15–25 秒极短整块",
+      "models": ["A", "D"],
+      "priority": "P0",
+      "plannedScenes": 12,
+      "status": "planned",
+      "lifeArea": "survival"
+    },
+    {
+      "id": "01-konbini",
+      "code": "01",
+      "title": "便利店与超市（旗舰包）",
+      "subtitle": "N → 意图 → 最小有效表达 · 含串联结账实战",
+      "models": ["A", "B"],
+      "priority": "P0",
+      "plannedScenes": 12,
+      "status": "planned",
+      "lifeArea": "shopping"
+    },
+    {
+      "id": "04-numbers-time",
+      "code": "04",
+      "title": "数字、时间与日期",
+      "subtitle": "14日/4日 · 800円/8000円 · 客观听辨特训",
+      "models": ["D"],
+      "priority": "P0",
+      "plannedScenes": 12,
+      "status": "planned",
+      "lifeArea": "numbers"
+    },
+    {
+      "id": "social-20",
+      "code": "07",
+      "title": "社交与自我介绍 · 进阶",
+      "subtitle": "已有 20 段完整对话 · 206 句 · 72 条变式",
+      "models": ["C"],
+      "priority": "ready",
+      "plannedScenes": 20,
+      "status": "ready",
+      "lifeArea": "social"
+    }
+  ]
+}

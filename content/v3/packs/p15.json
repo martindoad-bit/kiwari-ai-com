@@ -1,0 +1,612 @@
+{
+  "id": "p15",
+  "code": "15",
+  "batch": 3,
+  "batchLabel": "第 3 批 · 社交关系",
+  "title": "生活服务",
+  "shortTitle": "生活服务",
+  "subtitle": "理发、健身房、干洗、修电器、退换货、眼镜、按摩（10 场）",
+  "model": "N→1",
+  "sceneCount": 10,
+  "totalDurationSec": 59.0,
+  "scenes": [
+    {
+      "id": "15-01",
+      "titleZh": "理发：说要求",
+      "titleJa": "",
+      "context": "",
+      "fullAudio": "audio/full/p15/15-01.mp3",
+      "durationSec": 6.3,
+      "lines": [
+        {
+          "id": "15-01-l01",
+          "speaker": "店員",
+          "isMe": false,
+          "side": "left",
+          "text": "今日は、どうされますか？",
+          "zh": "今天想怎么剪？",
+          "audio": "audio/lines/p15/15-01/l01.mp3",
+          "durationMs": 1649,
+          "pauseAfterMs": 450,
+          "rateTag": "normal"
+        },
+        {
+          "id": "15-01-l02",
+          "speaker": "王（你）",
+          "isMe": true,
+          "side": "right",
+          "text": "全体的に、短くしてください。耳が出るくらいで。",
+          "zh": "整体剪短一点，露出耳朵。",
+          "audio": "audio/lines/p15/15-01/l02.mp3",
+          "durationMs": 3529,
+          "pauseAfterMs": 650,
+          "rateTag": "normal"
+        }
+      ],
+      "altPrompts": [],
+      "replyTiers": null,
+      "quickReplies": null,
+      "katakana": [],
+      "keywords": [],
+      "holdouts": [
+        {
+          "id": "15-01-h01",
+          "text": "後ろは、刈り上げますか？",
+          "hintZh": "后面推上去吗？",
+          "sampleReply": "いえ、自然な感じでお願いします。",
+          "audio": "audio/holdout/p15/15-01/h01.mp3",
+          "durationMs": 1814
+        }
+      ]
+    },
+    {
+      "id": "15-02",
+      "titleZh": "理发：过程中",
+      "titleJa": "",
+      "context": "",
+      "fullAudio": "audio/full/p15/15-02.mp3",
+      "durationSec": 7.2,
+      "lines": [
+        {
+          "id": "15-02-l01",
+          "speaker": "店員",
+          "isMe": false,
+          "side": "left",
+          "text": "前髪は、どうしますか？",
+          "zh": "刘海怎么弄？",
+          "audio": "audio/lines/p15/15-02/l01.mp3",
+          "durationMs": 1772,
+          "pauseAfterMs": 450,
+          "rateTag": "normal"
+        },
+        {
+          "id": "15-02-l02",
+          "speaker": "王（你）",
+          "isMe": true,
+          "side": "right",
+          "text": "少しだけ、切ってください。",
+          "zh": "剪一点点。",
+          "audio": "audio/lines/p15/15-02/l02.mp3",
+          "durationMs": 1665,
+          "pauseAfterMs": 450,
+          "rateTag": "normal"
+        },
+        {
+          "id": "15-02-l03",
+          "speaker": "店員",
+          "isMe": false,
+          "side": "left",
+          "text": "シャンプーしますか？",
+          "zh": "洗头吗？",
+          "audio": "audio/lines/p15/15-02/l03.mp3",
+          "durationMs": 1011,
+          "pauseAfterMs": 450,
+          "rateTag": "normal"
+        },
+        {
+          "id": "15-02-l04",
+          "speaker": "王（你）",
+          "isMe": true,
+          "side": "right",
+          "text": "お願いします。",
+          "zh": "要。",
+          "audio": "audio/lines/p15/15-02/l04.mp3",
+          "durationMs": 738,
+          "pauseAfterMs": 650,
+          "rateTag": "normal"
+        }
+      ],
+      "altPrompts": [],
+      "replyTiers": null,
+      "quickReplies": null,
+      "katakana": [
+        {
+          "word": "シャンプー",
+          "mora": "シャ・ン・プー",
+          "origin": "shampoo",
+          "zh": "洗发",
+          "audio": "audio/kata/k_527731b7a5.mp3"
+        },
+        {
+          "word": "ワックス",
+          "mora": "ワッ・ク・ス",
+          "origin": "wax",
+          "zh": "发蜡",
+          "audio": "audio/kata/k_05dc6ddeb3.mp3"
+        }
+      ],
+      "keywords": [],
+      "holdouts": [
+        {
+          "id": "15-02-h01",
+          "text": "ワックス、つけますか？",
+          "hintZh": "要打发蜡吗？",
+          "sampleReply": "大丈夫です。",
+          "audio": "audio/holdout/p15/15-02/h01.mp3",
+          "durationMs": 1732
+        }
+      ]
+    },
+    {
+      "id": "15-03",
+      "titleZh": "健身房入会",
+      "titleJa": "",
+      "context": "",
+      "fullAudio": "audio/full/p15/15-03.mp3",
+      "durationSec": 6.0,
+      "lines": [
+        {
+          "id": "15-03-l01",
+          "speaker": "王（你）",
+          "isMe": true,
+          "side": "right",
+          "text": "入会したいんですが。",
+          "zh": "我想办会员。",
+          "audio": "audio/lines/p15/15-03/l01.mp3",
+          "durationMs": 1071,
+          "pauseAfterMs": 450,
+          "rateTag": "normal"
+        },
+        {
+          "id": "15-03-l02",
+          "speaker": "店員",
+          "isMe": false,
+          "side": "left",
+          "text": "月会費は八千円で、入会金が三千円になります。",
+          "zh": "月费8000，入会费3000。",
+          "audio": "audio/lines/p15/15-03/l02.mp3",
+          "durationMs": 3869,
+          "pauseAfterMs": 650,
+          "rateTag": "normal"
+        }
+      ],
+      "altPrompts": [],
+      "replyTiers": null,
+      "quickReplies": null,
+      "katakana": [],
+      "keywords": [],
+      "holdouts": [
+        {
+          "id": "15-03-h01",
+          "text": "本日ご入会いただくと、入会金が無料になります。",
+          "hintZh": "今天入会免入会费",
+          "sampleReply": "じゃあ、今日お願いします。",
+          "audio": "audio/holdout/p15/15-03/h01.mp3",
+          "durationMs": 3510
+        }
+      ]
+    },
+    {
+      "id": "15-04",
+      "titleZh": "健身房使用说明",
+      "titleJa": "",
+      "context": "",
+      "fullAudio": "audio/full/p15/15-04.mp3",
+      "durationSec": 4.9,
+      "lines": [
+        {
+          "id": "15-04-l01",
+          "speaker": "店員",
+          "isMe": false,
+          "side": "left",
+          "text": "マシンを使ったら、こちらのタオルで拭いてください。",
+          "zh": "用完器械请用毛巾擦一下。",
+          "audio": "audio/lines/p15/15-04/l01.mp3",
+          "durationMs": 3178,
+          "pauseAfterMs": 450,
+          "rateTag": "normal"
+        },
+        {
+          "id": "15-04-l02",
+          "speaker": "王（你）",
+          "isMe": true,
+          "side": "right",
+          "text": "わかりました。",
+          "zh": "明白了。",
+          "audio": "audio/lines/p15/15-04/l02.mp3",
+          "durationMs": 610,
+          "pauseAfterMs": 650,
+          "rateTag": "normal"
+        }
+      ],
+      "altPrompts": [],
+      "replyTiers": null,
+      "quickReplies": null,
+      "katakana": [
+        {
+          "word": "マシン",
+          "mora": "マ・シ・ン",
+          "origin": "machine",
+          "zh": "器械",
+          "audio": "audio/kata/k_7944ce6109.mp3"
+        },
+        {
+          "word": "タオル",
+          "mora": "タ・オ・ル",
+          "origin": "towel",
+          "zh": "毛巾",
+          "audio": "audio/kata/k_ab3ea82f2c.mp3"
+        },
+        {
+          "word": "ロッカー",
+          "mora": "ロッ・カー",
+          "origin": "locker",
+          "zh": "储物柜",
+          "audio": "audio/kata/k_72f2dfcdd9.mp3"
+        }
+      ],
+      "keywords": [],
+      "holdouts": [
+        {
+          "id": "15-04-h01",
+          "text": "混雑時は、一台三十分までとなっております。",
+          "hintZh": "人多限用30分钟",
+          "sampleReply": "わかりました。",
+          "audio": "audio/holdout/p15/15-04/h01.mp3",
+          "durationMs": 3181
+        }
+      ]
+    },
+    {
+      "id": "15-05",
+      "titleZh": "干洗店",
+      "titleJa": "",
+      "context": "",
+      "fullAudio": "audio/full/p15/15-05.mp3",
+      "durationSec": 6.9,
+      "lines": [
+        {
+          "id": "15-05-l01",
+          "speaker": "店員",
+          "isMe": false,
+          "side": "left",
+          "text": "シミ抜きも、されますか？",
+          "zh": "要去污渍吗？",
+          "audio": "audio/lines/p15/15-05/l01.mp3",
+          "durationMs": 1788,
+          "pauseAfterMs": 450,
+          "rateTag": "normal"
+        },
+        {
+          "id": "15-05-l02",
+          "speaker": "王（你）",
+          "isMe": true,
+          "side": "right",
+          "text": "はい、お願いします。",
+          "zh": "要。",
+          "audio": "audio/lines/p15/15-05/l02.mp3",
+          "durationMs": 1509,
+          "pauseAfterMs": 450,
+          "rateTag": "normal"
+        },
+        {
+          "id": "15-05-l03",
+          "speaker": "店員",
+          "isMe": false,
+          "side": "left",
+          "text": "仕上がりは、金曜日になります。",
+          "zh": "周五可以取。",
+          "audio": "audio/lines/p15/15-05/l03.mp3",
+          "durationMs": 2079,
+          "pauseAfterMs": 650,
+          "rateTag": "normal"
+        }
+      ],
+      "altPrompts": [],
+      "replyTiers": null,
+      "quickReplies": null,
+      "katakana": [
+        {
+          "word": "クリーニング",
+          "mora": "ク・リー・ニ・ン・グ",
+          "origin": "cleaning",
+          "zh": "干洗",
+          "audio": "audio/kata/k_750c5e8230.mp3"
+        }
+      ],
+      "keywords": [],
+      "holdouts": [
+        {
+          "id": "15-05-h01",
+          "text": "こちらの素材は、別料金になります。",
+          "hintZh": "此材质另收费",
+          "sampleReply": "わかりました。",
+          "audio": "audio/holdout/p15/15-05/h01.mp3",
+          "durationMs": 2488
+        }
+      ]
+    },
+    {
+      "id": "15-06",
+      "titleZh": "修电器",
+      "titleJa": "",
+      "context": "",
+      "fullAudio": "audio/full/p15/15-06.mp3",
+      "durationSec": 7.7,
+      "lines": [
+        {
+          "id": "15-06-l01",
+          "speaker": "店員",
+          "isMe": false,
+          "side": "left",
+          "text": "保証書は、お持ちですか？",
+          "zh": "带保修卡了吗？",
+          "audio": "audio/lines/p15/15-06/l01.mp3",
+          "durationMs": 1963,
+          "pauseAfterMs": 450,
+          "rateTag": "normal"
+        },
+        {
+          "id": "15-06-l02",
+          "speaker": "王（你）",
+          "isMe": true,
+          "side": "right",
+          "text": "はい、あります。",
+          "zh": "带了。",
+          "audio": "audio/lines/p15/15-06/l02.mp3",
+          "durationMs": 1093,
+          "pauseAfterMs": 450,
+          "rateTag": "normal"
+        },
+        {
+          "id": "15-06-l03",
+          "speaker": "店員",
+          "isMe": false,
+          "side": "left",
+          "text": "お見積もりを出しますので、少々お待ちください。",
+          "zh": "我出个报价请稍等。",
+          "audio": "audio/lines/p15/15-06/l03.mp3",
+          "durationMs": 3093,
+          "pauseAfterMs": 650,
+          "rateTag": "normal"
+        }
+      ],
+      "altPrompts": [],
+      "replyTiers": null,
+      "quickReplies": null,
+      "katakana": [],
+      "keywords": [],
+      "holdouts": [
+        {
+          "id": "15-06-h01",
+          "text": "部品の取り寄せに、一週間ほどかかります。",
+          "hintZh": "调货要一周左右",
+          "sampleReply": "わかりました。",
+          "audio": "audio/holdout/p15/15-06/h01.mp3",
+          "durationMs": 2865
+        }
+      ]
+    },
+    {
+      "id": "15-07",
+      "titleZh": "电器店逛",
+      "titleJa": "",
+      "context": "",
+      "fullAudio": "audio/full/p15/15-07.mp3",
+      "durationSec": 4.8,
+      "lines": [
+        {
+          "id": "15-07-l01",
+          "speaker": "店員",
+          "isMe": false,
+          "side": "left",
+          "text": "何かお探しですか？",
+          "zh": "您在找什么吗？",
+          "audio": "audio/lines/p15/15-07/l01.mp3",
+          "durationMs": 1343,
+          "pauseAfterMs": 450,
+          "rateTag": "normal"
+        },
+        {
+          "id": "15-07-l02",
+          "speaker": "王（你）",
+          "isMe": true,
+          "side": "right",
+          "text": "見ているだけです。ありがとうございます。",
+          "zh": "只是看看谢谢。",
+          "audio": "audio/lines/p15/15-07/l02.mp3",
+          "durationMs": 2314,
+          "pauseAfterMs": 650,
+          "rateTag": "normal"
+        }
+      ],
+      "altPrompts": [],
+      "replyTiers": null,
+      "quickReplies": null,
+      "katakana": [],
+      "keywords": [],
+      "holdouts": [
+        {
+          "id": "15-07-h01",
+          "text": "今なら、ポイントが十パーセントつきます。",
+          "hintZh": "现在返10%积分",
+          "sampleReply": "ありがとうございます。",
+          "audio": "audio/holdout/p15/15-07/h01.mp3",
+          "durationMs": 2642
+        }
+      ]
+    },
+    {
+      "id": "15-08",
+      "titleZh": "退货、换货",
+      "titleJa": "",
+      "context": "",
+      "fullAudio": "audio/full/p15/15-08.mp3",
+      "durationSec": 6.6,
+      "lines": [
+        {
+          "id": "15-08-l01",
+          "speaker": "王（你）",
+          "isMe": true,
+          "side": "right",
+          "text": "これ、返品できますか？",
+          "zh": "这个能退吗？",
+          "audio": "audio/lines/p15/15-08/l01.mp3",
+          "durationMs": 1709,
+          "pauseAfterMs": 450,
+          "rateTag": "normal"
+        },
+        {
+          "id": "15-08-l02",
+          "speaker": "店員",
+          "isMe": false,
+          "side": "left",
+          "text": "レシートはお持ちですか？未開封でしたら、可能です。",
+          "zh": "带小票了吗？未拆封可以。",
+          "audio": "audio/lines/p15/15-08/l02.mp3",
+          "durationMs": 3803,
+          "pauseAfterMs": 650,
+          "rateTag": "normal"
+        }
+      ],
+      "altPrompts": [],
+      "replyTiers": null,
+      "quickReplies": null,
+      "katakana": [],
+      "keywords": [],
+      "holdouts": [
+        {
+          "id": "15-08-h01",
+          "text": "セール品は、返品をお受けできないんです。",
+          "hintZh": "打折品不退",
+          "sampleReply": "わかりました。",
+          "audio": "audio/holdout/p15/15-08/h01.mp3",
+          "durationMs": 2608
+        }
+      ]
+    },
+    {
+      "id": "15-09",
+      "titleZh": "眼镜店",
+      "titleJa": "",
+      "context": "",
+      "fullAudio": "audio/full/p15/15-09.mp3",
+      "durationSec": 3.9,
+      "lines": [
+        {
+          "id": "15-09-l01",
+          "speaker": "店員",
+          "isMe": false,
+          "side": "left",
+          "text": "度数を測りますね。こちらを見てください。",
+          "zh": "我测一下度数，请看这里。",
+          "audio": "audio/lines/p15/15-09/l01.mp3",
+          "durationMs": 2580,
+          "pauseAfterMs": 450,
+          "rateTag": "normal"
+        },
+        {
+          "id": "15-09-l02",
+          "speaker": "王（你）",
+          "isMe": true,
+          "side": "right",
+          "text": "はい。",
+          "zh": "好的。",
+          "audio": "audio/lines/p15/15-09/l02.mp3",
+          "durationMs": 198,
+          "pauseAfterMs": 650,
+          "rateTag": "normal"
+        }
+      ],
+      "altPrompts": [],
+      "replyTiers": null,
+      "quickReplies": null,
+      "katakana": [
+        {
+          "word": "レンズ",
+          "mora": "レ・ン・ズ",
+          "origin": "lens",
+          "zh": "镜片",
+          "audio": "audio/kata/k_e7e7e13f8d.mp3"
+        },
+        {
+          "word": "フレーム",
+          "mora": "フ・レー・ム",
+          "origin": "frame",
+          "zh": "镜框",
+          "audio": "audio/kata/k_235374a085.mp3"
+        }
+      ],
+      "keywords": [],
+      "holdouts": [
+        {
+          "id": "15-09-h01",
+          "text": "仕上がりまで、一時間ほどかかります。",
+          "hintZh": "要等一小时",
+          "sampleReply": "わかりました。",
+          "audio": "audio/holdout/p15/15-09/h01.mp3",
+          "durationMs": 2343
+        }
+      ]
+    },
+    {
+      "id": "15-10",
+      "titleZh": "按摩",
+      "titleJa": "",
+      "context": "",
+      "fullAudio": "audio/full/p15/15-10.mp3",
+      "durationSec": 4.7,
+      "lines": [
+        {
+          "id": "15-10-l01",
+          "speaker": "店員",
+          "isMe": false,
+          "side": "left",
+          "text": "強さは、いかがですか？",
+          "zh": "力度怎么样？",
+          "audio": "audio/lines/p15/15-10/l01.mp3",
+          "durationMs": 1668,
+          "pauseAfterMs": 450,
+          "rateTag": "normal"
+        },
+        {
+          "id": "15-10-l02",
+          "speaker": "王（你）",
+          "isMe": true,
+          "side": "right",
+          "text": "もう少し、強くしてください。",
+          "zh": "再重一点。",
+          "audio": "audio/lines/p15/15-10/l02.mp3",
+          "durationMs": 1906,
+          "pauseAfterMs": 650,
+          "rateTag": "normal"
+        }
+      ],
+      "altPrompts": [],
+      "replyTiers": null,
+      "quickReplies": null,
+      "katakana": [],
+      "keywords": [],
+      "holdouts": [
+        {
+          "id": "15-10-h01",
+          "text": "どこか、特に凝っているところはありますか？",
+          "hintZh": "哪里特别酸",
+          "sampleReply": "肩と首です。",
+          "audio": "audio/holdout/p15/15-10/h01.mp3",
+          "durationMs": 2796
+        }
+      ]
+    }
+  ]
+}

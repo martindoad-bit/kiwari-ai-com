@@ -1,0 +1,720 @@
+{
+  "id": "p07",
+  "code": "07",
+  "batch": 2,
+  "batchLabel": "第 2 批 · 生活刚需",
+  "title": "银行、手机、网络、水电燃气",
+  "shortTitle": "银行手机水电",
+  "subtitle": "开户、手机签约、宽带、开电开气、账单（12 场）",
+  "model": "1→N",
+  "sceneCount": 12,
+  "totalDurationSec": 90.3,
+  "scenes": [
+    {
+      "id": "07-01",
+      "titleZh": "银行开户",
+      "titleJa": "",
+      "context": "",
+      "fullAudio": "audio/full/p07/07-01.mp3",
+      "durationSec": 6.6,
+      "lines": [
+        {
+          "id": "07-01-l01",
+          "speaker": "王（你）",
+          "isMe": true,
+          "side": "right",
+          "text": "口座を開きたいんですが。",
+          "zh": "我想开个户。",
+          "audio": "audio/lines/p07/07-01/l01.mp3",
+          "durationMs": 1263,
+          "pauseAfterMs": 450,
+          "rateTag": "normal"
+        },
+        {
+          "id": "07-01-l02",
+          "speaker": "窓口",
+          "isMe": false,
+          "side": "left",
+          "text": "在留カードと印鑑は、お持ちですか？",
+          "zh": "带在留卡和印章了吗？",
+          "audio": "audio/lines/p07/07-01/l02.mp3",
+          "durationMs": 2711,
+          "pauseAfterMs": 450,
+          "rateTag": "normal"
+        },
+        {
+          "id": "07-01-l03",
+          "speaker": "王（你）",
+          "isMe": true,
+          "side": "right",
+          "text": "はい、あります。",
+          "zh": "带了。",
+          "audio": "audio/lines/p07/07-01/l03.mp3",
+          "durationMs": 1093,
+          "pauseAfterMs": 650,
+          "rateTag": "normal"
+        }
+      ],
+      "altPrompts": [],
+      "replyTiers": null,
+      "quickReplies": null,
+      "katakana": [],
+      "keywords": [],
+      "holdouts": [
+        {
+          "id": "07-01-h01",
+          "text": "キャッシュカードは、後日ご自宅に郵送になります。",
+          "hintZh": "银行卡日后寄到家",
+          "sampleReply": "わかりました。",
+          "audio": "audio/holdout/p07/07-01/h01.mp3",
+          "durationMs": 2979
+        }
+      ]
+    },
+    {
+      "id": "07-02",
+      "titleZh": "ATM、手续费",
+      "titleJa": "",
+      "context": "",
+      "fullAudio": "audio/full/p07/07-02.mp3",
+      "durationSec": 10.8,
+      "lines": [
+        {
+          "id": "07-02-l01",
+          "speaker": "王（你）",
+          "isMe": true,
+          "side": "right",
+          "text": "このATM、海外のカードは使えますか？",
+          "zh": "这台 ATM 能用外国卡吗？",
+          "audio": "audio/lines/p07/07-02/l01.mp3",
+          "durationMs": 2916,
+          "pauseAfterMs": 500,
+          "rateTag": "normal"
+        },
+        {
+          "id": "07-02-l02",
+          "speaker": "窓口",
+          "isMe": false,
+          "side": "left",
+          "text": "申し訳ございません、こちらでは使えないんです。コンビニのATMでしたら、使えると思います。",
+          "zh": "抱歉这里用不了，便利店的应该可以。",
+          "audio": "audio/lines/p07/07-02/l02.mp3",
+          "durationMs": 6765,
+          "pauseAfterMs": 650,
+          "rateTag": "normal"
+        }
+      ],
+      "altPrompts": [],
+      "replyTiers": null,
+      "quickReplies": null,
+      "katakana": [],
+      "keywords": [],
+      "holdouts": [
+        {
+          "id": "07-02-h01",
+          "text": "時間外ですので、手数料がかかります。",
+          "hintZh": "非营业时间要收手续费",
+          "sampleReply": "わかりました。",
+          "audio": "audio/holdout/p07/07-02/h01.mp3",
+          "durationMs": 2662
+        }
+      ]
+    },
+    {
+      "id": "07-03",
+      "titleZh": "手机签约",
+      "titleJa": "",
+      "context": "",
+      "fullAudio": "audio/full/p07/07-03.mp3",
+      "durationSec": 5.8,
+      "lines": [
+        {
+          "id": "07-03-l01",
+          "speaker": "王（你）",
+          "isMe": true,
+          "side": "right",
+          "text": "スマホの契約をしたいんですが。",
+          "zh": "我想办手机卡。",
+          "audio": "audio/lines/p07/07-03/l01.mp3",
+          "durationMs": 1616,
+          "pauseAfterMs": 450,
+          "rateTag": "normal"
+        },
+        {
+          "id": "07-03-l02",
+          "speaker": "店員",
+          "isMe": false,
+          "side": "left",
+          "text": "新規ですか、乗り換えですか？",
+          "zh": "新办还是转网？",
+          "audio": "audio/lines/p07/07-03/l02.mp3",
+          "durationMs": 2123,
+          "pauseAfterMs": 450,
+          "rateTag": "normal"
+        },
+        {
+          "id": "07-03-l03",
+          "speaker": "王（你）",
+          "isMe": true,
+          "side": "right",
+          "text": "新規です。",
+          "zh": "新办。",
+          "audio": "audio/lines/p07/07-03/l03.mp3",
+          "durationMs": 535,
+          "pauseAfterMs": 650,
+          "rateTag": "normal"
+        }
+      ],
+      "altPrompts": [],
+      "replyTiers": null,
+      "quickReplies": null,
+      "katakana": [
+        {
+          "word": "プラン",
+          "mora": "プ・ラ・ン",
+          "origin": "plan",
+          "zh": "套餐",
+          "audio": "audio/kata/k_8eec3c602a.mp3"
+        },
+        {
+          "word": "ギガ",
+          "mora": "ギ・ガ",
+          "origin": "gigabyte",
+          "zh": "流量 GB",
+          "audio": "audio/kata/k_e08663aa3a.mp3"
+        }
+      ],
+      "keywords": [],
+      "holdouts": [
+        {
+          "id": "07-03-h01",
+          "text": "端末代は、分割にされますか？",
+          "hintZh": "手机分期付吗？",
+          "sampleReply": "いえ、一括でお願いします。",
+          "audio": "audio/holdout/p07/07-03/h01.mp3",
+          "durationMs": 2375
+        }
+      ]
+    },
+    {
+      "id": "07-04",
+      "titleZh": "听懂套餐说明",
+      "titleJa": "",
+      "context": "",
+      "fullAudio": "audio/full/p07/07-04.mp3",
+      "durationSec": 10.1,
+      "lines": [
+        {
+          "id": "07-04-l01",
+          "speaker": "店員",
+          "isMe": false,
+          "side": "left",
+          "text": "こちらのプランは、月二十ギガまでで、超えると速度制限がかかります。",
+          "zh": "每月 20G，超过会限速。",
+          "audio": "audio/lines/p07/07-04/l01.mp3",
+          "durationMs": 4748,
+          "pauseAfterMs": 500,
+          "rateTag": "normal"
+        },
+        {
+          "id": "07-04-l02",
+          "speaker": "王（你）",
+          "isMe": true,
+          "side": "right",
+          "text": "電話はかけ放題ですか？",
+          "zh": "电话随便打吗？",
+          "audio": "audio/lines/p07/07-04/l02.mp3",
+          "durationMs": 1377,
+          "pauseAfterMs": 450,
+          "rateTag": "normal"
+        },
+        {
+          "id": "07-04-l03",
+          "speaker": "店員",
+          "isMe": false,
+          "side": "left",
+          "text": "五分以内の通話でしたら、無料です。",
+          "zh": "5 分钟以内免费。",
+          "audio": "audio/lines/p07/07-04/l03.mp3",
+          "durationMs": 2334,
+          "pauseAfterMs": 650,
+          "rateTag": "normal"
+        }
+      ],
+      "altPrompts": [],
+      "replyTiers": null,
+      "quickReplies": null,
+      "katakana": [],
+      "keywords": [],
+      "holdouts": [
+        {
+          "id": "07-04-h01",
+          "text": "最初の三ヶ月は、月額料金が無料になります。",
+          "hintZh": "前三个月免费",
+          "sampleReply": "いいですね。",
+          "audio": "audio/holdout/p07/07-04/h01.mp3",
+          "durationMs": 3413
+        }
+      ]
+    },
+    {
+      "id": "07-05",
+      "titleZh": "解约",
+      "titleJa": "",
+      "context": "",
+      "fullAudio": "audio/full/p07/07-05.mp3",
+      "durationSec": 5.5,
+      "lines": [
+        {
+          "id": "07-05-l01",
+          "speaker": "王（你）",
+          "isMe": true,
+          "side": "right",
+          "text": "解約したいんですが。",
+          "zh": "我想解约。",
+          "audio": "audio/lines/p07/07-05/l01.mp3",
+          "durationMs": 1023,
+          "pauseAfterMs": 450,
+          "rateTag": "normal"
+        },
+        {
+          "id": "07-05-l02",
+          "speaker": "店員",
+          "isMe": false,
+          "side": "left",
+          "text": "今月末での解約になりますが、よろしいですか？",
+          "zh": "本月底解约可以吗？",
+          "audio": "audio/lines/p07/07-05/l02.mp3",
+          "durationMs": 3369,
+          "pauseAfterMs": 650,
+          "rateTag": "normal"
+        }
+      ],
+      "altPrompts": [],
+      "replyTiers": null,
+      "quickReplies": null,
+      "katakana": [],
+      "keywords": [],
+      "holdouts": [
+        {
+          "id": "07-05-h01",
+          "text": "他社に乗り換えるなら、番号はそのまま使えますよ。",
+          "hintZh": "转网可携号保留号码",
+          "sampleReply": "ありがとうございます。",
+          "audio": "audio/holdout/p07/07-05/h01.mp3",
+          "durationMs": 3222
+        }
+      ]
+    },
+    {
+      "id": "07-06",
+      "titleZh": "开通网络",
+      "titleJa": "",
+      "context": "",
+      "fullAudio": "audio/full/p07/07-06.mp3",
+      "durationSec": 9.8,
+      "lines": [
+        {
+          "id": "07-06-l01",
+          "speaker": "王（你）",
+          "isMe": true,
+          "side": "right",
+          "text": "インターネットの申し込みをしたいんですが。",
+          "zh": "我想申请宽带。",
+          "audio": "audio/lines/p07/07-06/l01.mp3",
+          "durationMs": 2006,
+          "pauseAfterMs": 450,
+          "rateTag": "normal"
+        },
+        {
+          "id": "07-06-l02",
+          "speaker": "店員",
+          "isMe": false,
+          "side": "left",
+          "text": "ご住所で、工事が必要かどうか確認しますね。",
+          "zh": "我查下要不要施工。",
+          "audio": "audio/lines/p07/07-06/l02.mp3",
+          "durationMs": 3064,
+          "pauseAfterMs": 550,
+          "rateTag": "normal"
+        },
+        {
+          "id": "07-06-l03",
+          "speaker": "店員",
+          "isMe": false,
+          "side": "left",
+          "text": "開通まで、二、三週間ほどかかります。",
+          "zh": "开通需要两三周。",
+          "audio": "audio/lines/p07/07-06/l03.mp3",
+          "durationMs": 3073,
+          "pauseAfterMs": 650,
+          "rateTag": "normal"
+        }
+      ],
+      "altPrompts": [],
+      "replyTiers": null,
+      "quickReplies": null,
+      "katakana": [
+        {
+          "word": "ルーター",
+          "mora": "ルー・ター",
+          "origin": "router",
+          "zh": "路由器",
+          "audio": "audio/kata/k_e343f370e5.mp3"
+        }
+      ],
+      "keywords": [],
+      "holdouts": [
+        {
+          "id": "07-06-h01",
+          "text": "マンションに光回線が来ているか、確認させてください。",
+          "hintZh": "确认公寓有没有光纤",
+          "sampleReply": "お願いします。",
+          "audio": "audio/holdout/p07/07-06/h01.mp3",
+          "durationMs": 3589
+        }
+      ]
+    },
+    {
+      "id": "07-07",
+      "titleZh": "开通用电",
+      "titleJa": "",
+      "context": "",
+      "fullAudio": "audio/full/p07/07-07.mp3",
+      "durationSec": 6.7,
+      "lines": [
+        {
+          "id": "07-07-l01",
+          "speaker": "王（你）",
+          "isMe": true,
+          "side": "right",
+          "text": "引っ越しで、電気の使用開始をお願いしたいんですが。",
+          "zh": "搬家了想开通电。",
+          "audio": "audio/lines/p07/07-07/l01.mp3",
+          "durationMs": 3194,
+          "pauseAfterMs": 500,
+          "rateTag": "normal"
+        },
+        {
+          "id": "07-07-l02",
+          "speaker": "窓口",
+          "isMe": false,
+          "side": "left",
+          "text": "新しいご住所を、お願いします。",
+          "zh": "请说一下新住址。",
+          "audio": "audio/lines/p07/07-07/l02.mp3",
+          "durationMs": 2370,
+          "pauseAfterMs": 650,
+          "rateTag": "normal"
+        }
+      ],
+      "altPrompts": [],
+      "replyTiers": null,
+      "quickReplies": null,
+      "katakana": [
+        {
+          "word": "ブレーカー",
+          "mora": "ブ・レー・カー",
+          "origin": "breaker",
+          "zh": "电闸",
+          "audio": "audio/kata/k_10447687c0.mp3"
+        }
+      ],
+      "keywords": [],
+      "holdouts": [
+        {
+          "id": "07-07-h01",
+          "text": "ブレーカーを上げていただければ、すぐに使えます。",
+          "hintZh": "推上电闸就能用",
+          "sampleReply": "わかりました。",
+          "audio": "audio/holdout/p07/07-07/h01.mp3",
+          "durationMs": 2889
+        }
+      ]
+    },
+    {
+      "id": "07-08",
+      "titleZh": "燃气开栓",
+      "titleJa": "",
+      "context": "",
+      "fullAudio": "audio/full/p07/07-08.mp3",
+      "durationSec": 7.9,
+      "lines": [
+        {
+          "id": "07-08-l01",
+          "speaker": "駅員",
+          "isMe": false,
+          "side": "left",
+          "text": "開栓には、立ち会いが必要です。ご都合のいい日はありますか？",
+          "zh": "开燃气需要您在场，哪天方便？",
+          "audio": "audio/lines/p07/07-08/l01.mp3",
+          "durationMs": 4572,
+          "pauseAfterMs": 500,
+          "rateTag": "normal"
+        },
+        {
+          "id": "07-08-l02",
+          "speaker": "王（你）",
+          "isMe": true,
+          "side": "right",
+          "text": "土曜日の午前中は、どうですか？",
+          "zh": "周六上午可以吗？",
+          "audio": "audio/lines/p07/07-08/l02.mp3",
+          "durationMs": 2152,
+          "pauseAfterMs": 650,
+          "rateTag": "normal"
+        }
+      ],
+      "altPrompts": [],
+      "replyTiers": null,
+      "quickReplies": null,
+      "katakana": [],
+      "keywords": [],
+      "holdouts": [
+        {
+          "id": "07-08-h01",
+          "text": "作業は三十分ほどで、終わります。",
+          "hintZh": "大约30分钟弄完",
+          "sampleReply": "わかりました。",
+          "audio": "audio/holdout/p07/07-08/h01.mp3",
+          "durationMs": 2503
+        }
+      ]
+    },
+    {
+      "id": "07-09",
+      "titleZh": "搬走时停用",
+      "titleJa": "",
+      "context": "",
+      "fullAudio": "audio/full/p07/07-09.mp3",
+      "durationSec": 7.8,
+      "lines": [
+        {
+          "id": "07-09-l01",
+          "speaker": "王（你）",
+          "isMe": true,
+          "side": "right",
+          "text": "引っ越すので、電気とガスを止めたいんですが。",
+          "zh": "要搬走想停电停气。",
+          "audio": "audio/lines/p07/07-09/l01.mp3",
+          "durationMs": 2523,
+          "pauseAfterMs": 450,
+          "rateTag": "normal"
+        },
+        {
+          "id": "07-09-l02",
+          "speaker": "窓口",
+          "isMe": false,
+          "side": "left",
+          "text": "最終日は、いつになりますか？",
+          "zh": "最后一天是哪天？",
+          "audio": "audio/lines/p07/07-09/l02.mp3",
+          "durationMs": 2242,
+          "pauseAfterMs": 450,
+          "rateTag": "normal"
+        },
+        {
+          "id": "07-09-l03",
+          "speaker": "王（你）",
+          "isMe": true,
+          "side": "right",
+          "text": "今月の二十八日です。",
+          "zh": "这个月 28 号。",
+          "audio": "audio/lines/p07/07-09/l03.mp3",
+          "durationMs": 1495,
+          "pauseAfterMs": 650,
+          "rateTag": "normal"
+        }
+      ],
+      "altPrompts": [],
+      "replyTiers": null,
+      "quickReplies": null,
+      "katakana": [],
+      "keywords": [],
+      "holdouts": [
+        {
+          "id": "07-09-h01",
+          "text": "最後の料金は、登録のクレジットカードから引き落とされます。",
+          "hintZh": "尾款从信用卡扣",
+          "sampleReply": "はい。",
+          "audio": "audio/holdout/p07/07-09/h01.mp3",
+          "durationMs": 3845
+        }
+      ]
+    },
+    {
+      "id": "07-10",
+      "titleZh": "看不懂账单",
+      "titleJa": "",
+      "context": "",
+      "fullAudio": "audio/full/p07/07-10.mp3",
+      "durationSec": 7.5,
+      "lines": [
+        {
+          "id": "07-10-l01",
+          "speaker": "王（你）",
+          "isMe": true,
+          "side": "right",
+          "text": "この請求書、何の料金ですか？",
+          "zh": "这张账单是什么费用？",
+          "audio": "audio/lines/p07/07-10/l01.mp3",
+          "durationMs": 2345,
+          "pauseAfterMs": 450,
+          "rateTag": "normal"
+        },
+        {
+          "id": "07-10-l02",
+          "speaker": "窓口",
+          "isMe": false,
+          "side": "left",
+          "text": "口座振替の手続きがまだなので、払込票が届いています。",
+          "zh": "自动扣款还没办好，所以寄了缴费单。",
+          "audio": "audio/lines/p07/07-10/l02.mp3",
+          "durationMs": 4014,
+          "pauseAfterMs": 650,
+          "rateTag": "normal"
+        }
+      ],
+      "altPrompts": [],
+      "replyTiers": null,
+      "quickReplies": null,
+      "katakana": [],
+      "keywords": [],
+      "holdouts": [
+        {
+          "id": "07-10-h01",
+          "text": "コンビニで、お支払いいただけます。",
+          "hintZh": "可以在便利店缴费",
+          "sampleReply": "わかりました。",
+          "audio": "audio/holdout/p07/07-10/h01.mp3",
+          "durationMs": 2067
+        }
+      ]
+    },
+    {
+      "id": "07-11",
+      "titleZh": "刻印章",
+      "titleJa": "",
+      "context": "",
+      "fullAudio": "audio/full/p07/07-11.mp3",
+      "durationSec": 5.1,
+      "lines": [
+        {
+          "id": "07-11-l01",
+          "speaker": "王（你）",
+          "isMe": true,
+          "side": "right",
+          "text": "印鑑を作りたいんですが。",
+          "zh": "我想刻个印章。",
+          "audio": "audio/lines/p07/07-11/l01.mp3",
+          "durationMs": 1376,
+          "pauseAfterMs": 450,
+          "rateTag": "normal"
+        },
+        {
+          "id": "07-11-l02",
+          "speaker": "店員",
+          "isMe": false,
+          "side": "left",
+          "text": "認印ですか、銀行印ですか？",
+          "zh": "普通章还是银行章？",
+          "audio": "audio/lines/p07/07-11/l02.mp3",
+          "durationMs": 2655,
+          "pauseAfterMs": 650,
+          "rateTag": "normal"
+        }
+      ],
+      "altPrompts": [],
+      "replyTiers": null,
+      "quickReplies": null,
+      "katakana": [],
+      "keywords": [],
+      "holdouts": [
+        {
+          "id": "07-11-h01",
+          "text": "シャチハタは、銀行印には使えません。",
+          "hintZh": "自带印泥的不能当银行章",
+          "sampleReply": "わかりました。",
+          "audio": "audio/holdout/p07/07-11/h01.mp3",
+          "durationMs": 2757
+        }
+      ]
+    },
+    {
+      "id": "07-12",
+      "titleZh": "手机坏了去修",
+      "titleJa": "",
+      "context": "",
+      "fullAudio": "audio/full/p07/07-12.mp3",
+      "durationSec": 6.7,
+      "lines": [
+        {
+          "id": "07-12-l01",
+          "speaker": "王（你）",
+          "isMe": true,
+          "side": "right",
+          "text": "画面が割れてしまって。修理できますか？",
+          "zh": "屏幕摔碎了，能修吗？",
+          "audio": "audio/lines/p07/07-12/l01.mp3",
+          "durationMs": 2503,
+          "pauseAfterMs": 450,
+          "rateTag": "normal"
+        },
+        {
+          "id": "07-12-l02",
+          "speaker": "店員",
+          "isMe": false,
+          "side": "left",
+          "text": "補償には、入っていますか？",
+          "zh": "有加保障服务吗？",
+          "audio": "audio/lines/p07/07-12/l02.mp3",
+          "durationMs": 1925,
+          "pauseAfterMs": 450,
+          "rateTag": "normal"
+        },
+        {
+          "id": "07-12-l03",
+          "speaker": "王（你）",
+          "isMe": true,
+          "side": "right",
+          "text": "わからないです。",
+          "zh": "不清楚。",
+          "audio": "audio/lines/p07/07-12/l03.mp3",
+          "durationMs": 717,
+          "pauseAfterMs": 650,
+          "rateTag": "normal"
+        }
+      ],
+      "altPrompts": [],
+      "replyTiers": null,
+      "quickReplies": null,
+      "katakana": [
+        {
+          "word": "データ",
+          "mora": "デー・タ",
+          "origin": "data",
+          "zh": "数据",
+          "audio": "audio/kata/k_d4d63da93d.mp3"
+        },
+        {
+          "word": "バックアップ",
+          "mora": "バッ・ク・アッ・プ",
+          "origin": "backup",
+          "zh": "备份",
+          "audio": "audio/kata/k_8f38c88202.mp3"
+        }
+      ],
+      "keywords": [],
+      "holdouts": [
+        {
+          "id": "07-12-h01",
+          "text": "修理の間、代替機の貸し出しもできます。",
+          "hintZh": "修的时候可借备用机",
+          "sampleReply": "ありがとうございます。",
+          "audio": "audio/holdout/p07/07-12/h01.mp3",
+          "durationMs": 3001
+        }
+      ]
+    }
+  ]
+}

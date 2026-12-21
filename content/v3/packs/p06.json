@@ -1,0 +1,572 @@
+{
+  "id": "p06",
+  "code": "06",
+  "batch": 2,
+  "batchLabel": "第 2 批 · 生活刚需",
+  "title": "区役所与手续",
+  "shortTitle": "区役所手续",
+  "subtitle": "迁入登记、个人编号卡、医保、住民票（10 场）",
+  "model": "N→1",
+  "sceneCount": 10,
+  "totalDurationSec": 73.6,
+  "scenes": [
+    {
+      "id": "06-01",
+      "titleZh": "找窗口、取号",
+      "titleJa": "",
+      "context": "",
+      "fullAudio": "audio/full/p06/06-01.mp3",
+      "durationSec": 8.2,
+      "lines": [
+        {
+          "id": "06-01-l01",
+          "speaker": "王（你）",
+          "isMe": true,
+          "side": "right",
+          "text": "すみません、転入届は、どこですか？",
+          "zh": "不好意思，迁入登记在哪里办？",
+          "audio": "audio/lines/p06/06-01/l01.mp3",
+          "durationMs": 2976,
+          "pauseAfterMs": 450,
+          "rateTag": "normal"
+        },
+        {
+          "id": "06-01-l02",
+          "speaker": "窓口",
+          "isMe": false,
+          "side": "left",
+          "text": "二階の住民課です。番号札を取って、お待ちください。",
+          "zh": "二楼住民课，取号等候。",
+          "audio": "audio/lines/p06/06-01/l02.mp3",
+          "durationMs": 4122,
+          "pauseAfterMs": 650,
+          "rateTag": "normal"
+        }
+      ],
+      "altPrompts": [],
+      "replyTiers": null,
+      "quickReplies": null,
+      "katakana": [],
+      "keywords": [],
+      "holdouts": [
+        {
+          "id": "06-01-h01",
+          "text": "番号札十五番の方、三番窓口へどうぞ。",
+          "hintZh": "叫到号去对应窗口",
+          "sampleReply": "はい。",
+          "audio": "audio/holdout/p06/06-01/h01.mp3",
+          "durationMs": 3336
+        }
+      ]
+    },
+    {
+      "id": "06-02",
+      "titleZh": "迁入登记",
+      "titleJa": "",
+      "context": "",
+      "fullAudio": "audio/full/p06/06-02.mp3",
+      "durationSec": 8.4,
+      "lines": [
+        {
+          "id": "06-02-l01",
+          "speaker": "窓口",
+          "isMe": false,
+          "side": "left",
+          "text": "前の住所は、どちらですか？",
+          "zh": "之前住在哪里？",
+          "audio": "audio/lines/p06/06-02/l01.mp3",
+          "durationMs": 2123,
+          "pauseAfterMs": 450,
+          "rateTag": "normal"
+        },
+        {
+          "id": "06-02-l02",
+          "speaker": "王（你）",
+          "isMe": true,
+          "side": "right",
+          "text": "中国からです。",
+          "zh": "从中国来的。",
+          "audio": "audio/lines/p06/06-02/l02.mp3",
+          "durationMs": 822,
+          "pauseAfterMs": 450,
+          "rateTag": "normal"
+        },
+        {
+          "id": "06-02-l03",
+          "speaker": "窓口",
+          "isMe": false,
+          "side": "left",
+          "text": "ご一緒に引っ越された方は、いらっしゃいますか？",
+          "zh": "有一起搬来的人吗？",
+          "audio": "audio/lines/p06/06-02/l03.mp3",
+          "durationMs": 3008,
+          "pauseAfterMs": 450,
+          "rateTag": "normal"
+        },
+        {
+          "id": "06-02-l04",
+          "speaker": "王（你）",
+          "isMe": true,
+          "side": "right",
+          "text": "一人です。",
+          "zh": "就我一个人。",
+          "audio": "audio/lines/p06/06-02/l04.mp3",
+          "durationMs": 475,
+          "pauseAfterMs": 650,
+          "rateTag": "normal"
+        }
+      ],
+      "altPrompts": [],
+      "replyTiers": null,
+      "quickReplies": null,
+      "katakana": [],
+      "keywords": [],
+      "holdouts": [
+        {
+          "id": "06-02-h01",
+          "text": "世帯主は、ご本人でよろしいですか？",
+          "hintZh": "户主是您本人对吧",
+          "sampleReply": "はい、そうです。",
+          "audio": "audio/holdout/p06/06-02/h01.mp3",
+          "durationMs": 2806
+        }
+      ]
+    },
+    {
+      "id": "06-03",
+      "titleZh": "个人编号卡",
+      "titleJa": "",
+      "context": "",
+      "fullAudio": "audio/full/p06/06-03.mp3",
+      "durationSec": 5.4,
+      "lines": [
+        {
+          "id": "06-03-l01",
+          "speaker": "窓口",
+          "isMe": false,
+          "side": "left",
+          "text": "マイナンバーカードの申請は、されますか？",
+          "zh": "要申请个人编号卡吗？",
+          "audio": "audio/lines/p06/06-03/l01.mp3",
+          "durationMs": 2825,
+          "pauseAfterMs": 450,
+          "rateTag": "normal"
+        },
+        {
+          "id": "06-03-l02",
+          "speaker": "王（你）",
+          "isMe": true,
+          "side": "right",
+          "text": "はい、お願いします。",
+          "zh": "要。",
+          "audio": "audio/lines/p06/06-03/l02.mp3",
+          "durationMs": 1509,
+          "pauseAfterMs": 650,
+          "rateTag": "normal"
+        }
+      ],
+      "altPrompts": [],
+      "replyTiers": null,
+      "quickReplies": null,
+      "katakana": [
+        {
+          "word": "マイナンバー",
+          "mora": "マ・イ・ナ・ン・バー",
+          "origin": "My Number",
+          "zh": "个人编号",
+          "audio": "audio/kata/k_bb596f0a58.mp3"
+        }
+      ],
+      "keywords": [],
+      "holdouts": [
+        {
+          "id": "06-03-h01",
+          "text": "交付までは、一ヶ月ほどかかります。",
+          "hintZh": "发放大约要一个月",
+          "sampleReply": "わかりました。",
+          "audio": "audio/holdout/p06/06-03/h01.mp3",
+          "durationMs": 2365
+        }
+      ]
+    },
+    {
+      "id": "06-04",
+      "titleZh": "国民健康保险",
+      "titleJa": "",
+      "context": "",
+      "fullAudio": "audio/full/p06/06-04.mp3",
+      "durationSec": 8.7,
+      "lines": [
+        {
+          "id": "06-04-l01",
+          "speaker": "窓口",
+          "isMe": false,
+          "side": "left",
+          "text": "会社の保険には、入っていますか？",
+          "zh": "加入公司保险了吗？",
+          "audio": "audio/lines/p06/06-04/l01.mp3",
+          "durationMs": 2454,
+          "pauseAfterMs": 450,
+          "rateTag": "normal"
+        },
+        {
+          "id": "06-04-l02",
+          "speaker": "王（你）",
+          "isMe": true,
+          "side": "right",
+          "text": "いえ、入っていません。",
+          "zh": "没有。",
+          "audio": "audio/lines/p06/06-04/l02.mp3",
+          "durationMs": 1643,
+          "pauseAfterMs": 450,
+          "rateTag": "normal"
+        },
+        {
+          "id": "06-04-l03",
+          "speaker": "窓口",
+          "isMe": false,
+          "side": "left",
+          "text": "では、国民健康保険の手続きをしますね。",
+          "zh": "那办一下国民健康保险。",
+          "audio": "audio/lines/p06/06-04/l03.mp3",
+          "durationMs": 3096,
+          "pauseAfterMs": 650,
+          "rateTag": "normal"
+        }
+      ],
+      "altPrompts": [],
+      "replyTiers": null,
+      "quickReplies": null,
+      "katakana": [],
+      "keywords": [],
+      "holdouts": [
+        {
+          "id": "06-04-h01",
+          "text": "保険料は、前の年の所得によって変わります。",
+          "hintZh": "保费看去年收入",
+          "sampleReply": "わかりました。",
+          "audio": "audio/holdout/p06/06-04/h01.mp3",
+          "durationMs": 3084
+        }
+      ]
+    },
+    {
+      "id": "06-05",
+      "titleZh": "国民年金",
+      "titleJa": "",
+      "context": "",
+      "fullAudio": "audio/full/p06/06-05.mp3",
+      "durationSec": 5.6,
+      "lines": [
+        {
+          "id": "06-05-l01",
+          "speaker": "窓口",
+          "isMe": false,
+          "side": "left",
+          "text": "二十歳以上の方は、国民年金への加入が必要です。",
+          "zh": "20 岁以上需要加入国民年金。",
+          "audio": "audio/lines/p06/06-05/l01.mp3",
+          "durationMs": 3854,
+          "pauseAfterMs": 500,
+          "rateTag": "normal"
+        },
+        {
+          "id": "06-05-l02",
+          "speaker": "王（你）",
+          "isMe": true,
+          "side": "right",
+          "text": "わかりました。",
+          "zh": "明白了。",
+          "audio": "audio/lines/p06/06-05/l02.mp3",
+          "durationMs": 610,
+          "pauseAfterMs": 650,
+          "rateTag": "normal"
+        }
+      ],
+      "altPrompts": [],
+      "replyTiers": null,
+      "quickReplies": null,
+      "katakana": [],
+      "keywords": [],
+      "holdouts": [
+        {
+          "id": "06-05-h01",
+          "text": "収入が少ない場合は、免除の申請もできます。",
+          "hintZh": "低收入可申请免除",
+          "sampleReply": "ありがとうございます。",
+          "audio": "audio/holdout/p06/06-05/h01.mp3",
+          "durationMs": 3204
+        }
+      ]
+    },
+    {
+      "id": "06-06",
+      "titleZh": "材料不全",
+      "titleJa": "",
+      "context": "",
+      "fullAudio": "audio/full/p06/06-06.mp3",
+      "durationSec": 10.5,
+      "lines": [
+        {
+          "id": "06-06-l01",
+          "speaker": "窓口",
+          "isMe": false,
+          "side": "left",
+          "text": "申し訳ありません、こちらの書類が足りないので、本日は受付できないんです。",
+          "zh": "抱歉材料不够，今天没法受理。",
+          "audio": "audio/lines/p06/06-06/l01.mp3",
+          "durationMs": 5245,
+          "pauseAfterMs": 500,
+          "rateTag": "normal"
+        },
+        {
+          "id": "06-06-l02",
+          "speaker": "王（你）",
+          "isMe": true,
+          "side": "right",
+          "text": "何が必要ですか？",
+          "zh": "需要什么？",
+          "audio": "audio/lines/p06/06-06/l02.mp3",
+          "durationMs": 1116,
+          "pauseAfterMs": 450,
+          "rateTag": "normal"
+        },
+        {
+          "id": "06-06-l03",
+          "speaker": "窓口",
+          "isMe": false,
+          "side": "left",
+          "text": "本人確認書類と、委任状です。",
+          "zh": "身份证明和委托书。",
+          "audio": "audio/lines/p06/06-06/l03.mp3",
+          "durationMs": 2527,
+          "pauseAfterMs": 650,
+          "rateTag": "normal"
+        }
+      ],
+      "altPrompts": [],
+      "replyTiers": null,
+      "quickReplies": null,
+      "katakana": [],
+      "keywords": [],
+      "holdouts": [
+        {
+          "id": "06-06-h01",
+          "text": "コピーではなく、原本をお持ちください。",
+          "hintZh": "要带原件不是复印件",
+          "sampleReply": "わかりました。",
+          "audio": "audio/holdout/p06/06-06/h01.mp3",
+          "durationMs": 2642
+        }
+      ]
+    },
+    {
+      "id": "06-07",
+      "titleZh": "填表",
+      "titleJa": "",
+      "context": "",
+      "fullAudio": "audio/full/p06/06-07.mp3",
+      "durationSec": 4.3,
+      "lines": [
+        {
+          "id": "06-07-l01",
+          "speaker": "窓口",
+          "isMe": false,
+          "side": "left",
+          "text": "こちらの太枠の中だけ、ご記入ください。",
+          "zh": "只填这个粗框里面就行。",
+          "audio": "audio/lines/p06/06-07/l01.mp3",
+          "durationMs": 2916,
+          "pauseAfterMs": 500,
+          "rateTag": "normal"
+        },
+        {
+          "id": "06-07-l02",
+          "speaker": "王（你）",
+          "isMe": true,
+          "side": "right",
+          "text": "はい。",
+          "zh": "好的。",
+          "audio": "audio/lines/p06/06-07/l02.mp3",
+          "durationMs": 198,
+          "pauseAfterMs": 650,
+          "rateTag": "normal"
+        }
+      ],
+      "altPrompts": [],
+      "replyTiers": null,
+      "quickReplies": null,
+      "katakana": [],
+      "keywords": [],
+      "holdouts": [
+        {
+          "id": "06-07-h01",
+          "text": "生年月日は、西暦でお願いします。",
+          "hintZh": "出生日期用公历写",
+          "sampleReply": "はい、わかりました。",
+          "audio": "audio/holdout/p06/06-07/h01.mp3",
+          "durationMs": 2647
+        }
+      ]
+    },
+    {
+      "id": "06-08",
+      "titleZh": "开住民票",
+      "titleJa": "",
+      "context": "",
+      "fullAudio": "audio/full/p06/06-08.mp3",
+      "durationSec": 7.3,
+      "lines": [
+        {
+          "id": "06-08-l01",
+          "speaker": "王（你）",
+          "isMe": true,
+          "side": "right",
+          "text": "住民票を、一通ください。",
+          "zh": "请开一份住民票。",
+          "audio": "audio/lines/p06/06-08/l01.mp3",
+          "durationMs": 2142,
+          "pauseAfterMs": 450,
+          "rateTag": "normal"
+        },
+        {
+          "id": "06-08-l02",
+          "speaker": "窓口",
+          "isMe": false,
+          "side": "left",
+          "text": "マイナンバーの記載は、どうされますか？",
+          "zh": "要不要写个人编号？",
+          "audio": "audio/lines/p06/06-08/l02.mp3",
+          "durationMs": 2587,
+          "pauseAfterMs": 450,
+          "rateTag": "normal"
+        },
+        {
+          "id": "06-08-l03",
+          "speaker": "王（你）",
+          "isMe": true,
+          "side": "right",
+          "text": "なしでお願いします。",
+          "zh": "不要写。",
+          "audio": "audio/lines/p06/06-08/l03.mp3",
+          "durationMs": 1040,
+          "pauseAfterMs": 650,
+          "rateTag": "normal"
+        }
+      ],
+      "altPrompts": [],
+      "replyTiers": null,
+      "quickReplies": null,
+      "katakana": [],
+      "keywords": [],
+      "holdouts": [
+        {
+          "id": "06-08-h01",
+          "text": "マイナンバーカードがあれば、コンビニでも取れますよ。",
+          "hintZh": "有卡便利店也能打印",
+          "sampleReply": "便利ですね、ありがとうございます。",
+          "audio": "audio/holdout/p06/06-08/h01.mp3",
+          "durationMs": 3036
+        }
+      ]
+    },
+    {
+      "id": "06-09",
+      "titleZh": "迁出",
+      "titleJa": "",
+      "context": "",
+      "fullAudio": "audio/full/p06/06-09.mp3",
+      "durationSec": 5.7,
+      "lines": [
+        {
+          "id": "06-09-l01",
+          "speaker": "王（你）",
+          "isMe": true,
+          "side": "right",
+          "text": "引っ越すので、転出届を出したいんですが。",
+          "zh": "要搬家想办迁出。",
+          "audio": "audio/lines/p06/06-09/l01.mp3",
+          "durationMs": 2555,
+          "pauseAfterMs": 450,
+          "rateTag": "normal"
+        },
+        {
+          "id": "06-09-l02",
+          "speaker": "窓口",
+          "isMe": false,
+          "side": "left",
+          "text": "引っ越し先は、どちらですか？",
+          "zh": "搬到哪里？",
+          "audio": "audio/lines/p06/06-09/l02.mp3",
+          "durationMs": 2072,
+          "pauseAfterMs": 650,
+          "rateTag": "normal"
+        }
+      ],
+      "altPrompts": [],
+      "replyTiers": null,
+      "quickReplies": null,
+      "katakana": [],
+      "keywords": [],
+      "holdouts": [
+        {
+          "id": "06-09-h01",
+          "text": "マイナンバーカードがあれば、オンラインでも手続きできます。",
+          "hintZh": "线上也能办",
+          "sampleReply": "ありがとうございます。",
+          "audio": "audio/holdout/p06/06-09/h01.mp3",
+          "durationMs": 3392
+        }
+      ]
+    },
+    {
+      "id": "06-10",
+      "titleZh": "被转到别的窗口",
+      "titleJa": "",
+      "context": "",
+      "fullAudio": "audio/full/p06/06-10.mp3",
+      "durationSec": 9.5,
+      "lines": [
+        {
+          "id": "06-10-l01",
+          "speaker": "窓口",
+          "isMe": false,
+          "side": "left",
+          "text": "それは、こちらではなく、税務課の担当になります。三階の窓口へどうぞ。",
+          "zh": "这归税务课负责，请去三楼窗口。",
+          "audio": "audio/lines/p06/06-10/l01.mp3",
+          "durationMs": 5645,
+          "pauseAfterMs": 500,
+          "rateTag": "normal"
+        },
+        {
+          "id": "06-10-l02",
+          "speaker": "王（你）",
+          "isMe": true,
+          "side": "right",
+          "text": "三階の税務課ですね。ありがとうございます。",
+          "zh": "三楼税务课对吧，谢谢。",
+          "audio": "audio/lines/p06/06-10/l02.mp3",
+          "durationMs": 2719,
+          "pauseAfterMs": 650,
+          "rateTag": "normal"
+        }
+      ],
+      "altPrompts": [],
+      "replyTiers": null,
+      "quickReplies": null,
+      "katakana": [],
+      "keywords": [],
+      "holdouts": [
+        {
+          "id": "06-10-h01",
+          "text": "一度、お電話で確認していただいたほうが、早いかもしれません。",
+          "hintZh": "先打电话确认更快",
+          "sampleReply": "わかりました。",
+          "audio": "audio/holdout/p06/06-10/h01.mp3",
+          "durationMs": 4373
+        }
+      ]
+    }
+  ]
+}

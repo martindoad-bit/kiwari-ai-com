@@ -1,0 +1,452 @@
+[
+  {
+    "id": "np01",
+    "mode": "price",
+    "val": "800円",
+    "spoken": "お会計は、八百円です。",
+    "kana": "おかいけえわ、 はっぴゃくえんです",
+    "alts": [
+      "8,000円",
+      "1,800円",
+      "600円"
+    ],
+    "tip": "はっぴゃくえん（800）vs はっせんえん（8000）",
+    "audio": "audio/numbers/np01.mp3",
+    "durationMs": 2283
+  },
+  {
+    "id": "np02",
+    "mode": "price",
+    "val": "8,000円",
+    "spoken": "お会計は、八千円です。",
+    "kana": "おかいけえわ、 はっせんえんです",
+    "alts": [
+      "800円",
+      "1,800円",
+      "3,000円"
+    ],
+    "tip": "はっせんえん 注意「せん」",
+    "audio": "audio/numbers/np02.mp3",
+    "durationMs": 2315
+  },
+  {
+    "id": "np03",
+    "mode": "price",
+    "val": "300円",
+    "spoken": "三百円になります。",
+    "kana": "さんびゃくえんに なります",
+    "alts": [
+      "3,000円",
+      "600円",
+      "800円"
+    ],
+    "tip": "さんびゃくえん（浊音 びゃ）",
+    "audio": "audio/numbers/np03.mp3",
+    "durationMs": 1504
+  },
+  {
+    "id": "np04",
+    "mode": "price",
+    "val": "3,000円",
+    "spoken": "合計で、三千円になります。",
+    "kana": "ごおけえで、 さんぜんえんに なります",
+    "alts": [
+      "300円",
+      "6,000円",
+      "1,300円"
+    ],
+    "tip": "さんぜんえん（浊音 ぜん）",
+    "audio": "audio/numbers/np04.mp3",
+    "durationMs": 2475
+  },
+  {
+    "id": "np05",
+    "mode": "price",
+    "val": "600円",
+    "spoken": "お会計、六百円です。",
+    "kana": "おかいけえ、 ろっぴゃくえんです",
+    "alts": [
+      "6,000円",
+      "800円",
+      "400円"
+    ],
+    "tip": "ろっぴゃくえん（促音+半浊）",
+    "audio": "audio/numbers/np05.mp3",
+    "durationMs": 2464
+  },
+  {
+    "id": "np06",
+    "mode": "price",
+    "val": "1,480円",
+    "spoken": "千四百八十円になります。",
+    "kana": "せん よんひゃく はちじゅうえんに なります",
+    "alts": [
+      "1,840円",
+      "1,408円",
+      "4,800円"
+    ],
+    "tip": "せん よんひゃく はちじゅう",
+    "audio": "audio/numbers/np06.mp3",
+    "durationMs": 2197
+  },
+  {
+    "id": "np07",
+    "mode": "price",
+    "val": "1,980円",
+    "spoken": "お会計は、千九百八十円です。",
+    "kana": "おかいけえわ、 せん きゅうひゃく はちじゅうえんです",
+    "alts": [
+      "1,890円",
+      "980円",
+      "19,800円"
+    ],
+    "tip": "せん きゅうひゃく はちじゅう",
+    "audio": "audio/numbers/np07.mp3",
+    "durationMs": 3051
+  },
+  {
+    "id": "np08",
+    "mode": "price",
+    "val": "10,000円",
+    "spoken": "一万円でございます。",
+    "kana": "いちまんえんでございます",
+    "alts": [
+      "100,000円",
+      "1,000円",
+      "12,000円"
+    ],
+    "tip": "いちまんえん（1万）vs じゅうまんえん（10万）",
+    "audio": "audio/numbers/np08.mp3",
+    "durationMs": 1579
+  },
+  {
+    "id": "np09",
+    "mode": "price",
+    "val": "100,000円",
+    "spoken": "十万円になります。",
+    "kana": "じゅうまんえんに なります",
+    "alts": [
+      "10,000円",
+      "1,000円",
+      "20,000円"
+    ],
+    "tip": "じゅうまんえん（少听一个 0 差十倍！）",
+    "audio": "audio/numbers/np09.mp3",
+    "durationMs": 1536
+  },
+  {
+    "id": "np10",
+    "mode": "price",
+    "val": "470円",
+    "spoken": "お会計は、四百七十円です。",
+    "kana": "おかいけえわ、 よんひゃく ななじゅうえんです",
+    "alts": [
+      "740円",
+      "407円",
+      "4,700円"
+    ],
+    "tip": "よんひゃく ななじゅう（4 和 7 易混）",
+    "audio": "audio/numbers/np10.mp3",
+    "durationMs": 2624
+  },
+  {
+    "id": "nt01",
+    "mode": "time",
+    "val": "1:00",
+    "spoken": "一時にお願いします。",
+    "kana": "いちじに おねがい します",
+    "alts": [
+      "7:00",
+      "4:00",
+      "9:00"
+    ],
+    "tip": "いちじ（1点）vs しちじ（7点）",
+    "audio": "audio/numbers/nt01.mp3",
+    "durationMs": 1547
+  },
+  {
+    "id": "nt02",
+    "mode": "time",
+    "val": "7:00",
+    "spoken": "七時に予約しています。",
+    "kana": "しちじに よやく して います",
+    "alts": [
+      "1:00",
+      "4:00",
+      "8:00"
+    ],
+    "tip": "しちじ（7点）超易与 1点 混",
+    "audio": "audio/numbers/nt02.mp3",
+    "durationMs": 1685
+  },
+  {
+    "id": "nt03",
+    "mode": "time",
+    "val": "4:00",
+    "spoken": "四時から始まります。",
+    "kana": "よじから はじまります",
+    "alts": [
+      "7:00",
+      "9:00",
+      "4:30"
+    ],
+    "tip": "よじ（不是 よんじ！）",
+    "audio": "audio/numbers/nt03.mp3",
+    "durationMs": 1472
+  },
+  {
+    "id": "nt04",
+    "mode": "time",
+    "val": "9:00",
+    "spoken": "九時にお越しください。",
+    "kana": "くじに おこしください",
+    "alts": [
+      "4:00",
+      "7:00",
+      "10:00"
+    ],
+    "tip": "くじ（不是 きゅうじ！）",
+    "audio": "audio/numbers/nt04.mp3",
+    "durationMs": 1429
+  },
+  {
+    "id": "nt05",
+    "mode": "time",
+    "val": "3:30",
+    "spoken": "三時半でお願いします。",
+    "kana": "さんじはんで おねがい します",
+    "alts": [
+      "3:00",
+      "7:30",
+      "4:30"
+    ],
+    "tip": "さんじはん（半 = 30分）",
+    "audio": "audio/numbers/nt05.mp3",
+    "durationMs": 1749
+  },
+  {
+    "id": "nt06",
+    "mode": "time",
+    "val": "10:15",
+    "spoken": "次のバスは、十時十五分です。",
+    "kana": "つぎの ばすわ、 じゅうじ じゅう ごふんです",
+    "alts": [
+      "10:50",
+      "10:45",
+      "11:15"
+    ],
+    "tip": "じゅうじ じゅうごふん",
+    "audio": "audio/numbers/nt06.mp3",
+    "durationMs": 2571
+  },
+  {
+    "id": "nt07",
+    "mode": "time",
+    "val": "6:45",
+    "spoken": "六時四十五分に到着します。",
+    "kana": "ろくじ よんじゅう ごふんに とおちゃく します",
+    "alts": [
+      "6:15",
+      "7:45",
+      "6:30"
+    ],
+    "tip": "ろくじ よんじゅうごふん",
+    "audio": "audio/numbers/nt07.mp3",
+    "durationMs": 2347
+  },
+  {
+    "id": "nt08",
+    "mode": "time",
+    "val": "8:20",
+    "spoken": "八時二十分発です。",
+    "kana": "はちじ にじゅっぷんはつです",
+    "alts": [
+      "8:10",
+      "8:30",
+      "7:20"
+    ],
+    "tip": "はちじ にじゅっぷん",
+    "audio": "audio/numbers/nt08.mp3",
+    "durationMs": 1685
+  },
+  {
+    "id": "nt09",
+    "mode": "time",
+    "val": "14:00",
+    "spoken": "午後二時にお待ちしております。",
+    "kana": "ごご にじに おまち して おります",
+    "alts": [
+      "12:00",
+      "15:00",
+      "16:00"
+    ],
+    "tip": "ごご にじ = 14:00",
+    "audio": "audio/numbers/nt09.mp3",
+    "durationMs": 1920
+  },
+  {
+    "id": "nt10",
+    "mode": "time",
+    "val": "23:10",
+    "spoken": "終電は、二十三時十分です。",
+    "kana": "しゅうでんわ、 にじゅう さんじ じゅっぷんです",
+    "alts": [
+      "22:10",
+      "23:20",
+      "21:10"
+    ],
+    "tip": "にじゅうさんじ じゅっぷん",
+    "audio": "audio/numbers/nt10.mp3",
+    "durationMs": 2741
+  },
+  {
+    "id": "nd01",
+    "mode": "date",
+    "val": "4月4日",
+    "spoken": "四月四日ですね。",
+    "kana": "しがつ よっかですね",
+    "alts": [
+      "4月14日",
+      "4月8日",
+      "7月4日"
+    ],
+    "tip": "しがつ よっか（促音短音 = 4日）",
+    "audio": "audio/numbers/nd01.mp3",
+    "durationMs": 1397
+  },
+  {
+    "id": "nd02",
+    "mode": "date",
+    "val": "4月14日",
+    "spoken": "四月十四日になります。",
+    "kana": "しがつ じゅうよっかに なります",
+    "alts": [
+      "4月4日",
+      "4月24日",
+      "7月14日"
+    ],
+    "tip": "じゅうよっか（14日）",
+    "audio": "audio/numbers/nd02.mp3",
+    "durationMs": 1845
+  },
+  {
+    "id": "nd03",
+    "mode": "date",
+    "val": "4月8日",
+    "spoken": "四月八日でよろしいですか？",
+    "kana": "しがつ よおかで よろしいですか",
+    "alts": [
+      "4月4日",
+      "4月18日",
+      "4月20日"
+    ],
+    "tip": "ようか（长音 = 8日）vs よっか（4日）",
+    "audio": "audio/numbers/nd03.mp3",
+    "durationMs": 2091
+  },
+  {
+    "id": "nd04",
+    "mode": "date",
+    "val": "7月1日",
+    "spoken": "七月一日から始まります。",
+    "kana": "しちがつ ついたちから はじまります",
+    "alts": [
+      "7月2日",
+      "7月7日",
+      "1月1日"
+    ],
+    "tip": "ついたち（1日）",
+    "audio": "audio/numbers/nd04.mp3",
+    "durationMs": 2251
+  },
+  {
+    "id": "nd05",
+    "mode": "date",
+    "val": "7月20日",
+    "spoken": "期限は七月二十日までです。",
+    "kana": "きげんわ しちがつ はつかまでです",
+    "alts": [
+      "7月2日",
+      "7月10日",
+      "7月30日"
+    ],
+    "tip": "はつか（20日特殊读法）",
+    "audio": "audio/numbers/nd05.mp3",
+    "durationMs": 1995
+  },
+  {
+    "id": "nd06",
+    "mode": "date",
+    "val": "9月2日",
+    "spoken": "九月二日にお越しください。",
+    "kana": "くがつ ふつかに おこしください",
+    "alts": [
+      "9月1日",
+      "9月12日",
+      "9月5日"
+    ],
+    "tip": "くがつ ふつか",
+    "audio": "audio/numbers/nd06.mp3",
+    "durationMs": 1813
+  },
+  {
+    "id": "nd07",
+    "mode": "date",
+    "val": "8月7日",
+    "spoken": "八月七日の午後ですね。",
+    "kana": "はちがつ なのかの ごごですね",
+    "alts": [
+      "8月1日",
+      "8月9日",
+      "8月17日"
+    ],
+    "tip": "なのか（7日）",
+    "audio": "audio/numbers/nd07.mp3",
+    "durationMs": 1941
+  },
+  {
+    "id": "nd08",
+    "mode": "date",
+    "val": "1月9日",
+    "spoken": "一月九日に届きます。",
+    "kana": "いちがつ ここのかに とどきます",
+    "alts": [
+      "1月5日",
+      "1月19日",
+      "7月9日"
+    ],
+    "tip": "ここのか（9日）",
+    "audio": "audio/numbers/nd08.mp3",
+    "durationMs": 2005
+  },
+  {
+    "id": "nd09",
+    "mode": "date",
+    "val": "4月24日",
+    "spoken": "四月二十四日に変更しました。",
+    "kana": "しがつ にじゅう よっかに へんこお しました",
+    "alts": [
+      "4月14日",
+      "4月4日",
+      "4月20日"
+    ],
+    "tip": "にじゅうよっか（24日）",
+    "audio": "audio/numbers/nd09.mp3",
+    "durationMs": 2326
+  },
+  {
+    "id": "nd10",
+    "mode": "date",
+    "val": "7月10日",
+    "spoken": "七月十日までにお願いします。",
+    "kana": "しちがつ とおかまでに おねがい します",
+    "alts": [
+      "7月20日",
+      "7月7日",
+      "7月1日"
+    ],
+    "tip": "とおか（10日）",
+    "audio": "audio/numbers/nd10.mp3",
+    "durationMs": 2304
+  }
+]

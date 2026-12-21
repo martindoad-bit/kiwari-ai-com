@@ -1,0 +1,460 @@
+{
+  "id": "p14",
+  "code": "14",
+  "batch": 3,
+  "batchLabel": "第 3 批 · 社交关系",
+  "title": "邻居与社区",
+  "shortTitle": "邻居与社区",
+  "subtitle": "打招呼、垃圾分类、噪音沟通、代收、送礼（8 场）",
+  "model": "N→2",
+  "sceneCount": 8,
+  "totalDurationSec": 83.5,
+  "scenes": [
+    {
+      "id": "14-01",
+      "titleZh": "日常打招呼",
+      "titleJa": "",
+      "context": "",
+      "fullAudio": "audio/full/p14/14-01.mp3",
+      "durationSec": 7.9,
+      "lines": [
+        {
+          "id": "14-01-l01",
+          "speaker": "鈴木",
+          "isMe": false,
+          "side": "left",
+          "text": "おはようございます。今日は寒いですね。",
+          "zh": "早上好，今天真冷啊。",
+          "audio": "audio/lines/p14/14-01/l01.mp3",
+          "durationMs": 4184,
+          "pauseAfterMs": 450,
+          "rateTag": "normal"
+        },
+        {
+          "id": "14-01-l02",
+          "speaker": "王（你）",
+          "isMe": true,
+          "side": "right",
+          "text": "おはようございます。本当に寒いですね。",
+          "zh": "早上好，真的好冷。",
+          "audio": "audio/lines/p14/14-01/l02.mp3",
+          "durationMs": 2581,
+          "pauseAfterMs": 650,
+          "rateTag": "normal"
+        }
+      ],
+      "altPrompts": [],
+      "replyTiers": {
+        "short": "おはようございます。",
+        "natural": "おはようございます。本当に寒いですね。",
+        "expand": "おはようございます。寒いですね。鈴木さんは、お出かけですか？"
+      },
+      "quickReplies": null,
+      "katakana": [],
+      "keywords": [],
+      "holdouts": [
+        {
+          "id": "14-01-h01",
+          "text": "お出かけですか？",
+          "hintZh": "外出啊？（固定回：ええ、ちょっとそこまで）",
+          "sampleReply": "ええ、ちょっとそこまで。",
+          "audio": "audio/holdout/p14/14-01/h01.mp3",
+          "durationMs": 1392
+        }
+      ]
+    },
+    {
+      "id": "14-02",
+      "titleZh": "问垃圾分类",
+      "titleJa": "",
+      "context": "",
+      "fullAudio": "audio/full/p14/14-02.mp3",
+      "durationSec": 13.4,
+      "lines": [
+        {
+          "id": "14-02-l01",
+          "speaker": "王（你）",
+          "isMe": true,
+          "side": "right",
+          "text": "すみません、ペットボトルは、何曜日ですか？",
+          "zh": "塑料瓶星期几扔？",
+          "audio": "audio/lines/p14/14-02/l01.mp3",
+          "durationMs": 3123,
+          "pauseAfterMs": 450,
+          "rateTag": "normal"
+        },
+        {
+          "id": "14-02-l02",
+          "speaker": "鈴木",
+          "isMe": false,
+          "side": "left",
+          "text": "資源ごみは、水曜日ですよ。キャップとラベルは外してね。",
+          "zh": "可回收周三，瓶盖和标签要撕掉。",
+          "audio": "audio/lines/p14/14-02/l02.mp3",
+          "durationMs": 6668,
+          "pauseAfterMs": 500,
+          "rateTag": "normal"
+        },
+        {
+          "id": "14-02-l03",
+          "speaker": "王（你）",
+          "isMe": true,
+          "side": "right",
+          "text": "わかりました。ありがとうございます。",
+          "zh": "明白了谢谢。",
+          "audio": "audio/lines/p14/14-02/l03.mp3",
+          "durationMs": 2049,
+          "pauseAfterMs": 650,
+          "rateTag": "normal"
+        }
+      ],
+      "altPrompts": [],
+      "replyTiers": null,
+      "quickReplies": null,
+      "katakana": [
+        {
+          "word": "ペットボトル",
+          "mora": "ペッ・ト・ボ・ト・ル",
+          "origin": "PET bottle",
+          "zh": "塑料瓶",
+          "audio": "audio/kata/k_3d452489bf.mp3"
+        },
+        {
+          "word": "キャップ",
+          "mora": "キャッ・プ",
+          "origin": "cap",
+          "zh": "瓶盖",
+          "audio": "audio/kata/k_68b2367014.mp3"
+        },
+        {
+          "word": "ラベル",
+          "mora": "ラ・ベ・ル",
+          "origin": "label",
+          "zh": "标签",
+          "audio": "audio/kata/k_82126c46a4.mp3"
+        }
+      ],
+      "keywords": [],
+      "holdouts": [
+        {
+          "id": "14-02-h01",
+          "text": "カラスが来るから、ネットをかけておいてね。",
+          "hintZh": "防乌鸦盖好网子",
+          "sampleReply": "わかりました。",
+          "audio": "audio/holdout/p14/14-02/h01.mp3",
+          "durationMs": 4011
+        }
+      ]
+    },
+    {
+      "id": "14-03",
+      "titleZh": "被提醒垃圾扔错了",
+      "titleJa": "",
+      "context": "",
+      "fullAudio": "audio/full/p14/14-03.mp3",
+      "durationSec": 6.3,
+      "lines": [
+        {
+          "id": "14-03-l01",
+          "speaker": "年長者",
+          "isMe": false,
+          "side": "left",
+          "text": "すみません、このごみ、今日の日じゃないんですよ。",
+          "zh": "这袋垃圾今天不收。",
+          "audio": "audio/lines/p14/14-03/l01.mp3",
+          "durationMs": 3053,
+          "pauseAfterMs": 450,
+          "rateTag": "normal"
+        },
+        {
+          "id": "14-03-l02",
+          "speaker": "王（你）",
+          "isMe": true,
+          "side": "right",
+          "text": "あ、すみません。気をつけます。",
+          "zh": "啊对不起，我会注意。",
+          "audio": "audio/lines/p14/14-03/l02.mp3",
+          "durationMs": 2185,
+          "pauseAfterMs": 650,
+          "rateTag": "normal"
+        }
+      ],
+      "altPrompts": [],
+      "replyTiers": null,
+      "quickReplies": null,
+      "katakana": [],
+      "keywords": [],
+      "holdouts": [
+        {
+          "id": "14-03-h01",
+          "text": "分別されていないと、持っていってもらえないんです。",
+          "hintZh": "没分类不收",
+          "sampleReply": "すみません、分け直します。",
+          "audio": "audio/holdout/p14/14-03/h01.mp3",
+          "durationMs": 5109
+        }
+      ]
+    },
+    {
+      "id": "14-04",
+      "titleZh": "被说太吵",
+      "titleJa": "",
+      "context": "",
+      "fullAudio": "audio/full/p14/14-04.mp3",
+      "durationSec": 15.6,
+      "lines": [
+        {
+          "id": "14-04-l01",
+          "speaker": "鈴木",
+          "isMe": false,
+          "side": "left",
+          "text": "あの、夜、少し音が響いてくるみたいで。",
+          "zh": "晚上好像有点声音传过来……",
+          "audio": "audio/lines/p14/14-04/l01.mp3",
+          "durationMs": 6101,
+          "pauseAfterMs": 500,
+          "rateTag": "normal"
+        },
+        {
+          "id": "14-04-l02",
+          "speaker": "王（你）",
+          "isMe": true,
+          "side": "right",
+          "text": "すみません、気がつきませんでした。気をつけます。",
+          "zh": "对不起没注意到，我会注意。",
+          "audio": "audio/lines/p14/14-04/l02.mp3",
+          "durationMs": 3090,
+          "pauseAfterMs": 500,
+          "rateTag": "normal"
+        },
+        {
+          "id": "14-04-l03",
+          "speaker": "鈴木",
+          "isMe": false,
+          "side": "left",
+          "text": "お互い様なので、あまり気にしないでくださいね。",
+          "zh": "彼此彼此别太在意。",
+          "audio": "audio/lines/p14/14-04/l03.mp3",
+          "durationMs": 4758,
+          "pauseAfterMs": 650,
+          "rateTag": "normal"
+        }
+      ],
+      "altPrompts": [],
+      "replyTiers": null,
+      "quickReplies": null,
+      "katakana": [],
+      "keywords": [],
+      "holdouts": [
+        {
+          "id": "14-04-h01",
+          "text": "洗濯機を回す時間だけ、少し気にしていただけると助かります。",
+          "hintZh": "注意洗衣服时间",
+          "sampleReply": "はい、気をつけます。",
+          "audio": "audio/holdout/p14/14-04/h01.mp3",
+          "durationMs": 6461
+        }
+      ]
+    },
+    {
+      "id": "14-05",
+      "titleZh": "自己去说对方太吵",
+      "titleJa": "",
+      "context": "",
+      "fullAudio": "audio/full/p14/14-05.mp3",
+      "durationSec": 12.2,
+      "lines": [
+        {
+          "id": "14-05-l01",
+          "speaker": "王（你）",
+          "isMe": true,
+          "side": "right",
+          "text": "すみません、夜遅くに、音楽の音が少し聞こえてきて。",
+          "zh": "不好意思深夜会听到点音乐声……",
+          "audio": "audio/lines/p14/14-05/l01.mp3",
+          "durationMs": 3839,
+          "pauseAfterMs": 500,
+          "rateTag": "normal"
+        },
+        {
+          "id": "14-05-l02",
+          "speaker": "鈴木",
+          "isMe": false,
+          "side": "left",
+          "text": "え、そんなに聞こえてました？すみません、気をつけます。",
+          "zh": "诶听得那么清楚？对不起会注意。",
+          "audio": "audio/lines/p14/14-05/l02.mp3",
+          "durationMs": 7160,
+          "pauseAfterMs": 650,
+          "rateTag": "normal"
+        }
+      ],
+      "altPrompts": [],
+      "replyTiers": {
+        "short": "すみません、夜、少し音が……",
+        "natural": "すみません、夜遅くに、少し音が聞こえてきて……",
+        "expand": "お忙しいところすみません。夜遅くに少し音が聞こえてきて、なかなか眠れなくて……"
+      },
+      "quickReplies": null,
+      "katakana": [],
+      "keywords": [],
+      "holdouts": [
+        {
+          "id": "14-05-h01",
+          "text": "何時ごろでしたか？",
+          "hintZh": "大概几点？",
+          "sampleReply": "十二時すぎぐらいです。",
+          "audio": "audio/holdout/p14/14-05/h01.mp3",
+          "durationMs": 1677
+        }
+      ]
+    },
+    {
+      "id": "14-06",
+      "titleZh": "帮忙代收",
+      "titleJa": "",
+      "context": "",
+      "fullAudio": "audio/full/p14/14-06.mp3",
+      "durationSec": 9.0,
+      "lines": [
+        {
+          "id": "14-06-l01",
+          "speaker": "鈴木",
+          "isMe": false,
+          "side": "left",
+          "text": "昨日、ワンさんの荷物、預かっておきましたよ。",
+          "zh": "昨天帮你代收包裹哦。",
+          "audio": "audio/lines/p14/14-06/l01.mp3",
+          "durationMs": 5378,
+          "pauseAfterMs": 450,
+          "rateTag": "normal"
+        },
+        {
+          "id": "14-06-l02",
+          "speaker": "王（你）",
+          "isMe": true,
+          "side": "right",
+          "text": "わざわざすみません。ありがとうございます。",
+          "zh": "特意麻烦您了，谢谢。",
+          "audio": "audio/lines/p14/14-06/l02.mp3",
+          "durationMs": 2529,
+          "pauseAfterMs": 650,
+          "rateTag": "normal"
+        }
+      ],
+      "altPrompts": [],
+      "replyTiers": null,
+      "quickReplies": null,
+      "katakana": [],
+      "keywords": [],
+      "holdouts": [
+        {
+          "id": "14-06-h01",
+          "text": "留守の間に、宅配の人が来てたよ。",
+          "hintZh": "你不在时快递来了",
+          "sampleReply": "ありがとうございます。",
+          "audio": "audio/holdout/p14/14-06/h01.mp3",
+          "durationMs": 4275
+        }
+      ]
+    },
+    {
+      "id": "14-07",
+      "titleZh": "回览板、町内会",
+      "titleJa": "",
+      "context": "",
+      "fullAudio": "audio/full/p14/14-07.mp3",
+      "durationSec": 10.4,
+      "lines": [
+        {
+          "id": "14-07-l01",
+          "speaker": "鈴木",
+          "isMe": false,
+          "side": "left",
+          "text": "これ、回覧板です。見たら、次のお宅に回してくださいね。",
+          "zh": "这是传阅板，看完传下一家。",
+          "audio": "audio/lines/p14/14-07/l01.mp3",
+          "durationMs": 7965,
+          "pauseAfterMs": 500,
+          "rateTag": "normal"
+        },
+        {
+          "id": "14-07-l02",
+          "speaker": "王（你）",
+          "isMe": true,
+          "side": "right",
+          "text": "はい、わかりました。",
+          "zh": "好的明白了。",
+          "audio": "audio/lines/p14/14-07/l02.mp3",
+          "durationMs": 1316,
+          "pauseAfterMs": 650,
+          "rateTag": "normal"
+        }
+      ],
+      "altPrompts": [],
+      "replyTiers": null,
+      "quickReplies": null,
+      "katakana": [],
+      "keywords": [],
+      "holdouts": [
+        {
+          "id": "14-07-h01",
+          "text": "来月、防災訓練があるそうですよ。",
+          "hintZh": "下月有防灾演习",
+          "sampleReply": "教えていただきありがとうございます。",
+          "audio": "audio/holdout/p14/14-07/h01.mp3",
+          "durationMs": 4293
+        }
+      ]
+    },
+    {
+      "id": "14-08",
+      "titleZh": "邻居送东西",
+      "titleJa": "",
+      "context": "",
+      "fullAudio": "audio/full/p14/14-08.mp3",
+      "durationSec": 8.7,
+      "lines": [
+        {
+          "id": "14-08-l01",
+          "speaker": "鈴木",
+          "isMe": false,
+          "side": "left",
+          "text": "実家から送ってきたみかん、よかったらどうぞ。",
+          "zh": "老家寄来的橘子，请收下。",
+          "audio": "audio/lines/p14/14-08/l01.mp3",
+          "durationMs": 4653,
+          "pauseAfterMs": 450,
+          "rateTag": "normal"
+        },
+        {
+          "id": "14-08-l02",
+          "speaker": "王（你）",
+          "isMe": true,
+          "side": "right",
+          "text": "わあ、いいんですか？ありがとうございます。",
+          "zh": "哇可以吗？谢谢您。",
+          "audio": "audio/lines/p14/14-08/l02.mp3",
+          "durationMs": 2987,
+          "pauseAfterMs": 650,
+          "rateTag": "normal"
+        }
+      ],
+      "altPrompts": [],
+      "replyTiers": null,
+      "quickReplies": null,
+      "katakana": [],
+      "keywords": [],
+      "holdouts": [
+        {
+          "id": "14-08-h01",
+          "text": "いつもお世話になってるから。",
+          "hintZh": "平时一直承蒙关照",
+          "sampleReply": "こちらこそ、ありがとうございます。",
+          "audio": "audio/holdout/p14/14-08/h01.mp3",
+          "durationMs": 2205
+        }
+      ]
+    }
+  ]
+}

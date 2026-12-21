@@ -1,0 +1,493 @@
+{
+  "id": "p09",
+  "code": "09",
+  "batch": 2,
+  "batchLabel": "第 2 批 · 生活刚需",
+  "title": "快递与上门",
+  "shortTitle": "快递与上门",
+  "subtitle": "签收、再配送、寄快递、约维修、拒推销（8 场）",
+  "model": "N→1",
+  "sceneCount": 8,
+  "totalDurationSec": 67.5,
+  "scenes": [
+    {
+      "id": "09-01",
+      "titleZh": "签收",
+      "titleJa": "",
+      "context": "",
+      "fullAudio": "audio/full/p09/09-01.mp3",
+      "durationSec": 9.8,
+      "lines": [
+        {
+          "id": "09-01-l01",
+          "speaker": "配達員",
+          "isMe": false,
+          "side": "left",
+          "text": "佐川運輸です。お荷物のお届けです。こちらに、サインかハンコをお願いします。",
+          "zh": "送包裹，请在这里签名或盖章。",
+          "audio": "audio/lines/p09/09-01/l01.mp3",
+          "durationMs": 5640,
+          "pauseAfterMs": 500,
+          "rateTag": "normal"
+        },
+        {
+          "id": "09-01-l02",
+          "speaker": "王（你）",
+          "isMe": true,
+          "side": "right",
+          "text": "サインでいいですか？",
+          "zh": "签名可以吗？",
+          "audio": "audio/lines/p09/09-01/l02.mp3",
+          "durationMs": 998,
+          "pauseAfterMs": 450,
+          "rateTag": "normal"
+        },
+        {
+          "id": "09-01-l03",
+          "speaker": "配達員",
+          "isMe": false,
+          "side": "left",
+          "text": "はい、大丈夫です。",
+          "zh": "可以。",
+          "audio": "audio/lines/p09/09-01/l03.mp3",
+          "durationMs": 1528,
+          "pauseAfterMs": 650,
+          "rateTag": "normal"
+        }
+      ],
+      "altPrompts": [],
+      "replyTiers": null,
+      "quickReplies": null,
+      "katakana": [
+        {
+          "word": "サイン",
+          "mora": "サ・イ・ン",
+          "origin": "sign",
+          "zh": "签名",
+          "audio": "audio/kata/k_818e2731ee.mp3"
+        },
+        {
+          "word": "ハンコ",
+          "mora": "ハ・ン・コ",
+          "origin": "印章",
+          "zh": "印章",
+          "audio": "audio/kata/k_7f70949ad4.mp3"
+        }
+      ],
+      "keywords": [],
+      "holdouts": [
+        {
+          "id": "09-01-h01",
+          "text": "置き配でも、よろしかったですか？",
+          "hintZh": "放门口可以吗？",
+          "sampleReply": "はい、お願いします。",
+          "audio": "audio/holdout/p09/09-01/h01.mp3",
+          "durationMs": 2350
+        }
+      ]
+    },
+    {
+      "id": "09-02",
+      "titleZh": "货到付款",
+      "titleJa": "",
+      "context": "",
+      "fullAudio": "audio/full/p09/09-02.mp3",
+      "durationSec": 4.8,
+      "lines": [
+        {
+          "id": "09-02-l01",
+          "speaker": "配達員",
+          "isMe": false,
+          "side": "left",
+          "text": "代引きで、三千五百円になります。",
+          "zh": "货到付款，3500 日元。",
+          "audio": "audio/lines/p09/09-02/l01.mp3",
+          "durationMs": 2552,
+          "pauseAfterMs": 450,
+          "rateTag": "normal"
+        },
+        {
+          "id": "09-02-l02",
+          "speaker": "王（你）",
+          "isMe": true,
+          "side": "right",
+          "text": "カードで払えますか？",
+          "zh": "能刷卡吗？",
+          "audio": "audio/lines/p09/09-02/l02.mp3",
+          "durationMs": 1147,
+          "pauseAfterMs": 650,
+          "rateTag": "normal"
+        }
+      ],
+      "altPrompts": [],
+      "replyTiers": null,
+      "quickReplies": null,
+      "katakana": [],
+      "keywords": [],
+      "holdouts": [
+        {
+          "id": "09-02-h01",
+          "text": "すみません、現金のみなんです。",
+          "hintZh": "只收现金",
+          "sampleReply": "あ、わかりました。少々お待ちください。",
+          "audio": "audio/holdout/p09/09-02/h01.mp3",
+          "durationMs": 2278
+        }
+      ]
+    },
+    {
+      "id": "09-03",
+      "titleZh": "电话要求再配送",
+      "titleJa": "",
+      "context": "",
+      "fullAudio": "audio/full/p09/09-03.mp3",
+      "durationSec": 15.8,
+      "lines": [
+        {
+          "id": "09-03-l01",
+          "speaker": "王（你）",
+          "isMe": true,
+          "side": "right",
+          "text": "不在票が入っていたので、再配達をお願いしたいんですが。",
+          "zh": "收到不在家通知单，想请再送一次。",
+          "audio": "audio/lines/p09/09-03/l01.mp3",
+          "durationMs": 3519,
+          "pauseAfterMs": 500,
+          "rateTag": "normal"
+        },
+        {
+          "id": "09-03-l02",
+          "speaker": "窓口",
+          "isMe": false,
+          "side": "left",
+          "text": "伝票番号を、お願いします。",
+          "zh": "请说一下运单号。",
+          "audio": "audio/lines/p09/09-03/l02.mp3",
+          "durationMs": 2153,
+          "pauseAfterMs": 500,
+          "rateTag": "normal"
+        },
+        {
+          "id": "09-03-l03",
+          "speaker": "窓口",
+          "isMe": false,
+          "side": "left",
+          "text": "ご希望の日時は、ありますか？",
+          "zh": "希望什么时间？",
+          "audio": "audio/lines/p09/09-03/l03.mp3",
+          "durationMs": 2303,
+          "pauseAfterMs": 450,
+          "rateTag": "normal"
+        },
+        {
+          "id": "09-03-l04",
+          "speaker": "王（你）",
+          "isMe": true,
+          "side": "right",
+          "text": "明日の夜は、大丈夫ですか？",
+          "zh": "明天晚上可以吗？",
+          "audio": "audio/lines/p09/09-03/l04.mp3",
+          "durationMs": 2092,
+          "pauseAfterMs": 450,
+          "rateTag": "normal"
+        },
+        {
+          "id": "09-03-l05",
+          "speaker": "窓口",
+          "isMe": false,
+          "side": "left",
+          "text": "十九時から二十一時の間で、よろしいですか？",
+          "zh": "19点到21点之间可以吗？",
+          "audio": "audio/lines/p09/09-03/l05.mp3",
+          "durationMs": 3140,
+          "pauseAfterMs": 650,
+          "rateTag": "normal"
+        }
+      ],
+      "altPrompts": [],
+      "replyTiers": null,
+      "quickReplies": null,
+      "katakana": [],
+      "keywords": [],
+      "holdouts": [
+        {
+          "id": "09-03-h01",
+          "text": "本日の再配達の受付は、終了いたしました。",
+          "hintZh": "今天再配送受理结束",
+          "sampleReply": "じゃあ、明日お願いします。",
+          "audio": "audio/holdout/p09/09-03/h01.mp3",
+          "durationMs": 3350
+        }
+      ]
+    },
+    {
+      "id": "09-04",
+      "titleZh": "寄快递",
+      "titleJa": "",
+      "context": "",
+      "fullAudio": "audio/full/p09/09-04.mp3",
+      "durationSec": 7.7,
+      "lines": [
+        {
+          "id": "09-04-l01",
+          "speaker": "王（你）",
+          "isMe": true,
+          "side": "right",
+          "text": "これを、送りたいんですが。",
+          "zh": "我想寄这个。",
+          "audio": "audio/lines/p09/09-04/l01.mp3",
+          "durationMs": 1693,
+          "pauseAfterMs": 450,
+          "rateTag": "normal"
+        },
+        {
+          "id": "09-04-l02",
+          "speaker": "店員",
+          "isMe": false,
+          "side": "left",
+          "text": "中身は何ですか？",
+          "zh": "里面是什么？",
+          "audio": "audio/lines/p09/09-04/l02.mp3",
+          "durationMs": 1184,
+          "pauseAfterMs": 450,
+          "rateTag": "normal"
+        },
+        {
+          "id": "09-04-l03",
+          "speaker": "王（你）",
+          "isMe": true,
+          "side": "right",
+          "text": "服です。",
+          "zh": "衣服。",
+          "audio": "audio/lines/p09/09-04/l03.mp3",
+          "durationMs": 374,
+          "pauseAfterMs": 450,
+          "rateTag": "normal"
+        },
+        {
+          "id": "09-04-l04",
+          "speaker": "店員",
+          "isMe": false,
+          "side": "left",
+          "text": "宛先は、こちらにご記入ください。",
+          "zh": "收件地址请填这里。",
+          "audio": "audio/lines/p09/09-04/l04.mp3",
+          "durationMs": 2413,
+          "pauseAfterMs": 650,
+          "rateTag": "normal"
+        }
+      ],
+      "altPrompts": [],
+      "replyTiers": null,
+      "quickReplies": null,
+      "katakana": [],
+      "keywords": [],
+      "holdouts": [
+        {
+          "id": "09-04-h01",
+          "text": "お届けは、明後日の午前中になります。",
+          "hintZh": "后天上午送到",
+          "sampleReply": "ありがとうございます。",
+          "audio": "audio/holdout/p09/09-04/h01.mp3",
+          "durationMs": 2807
+        }
+      ]
+    },
+    {
+      "id": "09-05",
+      "titleZh": "寄国际包裹",
+      "titleJa": "",
+      "context": "",
+      "fullAudio": "audio/full/p09/09-05.mp3",
+      "durationSec": 5.6,
+      "lines": [
+        {
+          "id": "09-05-l01",
+          "speaker": "店員",
+          "isMe": false,
+          "side": "left",
+          "text": "EMSですか、航空便ですか、船便ですか？",
+          "zh": "EMS、空运还是海运？",
+          "audio": "audio/lines/p09/09-05/l01.mp3",
+          "durationMs": 3873,
+          "pauseAfterMs": 450,
+          "rateTag": "normal"
+        },
+        {
+          "id": "09-05-l02",
+          "speaker": "王（你）",
+          "isMe": true,
+          "side": "right",
+          "text": "航空便で。",
+          "zh": "空运。",
+          "audio": "audio/lines/p09/09-05/l02.mp3",
+          "durationMs": 672,
+          "pauseAfterMs": 650,
+          "rateTag": "normal"
+        }
+      ],
+      "altPrompts": [],
+      "replyTiers": null,
+      "quickReplies": null,
+      "katakana": [],
+      "keywords": [],
+      "holdouts": [
+        {
+          "id": "09-05-h01",
+          "text": "こちらの品物は、海外には送れないんです。",
+          "hintZh": "此物不能寄海外",
+          "sampleReply": "わかりました。",
+          "audio": "audio/holdout/p09/09-05/h01.mp3",
+          "durationMs": 3031
+        }
+      ]
+    },
+    {
+      "id": "09-06",
+      "titleZh": "约上门时间",
+      "titleJa": "",
+      "context": "",
+      "fullAudio": "audio/full/p09/09-06.mp3",
+      "durationSec": 8.8,
+      "lines": [
+        {
+          "id": "09-06-l01",
+          "speaker": "配達員",
+          "isMe": false,
+          "side": "left",
+          "text": "日曜の午後一時から三時の間に、お伺いしたいんですが、ご都合いかがでしょうか？",
+          "zh": "周日下午1到3点上门方便吗？",
+          "audio": "audio/lines/p09/09-06/l01.mp3",
+          "durationMs": 5711,
+          "pauseAfterMs": 500,
+          "rateTag": "normal"
+        },
+        {
+          "id": "09-06-l02",
+          "speaker": "王（你）",
+          "isMe": true,
+          "side": "right",
+          "text": "大丈夫です。お願いします。",
+          "zh": "可以，麻烦了。",
+          "audio": "audio/lines/p09/09-06/l02.mp3",
+          "durationMs": 1896,
+          "pauseAfterMs": 650,
+          "rateTag": "normal"
+        }
+      ],
+      "altPrompts": [],
+      "replyTiers": null,
+      "quickReplies": null,
+      "katakana": [],
+      "keywords": [],
+      "holdouts": [
+        {
+          "id": "09-06-h01",
+          "text": "到着の三十分前に、お電話いたします。",
+          "hintZh": "到前30分钟打电话",
+          "sampleReply": "よろしくお願いします。",
+          "audio": "audio/holdout/p09/09-06/h01.mp3",
+          "durationMs": 2940
+        }
+      ]
+    },
+    {
+      "id": "09-07",
+      "titleZh": "维修人员上门",
+      "titleJa": "",
+      "context": "",
+      "fullAudio": "audio/full/p09/09-07.mp3",
+      "durationSec": 7.9,
+      "lines": [
+        {
+          "id": "09-07-l01",
+          "speaker": "業者",
+          "isMe": false,
+          "side": "left",
+          "text": "東京設備から参りました。本日は、エアコンの点検でよろしかったですか？",
+          "zh": "我是东京设备的，今天检查空调对吧？",
+          "audio": "audio/lines/p09/09-07/l01.mp3",
+          "durationMs": 5276,
+          "pauseAfterMs": 500,
+          "rateTag": "normal"
+        },
+        {
+          "id": "09-07-l02",
+          "speaker": "王（你）",
+          "isMe": true,
+          "side": "right",
+          "text": "はい、お願いします。",
+          "zh": "对，麻烦了。",
+          "audio": "audio/lines/p09/09-07/l02.mp3",
+          "durationMs": 1509,
+          "pauseAfterMs": 650,
+          "rateTag": "normal"
+        }
+      ],
+      "altPrompts": [],
+      "replyTiers": null,
+      "quickReplies": null,
+      "katakana": [],
+      "keywords": [],
+      "holdouts": [
+        {
+          "id": "09-07-h01",
+          "text": "作業中、一度ブレーカーを落とします。",
+          "hintZh": "施工中会断一次电",
+          "sampleReply": "わかりました。",
+          "audio": "audio/holdout/p09/09-07/h01.mp3",
+          "durationMs": 2556
+        }
+      ]
+    },
+    {
+      "id": "09-08",
+      "titleZh": "上门推销",
+      "titleJa": "",
+      "context": "",
+      "fullAudio": "audio/full/p09/09-08.mp3",
+      "durationSec": 7.1,
+      "lines": [
+        {
+          "id": "09-08-l01",
+          "speaker": "訪問者",
+          "isMe": false,
+          "side": "left",
+          "text": "こんにちは。浄水器のご案内で、お伺いしたんですが。",
+          "zh": "您好，来介绍净水器……",
+          "audio": "audio/lines/p09/09-08/l01.mp3",
+          "durationMs": 4314,
+          "pauseAfterMs": 500,
+          "rateTag": "normal"
+        },
+        {
+          "id": "09-08-l02",
+          "speaker": "王（你）",
+          "isMe": true,
+          "side": "right",
+          "text": "すみません、結構です。",
+          "zh": "不好意思，不需要。",
+          "audio": "audio/lines/p09/09-08/l02.mp3",
+          "durationMs": 1655,
+          "pauseAfterMs": 650,
+          "rateTag": "normal"
+        }
+      ],
+      "altPrompts": [],
+      "replyTiers": null,
+      "quickReplies": null,
+      "katakana": [],
+      "keywords": [],
+      "holdouts": [
+        {
+          "id": "09-08-h01",
+          "text": "この地域の皆さんに、ご案内しておりまして。",
+          "hintZh": "给这片住户统一介绍",
+          "sampleReply": "すみません、間に合っています。",
+          "audio": "audio/holdout/p09/09-08/h01.mp3",
+          "durationMs": 3009
+        }
+      ]
+    }
+  ]
+}

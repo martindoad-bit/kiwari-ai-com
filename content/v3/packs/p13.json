@@ -1,0 +1,684 @@
+{
+  "id": "p13",
+  "code": "13",
+  "batch": 3,
+  "batchLabel": "第 3 批 · 社交关系",
+  "title": "饭局与聚会",
+  "shortTitle": "饭局与聚会",
+  "subtitle": "干杯、不喝酒推辞、分菜、AA 制、续摊、翌日道谢（10 场）",
+  "model": "N→2",
+  "sceneCount": 10,
+  "totalDurationSec": 88.5,
+  "scenes": [
+    {
+      "id": "13-01",
+      "titleZh": "干杯",
+      "titleJa": "",
+      "context": "",
+      "fullAudio": "audio/full/p13/13-01.mp3",
+      "durationSec": 10.2,
+      "lines": [
+        {
+          "id": "13-01-l01",
+          "speaker": "幹事",
+          "isMe": false,
+          "side": "center",
+          "text": "皆さん、飲み物は揃いましたか？",
+          "zh": "大家饮料都齐了吗？",
+          "audio": "audio/lines/p13/13-01/l01.mp3",
+          "durationMs": 2856,
+          "pauseAfterMs": 450,
+          "rateTag": "normal"
+        },
+        {
+          "id": "13-01-l02",
+          "speaker": "王（你）",
+          "isMe": true,
+          "side": "right",
+          "text": "はい、揃いました。",
+          "zh": "齐了。",
+          "audio": "audio/lines/p13/13-01/l02.mp3",
+          "durationMs": 1339,
+          "pauseAfterMs": 450,
+          "rateTag": "normal"
+        },
+        {
+          "id": "13-01-l03",
+          "speaker": "幹事",
+          "isMe": false,
+          "side": "center",
+          "text": "それでは、今日もお疲れさまでした！乾杯！",
+          "zh": "大家辛苦了，干杯！",
+          "audio": "audio/lines/p13/13-01/l03.mp3",
+          "durationMs": 3728,
+          "pauseAfterMs": 350,
+          "rateTag": "normal"
+        },
+        {
+          "id": "13-01-l04",
+          "speaker": "王（你）",
+          "isMe": true,
+          "side": "right",
+          "text": "乾杯！",
+          "zh": "干杯！",
+          "audio": "audio/lines/p13/13-01/l04.mp3",
+          "durationMs": 403,
+          "pauseAfterMs": 650,
+          "rateTag": "normal"
+        }
+      ],
+      "altPrompts": [],
+      "replyTiers": {
+        "short": "お疲れさまです。",
+        "natural": "お疲れさまです。今日はよろしくお願いします。",
+        "expand": "お疲れさまです。こういう会、久しぶりなので楽しみにしてました。"
+      },
+      "quickReplies": null,
+      "katakana": [],
+      "keywords": [],
+      "holdouts": [
+        {
+          "id": "13-01-h01",
+          "text": "では、部長に乾杯のご発声をお願いしたいと思います。",
+          "hintZh": "请部长带头祝酒",
+          "sampleReply": "（鼓掌）",
+          "audio": "audio/holdout/p13/13-01/h01.mp3",
+          "durationMs": 3859
+        }
+      ]
+    },
+    {
+      "id": "13-02",
+      "titleZh": "不喝酒怎么推",
+      "titleJa": "",
+      "context": "",
+      "fullAudio": "audio/full/p13/13-02.mp3",
+      "durationSec": 9.7,
+      "lines": [
+        {
+          "id": "13-02-l01",
+          "speaker": "先輩",
+          "isMe": false,
+          "side": "left",
+          "text": "あれ、飲まないの？",
+          "zh": "咦，你不喝吗？",
+          "audio": "audio/lines/p13/13-02/l01.mp3",
+          "durationMs": 1551,
+          "pauseAfterMs": 450,
+          "rateTag": "normal"
+        },
+        {
+          "id": "13-02-l02",
+          "speaker": "王（你）",
+          "isMe": true,
+          "side": "right",
+          "text": "すみません、お酒が弱くて。ウーロン茶で乾杯させてください。",
+          "zh": "不好意思酒量不行，让我用乌龙茶干杯。",
+          "audio": "audio/lines/p13/13-02/l02.mp3",
+          "durationMs": 4383,
+          "pauseAfterMs": 500,
+          "rateTag": "normal"
+        },
+        {
+          "id": "13-02-l03",
+          "speaker": "先輩",
+          "isMe": false,
+          "side": "left",
+          "text": "全然いいよ。無理しないでね。",
+          "zh": "完全没问题，别勉强。",
+          "audio": "audio/lines/p13/13-02/l03.mp3",
+          "durationMs": 2125,
+          "pauseAfterMs": 650,
+          "rateTag": "normal"
+        }
+      ],
+      "altPrompts": [],
+      "replyTiers": {
+        "short": "飲めないんです、すみません。",
+        "natural": "お酒が弱いので、ウーロン茶にします。",
+        "expand": "お酒は弱いんですけど、雰囲気は大好きなので、ソフトドリンクで参加させてください。"
+      },
+      "quickReplies": null,
+      "katakana": [],
+      "keywords": [],
+      "holdouts": [
+        {
+          "id": "13-02-h01",
+          "text": "一杯だけでも、どう？",
+          "hintZh": "只喝一杯呢",
+          "sampleReply": "本当に飲めないので、すみません。",
+          "audio": "audio/holdout/p13/13-02/h01.mp3",
+          "durationMs": 1806
+        }
+      ]
+    },
+    {
+      "id": "13-03",
+      "titleZh": "点菜",
+      "titleJa": "",
+      "context": "",
+      "fullAudio": "audio/full/p13/13-03.mp3",
+      "durationSec": 7.0,
+      "lines": [
+        {
+          "id": "13-03-l01",
+          "speaker": "先輩",
+          "isMe": false,
+          "side": "left",
+          "text": "何か食べたいもの、ある？",
+          "zh": "有什么想吃的吗？",
+          "audio": "audio/lines/p13/13-03/l01.mp3",
+          "durationMs": 1994,
+          "pauseAfterMs": 450,
+          "rateTag": "normal"
+        },
+        {
+          "id": "13-03-l02",
+          "speaker": "王（你）",
+          "isMe": true,
+          "side": "right",
+          "text": "唐揚げ、頼んでもいいですか？",
+          "zh": "可以点炸鸡吗？",
+          "audio": "audio/lines/p13/13-03/l02.mp3",
+          "durationMs": 1996,
+          "pauseAfterMs": 450,
+          "rateTag": "normal"
+        },
+        {
+          "id": "13-03-l03",
+          "speaker": "先輩",
+          "isMe": false,
+          "side": "left",
+          "text": "いいね、頼もう。",
+          "zh": "好啊点吧。",
+          "audio": "audio/lines/p13/13-03/l03.mp3",
+          "durationMs": 1465,
+          "pauseAfterMs": 650,
+          "rateTag": "normal"
+        }
+      ],
+      "altPrompts": [],
+      "replyTiers": {
+        "short": "唐揚げがいいです。",
+        "natural": "唐揚げ、頼んでもいいですか？",
+        "expand": "唐揚げ、いいですか？あと、サラダもあると嬉しいです。"
+      },
+      "quickReplies": null,
+      "katakana": [],
+      "keywords": [],
+      "holdouts": [
+        {
+          "id": "13-03-h01",
+          "text": "シェアするやつ、適当に頼んじゃっていい？",
+          "hintZh": "分着吃的我随便点了",
+          "sampleReply": "はい、お願いします。",
+          "audio": "audio/holdout/p13/13-03/h01.mp3",
+          "durationMs": 2848
+        }
+      ]
+    },
+    {
+      "id": "13-04",
+      "titleZh": "分菜",
+      "titleJa": "",
+      "context": "",
+      "fullAudio": "audio/full/p13/13-04.mp3",
+      "durationSec": 9.0,
+      "lines": [
+        {
+          "id": "13-04-l01",
+          "speaker": "後輩",
+          "isMe": false,
+          "side": "left",
+          "text": "取り分けましょうか？",
+          "zh": "我来分一下吧？",
+          "audio": "audio/lines/p13/13-04/l01.mp3",
+          "durationMs": 1272,
+          "pauseAfterMs": 450,
+          "rateTag": "normal"
+        },
+        {
+          "id": "13-04-l02",
+          "speaker": "王（你）",
+          "isMe": true,
+          "side": "right",
+          "text": "ありがとうございます。すみません。",
+          "zh": "谢谢麻烦你了。",
+          "audio": "audio/lines/p13/13-04/l02.mp3",
+          "durationMs": 2060,
+          "pauseAfterMs": 550,
+          "rateTag": "normal"
+        },
+        {
+          "id": "13-04-l03",
+          "speaker": "後輩",
+          "isMe": false,
+          "side": "left",
+          "text": "最後の一個、どうぞ。",
+          "zh": "最后一个您请。",
+          "audio": "audio/lines/p13/13-04/l03.mp3",
+          "durationMs": 1908,
+          "pauseAfterMs": 450,
+          "rateTag": "normal"
+        },
+        {
+          "id": "13-04-l04",
+          "speaker": "王（你）",
+          "isMe": true,
+          "side": "right",
+          "text": "いえいえ、どうぞどうぞ。",
+          "zh": "不不您请。",
+          "audio": "audio/lines/p13/13-04/l04.mp3",
+          "durationMs": 1647,
+          "pauseAfterMs": 650,
+          "rateTag": "normal"
+        }
+      ],
+      "altPrompts": [],
+      "replyTiers": null,
+      "quickReplies": null,
+      "katakana": [],
+      "keywords": [],
+      "holdouts": [
+        {
+          "id": "13-04-h01",
+          "text": "誰も食べないなら、もらっちゃいますね。",
+          "hintZh": "没人吃我就拿走啦",
+          "sampleReply": "どうぞどうぞ。",
+          "audio": "audio/holdout/p13/13-04/h01.mp3",
+          "durationMs": 2417
+        }
+      ]
+    },
+    {
+      "id": "13-05",
+      "titleZh": "聊天时附和",
+      "titleJa": "",
+      "context": "",
+      "fullAudio": "audio/full/p13/13-05.mp3",
+      "durationSec": 11.7,
+      "lines": [
+        {
+          "id": "13-05-l01",
+          "speaker": "先輩",
+          "isMe": false,
+          "side": "left",
+          "text": "この前、部長に怒られちゃってさ。",
+          "zh": "前几天被部长骂了……",
+          "audio": "audio/lines/p13/13-05/l01.mp3",
+          "durationMs": 2459,
+          "pauseAfterMs": 450,
+          "rateTag": "normal"
+        },
+        {
+          "id": "13-05-l02",
+          "speaker": "王（你）",
+          "isMe": true,
+          "side": "right",
+          "text": "えー、そうなんですか。大変でしたね。",
+          "zh": "诶是吗，真辛苦。",
+          "audio": "audio/lines/p13/13-05/l02.mp3",
+          "durationMs": 2776,
+          "pauseAfterMs": 450,
+          "rateTag": "normal"
+        },
+        {
+          "id": "13-05-l03",
+          "speaker": "先輩",
+          "isMe": false,
+          "side": "left",
+          "text": "まあ、俺のミスなんだけどね。",
+          "zh": "嘛其实是我失误。",
+          "audio": "audio/lines/p13/13-05/l03.mp3",
+          "durationMs": 2206,
+          "pauseAfterMs": 450,
+          "rateTag": "normal"
+        },
+        {
+          "id": "13-05-l04",
+          "speaker": "王（你）",
+          "isMe": true,
+          "side": "right",
+          "text": "でも、ちゃんと認めるのがすごいです。",
+          "zh": "不过能坦白承认很厉害。",
+          "audio": "audio/lines/p13/13-05/l04.mp3",
+          "durationMs": 2231,
+          "pauseAfterMs": 650,
+          "rateTag": "normal"
+        }
+      ],
+      "altPrompts": [],
+      "replyTiers": {
+        "short": "そうなんですか。",
+        "natural": "えー、大変でしたね。",
+        "expand": "そうなんですか。それで、どうなったんですか？"
+      },
+      "quickReplies": null,
+      "katakana": [],
+      "keywords": [],
+      "holdouts": [
+        {
+          "id": "13-05-h01",
+          "text": "ここだけの話なんだけどさ。",
+          "hintZh": "这话只在这儿说",
+          "sampleReply": "え、何ですか？",
+          "audio": "audio/holdout/p13/13-05/h01.mp3",
+          "durationMs": 1663
+        }
+      ]
+    },
+    {
+      "id": "13-06",
+      "titleZh": "不想回答的私人问题",
+      "titleJa": "",
+      "context": "",
+      "fullAudio": "audio/full/p13/13-06.mp3",
+      "durationSec": 8.3,
+      "lines": [
+        {
+          "id": "13-06-l01",
+          "speaker": "先輩",
+          "isMe": false,
+          "side": "left",
+          "text": "ねえ、ワンさんって、給料どのくらいもらってるの？",
+          "zh": "你工资大概多少呀？",
+          "audio": "audio/lines/p13/13-06/l01.mp3",
+          "durationMs": 3987,
+          "pauseAfterMs": 450,
+          "rateTag": "normal"
+        },
+        {
+          "id": "13-06-l02",
+          "speaker": "王（你）",
+          "isMe": true,
+          "side": "right",
+          "text": "それは、ちょっと。",
+          "zh": "这个嘛……",
+          "audio": "audio/lines/p13/13-06/l02.mp3",
+          "durationMs": 1152,
+          "pauseAfterMs": 450,
+          "rateTag": "normal"
+        },
+        {
+          "id": "13-06-l03",
+          "speaker": "先輩",
+          "isMe": false,
+          "side": "left",
+          "text": "だよね、ごめんごめん。",
+          "zh": "也是抱歉抱歉。",
+          "audio": "audio/lines/p13/13-06/l03.mp3",
+          "durationMs": 1601,
+          "pauseAfterMs": 650,
+          "rateTag": "normal"
+        }
+      ],
+      "altPrompts": [],
+      "replyTiers": {
+        "short": "それはちょっと……",
+        "natural": "それは、ご想像におまかせします。",
+        "expand": "それは秘密です。それより先輩、最近忙しいですか？"
+      },
+      "quickReplies": null,
+      "katakana": [],
+      "keywords": [],
+      "holdouts": [
+        {
+          "id": "13-06-h01",
+          "text": "あ、話そらしたでしょ。",
+          "hintZh": "你转移话题了吧",
+          "sampleReply": "ばれてしまいました。",
+          "audio": "audio/holdout/p13/13-06/h01.mp3",
+          "durationMs": 1917
+        }
+      ]
+    },
+    {
+      "id": "13-07",
+      "titleZh": "AA 制结账",
+      "titleJa": "",
+      "context": "",
+      "fullAudio": "audio/full/p13/13-07.mp3",
+      "durationSec": 10.0,
+      "lines": [
+        {
+          "id": "13-07-l01",
+          "speaker": "幹事",
+          "isMe": false,
+          "side": "center",
+          "text": "今日は、一人四千円でお願いします。",
+          "zh": "今天每人 4000 日元。",
+          "audio": "audio/lines/p13/13-07/l01.mp3",
+          "durationMs": 2924,
+          "pauseAfterMs": 450,
+          "rateTag": "normal"
+        },
+        {
+          "id": "13-07-l02",
+          "speaker": "王（你）",
+          "isMe": true,
+          "side": "right",
+          "text": "はい。一万円札しかないんですが、お釣りありますか？",
+          "zh": "只有一万日元的，能找零吗？",
+          "audio": "audio/lines/p13/13-07/l02.mp3",
+          "durationMs": 3899,
+          "pauseAfterMs": 500,
+          "rateTag": "normal"
+        },
+        {
+          "id": "13-07-l03",
+          "speaker": "幹事",
+          "isMe": false,
+          "side": "center",
+          "text": "大丈夫、あるよ。",
+          "zh": "没问题有。",
+          "audio": "audio/lines/p13/13-07/l03.mp3",
+          "durationMs": 1528,
+          "pauseAfterMs": 650,
+          "rateTag": "normal"
+        }
+      ],
+      "altPrompts": [],
+      "replyTiers": null,
+      "quickReplies": null,
+      "katakana": [],
+      "keywords": [],
+      "holdouts": [
+        {
+          "id": "13-07-h01",
+          "text": "端数は、僕が出しておきますよ。",
+          "hintZh": "零头我来付",
+          "sampleReply": "ありがとうございます。",
+          "audio": "audio/holdout/p13/13-07/h01.mp3",
+          "durationMs": 2359
+        }
+      ]
+    },
+    {
+      "id": "13-08",
+      "titleZh": "二次会",
+      "titleJa": "",
+      "context": "",
+      "fullAudio": "audio/full/p13/13-08.mp3",
+      "durationSec": 8.6,
+      "lines": [
+        {
+          "id": "13-08-l01",
+          "speaker": "先輩",
+          "isMe": false,
+          "side": "left",
+          "text": "二次会、行く人？",
+          "zh": "去续摊的人举手？",
+          "audio": "audio/lines/p13/13-08/l01.mp3",
+          "durationMs": 1765,
+          "pauseAfterMs": 450,
+          "rateTag": "normal"
+        },
+        {
+          "id": "13-08-l02",
+          "speaker": "王（你）",
+          "isMe": true,
+          "side": "right",
+          "text": "すみません、明日早いので、今日はここで失礼します。",
+          "zh": "不好意思明天早起，今天先告辞了。",
+          "audio": "audio/lines/p13/13-08/l02.mp3",
+          "durationMs": 3608,
+          "pauseAfterMs": 500,
+          "rateTag": "normal"
+        },
+        {
+          "id": "13-08-l03",
+          "speaker": "先輩",
+          "isMe": false,
+          "side": "left",
+          "text": "そっか、気をつけてね。",
+          "zh": "这样啊路上小心。",
+          "audio": "audio/lines/p13/13-08/l03.mp3",
+          "durationMs": 1621,
+          "pauseAfterMs": 650,
+          "rateTag": "normal"
+        }
+      ],
+      "altPrompts": [],
+      "replyTiers": {
+        "short": "今日は帰ります。すみません。",
+        "natural": "明日早いので、ここで失礼します。",
+        "expand": "すごく楽しかったです。明日早いので、今日はここで失礼します。また誘ってください。"
+      },
+      "quickReplies": null,
+      "katakana": [],
+      "keywords": [],
+      "holdouts": [
+        {
+          "id": "13-08-h01",
+          "text": "カラオケ行こうよ、一曲だけ！",
+          "hintZh": "去KTV唱一首嘛",
+          "sampleReply": "すみません、本当に明日早いので。",
+          "audio": "audio/holdout/p13/13-08/h01.mp3",
+          "durationMs": 2154
+        }
+      ]
+    },
+    {
+      "id": "13-09",
+      "titleZh": "被请客，当场道谢",
+      "titleJa": "",
+      "context": "",
+      "fullAudio": "audio/full/p13/13-09.mp3",
+      "durationSec": 5.9,
+      "lines": [
+        {
+          "id": "13-09-l01",
+          "speaker": "先輩",
+          "isMe": false,
+          "side": "left",
+          "text": "今日は俺が出すよ。",
+          "zh": "今天我请。",
+          "audio": "audio/lines/p13/13-09/l01.mp3",
+          "durationMs": 1140,
+          "pauseAfterMs": 450,
+          "rateTag": "normal"
+        },
+        {
+          "id": "13-09-l02",
+          "speaker": "王（你）",
+          "isMe": true,
+          "side": "right",
+          "text": "え、いいんですか？ごちそうさまです。",
+          "zh": "诶可以吗？谢谢请客。",
+          "audio": "audio/lines/p13/13-09/l02.mp3",
+          "durationMs": 2512,
+          "pauseAfterMs": 450,
+          "rateTag": "normal"
+        },
+        {
+          "id": "13-09-l03",
+          "speaker": "先輩",
+          "isMe": false,
+          "side": "left",
+          "text": "いいよいいよ。",
+          "zh": "没事没事。",
+          "audio": "audio/lines/p13/13-09/l03.mp3",
+          "durationMs": 719,
+          "pauseAfterMs": 650,
+          "rateTag": "normal"
+        }
+      ],
+      "altPrompts": [],
+      "replyTiers": null,
+      "quickReplies": null,
+      "katakana": [],
+      "keywords": [],
+      "holdouts": [
+        {
+          "id": "13-09-h01",
+          "text": "次は、ワンさんのおごりね。",
+          "hintZh": "下次轮到你请",
+          "sampleReply": "はい、ぜひ。",
+          "audio": "audio/holdout/p13/13-09/h01.mp3",
+          "durationMs": 1849
+        }
+      ]
+    },
+    {
+      "id": "13-10",
+      "titleZh": "第二天道谢",
+      "titleJa": "",
+      "context": "",
+      "fullAudio": "audio/full/p13/13-10.mp3",
+      "durationSec": 8.1,
+      "lines": [
+        {
+          "id": "13-10-l01",
+          "speaker": "王（你）",
+          "isMe": true,
+          "side": "right",
+          "text": "昨日は、ありがとうございました。とても楽しかったです。",
+          "zh": "昨天谢谢您，玩得很开心。",
+          "audio": "audio/lines/p13/13-10/l01.mp3",
+          "durationMs": 3531,
+          "pauseAfterMs": 450,
+          "rateTag": "normal"
+        },
+        {
+          "id": "13-10-l02",
+          "speaker": "先輩",
+          "isMe": false,
+          "side": "left",
+          "text": "こちらこそ。また行こうね。",
+          "zh": "我也是，下次再去。",
+          "audio": "audio/lines/p13/13-10/l02.mp3",
+          "durationMs": 1922,
+          "pauseAfterMs": 450,
+          "rateTag": "normal"
+        },
+        {
+          "id": "13-10-l03",
+          "speaker": "王（你）",
+          "isMe": true,
+          "side": "right",
+          "text": "はい、ぜひ。",
+          "zh": "好，一定。",
+          "audio": "audio/lines/p13/13-10/l03.mp3",
+          "durationMs": 1109,
+          "pauseAfterMs": 650,
+          "rateTag": "normal"
+        }
+      ],
+      "altPrompts": [],
+      "replyTiers": null,
+      "quickReplies": null,
+      "katakana": [],
+      "keywords": [],
+      "holdouts": [
+        {
+          "id": "13-10-h01",
+          "text": "昨日、ちゃんと帰れた？",
+          "hintZh": "昨天顺利到家了吗",
+          "sampleReply": "はい、大丈夫でした。",
+          "audio": "audio/holdout/p13/13-10/h01.mp3",
+          "durationMs": 1726
+        }
+      ]
+    }
+  ]
+}

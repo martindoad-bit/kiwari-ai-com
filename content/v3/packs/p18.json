@@ -1,0 +1,524 @@
+{
+  "id": "p18",
+  "code": "18",
+  "batch": 4,
+  "batchLabel": "第 4 批 · 职场商务",
+  "title": "商务电话",
+  "shortTitle": "商务电话",
+  "subtitle": "打给对方、不在、留言、转接、约时间、复述确认（10 场）",
+  "model": "1→N",
+  "sceneCount": 10,
+  "totalDurationSec": 79.1,
+  "scenes": [
+    {
+      "id": "18-01",
+      "titleZh": "打给对方公司",
+      "titleJa": "",
+      "context": "",
+      "fullAudio": "audio/full/p18/18-01.mp3",
+      "durationSec": 8.7,
+      "lines": [
+        {
+          "id": "18-01-l01",
+          "speaker": "王（你）",
+          "isMe": true,
+          "side": "right",
+          "text": "お世話になっております。東和商事のワンと申します。営業部の佐藤様は、いらっしゃいますか？",
+          "zh": "承蒙关照，我是东和商事的王，请问佐藤先生在吗？",
+          "audio": "audio/lines/p18/18-01/l01.mp3",
+          "durationMs": 6378,
+          "pauseAfterMs": 500,
+          "rateTag": "normal"
+        },
+        {
+          "id": "18-01-l02",
+          "speaker": "窓口",
+          "isMe": false,
+          "side": "left",
+          "text": "少々お待ちください。",
+          "zh": "请稍等。",
+          "audio": "audio/lines/p18/18-01/l02.mp3",
+          "durationMs": 1216,
+          "pauseAfterMs": 650,
+          "rateTag": "normal"
+        }
+      ],
+      "altPrompts": [],
+      "replyTiers": null,
+      "quickReplies": null,
+      "katakana": [],
+      "keywords": [],
+      "holdouts": [
+        {
+          "id": "18-01-h01",
+          "text": "失礼ですが、どちらのワン様でしょうか？",
+          "hintZh": "是哪家公司的王先生",
+          "sampleReply": "東和商事のワンです。",
+          "audio": "audio/holdout/p18/18-01/h01.mp3",
+          "durationMs": 2784
+        }
+      ]
+    },
+    {
+      "id": "18-02",
+      "titleZh": "对方不在",
+      "titleJa": "",
+      "context": "",
+      "fullAudio": "audio/full/p18/18-02.mp3",
+      "durationSec": 8.2,
+      "lines": [
+        {
+          "id": "18-02-l01",
+          "speaker": "窓口",
+          "isMe": false,
+          "side": "left",
+          "text": "あいにく佐藤は会議中でして、三時には戻る予定です。",
+          "zh": "不巧佐藤在开会，预计三点回来。",
+          "audio": "audio/lines/p18/18-02/l01.mp3",
+          "durationMs": 3612,
+          "pauseAfterMs": 500,
+          "rateTag": "normal"
+        },
+        {
+          "id": "18-02-l02",
+          "speaker": "王（你）",
+          "isMe": true,
+          "side": "right",
+          "text": "では、三時過ぎに、また改めてお電話いたします。",
+          "zh": "那三点后再打。",
+          "audio": "audio/lines/p18/18-02/l02.mp3",
+          "durationMs": 3430,
+          "pauseAfterMs": 650,
+          "rateTag": "normal"
+        }
+      ],
+      "altPrompts": [],
+      "replyTiers": null,
+      "quickReplies": null,
+      "katakana": [],
+      "keywords": [],
+      "holdouts": [
+        {
+          "id": "18-02-h01",
+          "text": "お急ぎでしょうか？",
+          "hintZh": "您急吗？",
+          "sampleReply": "いいえ、大丈夫です。",
+          "audio": "audio/holdout/p18/18-02/h01.mp3",
+          "durationMs": 1078
+        }
+      ]
+    },
+    {
+      "id": "18-03",
+      "titleZh": "请对方回电",
+      "titleJa": "",
+      "context": "",
+      "fullAudio": "audio/full/p18/18-03.mp3",
+      "durationSec": 6.5,
+      "lines": [
+        {
+          "id": "18-03-l01",
+          "speaker": "王（你）",
+          "isMe": true,
+          "side": "right",
+          "text": "恐れ入りますが、お戻りになりましたら、お電話をいただけますでしょうか。",
+          "zh": "回来后能给我回电话吗？",
+          "audio": "audio/lines/p18/18-03/l01.mp3",
+          "durationMs": 4399,
+          "pauseAfterMs": 500,
+          "rateTag": "normal"
+        },
+        {
+          "id": "18-03-l02",
+          "speaker": "窓口",
+          "isMe": false,
+          "side": "left",
+          "text": "かしこまりました。",
+          "zh": "好的。",
+          "audio": "audio/lines/p18/18-03/l02.mp3",
+          "durationMs": 929,
+          "pauseAfterMs": 650,
+          "rateTag": "normal"
+        }
+      ],
+      "altPrompts": [],
+      "replyTiers": null,
+      "quickReplies": null,
+      "katakana": [],
+      "keywords": [],
+      "holdouts": [
+        {
+          "id": "18-03-h01",
+          "text": "念のため、お電話番号をお伺いしてもよろしいですか？",
+          "hintZh": "请问电话号码",
+          "sampleReply": "ぜろはちぜろの、いちにーさんよん、ごろくななはちです。",
+          "audio": "audio/holdout/p18/18-03/h01.mp3",
+          "durationMs": 3839
+        }
+      ]
+    },
+    {
+      "id": "18-04",
+      "titleZh": "留言",
+      "titleJa": "",
+      "context": "",
+      "fullAudio": "audio/full/p18/18-04.mp3",
+      "durationSec": 7.8,
+      "lines": [
+        {
+          "id": "18-04-l01",
+          "speaker": "窓口",
+          "isMe": false,
+          "side": "left",
+          "text": "ご伝言を、承りましょうか？",
+          "zh": "要帮您留言吗？",
+          "audio": "audio/lines/p18/18-04/l01.mp3",
+          "durationMs": 2562,
+          "pauseAfterMs": 450,
+          "rateTag": "normal"
+        },
+        {
+          "id": "18-04-l02",
+          "speaker": "王（你）",
+          "isMe": true,
+          "side": "right",
+          "text": "では、見積もりの件でお電話があったと、お伝えいただけますか。",
+          "zh": "请转告他我为报价的事打过电话。",
+          "audio": "audio/lines/p18/18-04/l02.mp3",
+          "durationMs": 4105,
+          "pauseAfterMs": 650,
+          "rateTag": "normal"
+        }
+      ],
+      "altPrompts": [],
+      "replyTiers": null,
+      "quickReplies": null,
+      "katakana": [],
+      "keywords": [],
+      "holdouts": [
+        {
+          "id": "18-04-h01",
+          "text": "私、山田が承りました。",
+          "hintZh": "由我山田记下了",
+          "sampleReply": "よろしくお願いいたします。",
+          "audio": "audio/holdout/p18/18-04/h01.mp3",
+          "durationMs": 2433
+        }
+      ]
+    },
+    {
+      "id": "18-05",
+      "titleZh": "接电话（自己公司）",
+      "titleJa": "",
+      "context": "",
+      "fullAudio": "audio/full/p18/18-05.mp3",
+      "durationSec": 11.8,
+      "lines": [
+        {
+          "id": "18-05-l01",
+          "speaker": "王（你）",
+          "isMe": true,
+          "side": "right",
+          "text": "お電話ありがとうございます。東和商事でございます。",
+          "zh": "感谢来电，这里是东和商事。",
+          "audio": "audio/lines/p18/18-05/l01.mp3",
+          "durationMs": 3286,
+          "pauseAfterMs": 450,
+          "rateTag": "normal"
+        },
+        {
+          "id": "18-05-l02",
+          "speaker": "佐藤",
+          "isMe": false,
+          "side": "left",
+          "text": "株式会社ライトの山田と申しますが、李部長はいらっしゃいますか？",
+          "zh": "我是山田，李部长在吗？",
+          "audio": "audio/lines/p18/18-05/l02.mp3",
+          "durationMs": 4384,
+          "pauseAfterMs": 500,
+          "rateTag": "normal"
+        },
+        {
+          "id": "18-05-l03",
+          "speaker": "王（你）",
+          "isMe": true,
+          "side": "right",
+          "text": "李でございますね。少々お待ちください。",
+          "zh": "找李对吧，请稍等。",
+          "audio": "audio/lines/p18/18-05/l03.mp3",
+          "durationMs": 2518,
+          "pauseAfterMs": 650,
+          "rateTag": "normal"
+        }
+      ],
+      "altPrompts": [],
+      "replyTiers": null,
+      "quickReplies": null,
+      "katakana": [],
+      "keywords": [],
+      "holdouts": [
+        {
+          "id": "18-05-h01",
+          "text": "いつもお世話になっております。",
+          "hintZh": "常用开场白",
+          "sampleReply": "こちらこそお世話になっております。",
+          "audio": "audio/holdout/p18/18-05/h01.mp3",
+          "durationMs": 1584
+        }
+      ]
+    },
+    {
+      "id": "18-06",
+      "titleZh": "转接",
+      "titleJa": "",
+      "context": "",
+      "fullAudio": "audio/full/p18/18-06.mp3",
+      "durationSec": 6.0,
+      "lines": [
+        {
+          "id": "18-06-l01",
+          "speaker": "王（你）",
+          "isMe": true,
+          "side": "right",
+          "text": "お待たせいたしました。担当の者に代わります。",
+          "zh": "让您久等，我转给负责人。",
+          "audio": "audio/lines/p18/18-06/l01.mp3",
+          "durationMs": 2845,
+          "pauseAfterMs": 550,
+          "rateTag": "normal"
+        },
+        {
+          "id": "18-06-l02",
+          "speaker": "佐藤",
+          "isMe": false,
+          "side": "left",
+          "text": "お電話代わりました、李です。",
+          "zh": "电话转过来了，我是李。",
+          "audio": "audio/lines/p18/18-06/l02.mp3",
+          "durationMs": 1991,
+          "pauseAfterMs": 650,
+          "rateTag": "normal"
+        }
+      ],
+      "altPrompts": [],
+      "replyTiers": null,
+      "quickReplies": null,
+      "katakana": [],
+      "keywords": [],
+      "holdouts": [
+        {
+          "id": "18-06-h01",
+          "text": "保留にいたしますので、少々お待ちください。",
+          "hintZh": "先保留通话",
+          "sampleReply": "はい。",
+          "audio": "audio/holdout/p18/18-06/h01.mp3",
+          "durationMs": 2875
+        }
+      ]
+    },
+    {
+      "id": "18-07",
+      "titleZh": "约见面时间",
+      "titleJa": "",
+      "context": "",
+      "fullAudio": "audio/full/p18/18-07.mp3",
+      "durationSec": 7.1,
+      "lines": [
+        {
+          "id": "18-07-l01",
+          "speaker": "王（你）",
+          "isMe": true,
+          "side": "right",
+          "text": "来週、一度お打ち合わせのお時間をいただけないでしょうか。",
+          "zh": "下周能否抽时间开个会？",
+          "audio": "audio/lines/p18/18-07/l01.mp3",
+          "durationMs": 3631,
+          "pauseAfterMs": 500,
+          "rateTag": "normal"
+        },
+        {
+          "id": "18-07-l02",
+          "speaker": "佐藤",
+          "isMe": false,
+          "side": "left",
+          "text": "火曜日の午後でしたら、空いています。",
+          "zh": "周二下午有空。",
+          "audio": "audio/lines/p18/18-07/l02.mp3",
+          "durationMs": 2278,
+          "pauseAfterMs": 650,
+          "rateTag": "normal"
+        }
+      ],
+      "altPrompts": [],
+      "replyTiers": null,
+      "quickReplies": null,
+      "katakana": [
+        {
+          "word": "オンライン",
+          "mora": "オ・ン・ラ・イ・ン",
+          "origin": "online",
+          "zh": "线上",
+          "audio": "audio/kata/k_69078300f2.mp3"
+        }
+      ],
+      "keywords": [],
+      "holdouts": [
+        {
+          "id": "18-07-h01",
+          "text": "候補日を、いくつかメールでいただけますか？",
+          "hintZh": "邮件发几个备选日",
+          "sampleReply": "承知いたしました。",
+          "audio": "audio/holdout/p18/18-07/h01.mp3",
+          "durationMs": 2589
+        }
+      ]
+    },
+    {
+      "id": "18-08",
+      "titleZh": "复述确认",
+      "titleJa": "",
+      "context": "",
+      "fullAudio": "audio/full/p18/18-08.mp3",
+      "durationSec": 9.3,
+      "lines": [
+        {
+          "id": "18-08-l01",
+          "speaker": "王（你）",
+          "isMe": true,
+          "side": "right",
+          "text": "では、来週火曜日の十四時に、御社に伺います。念のため、復唱させていただきます。",
+          "zh": "下周二14点拜访贵司，保险起见复述一遍。",
+          "audio": "audio/lines/p18/18-08/l01.mp3",
+          "durationMs": 6590,
+          "pauseAfterMs": 500,
+          "rateTag": "normal"
+        },
+        {
+          "id": "18-08-l02",
+          "speaker": "佐藤",
+          "isMe": false,
+          "side": "left",
+          "text": "はい、お願いします。",
+          "zh": "好的。",
+          "audio": "audio/lines/p18/18-08/l02.mp3",
+          "durationMs": 1574,
+          "pauseAfterMs": 650,
+          "rateTag": "normal"
+        }
+      ],
+      "altPrompts": [],
+      "replyTiers": null,
+      "quickReplies": null,
+      "katakana": [],
+      "keywords": [],
+      "holdouts": [
+        {
+          "id": "18-08-h01",
+          "text": "場所は、本社の五階になります。",
+          "hintZh": "地点在五楼",
+          "sampleReply": "承知いたしました。",
+          "audio": "audio/holdout/p18/18-08/h01.mp3",
+          "durationMs": 2221
+        }
+      ]
+    },
+    {
+      "id": "18-09",
+      "titleZh": "电话听不清",
+      "titleJa": "",
+      "context": "",
+      "fullAudio": "audio/full/p18/18-09.mp3",
+      "durationSec": 7.8,
+      "lines": [
+        {
+          "id": "18-09-l01",
+          "speaker": "王（你）",
+          "isMe": true,
+          "side": "right",
+          "text": "申し訳ありません、お電話が少し遠いようなんですが。",
+          "zh": "抱歉电话里听不清。",
+          "audio": "audio/lines/p18/18-09/l01.mp3",
+          "durationMs": 3308,
+          "pauseAfterMs": 450,
+          "rateTag": "normal"
+        },
+        {
+          "id": "18-09-l02",
+          "speaker": "佐藤",
+          "isMe": false,
+          "side": "left",
+          "text": "失礼しました。一度切って、かけ直しますね。",
+          "zh": "抱歉挂了重打一次。",
+          "audio": "audio/lines/p18/18-09/l02.mp3",
+          "durationMs": 3380,
+          "pauseAfterMs": 650,
+          "rateTag": "normal"
+        }
+      ],
+      "altPrompts": [],
+      "replyTiers": null,
+      "quickReplies": null,
+      "katakana": [],
+      "keywords": [],
+      "holdouts": [
+        {
+          "id": "18-09-h01",
+          "text": "今、移動中でして。",
+          "hintZh": "在路上",
+          "sampleReply": "では、後ほど改めてご連絡いたします。",
+          "audio": "audio/holdout/p18/18-09/h01.mp3",
+          "durationMs": 1680
+        }
+      ]
+    },
+    {
+      "id": "18-10",
+      "titleZh": "结束电话",
+      "titleJa": "",
+      "context": "",
+      "fullAudio": "audio/full/p18/18-10.mp3",
+      "durationSec": 5.9,
+      "lines": [
+        {
+          "id": "18-10-l01",
+          "speaker": "王（你）",
+          "isMe": true,
+          "side": "right",
+          "text": "お忙しいところ、ありがとうございました。失礼いたします。",
+          "zh": "百忙之中谢谢您，再见。",
+          "audio": "audio/lines/p18/18-10/l01.mp3",
+          "durationMs": 3840,
+          "pauseAfterMs": 450,
+          "rateTag": "normal"
+        },
+        {
+          "id": "18-10-l02",
+          "speaker": "佐藤",
+          "isMe": false,
+          "side": "left",
+          "text": "失礼いたします。",
+          "zh": "再见。",
+          "audio": "audio/lines/p18/18-10/l02.mp3",
+          "durationMs": 988,
+          "pauseAfterMs": 650,
+          "rateTag": "normal"
+        }
+      ],
+      "altPrompts": [],
+      "replyTiers": null,
+      "quickReplies": null,
+      "katakana": [],
+      "keywords": [],
+      "holdouts": [
+        {
+          "id": "18-10-h01",
+          "text": "では、よろしくお願いいたします。失礼いたします。",
+          "hintZh": "请多关照再见",
+          "sampleReply": "失礼いたします。",
+          "audio": "audio/holdout/p18/18-10/h01.mp3",
+          "durationMs": 3785
+        }
+      ]
+    }
+  ]
+}

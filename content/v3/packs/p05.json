@@ -1,0 +1,720 @@
+{
+  "id": "p05",
+  "code": "05",
+  "batch": 2,
+  "batchLabel": "第 2 批 · 生活刚需",
+  "title": "租房与入住",
+  "shortTitle": "租房入住",
+  "subtitle": "中介条件、看房、费用、签约、报修、退房（12 场）",
+  "model": "1→N",
+  "sceneCount": 12,
+  "totalDurationSec": 104.0,
+  "scenes": [
+    {
+      "id": "05-01",
+      "titleZh": "跟中介说条件",
+      "titleJa": "",
+      "context": "",
+      "fullAudio": "audio/full/p05/05-01.mp3",
+      "durationSec": 12.3,
+      "lines": [
+        {
+          "id": "05-01-l01",
+          "speaker": "王（你）",
+          "isMe": true,
+          "side": "right",
+          "text": "部屋を探しているんですが。家賃は八万円ぐらいで、駅から十分以内がいいです。",
+          "zh": "我在找房子。房租八万日元左右，离车站十分钟以内最好。",
+          "audio": "audio/lines/p05/05-01/l01.mp3",
+          "durationMs": 5468,
+          "pauseAfterMs": 550,
+          "rateTag": "normal"
+        },
+        {
+          "id": "05-01-l02",
+          "speaker": "担当",
+          "isMe": false,
+          "side": "left",
+          "text": "かしこまりました。ご希望のエリアはありますか？",
+          "zh": "好的。有想住的区域吗？",
+          "audio": "audio/lines/p05/05-01/l02.mp3",
+          "durationMs": 2840,
+          "pauseAfterMs": 500,
+          "rateTag": "normal"
+        },
+        {
+          "id": "05-01-l03",
+          "speaker": "王（你）",
+          "isMe": true,
+          "side": "right",
+          "text": "中野か、高円寺のあたりがいいです。",
+          "zh": "中野或者高圆寺一带。",
+          "audio": "audio/lines/p05/05-01/l03.mp3",
+          "durationMs": 2312,
+          "pauseAfterMs": 650,
+          "rateTag": "normal"
+        }
+      ],
+      "altPrompts": [
+        {
+          "text": "間取りはどうされますか？",
+          "note": "要什么户型？",
+          "isTrap": false
+        },
+        {
+          "text": "入居はいつ頃ですか？",
+          "note": "什么时候入住？",
+          "isTrap": false
+        }
+      ],
+      "replyTiers": null,
+      "quickReplies": null,
+      "katakana": [],
+      "keywords": [],
+      "holdouts": [
+        {
+          "id": "05-01-h01",
+          "text": "外国籍の方ですと、保証会社の審査がございますが、よろしいですか？",
+          "hintZh": "外国人要过担保公司审查",
+          "sampleReply": "はい、大丈夫です。",
+          "audio": "audio/holdout/p05/05-01/h01.mp3",
+          "durationMs": 5143
+        }
+      ]
+    },
+    {
+      "id": "05-02",
+      "titleZh": "看房",
+      "titleJa": "",
+      "context": "",
+      "fullAudio": "audio/full/p05/05-02.mp3",
+      "durationSec": 8.5,
+      "lines": [
+        {
+          "id": "05-02-l01",
+          "speaker": "王（你）",
+          "isMe": true,
+          "side": "right",
+          "text": "日当たりはどうですか？収納はどこですか？",
+          "zh": "采光怎么样？收纳在哪儿？",
+          "audio": "audio/lines/p05/05-02/l01.mp3",
+          "durationMs": 2678,
+          "pauseAfterMs": 500,
+          "rateTag": "normal"
+        },
+        {
+          "id": "05-02-l02",
+          "speaker": "担当",
+          "isMe": false,
+          "side": "left",
+          "text": "南向きなので、日中はかなり明るいですよ。",
+          "zh": "朝南，白天很亮。",
+          "audio": "audio/lines/p05/05-02/l02.mp3",
+          "durationMs": 2934,
+          "pauseAfterMs": 450,
+          "rateTag": "normal"
+        },
+        {
+          "id": "05-02-l03",
+          "speaker": "担当",
+          "isMe": false,
+          "side": "left",
+          "text": "こちらがクローゼットです。",
+          "zh": "这是衣柜。",
+          "audio": "audio/lines/p05/05-02/l03.mp3",
+          "durationMs": 1267,
+          "pauseAfterMs": 650,
+          "rateTag": "normal"
+        }
+      ],
+      "altPrompts": [],
+      "replyTiers": null,
+      "quickReplies": null,
+      "katakana": [
+        {
+          "word": "クローゼット",
+          "mora": "ク・ロー・ゼッ・ト",
+          "origin": "closet",
+          "zh": "衣柜",
+          "audio": "audio/kata/k_98af71ad92.mp3"
+        },
+        {
+          "word": "ベランダ",
+          "mora": "ベ・ラ・ン・ダ",
+          "origin": "veranda",
+          "zh": "阳台",
+          "audio": "audio/kata/k_c397f77d68.mp3"
+        },
+        {
+          "word": "ユニットバス",
+          "mora": "ユ・ニッ・ト・バ・ス",
+          "origin": "unit bath",
+          "zh": "浴厕一体",
+          "audio": "audio/kata/k_26e0f1ec5f.mp3"
+        }
+      ],
+      "keywords": [],
+      "holdouts": [
+        {
+          "id": "05-02-h01",
+          "text": "上の階の音は、ほとんど気にならないと思いますよ。",
+          "hintZh": "楼上隔音不错",
+          "sampleReply": "わかりました、ありがとうございます。",
+          "audio": "audio/holdout/p05/05-02/h01.mp3",
+          "durationMs": 3209
+        }
+      ]
+    },
+    {
+      "id": "05-03",
+      "titleZh": "初期费用",
+      "titleJa": "",
+      "context": "",
+      "fullAudio": "audio/full/p05/05-03.mp3",
+      "durationSec": 10.2,
+      "lines": [
+        {
+          "id": "05-03-l01",
+          "speaker": "王（你）",
+          "isMe": true,
+          "side": "right",
+          "text": "初期費用は、いくらぐらいですか？",
+          "zh": "初期费用大概多少？",
+          "audio": "audio/lines/p05/05-03/l01.mp3",
+          "durationMs": 2145,
+          "pauseAfterMs": 500,
+          "rateTag": "normal"
+        },
+        {
+          "id": "05-03-l02",
+          "speaker": "担当",
+          "isMe": false,
+          "side": "left",
+          "text": "敷金一ヶ月、礼金一ヶ月、仲介手数料と前家賃で、合計四十万円ほどです。",
+          "zh": "押一礼一加中介费和预付房租，一共四十万左右。",
+          "audio": "audio/lines/p05/05-03/l02.mp3",
+          "durationMs": 6955,
+          "pauseAfterMs": 650,
+          "rateTag": "normal"
+        }
+      ],
+      "altPrompts": [],
+      "replyTiers": null,
+      "quickReplies": null,
+      "katakana": [],
+      "keywords": [
+        {
+          "word": "敷金",
+          "meaning": "押金"
+        },
+        {
+          "word": "礼金",
+          "meaning": "礼金（不退）"
+        },
+        {
+          "word": "仲介手数料",
+          "meaning": "中介费"
+        },
+        {
+          "word": "更新料",
+          "meaning": "续约费"
+        }
+      ],
+      "holdouts": [
+        {
+          "id": "05-03-h01",
+          "text": "礼金は、交渉できるかもしれません。",
+          "hintZh": "礼金或许能谈",
+          "sampleReply": "本当ですか、ぜひお願いします。",
+          "audio": "audio/holdout/p05/05-03/h01.mp3",
+          "durationMs": 2567
+        }
+      ]
+    },
+    {
+      "id": "05-04",
+      "titleZh": "审查与签约",
+      "titleJa": "",
+      "context": "",
+      "fullAudio": "audio/full/p05/05-04.mp3",
+      "durationSec": 6.6,
+      "lines": [
+        {
+          "id": "05-04-l01",
+          "speaker": "担当",
+          "isMe": false,
+          "side": "left",
+          "text": "審査が通りましたので、契約の日程を決めたいんですが。",
+          "zh": "审查通过了，想定一下签约的日子。",
+          "audio": "audio/lines/p05/05-04/l01.mp3",
+          "durationMs": 3703,
+          "pauseAfterMs": 500,
+          "rateTag": "normal"
+        },
+        {
+          "id": "05-04-l02",
+          "speaker": "王（你）",
+          "isMe": true,
+          "side": "right",
+          "text": "来週の土曜日は空いていますか？",
+          "zh": "下周六可以吗？",
+          "audio": "audio/lines/p05/05-04/l02.mp3",
+          "durationMs": 1769,
+          "pauseAfterMs": 650,
+          "rateTag": "normal"
+        }
+      ],
+      "altPrompts": [],
+      "replyTiers": null,
+      "quickReplies": null,
+      "katakana": [],
+      "keywords": [],
+      "holdouts": [
+        {
+          "id": "05-04-h01",
+          "text": "では、重要事項の説明をさせていただきます。",
+          "hintZh": "签约前听重要事项说明",
+          "sampleReply": "はい、よろしくお願いします。",
+          "audio": "audio/holdout/p05/05-04/h01.mp3",
+          "durationMs": 3178
+        }
+      ]
+    },
+    {
+      "id": "05-05",
+      "titleZh": "拿钥匙、入住检查",
+      "titleJa": "",
+      "context": "",
+      "fullAudio": "audio/full/p05/05-05.mp3",
+      "durationSec": 7.4,
+      "lines": [
+        {
+          "id": "05-05-l01",
+          "speaker": "担当",
+          "isMe": false,
+          "side": "left",
+          "text": "こちらが鍵です。入居されたら、傷や汚れがあるところは写真を撮っておいてください。",
+          "zh": "这是钥匙。入住后有划痕污渍请拍照留底。",
+          "audio": "audio/lines/p05/05-05/l01.mp3",
+          "durationMs": 5610,
+          "pauseAfterMs": 550,
+          "rateTag": "normal"
+        },
+        {
+          "id": "05-05-l02",
+          "speaker": "王（你）",
+          "isMe": true,
+          "side": "right",
+          "text": "わかりました。",
+          "zh": "明白了。",
+          "audio": "audio/lines/p05/05-05/l02.mp3",
+          "durationMs": 610,
+          "pauseAfterMs": 650,
+          "rateTag": "normal"
+        }
+      ],
+      "altPrompts": [],
+      "replyTiers": null,
+      "quickReplies": null,
+      "katakana": [],
+      "keywords": [],
+      "holdouts": [
+        {
+          "id": "05-05-h01",
+          "text": "退去時のトラブル防止のためです。",
+          "hintZh": "防止退房起纠纷",
+          "sampleReply": "わかりました、撮っておきます。",
+          "audio": "audio/holdout/p05/05-05/h01.mp3",
+          "durationMs": 1893
+        }
+      ]
+    },
+    {
+      "id": "05-06",
+      "titleZh": "报修",
+      "titleJa": "",
+      "context": "",
+      "fullAudio": "audio/full/p05/05-06.mp3",
+      "durationSec": 11.6,
+      "lines": [
+        {
+          "id": "05-06-l01",
+          "speaker": "王（你）",
+          "isMe": true,
+          "side": "right",
+          "text": "すみません、302号室のワンですが、お湯が出なくて。",
+          "zh": "不好意思，我是302的王，热水出不来。",
+          "audio": "audio/lines/p05/05-06/l01.mp3",
+          "durationMs": 3912,
+          "pauseAfterMs": 500,
+          "rateTag": "normal"
+        },
+        {
+          "id": "05-06-l02",
+          "speaker": "担当",
+          "isMe": false,
+          "side": "left",
+          "text": "給湯器の電源は入っていますか？",
+          "zh": "热水器电源开着吗？",
+          "audio": "audio/lines/p05/05-06/l02.mp3",
+          "durationMs": 2131,
+          "pauseAfterMs": 450,
+          "rateTag": "normal"
+        },
+        {
+          "id": "05-06-l03",
+          "speaker": "王（你）",
+          "isMe": true,
+          "side": "right",
+          "text": "はい、入っています。",
+          "zh": "开着。",
+          "audio": "audio/lines/p05/05-06/l03.mp3",
+          "durationMs": 1425,
+          "pauseAfterMs": 450,
+          "rateTag": "normal"
+        },
+        {
+          "id": "05-06-l04",
+          "speaker": "担当",
+          "isMe": false,
+          "side": "left",
+          "text": "では、業者を手配しますね。",
+          "zh": "那我们安排维修人员。",
+          "audio": "audio/lines/p05/05-06/l04.mp3",
+          "durationMs": 2041,
+          "pauseAfterMs": 650,
+          "rateTag": "normal"
+        }
+      ],
+      "altPrompts": [],
+      "replyTiers": null,
+      "quickReplies": null,
+      "katakana": [],
+      "keywords": [],
+      "holdouts": [
+        {
+          "id": "05-06-h01",
+          "text": "ブレーカーが落ちていないか、確認していただけますか？",
+          "hintZh": "请检查电闸有没有跳",
+          "sampleReply": "はい、確認してみます。",
+          "audio": "audio/holdout/p05/05-06/h01.mp3",
+          "durationMs": 3297
+        }
+      ]
+    },
+    {
+      "id": "05-07",
+      "titleZh": "约维修时间",
+      "titleJa": "",
+      "context": "",
+      "fullAudio": "audio/full/p05/05-07.mp3",
+      "durationSec": 8.5,
+      "lines": [
+        {
+          "id": "05-07-l01",
+          "speaker": "業者",
+          "isMe": false,
+          "side": "left",
+          "text": "何時ごろなら、ご在宅ですか？",
+          "zh": "大概几点在家？",
+          "audio": "audio/lines/p05/05-07/l01.mp3",
+          "durationMs": 2262,
+          "pauseAfterMs": 450,
+          "rateTag": "normal"
+        },
+        {
+          "id": "05-07-l02",
+          "speaker": "王（你）",
+          "isMe": true,
+          "side": "right",
+          "text": "午後なら、家にいます。",
+          "zh": "下午在家。",
+          "audio": "audio/lines/p05/05-07/l02.mp3",
+          "durationMs": 1491,
+          "pauseAfterMs": 450,
+          "rateTag": "normal"
+        },
+        {
+          "id": "05-07-l03",
+          "speaker": "業者",
+          "isMe": false,
+          "side": "left",
+          "text": "では、明日の一時から三時の間に伺います。",
+          "zh": "那明天1点到3点之间上门。",
+          "audio": "audio/lines/p05/05-07/l03.mp3",
+          "durationMs": 3162,
+          "pauseAfterMs": 650,
+          "rateTag": "normal"
+        }
+      ],
+      "altPrompts": [],
+      "replyTiers": null,
+      "quickReplies": null,
+      "katakana": [],
+      "keywords": [],
+      "holdouts": [
+        {
+          "id": "05-07-h01",
+          "text": "作業は三十分ほどで終わります。",
+          "hintZh": "大约30分钟弄完",
+          "sampleReply": "わかりました。",
+          "audio": "audio/holdout/p05/05-07/h01.mp3",
+          "durationMs": 2087
+        }
+      ]
+    },
+    {
+      "id": "05-08",
+      "titleZh": "续约",
+      "titleJa": "",
+      "context": "",
+      "fullAudio": "audio/full/p05/05-08.mp3",
+      "durationSec": 8.9,
+      "lines": [
+        {
+          "id": "05-08-l01",
+          "speaker": "担当",
+          "isMe": false,
+          "side": "left",
+          "text": "来年の三月で、契約の更新になります。更新料は家賃の一ヶ月分です。",
+          "zh": "明年三月到期续约，续约费是一个月房租。",
+          "audio": "audio/lines/p05/05-08/l01.mp3",
+          "durationMs": 5998,
+          "pauseAfterMs": 500,
+          "rateTag": "normal"
+        },
+        {
+          "id": "05-08-l02",
+          "speaker": "王（你）",
+          "isMe": true,
+          "side": "right",
+          "text": "わかりました。更新します。",
+          "zh": "明白了，我续约。",
+          "audio": "audio/lines/p05/05-08/l02.mp3",
+          "durationMs": 1748,
+          "pauseAfterMs": 650,
+          "rateTag": "normal"
+        }
+      ],
+      "altPrompts": [],
+      "replyTiers": null,
+      "quickReplies": null,
+      "katakana": [],
+      "keywords": [],
+      "holdouts": [
+        {
+          "id": "05-08-h01",
+          "text": "火災保険も、あわせて更新が必要です。",
+          "hintZh": "火灾保险也要一起续",
+          "sampleReply": "はい、わかりました。",
+          "audio": "audio/holdout/p05/05-08/h01.mp3",
+          "durationMs": 2913
+        }
+      ]
+    },
+    {
+      "id": "05-09",
+      "titleZh": "通知退房",
+      "titleJa": "",
+      "context": "",
+      "fullAudio": "audio/full/p05/05-09.mp3",
+      "durationSec": 7.3,
+      "lines": [
+        {
+          "id": "05-09-l01",
+          "speaker": "王（你）",
+          "isMe": true,
+          "side": "right",
+          "text": "来月末で、退去したいんですが。",
+          "zh": "我想下个月底退房。",
+          "audio": "audio/lines/p05/05-09/l01.mp3",
+          "durationMs": 2170,
+          "pauseAfterMs": 450,
+          "rateTag": "normal"
+        },
+        {
+          "id": "05-09-l02",
+          "speaker": "担当",
+          "isMe": false,
+          "side": "left",
+          "text": "解約は、一ヶ月前までにご連絡いただくことになっています。",
+          "zh": "解约需要提前一个月通知。",
+          "audio": "audio/lines/p05/05-09/l02.mp3",
+          "durationMs": 4034,
+          "pauseAfterMs": 650,
+          "rateTag": "normal"
+        }
+      ],
+      "altPrompts": [],
+      "replyTiers": null,
+      "quickReplies": null,
+      "katakana": [],
+      "keywords": [],
+      "holdouts": [
+        {
+          "id": "05-09-h01",
+          "text": "家賃は、日割りでのご精算になります。",
+          "hintZh": "房租按天结算",
+          "sampleReply": "わかりました。",
+          "audio": "audio/holdout/p05/05-09/h01.mp3",
+          "durationMs": 2688
+        }
+      ]
+    },
+    {
+      "id": "05-10",
+      "titleZh": "退房检查、押金",
+      "titleJa": "",
+      "context": "",
+      "fullAudio": "audio/full/p05/05-10.mp3",
+      "durationSec": 7.2,
+      "lines": [
+        {
+          "id": "05-10-l01",
+          "speaker": "担当",
+          "isMe": false,
+          "side": "left",
+          "text": "こちらの壁の傷は、修理代がかかりますね。",
+          "zh": "这面墙的划痕要收修理费。",
+          "audio": "audio/lines/p05/05-10/l01.mp3",
+          "durationMs": 3037,
+          "pauseAfterMs": 500,
+          "rateTag": "normal"
+        },
+        {
+          "id": "05-10-l02",
+          "speaker": "王（你）",
+          "isMe": true,
+          "side": "right",
+          "text": "これは入居したときからありました。写真もあります。",
+          "zh": "这是入住时就有的，我有照片。",
+          "audio": "audio/lines/p05/05-10/l02.mp3",
+          "durationMs": 3039,
+          "pauseAfterMs": 650,
+          "rateTag": "normal"
+        }
+      ],
+      "altPrompts": [],
+      "replyTiers": null,
+      "quickReplies": null,
+      "katakana": [],
+      "keywords": [],
+      "holdouts": [
+        {
+          "id": "05-10-h01",
+          "text": "通常の使用による汚れは、借主の負担にはなりません。",
+          "hintZh": "正常使用污渍不由租客承担",
+          "sampleReply": "ありがとうございます。",
+          "audio": "audio/holdout/p05/05-10/h01.mp3",
+          "durationMs": 3730
+        }
+      ]
+    },
+    {
+      "id": "05-11",
+      "titleZh": "大楼规则",
+      "titleJa": "",
+      "context": "",
+      "fullAudio": "audio/full/p05/05-11.mp3",
+      "durationSec": 7.2,
+      "lines": [
+        {
+          "id": "05-11-l01",
+          "speaker": "年長者",
+          "isMe": false,
+          "side": "left",
+          "text": "自転車は、駐輪場にとめてくださいね。ステッカーを貼る必要があります。",
+          "zh": "自行车停在停车处，要贴贴纸。",
+          "audio": "audio/lines/p05/05-11/l01.mp3",
+          "durationMs": 4749,
+          "pauseAfterMs": 500,
+          "rateTag": "normal"
+        },
+        {
+          "id": "05-11-l02",
+          "speaker": "王（你）",
+          "isMe": true,
+          "side": "right",
+          "text": "はい、わかりました。",
+          "zh": "好的，明白了。",
+          "audio": "audio/lines/p05/05-11/l02.mp3",
+          "durationMs": 1316,
+          "pauseAfterMs": 650,
+          "rateTag": "normal"
+        }
+      ],
+      "altPrompts": [],
+      "replyTiers": null,
+      "quickReplies": null,
+      "katakana": [
+        {
+          "word": "ステッカー",
+          "mora": "ス・テッ・カー",
+          "origin": "sticker",
+          "zh": "贴纸",
+          "audio": "audio/kata/k_ecbf5ef40d.mp3"
+        }
+      ],
+      "keywords": [],
+      "holdouts": [
+        {
+          "id": "05-11-h01",
+          "text": "粗大ごみは、申し込みが必要です。",
+          "hintZh": "大件垃圾要预约",
+          "sampleReply": "わかりました。",
+          "audio": "audio/holdout/p05/05-11/h01.mp3",
+          "durationMs": 2432
+        }
+      ]
+    },
+    {
+      "id": "05-12",
+      "titleZh": "问房子还有没有",
+      "titleJa": "",
+      "context": "",
+      "fullAudio": "audio/full/p05/05-12.mp3",
+      "durationSec": 8.3,
+      "lines": [
+        {
+          "id": "05-12-l01",
+          "speaker": "王（你）",
+          "isMe": true,
+          "side": "right",
+          "text": "ネットで見たんですが、この部屋、まだ空いていますか？",
+          "zh": "我在网上看到的，这间还空着吗？",
+          "audio": "audio/lines/p05/05-12/l01.mp3",
+          "durationMs": 3423,
+          "pauseAfterMs": 500,
+          "rateTag": "normal"
+        },
+        {
+          "id": "05-12-l02",
+          "speaker": "担当",
+          "isMe": false,
+          "side": "left",
+          "text": "申し訳ございません、ちょうど申し込みが入ってしまいまして。",
+          "zh": "抱歉，刚刚有人申请了。",
+          "audio": "audio/lines/p05/05-12/l02.mp3",
+          "durationMs": 3770,
+          "pauseAfterMs": 650,
+          "rateTag": "normal"
+        }
+      ],
+      "altPrompts": [],
+      "replyTiers": null,
+      "quickReplies": null,
+      "katakana": [],
+      "keywords": [],
+      "holdouts": [
+        {
+          "id": "05-12-h01",
+          "text": "二番手でのお申し込みも、できますが。",
+          "hintZh": "可以排第二个申请",
+          "sampleReply": "じゃあ、お願いします。",
+          "audio": "audio/holdout/p05/05-12/h01.mp3",
+          "durationMs": 2308
+        }
+      ]
+    }
+  ]
+}

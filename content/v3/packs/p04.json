@@ -1,0 +1,1126 @@
+{
+  "id": "p04",
+  "code": "04",
+  "batch": 1,
+  "batchLabel": "第 1 批 · 每天可验证",
+  "title": "交通出行",
+  "shortTitle": "交通出行",
+  "subtitle": "问路、站台、换乘、打车、酒店入住（12 场）",
+  "model": "1→N",
+  "sceneCount": 12,
+  "totalDurationSec": 92.5,
+  "scenes": [
+    {
+      "id": "04-01",
+      "titleZh": "问路",
+      "titleJa": "",
+      "context": "",
+      "fullAudio": "audio/full/p04/04-01.mp3",
+      "durationSec": 10.0,
+      "lines": [
+        {
+          "id": "04-01-l01",
+          "speaker": "王（你）",
+          "isMe": true,
+          "side": "right",
+          "text": "すみません、駅はどちらですか？",
+          "zh": "不好意思，车站怎么走？",
+          "audio": "audio/lines/p04/04-01/l01.mp3",
+          "durationMs": 2144,
+          "pauseAfterMs": 500,
+          "rateTag": "normal",
+          "kana": "すみません、 えきわ どちらですか"
+        },
+        {
+          "id": "04-01-l02",
+          "speaker": "通行人",
+          "isMe": false,
+          "side": "left",
+          "text": "このまままっすぐ行って、二つ目の信号を右です。",
+          "zh": "一直往前走，第二个红绿灯右转。",
+          "audio": "audio/lines/p04/04-01/l02.mp3",
+          "durationMs": 3188,
+          "pauseAfterMs": 500,
+          "rateTag": "normal",
+          "kana": "この まま まっすぐ いって、 ふたつめの しんごおお みぎです"
+        },
+        {
+          "id": "04-01-l03",
+          "speaker": "王（你）",
+          "isMe": true,
+          "side": "right",
+          "text": "二つ目の信号を右ですね。ありがとうございます。",
+          "zh": "第二个红绿灯右转对吧，谢谢。",
+          "audio": "audio/lines/p04/04-01/l03.mp3",
+          "durationMs": 3033,
+          "pauseAfterMs": 650,
+          "rateTag": "normal",
+          "kana": "ふたつめの しんごおお みぎですね、 ありがとお ございます"
+        }
+      ],
+      "altPrompts": [
+        {
+          "text": "あの角を左に曲がって、すぐです。",
+          "note": "拐角左转马上到",
+          "isTrap": false,
+          "audio": "audio/alts/p04/04-01/a01.mp3",
+          "kana": "あの かくお ひだりに まがって、 すぐです"
+        },
+        {
+          "text": "歩いて五分ぐらいですね。",
+          "note": "走路五分钟",
+          "isTrap": false,
+          "audio": "audio/alts/p04/04-01/a02.mp3",
+          "kana": "あるいて ごふんぐらいですね"
+        },
+        {
+          "text": "突き当たりを右です。",
+          "note": "尽头右转",
+          "isTrap": false,
+          "audio": "audio/alts/p04/04-01/a03.mp3",
+          "kana": "つきあたりお みぎです"
+        }
+      ],
+      "replyTiers": null,
+      "quickReplies": null,
+      "katakana": [],
+      "keywords": [],
+      "holdouts": [
+        {
+          "id": "04-01-h01",
+          "text": "線路沿いに行けば、見えてきますよ。",
+          "hintZh": "沿着铁路走就能看到",
+          "sampleReply": "わかりました、ありがとうございます。",
+          "audio": "audio/holdout/p04/04-01/h01.mp3",
+          "durationMs": 2266,
+          "sampleReplyAudio": "audio/holdout/p04/04-01/r01.mp3",
+          "kana": "せんろぞいに いけば、 みえて きますよ"
+        },
+        {
+          "id": "04-01-h2",
+          "text": "この道をまっすぐ行って、突き当たりを左です。",
+          "hintZh": "复述确认方向",
+          "sampleReply": "まっすぐ行って、左ですね。ありがとうございます。",
+          "audio": "audio/holdout/p04/04-01/h02.mp3",
+          "durationMs": 3211,
+          "sampleReplyAudio": "audio/holdout/p04/04-01/r02.mp3",
+          "kana": "この みちお まっすぐ いって、 つきあたりお ひだりです",
+          "sampleReplyKana": "まっすぐ いって、 ひだりですね、 ありがとお ございます"
+        }
+      ]
+    },
+    {
+      "id": "04-02",
+      "titleZh": "买票、充值",
+      "titleJa": "",
+      "context": "",
+      "fullAudio": "audio/full/p04/04-02.mp3",
+      "durationSec": 5.2,
+      "lines": [
+        {
+          "id": "04-02-l01",
+          "speaker": "王（你）",
+          "isMe": true,
+          "side": "right",
+          "text": "すみません、チャージはどこでできますか？",
+          "zh": "不好意思，在哪里能充值？",
+          "audio": "audio/lines/p04/04-02/l01.mp3",
+          "durationMs": 2397,
+          "pauseAfterMs": 450,
+          "rateTag": "normal"
+        },
+        {
+          "id": "04-02-l02",
+          "speaker": "駅員",
+          "isMe": false,
+          "side": "left",
+          "text": "あちらの券売機でできますよ。",
+          "zh": "那边的售票机就可以。",
+          "audio": "audio/lines/p04/04-02/l02.mp3",
+          "durationMs": 1677,
+          "pauseAfterMs": 650,
+          "rateTag": "normal",
+          "kana": "あちらの けんばいきで できますよ"
+        }
+      ],
+      "altPrompts": [
+        {
+          "text": "三百二十円です。",
+          "note": "320 日元",
+          "isTrap": false,
+          "audio": "audio/alts/p04/04-02/a01.mp3",
+          "kana": "さんびゃく にじゅうえんです"
+        },
+        {
+          "text": "こちらは現金のみになります。",
+          "note": "这里只收现金",
+          "isTrap": false,
+          "audio": "audio/alts/p04/04-02/a02.mp3",
+          "kana": "こちらわ げんきんのみに なります"
+        }
+      ],
+      "replyTiers": null,
+      "quickReplies": null,
+      "katakana": [
+        {
+          "word": "チャージ",
+          "mora": "チャー・ジ",
+          "origin": "charge",
+          "zh": "充值",
+          "audio": "audio/kata/k_c34cafa8c9.mp3"
+        }
+      ],
+      "keywords": [],
+      "holdouts": [
+        {
+          "id": "04-02-h01",
+          "text": "モバイルの方は、スマホでチャージできますよ。",
+          "hintZh": "手机交通卡可手机充",
+          "sampleReply": "あ、ありがとうございます。",
+          "audio": "audio/holdout/p04/04-02/h01.mp3",
+          "durationMs": 2670,
+          "sampleReplyAudio": "audio/holdout/p04/04-02/r01.mp3",
+          "kana": "もばいるの ほおわ、 すまほで ちゃあじ できますよ"
+        },
+        {
+          "id": "04-02-h2",
+          "text": "千円札しか入らないので、ご注意ください。",
+          "hintZh": "知道了，去换零钱或用小额纸币",
+          "sampleReply": "はい、わかりました。",
+          "audio": "audio/holdout/p04/04-02/h02.mp3",
+          "durationMs": 3296,
+          "sampleReplyAudio": "audio/holdout/p04/04-02/r02.mp3",
+          "kana": "せんえんさつしか はいらないので、 ごちゅうい ください"
+        }
+      ]
+    },
+    {
+      "id": "04-03",
+      "titleZh": "哪个站台",
+      "titleJa": "",
+      "context": "",
+      "fullAudio": "audio/full/p04/04-03.mp3",
+      "durationSec": 7.2,
+      "lines": [
+        {
+          "id": "04-03-l01",
+          "speaker": "王（你）",
+          "isMe": true,
+          "side": "right",
+          "text": "渋谷に行きたいんですが、何番線ですか？",
+          "zh": "我想去涩谷，几号站台？",
+          "audio": "audio/lines/p04/04-03/l01.mp3",
+          "durationMs": 2733,
+          "pauseAfterMs": 500,
+          "rateTag": "normal",
+          "kana": "しぶやに いきたい んですが、 なんばんせんですか"
+        },
+        {
+          "id": "04-03-l02",
+          "speaker": "駅員",
+          "isMe": false,
+          "side": "left",
+          "text": "三番線です。階段を上がって右側です。",
+          "zh": "3 号站台。上楼梯右手边。",
+          "audio": "audio/lines/p04/04-03/l02.mp3",
+          "durationMs": 3333,
+          "pauseAfterMs": 650,
+          "rateTag": "normal",
+          "kana": "さんばんせんです、 かいだんお あがって みぎがわです"
+        }
+      ],
+      "altPrompts": [
+        {
+          "text": "向かいのホームです。",
+          "note": "对面站台",
+          "isTrap": false,
+          "audio": "audio/alts/p04/04-03/a01.mp3",
+          "kana": "むかいの ほおむです"
+        },
+        {
+          "text": "次の電車は渋谷には止まりませんよ。",
+          "note": "⚠️ 下一班不停涩谷",
+          "isTrap": true,
+          "audio": "audio/alts/p04/04-03/a02.mp3",
+          "kana": "つぎの でんしゃわ しぶやにわ とまりませんよ"
+        }
+      ],
+      "replyTiers": null,
+      "quickReplies": null,
+      "katakana": [
+        {
+          "word": "ホーム",
+          "mora": "ホー・ム",
+          "origin": "platform",
+          "zh": "站台",
+          "audio": "audio/kata/k_ed28cf13bd.mp3"
+        }
+      ],
+      "keywords": [],
+      "holdouts": [
+        {
+          "id": "04-03-h01",
+          "text": "二番線の各駅停車に乗ってください。",
+          "hintZh": "坐二号站台各站停车",
+          "sampleReply": "二番線ですね。ありがとうございます。",
+          "audio": "audio/holdout/p04/04-03/h01.mp3",
+          "durationMs": 2153,
+          "sampleReplyAudio": "audio/holdout/p04/04-03/r01.mp3",
+          "kana": "にばんせんの かくえきてえしゃに のって ください",
+          "sampleReplyKana": "にばんせんですね、 ありがとお ございます"
+        },
+        {
+          "id": "04-03-h2",
+          "text": "一番線は上り、二番線は下りです。",
+          "hintZh": "没听懂「上り/下り」，问哪个去涩谷",
+          "sampleReply": "すみません、渋谷行きは何番線ですか？",
+          "audio": "audio/holdout/p04/04-03/h02.mp3",
+          "durationMs": 3115,
+          "sampleReplyAudio": "audio/holdout/p04/04-03/r02.mp3",
+          "kana": "いちばんせんわ のぼり、 にばんせんわ くだりです",
+          "sampleReplyKana": "すみません、 しぶやいきわ なんばんせんですか"
+        }
+      ]
+    },
+    {
+      "id": "04-04",
+      "titleZh": "换乘",
+      "titleJa": "",
+      "context": "",
+      "fullAudio": "audio/full/p04/04-04.mp3",
+      "durationSec": 6.8,
+      "lines": [
+        {
+          "id": "04-04-l01",
+          "speaker": "王（你）",
+          "isMe": true,
+          "side": "right",
+          "text": "横浜に行くには、どこで乗り換えればいいですか？",
+          "zh": "去横滨要在哪里换乘？",
+          "audio": "audio/lines/p04/04-04/l01.mp3",
+          "durationMs": 2914,
+          "pauseAfterMs": 500,
+          "rateTag": "normal",
+          "kana": "よこはまに いくにわ、 どこで のりかえれば いいですか"
+        },
+        {
+          "id": "04-04-l02",
+          "speaker": "駅員",
+          "isMe": false,
+          "side": "left",
+          "text": "品川で、京急線に乗り換えてください。",
+          "zh": "请在品川换京急线。",
+          "audio": "audio/lines/p04/04-04/l02.mp3",
+          "durationMs": 2730,
+          "pauseAfterMs": 650,
+          "rateTag": "normal",
+          "kana": "しながわで、 けえきゅうせんに のりかえて ください"
+        }
+      ],
+      "altPrompts": [
+        {
+          "text": "乗り換えなしで行けますよ。",
+          "note": "不用换乘",
+          "isTrap": false,
+          "audio": "audio/alts/p04/04-04/a01.mp3",
+          "kana": "のりかえ なしで いけますよ"
+        },
+        {
+          "text": "一度改札を出て、地下鉄に乗り換えてください。",
+          "note": "先出闸机再换地铁",
+          "isTrap": false,
+          "audio": "audio/alts/p04/04-04/a02.mp3",
+          "kana": "いちど かいさつお でて、 ちかてつに のりかえて ください"
+        }
+      ],
+      "replyTiers": null,
+      "quickReplies": null,
+      "katakana": [],
+      "keywords": [],
+      "holdouts": [
+        {
+          "id": "04-04-h01",
+          "text": "連絡通路を通って、地下のホームです。",
+          "hintZh": "走联络通道去地下站台",
+          "sampleReply": "わかりました。",
+          "audio": "audio/holdout/p04/04-04/h01.mp3",
+          "durationMs": 2678,
+          "sampleReplyAudio": "audio/holdout/p04/04-04/r01.mp3",
+          "kana": "れんらくつうろお とおって、 ちかの ほおむです"
+        },
+        {
+          "id": "04-04-h2",
+          "text": "新宿で、JR線にお乗り換えください。",
+          "hintZh": "复述确认换乘站",
+          "sampleReply": "新宿で乗り換えですね。ありがとうございます。",
+          "audio": "audio/holdout/p04/04-04/h02.mp3",
+          "durationMs": 3211,
+          "sampleReplyAudio": "audio/holdout/p04/04-04/r02.mp3",
+          "kana": "しんじゅくで、 じぇいああるせんに おのりかえください",
+          "sampleReplyKana": "しんじゅくで のりかえですね、 ありがとお ございます"
+        }
+      ]
+    },
+    {
+      "id": "04-05",
+      "titleZh": "快车和慢车",
+      "titleJa": "",
+      "context": "",
+      "fullAudio": "audio/full/p04/04-05.mp3",
+      "durationSec": 7.4,
+      "lines": [
+        {
+          "id": "04-05-l01",
+          "speaker": "王（你）",
+          "isMe": true,
+          "side": "right",
+          "text": "この電車、次の駅に止まりますか？",
+          "zh": "这趟车停下一站吗？",
+          "audio": "audio/lines/p04/04-05/l01.mp3",
+          "durationMs": 2311,
+          "pauseAfterMs": 450,
+          "rateTag": "normal",
+          "kana": "この でんしゃ、 つぎの えきに とまりますか"
+        },
+        {
+          "id": "04-05-l02",
+          "speaker": "駅員",
+          "isMe": false,
+          "side": "left",
+          "text": "これは快速なので止まりません。次の各駅停車に乗ってください。",
+          "zh": "这趟是快速，不停。请坐下一班各站停车。",
+          "audio": "audio/lines/p04/04-05/l02.mp3",
+          "durationMs": 3990,
+          "pauseAfterMs": 650,
+          "rateTag": "normal",
+          "kana": "これわ かいそくなので とまりません、 つぎの かくえきてえしゃに のって ください"
+        }
+      ],
+      "altPrompts": [
+        {
+          "text": "text",
+          "note": "note",
+          "isTrap": "isTrap",
+          "audio": "audio/alts/p04/04-05/a01.mp3"
+        },
+        {
+          "text": "text",
+          "note": "note",
+          "isTrap": "isTrap",
+          "audio": "audio/alts/p04/04-05/a02.mp3"
+        },
+        {
+          "text": "text",
+          "note": "note",
+          "isTrap": "isTrap",
+          "audio": "audio/alts/p04/04-05/a03.mp3"
+        }
+      ],
+      "replyTiers": null,
+      "quickReplies": null,
+      "katakana": [],
+      "keywords": [
+        {
+          "word": "各駅停車",
+          "meaning": "每站停"
+        },
+        {
+          "word": "快速",
+          "meaning": "快车"
+        },
+        {
+          "word": "急行",
+          "meaning": "急行"
+        },
+        {
+          "word": "特急",
+          "meaning": "特快"
+        }
+      ],
+      "holdouts": [
+        {
+          "id": "04-05-h01",
+          "text": "途中の駅で、各停に乗り換えてください。",
+          "hintZh": "各停＝各駅停車简称",
+          "sampleReply": "はい、わかりました。",
+          "audio": "audio/holdout/p04/04-05/h01.mp3",
+          "durationMs": 2609,
+          "sampleReplyAudio": "audio/holdout/p04/04-05/r01.mp3",
+          "kana": "とちゅうの えきで、 かくてえに のりかえて ください"
+        },
+        {
+          "id": "04-05-h2",
+          "text": "こちらは特別快速ですので、次の駅は通過します。",
+          "hintZh": "⚠️ 这班不停，要换各駅停車",
+          "sampleReply": "あ、わかりました。ありがとうございます。",
+          "audio": "audio/holdout/p04/04-05/h02.mp3",
+          "durationMs": 3872,
+          "sampleReplyAudio": "audio/holdout/p04/04-05/r02.mp3",
+          "kana": "こちらわ とくべつ かいそくですので、 つぎの えきわ つうか します"
+        }
+      ]
+    },
+    {
+      "id": "04-06",
+      "titleZh": "出口",
+      "titleJa": "",
+      "context": "",
+      "fullAudio": "audio/full/p04/04-06.mp3",
+      "durationSec": 6.1,
+      "lines": [
+        {
+          "id": "04-06-l01",
+          "speaker": "王（你）",
+          "isMe": true,
+          "side": "right",
+          "text": "すみません、このビルは、何番出口ですか？",
+          "zh": "不好意思，这栋楼是几号出口？",
+          "audio": "audio/lines/p04/04-06/l01.mp3",
+          "durationMs": 3162,
+          "pauseAfterMs": 450,
+          "rateTag": "normal",
+          "kana": "すみません、 この びるわ、 なんばん でぐちですか"
+        },
+        {
+          "id": "04-06-l02",
+          "speaker": "駅員",
+          "isMe": false,
+          "side": "left",
+          "text": "A3出口が一番近いです。",
+          "zh": "A3 出口最近。",
+          "audio": "audio/lines/p04/04-06/l02.mp3",
+          "durationMs": 1876,
+          "pauseAfterMs": 650,
+          "rateTag": "normal",
+          "kana": "えい さんでぐちが いちばん ちかいです"
+        }
+      ],
+      "altPrompts": [
+        {
+          "text": "東口を出て、右です。",
+          "note": "出东口右转",
+          "isTrap": false,
+          "audio": "audio/alts/p04/04-06/a01.mp3",
+          "kana": "ひがしぐちお でて、 みぎです"
+        },
+        {
+          "text": "地上に出たら、目の前ですよ。",
+          "note": "到地面就在眼前",
+          "isTrap": false,
+          "audio": "audio/alts/p04/04-06/a02.mp3",
+          "kana": "ちじょおに でたら、 めのまえですよ"
+        }
+      ],
+      "replyTiers": null,
+      "quickReplies": null,
+      "katakana": [],
+      "keywords": [],
+      "holdouts": [
+        {
+          "id": "04-06-h01",
+          "text": "改札を出たら、案内板に従ってください。",
+          "hintZh": "出闸机跟着指示牌走",
+          "sampleReply": "ありがとうございます。",
+          "audio": "audio/holdout/p04/04-06/h01.mp3",
+          "durationMs": 2892,
+          "sampleReplyAudio": "audio/holdout/p04/04-06/r01.mp3",
+          "kana": "かいさつお でたら、 あんないばんに したがって ください"
+        },
+        {
+          "id": "04-06-h2",
+          "text": "西口のB2出口が一番近いですよ。",
+          "hintZh": "复述确认出口号",
+          "sampleReply": "B2出口ですね。ありがとうございます。",
+          "audio": "audio/holdout/p04/04-06/h02.mp3",
+          "durationMs": 2763,
+          "sampleReplyAudio": "audio/holdout/p04/04-06/r02.mp3",
+          "kana": "にしぐちの びい にでぐちが いちばん ちかいですよ",
+          "sampleReplyKana": "びい にでぐちですね、 ありがとお ございます"
+        }
+      ]
+    },
+    {
+      "id": "04-07",
+      "titleZh": "打车说目的地",
+      "titleJa": "",
+      "context": "",
+      "fullAudio": "audio/full/p04/04-07.mp3",
+      "durationSec": 11.7,
+      "lines": [
+        {
+          "id": "04-07-l01",
+          "speaker": "王（你）",
+          "isMe": true,
+          "side": "right",
+          "text": "東京駅までお願いします。",
+          "zh": "到东京站。",
+          "audio": "audio/lines/p04/04-07/l01.mp3",
+          "durationMs": 1522,
+          "pauseAfterMs": 450,
+          "rateTag": "normal",
+          "kana": "とおきょおえきまで おねがい します"
+        },
+        {
+          "id": "04-07-l02",
+          "speaker": "年長者",
+          "isMe": false,
+          "side": "left",
+          "text": "東京駅ですね。高速使いますか？",
+          "zh": "东京站是吧。走高速吗？",
+          "audio": "audio/lines/p04/04-07/l02.mp3",
+          "durationMs": 2664,
+          "pauseAfterMs": 500,
+          "rateTag": "normal",
+          "kana": "とおきょおえきですね、 こおそく つかいますか"
+        },
+        {
+          "id": "04-07-l03",
+          "speaker": "王（你）",
+          "isMe": true,
+          "side": "right",
+          "text": "いえ、下でお願いします。",
+          "zh": "不，走普通道路。",
+          "audio": "audio/lines/p04/04-07/l03.mp3",
+          "durationMs": 1875,
+          "pauseAfterMs": 450,
+          "rateTag": "normal",
+          "kana": "いえ、 したで おねがい します"
+        },
+        {
+          "id": "04-07-l04",
+          "speaker": "年長者",
+          "isMe": false,
+          "side": "left",
+          "text": "どのあたりで止めましょうか？",
+          "zh": "停在哪儿？",
+          "audio": "audio/lines/p04/04-07/l04.mp3",
+          "durationMs": 1530,
+          "pauseAfterMs": 450,
+          "rateTag": "normal",
+          "kana": "どの あたりで とめましょおか"
+        },
+        {
+          "id": "04-07-l05",
+          "speaker": "王（你）",
+          "isMe": true,
+          "side": "right",
+          "text": "入口の前でお願いします。",
+          "zh": "停在门口。",
+          "audio": "audio/lines/p04/04-07/l05.mp3",
+          "durationMs": 1584,
+          "pauseAfterMs": 650,
+          "rateTag": "normal",
+          "kana": "いりぐちの まえで おねがい します"
+        }
+      ],
+      "altPrompts": [
+        {
+          "text": "text",
+          "note": "note",
+          "isTrap": "isTrap",
+          "audio": "audio/alts/p04/04-07/a01.mp3"
+        },
+        {
+          "text": "text",
+          "note": "note",
+          "isTrap": "isTrap",
+          "audio": "audio/alts/p04/04-07/a02.mp3"
+        },
+        {
+          "text": "text",
+          "note": "note",
+          "isTrap": "isTrap",
+          "audio": "audio/alts/p04/04-07/a03.mp3"
+        }
+      ],
+      "replyTiers": null,
+      "quickReplies": null,
+      "katakana": [],
+      "keywords": [
+        {
+          "word": "高速使いますか？",
+          "meaning": "走高速吗（另付过路费）"
+        },
+        {
+          "word": "下で",
+          "meaning": "走地面普通道路"
+        }
+      ],
+      "holdouts": [
+        {
+          "id": "04-07-h01",
+          "text": "ナビに住所を入れてもいいですか？",
+          "hintZh": "输入导航可以吗？",
+          "sampleReply": "はい、お願いします。",
+          "audio": "audio/holdout/p04/04-07/h01.mp3",
+          "durationMs": 1858,
+          "sampleReplyAudio": "audio/holdout/p04/04-07/r01.mp3",
+          "kana": "なびに じゅうしょお いれても いいですか",
+          "sampleReplyKana": "はい、 おねがい します"
+        },
+        {
+          "id": "04-07-h2",
+          "text": "お支払いはどうなさいますか？（タクシー）",
+          "hintZh": "刷信用卡/交通卡",
+          "sampleReply": "カードでお願いします。",
+          "audio": "audio/holdout/p04/04-07/h02.mp3",
+          "durationMs": 2027,
+          "sampleReplyAudio": "audio/holdout/p04/04-07/r02.mp3",
+          "kana": "おしはらいわ どお なさいますか",
+          "sampleReplyKana": "かあどで おねがい します"
+        }
+      ]
+    },
+    {
+      "id": "04-08",
+      "titleZh": "末班车",
+      "titleJa": "",
+      "context": "",
+      "fullAudio": "audio/full/p04/04-08.mp3",
+      "durationSec": 5.2,
+      "lines": [
+        {
+          "id": "04-08-l01",
+          "speaker": "王（你）",
+          "isMe": true,
+          "side": "right",
+          "text": "新宿行きの終電は、何時ですか？",
+          "zh": "去新宿的末班车是几点？",
+          "audio": "audio/lines/p04/04-08/l01.mp3",
+          "durationMs": 2462,
+          "pauseAfterMs": 450,
+          "rateTag": "normal",
+          "kana": "しんじゅくいきの しゅうでんわ、 なんじですか"
+        },
+        {
+          "id": "04-08-l02",
+          "speaker": "駅員",
+          "isMe": false,
+          "side": "left",
+          "text": "十二時五分が最終です。",
+          "zh": "12 点 05 分是最后一班。",
+          "audio": "audio/lines/p04/04-08/l02.mp3",
+          "durationMs": 1644,
+          "pauseAfterMs": 650,
+          "rateTag": "normal",
+          "kana": "じゅう にじ ごふんが さいしゅうです"
+        }
+      ],
+      "altPrompts": [
+        {
+          "text": "もう終電は出てしまいました。",
+          "note": "末班车已走",
+          "isTrap": false,
+          "audio": "audio/alts/p04/04-08/a01.mp3",
+          "kana": "もお しゅうでんわ でて しまいました"
+        },
+        {
+          "text": "始発は五時です。",
+          "note": "首班车是 5 点",
+          "isTrap": false,
+          "audio": "audio/alts/p04/04-08/a02.mp3",
+          "kana": "しはつわ ごじです"
+        }
+      ],
+      "replyTiers": null,
+      "quickReplies": null,
+      "katakana": [],
+      "keywords": [],
+      "holdouts": [
+        {
+          "id": "04-08-h01",
+          "text": "終電、少し遅れが出ていますね。",
+          "hintZh": "末班车稍有晚点",
+          "sampleReply": "わかりました。",
+          "audio": "audio/holdout/p04/04-08/h01.mp3",
+          "durationMs": 2633,
+          "sampleReplyAudio": "audio/holdout/p04/04-08/r01.mp3",
+          "kana": "しゅうでん、 すこし おくれが でて いますね"
+        },
+        {
+          "id": "04-08-h2",
+          "text": "もう終電、出ちゃいましたよ。",
+          "hintZh": "末班车已经走了，确认一下",
+          "sampleReply": "えっ、もうないんですか？ありがとうございます。",
+          "audio": "audio/holdout/p04/04-08/h02.mp3",
+          "durationMs": 2347,
+          "sampleReplyAudio": "audio/holdout/p04/04-08/r02.mp3",
+          "kana": "もお しゅうでん、 でちゃ いましたよ"
+        }
+      ]
+    },
+    {
+      "id": "04-09",
+      "titleZh": "交通卡刷不过",
+      "titleJa": "",
+      "context": "",
+      "fullAudio": "audio/full/p04/04-09.mp3",
+      "durationSec": 7.4,
+      "lines": [
+        {
+          "id": "04-09-l01",
+          "speaker": "王（你）",
+          "isMe": true,
+          "side": "right",
+          "text": "すみません、通れなかったんですが……。",
+          "zh": "不好意思，我过不去……",
+          "audio": "audio/lines/p04/04-09/l01.mp3",
+          "durationMs": 2173,
+          "pauseAfterMs": 500,
+          "rateTag": "normal",
+          "kana": "すみません、 とおれなかった んですが"
+        },
+        {
+          "id": "04-09-l02",
+          "speaker": "駅員",
+          "isMe": false,
+          "side": "left",
+          "text": "残高が足りないようですね。あちらの精算機で精算してください。",
+          "zh": "好像余额不够。请到那边补票机补票。",
+          "audio": "audio/lines/p04/04-09/l02.mp3",
+          "durationMs": 4127,
+          "pauseAfterMs": 650,
+          "rateTag": "normal",
+          "kana": "ざんだかが たりない よおですね、 あちらの せえさんきで せえさん して ください"
+        }
+      ],
+      "altPrompts": [
+        {
+          "text": "入場の記録がないですね。",
+          "note": "没有进站记录",
+          "isTrap": false,
+          "audio": "audio/alts/p04/04-09/a01.mp3",
+          "kana": "にゅうじょおの きろくが ないですね"
+        },
+        {
+          "text": "カードをもう一度タッチしてください。",
+          "note": "请再刷一次卡",
+          "isTrap": false,
+          "audio": "audio/alts/p04/04-09/a02.mp3",
+          "kana": "かあどお もおいちど たっち して ください"
+        }
+      ],
+      "replyTiers": null,
+      "quickReplies": null,
+      "katakana": [],
+      "keywords": [],
+      "holdouts": [
+        {
+          "id": "04-09-h01",
+          "text": "どちらの駅から乗られました？",
+          "hintZh": "您从哪站上车的？",
+          "sampleReply": "新宿からです。",
+          "audio": "audio/holdout/p04/04-09/h01.mp3",
+          "durationMs": 1584,
+          "sampleReplyAudio": "audio/holdout/p04/04-09/r01.mp3",
+          "kana": "どちらの えきから のられました",
+          "sampleReplyKana": "しんじゅくからです"
+        },
+        {
+          "id": "04-09-h2",
+          "text": "残高不足ですね。あちらでチャージお願いします。",
+          "hintZh": "知道了，去充值",
+          "sampleReply": "わかりました。ありがとうございます。",
+          "audio": "audio/holdout/p04/04-09/h02.mp3",
+          "durationMs": 3584,
+          "sampleReplyAudio": "audio/holdout/p04/04-09/r02.mp3",
+          "kana": "ざんだかふそくですね、 あちらで ちゃあじおねがい します"
+        }
+      ]
+    },
+    {
+      "id": "04-10",
+      "titleZh": "电车停运、延误",
+      "titleJa": "",
+      "context": "",
+      "fullAudio": "audio/full/p04/04-10.mp3",
+      "durationSec": 6.1,
+      "lines": [
+        {
+          "id": "04-10-l01",
+          "speaker": "王（你）",
+          "isMe": true,
+          "side": "right",
+          "text": "電車、止まってますか？",
+          "zh": "电车停了吗？",
+          "audio": "audio/lines/p04/04-10/l01.mp3",
+          "durationMs": 1666,
+          "pauseAfterMs": 450,
+          "rateTag": "normal",
+          "kana": "でんしゃ、 とまってますか"
+        },
+        {
+          "id": "04-10-l02",
+          "speaker": "駅員",
+          "isMe": false,
+          "side": "left",
+          "text": "人身事故の影響で、運転を見合わせています。",
+          "zh": "因为人身事故，暂停运行。",
+          "audio": "audio/lines/p04/04-10/l02.mp3",
+          "durationMs": 3367,
+          "pauseAfterMs": 650,
+          "rateTag": "normal",
+          "kana": "じんしんじこの ええきょおで、 うんてんお みあわせて います"
+        }
+      ],
+      "altPrompts": [
+        {
+          "text": "振替輸送をご利用ください。",
+          "note": "请利用替代线路",
+          "isTrap": false,
+          "audio": "audio/alts/p04/04-10/a01.mp3",
+          "kana": "ふりかえゆそおお ごりよおください"
+        },
+        {
+          "text": "再開の見込みは、まだ立っていません。",
+          "note": "恢复时间未定",
+          "isTrap": false,
+          "audio": "audio/alts/p04/04-10/a02.mp3",
+          "kana": "さいかいの みこみわ、 まだ たって いません"
+        }
+      ],
+      "replyTiers": null,
+      "quickReplies": null,
+      "katakana": [],
+      "keywords": [],
+      "holdouts": [
+        {
+          "id": "04-10-h01",
+          "text": "別の線経由で、迂回できますよ。",
+          "hintZh": "可以绕道其他线",
+          "sampleReply": "わかりました。",
+          "audio": "audio/holdout/p04/04-10/h01.mp3",
+          "durationMs": 2396,
+          "sampleReplyAudio": "audio/holdout/p04/04-10/r01.mp3",
+          "kana": "べつの せんけえゆで、 うかい できますよ"
+        },
+        {
+          "id": "04-10-h2",
+          "text": "再開は今のところ未定となっております。",
+          "hintZh": "还没确定什么时候恢复，问怎么绕路",
+          "sampleReply": "すみません、他の行き方はありますか？",
+          "audio": "audio/holdout/p04/04-10/h02.mp3",
+          "durationMs": 2720,
+          "sampleReplyAudio": "audio/holdout/p04/04-10/r02.mp3",
+          "kana": "さいかいわ いまの ところ みてえと なって おります",
+          "sampleReplyKana": "すみません、 たの いきかたわ ありますか"
+        }
+      ]
+    },
+    {
+      "id": "04-11",
+      "titleZh": "东西忘在车上",
+      "titleJa": "",
+      "context": "",
+      "fullAudio": "audio/full/p04/04-11.mp3",
+      "durationSec": 8.9,
+      "lines": [
+        {
+          "id": "04-11-l01",
+          "speaker": "王（你）",
+          "isMe": true,
+          "side": "right",
+          "text": "すみません、電車に傘を忘れてしまったんですが……。",
+          "zh": "不好意思，我把伞忘在电车上了……",
+          "audio": "audio/lines/p04/04-11/l01.mp3",
+          "durationMs": 3026,
+          "pauseAfterMs": 500,
+          "rateTag": "normal",
+          "kana": "すみません、 でんしゃに かさお わすれて しまった んですが"
+        },
+        {
+          "id": "04-11-l02",
+          "speaker": "駅員",
+          "isMe": false,
+          "side": "left",
+          "text": "何時ごろの、何両目ですか？",
+          "zh": "大概几点、第几节车厢？",
+          "audio": "audio/lines/p04/04-11/l02.mp3",
+          "durationMs": 2058,
+          "pauseAfterMs": 500,
+          "rateTag": "normal",
+          "kana": "なんじごろの、 なんりょおめですか"
+        },
+        {
+          "id": "04-11-l03",
+          "speaker": "王（你）",
+          "isMe": true,
+          "side": "right",
+          "text": "十時ごろの、前から三両目です。",
+          "zh": "10 点左右，前面数第三节。",
+          "audio": "audio/lines/p04/04-11/l03.mp3",
+          "durationMs": 2190,
+          "pauseAfterMs": 650,
+          "rateTag": "normal",
+          "kana": "じゅうじごろの、 まえから さんりょおめです"
+        }
+      ],
+      "altPrompts": [
+        {
+          "text": "text",
+          "note": "note",
+          "isTrap": "isTrap",
+          "audio": "audio/alts/p04/04-11/a01.mp3"
+        },
+        {
+          "text": "text",
+          "note": "note",
+          "isTrap": "isTrap",
+          "audio": "audio/alts/p04/04-11/a02.mp3"
+        },
+        {
+          "text": "text",
+          "note": "note",
+          "isTrap": "isTrap",
+          "audio": "audio/alts/p04/04-11/a03.mp3"
+        }
+      ],
+      "replyTiers": null,
+      "quickReplies": null,
+      "katakana": [],
+      "keywords": [],
+      "holdouts": [
+        {
+          "id": "04-11-h01",
+          "text": "終点の駅で、確認してみますね。",
+          "hintZh": "去终点站帮您确认",
+          "sampleReply": "ありがとうございます。",
+          "audio": "audio/holdout/p04/04-11/h01.mp3",
+          "durationMs": 2484,
+          "sampleReplyAudio": "audio/holdout/p04/04-11/r01.mp3",
+          "kana": "しゅうてんの えきで、 かくにん して みますね"
+        },
+        {
+          "id": "04-11-h2",
+          "text": "ご連絡先、書いていただけますか？",
+          "hintZh": "写联系方式并道谢",
+          "sampleReply": "はい、わかりました。お願いします。",
+          "audio": "audio/holdout/p04/04-11/h02.mp3",
+          "durationMs": 2763,
+          "sampleReplyAudio": "audio/holdout/p04/04-11/r02.mp3",
+          "kana": "ごれんらくさき、 かいて いただけますか",
+          "sampleReplyKana": "はい、 わかりました、 おねがい します"
+        }
+      ]
+    },
+    {
+      "id": "04-12",
+      "titleZh": "酒店入住",
+      "titleJa": "",
+      "context": "",
+      "fullAudio": "audio/full/p04/04-12.mp3",
+      "durationSec": 10.5,
+      "lines": [
+        {
+          "id": "04-12-l01",
+          "speaker": "王（你）",
+          "isMe": true,
+          "side": "right",
+          "text": "チェックインお願いします。ワンです。",
+          "zh": "办理入住，我姓王。",
+          "audio": "audio/lines/p04/04-12/l01.mp3",
+          "durationMs": 2053,
+          "pauseAfterMs": 500,
+          "rateTag": "normal",
+          "kana": "ちぇっくいんおねがい します、 わんです"
+        },
+        {
+          "id": "04-12-l02",
+          "speaker": "窓口",
+          "isMe": false,
+          "side": "left",
+          "text": "ワン様ですね。パスポートをお預かりしてもよろしいですか？",
+          "zh": "王先生是吧。可以借一下护照吗？",
+          "audio": "audio/lines/p04/04-12/l02.mp3",
+          "durationMs": 3625,
+          "pauseAfterMs": 500,
+          "rateTag": "normal",
+          "kana": "わんさまですね、 ぱすぽおとお おあずかりしても よろしいですか"
+        },
+        {
+          "id": "04-12-l03",
+          "speaker": "窓口",
+          "isMe": false,
+          "side": "left",
+          "text": "朝食は七時から十時まで、二階のレストランです。",
+          "zh": "早餐 7 点到 10 点，在二楼餐厅。",
+          "audio": "audio/lines/p04/04-12/l03.mp3",
+          "durationMs": 3210,
+          "pauseAfterMs": 650,
+          "rateTag": "normal",
+          "kana": "ちょおしょくわ しちじから じゅうじまで、 にかいの れすとらんです"
+        }
+      ],
+      "altPrompts": [
+        {
+          "text": "text",
+          "note": "note",
+          "isTrap": "isTrap",
+          "audio": "audio/alts/p04/04-12/a01.mp3"
+        },
+        {
+          "text": "text",
+          "note": "note",
+          "isTrap": "isTrap",
+          "audio": "audio/alts/p04/04-12/a02.mp3"
+        },
+        {
+          "text": "text",
+          "note": "note",
+          "isTrap": "isTrap",
+          "audio": "audio/alts/p04/04-12/a03.mp3"
+        }
+      ],
+      "replyTiers": null,
+      "quickReplies": null,
+      "katakana": [
+        {
+          "word": "チェックイン",
+          "mora": "チェッ・ク・イ・ン",
+          "origin": "check-in",
+          "zh": "入住",
+          "audio": "audio/kata/k_d6a233c4f8.mp3"
+        },
+        {
+          "word": "チェックアウト",
+          "mora": "チェッ・ク・ア・ウ・ト",
+          "origin": "check-out",
+          "zh": "退房",
+          "audio": "audio/kata/k_39fd541687.mp3"
+        },
+        {
+          "word": "デポジット",
+          "mora": "デ・ポ・ジッ・ト",
+          "origin": "deposit",
+          "zh": "押金",
+          "audio": "audio/kata/k_970cb8472e.mp3"
+        }
+      ],
+      "keywords": [],
+      "holdouts": [
+        {
+          "id": "04-12-h01",
+          "text": "デポジットとして、一万円お預かりします。",
+          "hintZh": "收一万日元押金",
+          "sampleReply": "はい、カードでお願いします。",
+          "audio": "audio/holdout/p04/04-12/h01.mp3",
+          "durationMs": 2863,
+          "sampleReplyAudio": "audio/holdout/p04/04-12/r01.mp3",
+          "kana": "でぽじっとと して、 いちまんえん おあずかりします",
+          "sampleReplyKana": "はい、 かあどで おねがい します"
+        },
+        {
+          "id": "04-12-h2",
+          "text": "チェックアウトは明日の十一時です。",
+          "hintZh": "确认退房时间",
+          "sampleReply": "十一時ですね。わかりました。",
+          "audio": "audio/holdout/p04/04-12/h02.mp3",
+          "durationMs": 2272,
+          "sampleReplyAudio": "audio/holdout/p04/04-12/r02.mp3",
+          "kana": "ちぇっくあうとわ あしたの じゅう いちじです",
+          "sampleReplyKana": "じゅう いちじですね、 わかりました"
+        }
+      ]
+    }
+  ]
+}

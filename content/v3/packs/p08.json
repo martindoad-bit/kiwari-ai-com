@@ -1,0 +1,690 @@
+{
+  "id": "p08",
+  "code": "08",
+  "batch": 2,
+  "batchLabel": "第 2 批 · 生活刚需",
+  "title": "看病与药店",
+  "shortTitle": "看病与药店",
+  "subtitle": "预约、挂号、描述症状、听医嘱、取药买药（12 场）",
+  "model": "1→N",
+  "sceneCount": 12,
+  "totalDurationSec": 87.2,
+  "scenes": [
+    {
+      "id": "08-01",
+      "titleZh": "电话预约看病",
+      "titleJa": "",
+      "context": "",
+      "fullAudio": "audio/full/p08/08-01.mp3",
+      "durationSec": 8.1,
+      "lines": [
+        {
+          "id": "08-01-l01",
+          "speaker": "王（你）",
+          "isMe": true,
+          "side": "right",
+          "text": "診察の予約をしたいんですが。",
+          "zh": "我想预约看病。",
+          "audio": "audio/lines/p08/08-01/l01.mp3",
+          "durationMs": 1607,
+          "pauseAfterMs": 450,
+          "rateTag": "normal"
+        },
+        {
+          "id": "08-01-l02",
+          "speaker": "窓口",
+          "isMe": false,
+          "side": "left",
+          "text": "初診ですか？",
+          "zh": "第一次来吗？",
+          "audio": "audio/lines/p08/08-01/l02.mp3",
+          "durationMs": 904,
+          "pauseAfterMs": 450,
+          "rateTag": "normal"
+        },
+        {
+          "id": "08-01-l03",
+          "speaker": "王（你）",
+          "isMe": true,
+          "side": "right",
+          "text": "はい、初めてです。",
+          "zh": "是的。",
+          "audio": "audio/lines/p08/08-01/l03.mp3",
+          "durationMs": 1356,
+          "pauseAfterMs": 450,
+          "rateTag": "normal"
+        },
+        {
+          "id": "08-01-l04",
+          "speaker": "窓口",
+          "isMe": false,
+          "side": "left",
+          "text": "明日の十時は、いかがですか？",
+          "zh": "明天十点可以吗？",
+          "audio": "audio/lines/p08/08-01/l04.mp3",
+          "durationMs": 2218,
+          "pauseAfterMs": 650,
+          "rateTag": "normal"
+        }
+      ],
+      "altPrompts": [],
+      "replyTiers": null,
+      "quickReplies": null,
+      "katakana": [],
+      "keywords": [],
+      "holdouts": [
+        {
+          "id": "08-01-h01",
+          "text": "うちは予約制ではないので、直接お越しください。",
+          "hintZh": "不用预约直接来",
+          "sampleReply": "わかりました、ありがとうございます。",
+          "audio": "audio/holdout/p08/08-01/h01.mp3",
+          "durationMs": 3345
+        }
+      ]
+    },
+    {
+      "id": "08-02",
+      "titleZh": "前台挂号",
+      "titleJa": "",
+      "context": "",
+      "fullAudio": "audio/full/p08/08-02.mp3",
+      "durationSec": 5.8,
+      "lines": [
+        {
+          "id": "08-02-l01",
+          "speaker": "窓口",
+          "isMe": false,
+          "side": "left",
+          "text": "保険証をお願いします。こちらの問診票に、ご記入ください。",
+          "zh": "请出示保险证，填这张问诊表。",
+          "audio": "audio/lines/p08/08-02/l01.mp3",
+          "durationMs": 4461,
+          "pauseAfterMs": 500,
+          "rateTag": "normal"
+        },
+        {
+          "id": "08-02-l02",
+          "speaker": "王（你）",
+          "isMe": true,
+          "side": "right",
+          "text": "はい。",
+          "zh": "好的。",
+          "audio": "audio/lines/p08/08-02/l02.mp3",
+          "durationMs": 198,
+          "pauseAfterMs": 650,
+          "rateTag": "normal"
+        }
+      ],
+      "altPrompts": [],
+      "replyTiers": null,
+      "quickReplies": null,
+      "katakana": [],
+      "keywords": [],
+      "holdouts": [
+        {
+          "id": "08-02-h01",
+          "text": "先に、体温を測っていただけますか？",
+          "hintZh": "先量一下体温",
+          "sampleReply": "はい。",
+          "audio": "audio/holdout/p08/08-02/h01.mp3",
+          "durationMs": 2938
+        }
+      ]
+    },
+    {
+      "id": "08-03",
+      "titleZh": "填问诊表问意思",
+      "titleJa": "",
+      "context": "",
+      "fullAudio": "audio/full/p08/08-03.mp3",
+      "durationSec": 6.7,
+      "lines": [
+        {
+          "id": "08-03-l01",
+          "speaker": "王（你）",
+          "isMe": true,
+          "side": "right",
+          "text": "すみません、「既往歴」って何ですか？",
+          "zh": "不好意思，既往历是什么？",
+          "audio": "audio/lines/p08/08-03/l01.mp3",
+          "durationMs": 2777,
+          "pauseAfterMs": 450,
+          "rateTag": "normal"
+        },
+        {
+          "id": "08-03-l02",
+          "speaker": "窓口",
+          "isMe": false,
+          "side": "left",
+          "text": "今までにかかった、大きな病気のことです。",
+          "zh": "就是以前得过的大病。",
+          "audio": "audio/lines/p08/08-03/l02.mp3",
+          "durationMs": 2788,
+          "pauseAfterMs": 650,
+          "rateTag": "normal"
+        }
+      ],
+      "altPrompts": [],
+      "replyTiers": null,
+      "quickReplies": null,
+      "katakana": [],
+      "keywords": [],
+      "holdouts": [
+        {
+          "id": "08-03-h01",
+          "text": "現在、飲んでいるお薬はありますか？",
+          "hintZh": "现在有在吃药吗？",
+          "sampleReply": "いいえ、ないです。",
+          "audio": "audio/holdout/p08/08-03/h01.mp3",
+          "durationMs": 2849
+        }
+      ]
+    },
+    {
+      "id": "08-04",
+      "titleZh": "描述症状",
+      "titleJa": "",
+      "context": "",
+      "fullAudio": "audio/full/p08/08-04.mp3",
+      "durationSec": 6.0,
+      "lines": [
+        {
+          "id": "08-04-l01",
+          "speaker": "医者",
+          "isMe": false,
+          "side": "left",
+          "text": "今日は、どうされましたか？",
+          "zh": "今天哪里不舒服？",
+          "audio": "audio/lines/p08/08-04/l01.mp3",
+          "durationMs": 1818,
+          "pauseAfterMs": 450,
+          "rateTag": "normal"
+        },
+        {
+          "id": "08-04-l02",
+          "speaker": "王（你）",
+          "isMe": true,
+          "side": "right",
+          "text": "三日前から、喉が痛くて、熱があります。",
+          "zh": "三天前开始嗓子疼，还发烧。",
+          "audio": "audio/lines/p08/08-04/l02.mp3",
+          "durationMs": 3066,
+          "pauseAfterMs": 650,
+          "rateTag": "normal"
+        }
+      ],
+      "altPrompts": [],
+      "replyTiers": null,
+      "quickReplies": null,
+      "katakana": [],
+      "keywords": [],
+      "holdouts": [
+        {
+          "id": "08-04-h01",
+          "text": "痛みは、ズキズキする感じですか？チクチクする感じですか？",
+          "hintZh": "跳着疼还是针扎疼",
+          "sampleReply": "チクチクします。",
+          "audio": "audio/holdout/p08/08-04/h01.mp3",
+          "durationMs": 4478
+        }
+      ]
+    },
+    {
+      "id": "08-05",
+      "titleZh": "回答程度和时间",
+      "titleJa": "",
+      "context": "",
+      "fullAudio": "audio/full/p08/08-05.mp3",
+      "durationSec": 7.5,
+      "lines": [
+        {
+          "id": "08-05-l01",
+          "speaker": "医者",
+          "isMe": false,
+          "side": "left",
+          "text": "熱は、何度ありますか？",
+          "zh": "烧到多少度？",
+          "audio": "audio/lines/p08/08-05/l01.mp3",
+          "durationMs": 1953,
+          "pauseAfterMs": 450,
+          "rateTag": "normal"
+        },
+        {
+          "id": "08-05-l02",
+          "speaker": "王（你）",
+          "isMe": true,
+          "side": "right",
+          "text": "三十八度です。",
+          "zh": "38 度。",
+          "audio": "audio/lines/p08/08-05/l02.mp3",
+          "durationMs": 937,
+          "pauseAfterMs": 450,
+          "rateTag": "normal"
+        },
+        {
+          "id": "08-05-l03",
+          "speaker": "医者",
+          "isMe": false,
+          "side": "left",
+          "text": "食欲は、ありますか？",
+          "zh": "有食欲吗？",
+          "audio": "audio/lines/p08/08-05/l03.mp3",
+          "durationMs": 1882,
+          "pauseAfterMs": 450,
+          "rateTag": "normal"
+        },
+        {
+          "id": "08-05-l04",
+          "speaker": "王（你）",
+          "isMe": true,
+          "side": "right",
+          "text": "あまりないです。",
+          "zh": "不太有。",
+          "audio": "audio/lines/p08/08-05/l04.mp3",
+          "durationMs": 699,
+          "pauseAfterMs": 650,
+          "rateTag": "normal"
+        }
+      ],
+      "altPrompts": [],
+      "replyTiers": null,
+      "quickReplies": null,
+      "katakana": [],
+      "keywords": [],
+      "holdouts": [
+        {
+          "id": "08-05-h01",
+          "text": "周りに、同じような症状の方はいますか？",
+          "hintZh": "周围有人有同样症状吗",
+          "sampleReply": "いいえ、いません。",
+          "audio": "audio/holdout/p08/08-05/h01.mp3",
+          "durationMs": 3017
+        }
+      ]
+    },
+    {
+      "id": "08-06",
+      "titleZh": "过敏",
+      "titleJa": "",
+      "context": "",
+      "fullAudio": "audio/full/p08/08-06.mp3",
+      "durationSec": 5.4,
+      "lines": [
+        {
+          "id": "08-06-l01",
+          "speaker": "医者",
+          "isMe": false,
+          "side": "left",
+          "text": "薬のアレルギーは、ありますか？",
+          "zh": "对药物过敏吗？",
+          "audio": "audio/lines/p08/08-06/l01.mp3",
+          "durationMs": 2323,
+          "pauseAfterMs": 450,
+          "rateTag": "normal"
+        },
+        {
+          "id": "08-06-l02",
+          "speaker": "王（你）",
+          "isMe": true,
+          "side": "right",
+          "text": "ペニシリンに、アレルギーがあります。",
+          "zh": "对青霉素过敏。",
+          "audio": "audio/lines/p08/08-06/l02.mp3",
+          "durationMs": 2012,
+          "pauseAfterMs": 650,
+          "rateTag": "normal"
+        }
+      ],
+      "altPrompts": [],
+      "replyTiers": null,
+      "quickReplies": null,
+      "katakana": [],
+      "keywords": [],
+      "holdouts": [
+        {
+          "id": "08-06-h01",
+          "text": "以前、薬で発疹が出たことはありますか？",
+          "hintZh": "以前吃药起过疹子吗",
+          "sampleReply": "いいえ、ありません。",
+          "audio": "audio/holdout/p08/08-06/h01.mp3",
+          "durationMs": 3230
+        }
+      ]
+    },
+    {
+      "id": "08-07",
+      "titleZh": "听懂医嘱",
+      "titleJa": "",
+      "context": "",
+      "fullAudio": "audio/full/p08/08-07.mp3",
+      "durationSec": 8.8,
+      "lines": [
+        {
+          "id": "08-07-l01",
+          "speaker": "医者",
+          "isMe": false,
+          "side": "left",
+          "text": "一日三回、食後に飲んでください。三日分、出しておきますね。",
+          "zh": "一天三次饭后吃，开三天的量。",
+          "audio": "audio/lines/p08/08-07/l01.mp3",
+          "durationMs": 5553,
+          "pauseAfterMs": 500,
+          "rateTag": "normal"
+        },
+        {
+          "id": "08-07-l02",
+          "speaker": "王（你）",
+          "isMe": true,
+          "side": "right",
+          "text": "食後に、一日三回ですね。",
+          "zh": "饭后一天三次对吧。",
+          "audio": "audio/lines/p08/08-07/l02.mp3",
+          "durationMs": 2125,
+          "pauseAfterMs": 650,
+          "rateTag": "normal"
+        }
+      ],
+      "altPrompts": [],
+      "replyTiers": null,
+      "quickReplies": null,
+      "katakana": [],
+      "keywords": [],
+      "holdouts": [
+        {
+          "id": "08-07-h01",
+          "text": "熱が下がっても、薬は最後まで飲み切ってください。",
+          "hintZh": "退烧也要吃完",
+          "sampleReply": "わかりました。",
+          "audio": "audio/holdout/p08/08-07/h01.mp3",
+          "durationMs": 3451
+        }
+      ]
+    },
+    {
+      "id": "08-08",
+      "titleZh": "检查",
+      "titleJa": "",
+      "context": "",
+      "fullAudio": "audio/full/p08/08-08.mp3",
+      "durationSec": 7.6,
+      "lines": [
+        {
+          "id": "08-08-l01",
+          "speaker": "医者",
+          "isMe": false,
+          "side": "left",
+          "text": "念のため、血液検査をしましょう。",
+          "zh": "保险起见验个血吧。",
+          "audio": "audio/lines/p08/08-08/l01.mp3",
+          "durationMs": 2555,
+          "pauseAfterMs": 450,
+          "rateTag": "normal"
+        },
+        {
+          "id": "08-08-l02",
+          "speaker": "王（你）",
+          "isMe": true,
+          "side": "right",
+          "text": "結果は、いつわかりますか？",
+          "zh": "结果什么时候出来？",
+          "audio": "audio/lines/p08/08-08/l02.mp3",
+          "durationMs": 1816,
+          "pauseAfterMs": 450,
+          "rateTag": "normal"
+        },
+        {
+          "id": "08-08-l03",
+          "speaker": "医者",
+          "isMe": false,
+          "side": "left",
+          "text": "来週、お伝えします。",
+          "zh": "下周告诉您。",
+          "audio": "audio/lines/p08/08-08/l03.mp3",
+          "durationMs": 1682,
+          "pauseAfterMs": 650,
+          "rateTag": "normal"
+        }
+      ],
+      "altPrompts": [],
+      "replyTiers": null,
+      "quickReplies": null,
+      "katakana": [
+        {
+          "word": "レントゲン",
+          "mora": "レ・ン・ト・ゲ・ン",
+          "origin": "Röntgen",
+          "zh": "X 光",
+          "audio": "audio/kata/k_703e87ed9f.mp3"
+        }
+      ],
+      "keywords": [],
+      "holdouts": [
+        {
+          "id": "08-08-h01",
+          "text": "大きい病院を、ご紹介しますね。",
+          "hintZh": "给您开转诊去大医院",
+          "sampleReply": "お願いします。",
+          "audio": "audio/holdout/p08/08-08/h01.mp3",
+          "durationMs": 2523
+        }
+      ]
+    },
+    {
+      "id": "08-09",
+      "titleZh": "结账、拿处方",
+      "titleJa": "",
+      "context": "",
+      "fullAudio": "audio/full/p08/08-09.mp3",
+      "durationSec": 8.5,
+      "lines": [
+        {
+          "id": "08-09-l01",
+          "speaker": "窓口",
+          "isMe": false,
+          "side": "left",
+          "text": "本日のお会計は、千二百円です。こちらが処方箋です。お近くの薬局で、お薬を受け取ってください。",
+          "zh": "今天 1200 日元。这是处方，请去附近药局取药。",
+          "audio": "audio/lines/p08/08-09/l01.mp3",
+          "durationMs": 7805,
+          "pauseAfterMs": 650,
+          "rateTag": "normal"
+        }
+      ],
+      "altPrompts": [],
+      "replyTiers": null,
+      "quickReplies": null,
+      "katakana": [],
+      "keywords": [],
+      "holdouts": [
+        {
+          "id": "08-09-h01",
+          "text": "処方箋の有効期限は、四日間です。",
+          "hintZh": "处方有效期4天",
+          "sampleReply": "わかりました。",
+          "audio": "audio/holdout/p08/08-09/h01.mp3",
+          "durationMs": 3043
+        }
+      ]
+    },
+    {
+      "id": "08-10",
+      "titleZh": "药局取药",
+      "titleJa": "",
+      "context": "",
+      "fullAudio": "audio/full/p08/08-10.mp3",
+      "durationSec": 7.6,
+      "lines": [
+        {
+          "id": "08-10-l01",
+          "speaker": "窓口",
+          "isMe": false,
+          "side": "left",
+          "text": "お薬手帳は、お持ちですか？",
+          "zh": "带用药手册了吗？",
+          "audio": "audio/lines/p08/08-10/l01.mp3",
+          "durationMs": 2227,
+          "pauseAfterMs": 450,
+          "rateTag": "normal"
+        },
+        {
+          "id": "08-10-l02",
+          "speaker": "王（你）",
+          "isMe": true,
+          "side": "right",
+          "text": "持っていません。",
+          "zh": "没有。",
+          "audio": "audio/lines/p08/08-10/l02.mp3",
+          "durationMs": 715,
+          "pauseAfterMs": 450,
+          "rateTag": "normal"
+        },
+        {
+          "id": "08-10-l03",
+          "speaker": "窓口",
+          "isMe": false,
+          "side": "left",
+          "text": "お作りしますか？",
+          "zh": "要办一本吗？",
+          "audio": "audio/lines/p08/08-10/l03.mp3",
+          "durationMs": 1101,
+          "pauseAfterMs": 450,
+          "rateTag": "normal"
+        },
+        {
+          "id": "08-10-l04",
+          "speaker": "王（你）",
+          "isMe": true,
+          "side": "right",
+          "text": "はい、お願いします。",
+          "zh": "好的。",
+          "audio": "audio/lines/p08/08-10/l04.mp3",
+          "durationMs": 1509,
+          "pauseAfterMs": 650,
+          "rateTag": "normal"
+        }
+      ],
+      "altPrompts": [],
+      "replyTiers": null,
+      "quickReplies": null,
+      "katakana": [
+        {
+          "word": "ジェネリック",
+          "mora": "ジェ・ネ・リッ・ク",
+          "origin": "generic",
+          "zh": "仿制药（较便宜）",
+          "audio": "audio/kata/k_1473bd9e5a.mp3"
+        }
+      ],
+      "keywords": [],
+      "holdouts": [
+        {
+          "id": "08-10-h01",
+          "text": "眠くなることがあるので、運転は控えてください。",
+          "hintZh": "可能犯困别开车",
+          "sampleReply": "わかりました。",
+          "audio": "audio/holdout/p08/08-10/h01.mp3",
+          "durationMs": 3271
+        }
+      ]
+    },
+    {
+      "id": "08-11",
+      "titleZh": "药妆店买药",
+      "titleJa": "",
+      "context": "",
+      "fullAudio": "audio/full/p08/08-11.mp3",
+      "durationSec": 6.3,
+      "lines": [
+        {
+          "id": "08-11-l01",
+          "speaker": "王（你）",
+          "isMe": true,
+          "side": "right",
+          "text": "頭痛の薬は、ありますか？",
+          "zh": "有头疼药吗？",
+          "audio": "audio/lines/p08/08-11/l01.mp3",
+          "durationMs": 1834,
+          "pauseAfterMs": 450,
+          "rateTag": "normal"
+        },
+        {
+          "id": "08-11-l02",
+          "speaker": "店員",
+          "isMe": false,
+          "side": "left",
+          "text": "こちらです。眠くならないタイプがよろしいですか？",
+          "zh": "在这边。要不犯困的那种吗？",
+          "audio": "audio/lines/p08/08-11/l02.mp3",
+          "durationMs": 3319,
+          "pauseAfterMs": 650,
+          "rateTag": "normal"
+        }
+      ],
+      "altPrompts": [],
+      "replyTiers": null,
+      "quickReplies": null,
+      "katakana": [],
+      "keywords": [],
+      "holdouts": [
+        {
+          "id": "08-11-h01",
+          "text": "こちらは第一類医薬品なので、薬剤師から説明させていただきます。",
+          "hintZh": "须药剂师说明才能买",
+          "sampleReply": "はい、お願いします。",
+          "audio": "audio/holdout/p08/08-11/h01.mp3",
+          "durationMs": 4845
+        }
+      ]
+    },
+    {
+      "id": "08-12",
+      "titleZh": "夜里、周末看急诊",
+      "titleJa": "",
+      "context": "",
+      "fullAudio": "audio/full/p08/08-12.mp3",
+      "durationSec": 8.9,
+      "lines": [
+        {
+          "id": "08-12-l01",
+          "speaker": "王（你）",
+          "isMe": true,
+          "side": "right",
+          "text": "夜でも、診てもらえる病院はありますか？",
+          "zh": "晚上也能看病的医院吗？",
+          "audio": "audio/lines/p08/08-12/l01.mp3",
+          "durationMs": 2640,
+          "pauseAfterMs": 500,
+          "rateTag": "normal"
+        },
+        {
+          "id": "08-12-l02",
+          "speaker": "窓口",
+          "isMe": false,
+          "side": "left",
+          "text": "救急相談センターの「シャープ7119」に電話してみてください。",
+          "zh": "打急救咨询中心 #7119 问问。",
+          "audio": "audio/lines/p08/08-12/l02.mp3",
+          "durationMs": 5063,
+          "pauseAfterMs": 650,
+          "rateTag": "normal"
+        }
+      ],
+      "altPrompts": [],
+      "replyTiers": null,
+      "quickReplies": null,
+      "katakana": [],
+      "keywords": [],
+      "holdouts": [
+        {
+          "id": "08-12-h01",
+          "text": "中央病院が、今夜は夜間診療をやっていますよ。",
+          "hintZh": "今晚有夜间门诊",
+          "sampleReply": "ありがとうございます。",
+          "audio": "audio/holdout/p08/08-12/h01.mp3",
+          "durationMs": 3708
+        }
+      ]
+    }
+  ]
+}

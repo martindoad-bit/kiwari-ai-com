@@ -1,0 +1,4652 @@
+{
+  "id": "p12",
+  "code": "12",
+  "batch": 3,
+  "batchLabel": "第 3 批 · 社交关系",
+  "title": "社交进阶（20 段完整对话）",
+  "shortTitle": "社交进阶",
+  "subtitle": "原 D01–D20 全部用 VOICEVOX 多声线重制",
+  "model": "N→2",
+  "sceneCount": 20,
+  "totalDurationSec": 862.8,
+  "scenes": [
+    {
+      "id": "12-01",
+      "titleZh": "交换名片（商务初次见面）",
+      "titleJa": "名刺交換",
+      "context": "",
+      "fullAudio": "audio/full/p12/12-01.mp3",
+      "durationSec": 47.5,
+      "lines": [
+        {
+          "id": "12-01-l01",
+          "speaker": "佐藤",
+          "isMe": false,
+          "side": "left",
+          "text": "はじめまして。東和商事の佐藤と申します。",
+          "zh": "初次见面，我是东和商事的佐藤。",
+          "audio": "audio/lines/p12/12-01/l01.mp3",
+          "durationMs": 2950,
+          "pauseAfterMs": 550,
+          "rateTag": "normal",
+          "kana": "はじめまして、 とおわしょおじの さとおと もおします"
+        },
+        {
+          "id": "12-01-l02",
+          "speaker": "林",
+          "isMe": true,
+          "side": "right",
+          "text": "はじめまして。アジアトレードの林と申します。よろしくお願いいたします。",
+          "zh": "初次见面，我是亚洲贸易的林。请多关照。",
+          "audio": "audio/lines/p12/12-01/l02.mp3",
+          "durationMs": 5049,
+          "pauseAfterMs": 650,
+          "rateTag": "normal",
+          "kana": "はじめまして、 あじあとれえどの はやしと もおします、 よろしく おねがい いたします"
+        },
+        {
+          "id": "12-01-l03",
+          "speaker": "佐藤",
+          "isMe": false,
+          "side": "left",
+          "text": "頂戴します。",
+          "zh": "承蒙惠赐（双手接名片时说）。",
+          "audio": "audio/lines/p12/12-01/l03.mp3",
+          "durationMs": 830,
+          "pauseAfterMs": 550,
+          "rateTag": "normal",
+          "kana": "ちょおだい します"
+        },
+        {
+          "id": "12-01-l04",
+          "speaker": "佐藤",
+          "isMe": false,
+          "side": "left",
+          "text": "林さんは、台湾のご出身ですか。",
+          "zh": "林先生/女士，您是台湾出身吗？",
+          "audio": "audio/lines/p12/12-01/l04.mp3",
+          "durationMs": 2772,
+          "pauseAfterMs": 500,
+          "rateTag": "normal",
+          "kana": "はやしさんわ、 たいわんの ごしゅっしんですか"
+        },
+        {
+          "id": "12-01-l05",
+          "speaker": "林",
+          "isMe": true,
+          "side": "right",
+          "text": "はい、台北出身です。日本に来て、もう八年になります。",
+          "zh": "是的，我是台北人。来日本已经八年了。",
+          "audio": "audio/lines/p12/12-01/l05.mp3",
+          "durationMs": 4717,
+          "pauseAfterMs": 500,
+          "rateTag": "normal",
+          "kana": "はい、 たいぺえしゅっしんです、 にっぽんに きて、 もお はちねんに なります"
+        },
+        {
+          "id": "12-01-l06",
+          "speaker": "佐藤",
+          "isMe": false,
+          "side": "left",
+          "text": "そうでしたか。日本語がとてもお上手なので、驚きました。",
+          "zh": "原来如此。您的日语非常好，我挺惊讶的。",
+          "audio": "audio/lines/p12/12-01/l06.mp3",
+          "durationMs": 3966,
+          "pauseAfterMs": 500,
+          "rateTag": "normal",
+          "kana": "そおでしたか、 にほんごが とても おじょおずなので、 おどろきました"
+        },
+        {
+          "id": "12-01-l07",
+          "speaker": "林",
+          "isMe": true,
+          "side": "right",
+          "text": "いえいえ、まだまだです。大学で日本語を専攻していたので、そのおかげかもしれません。",
+          "zh": "哪里哪里，还差得远呢。可能是因为在大学主修过日语吧。",
+          "audio": "audio/lines/p12/12-01/l07.mp3",
+          "durationMs": 6109,
+          "pauseAfterMs": 550,
+          "rateTag": "normal",
+          "kana": "いえ いえ、 まだ まだです、 だいがくで にほんごお せんこお して いたので、 その おかげかも しれません"
+        },
+        {
+          "id": "12-01-l08",
+          "speaker": "佐藤",
+          "isMe": false,
+          "side": "left",
+          "text": "なるほど。本日はわざわざお越しいただき、ありがとうございます。場所はすぐおわかりになりましたか。",
+          "zh": "原来如此。今天非常感谢您特意过来。这边的位置好找吗？",
+          "audio": "audio/lines/p12/12-01/l08.mp3",
+          "durationMs": 6868,
+          "pauseAfterMs": 500,
+          "rateTag": "normal",
+          "kana": "なるほど、 ほんじつわ わざわざ おこし いただき、 ありがとお ございます、 ばしょわ すぐ おわかりに なりましたか"
+        },
+        {
+          "id": "12-01-l09",
+          "speaker": "林",
+          "isMe": true,
+          "side": "right",
+          "text": "はい、駅から近くて助かりました。",
+          "zh": "是的，离车站很近，真是太方便了。",
+          "audio": "audio/lines/p12/12-01/l09.mp3",
+          "durationMs": 2357,
+          "pauseAfterMs": 500,
+          "rateTag": "normal",
+          "kana": "はい、 えきから ちかくて たすかりました"
+        },
+        {
+          "id": "12-01-l10",
+          "speaker": "佐藤",
+          "isMe": false,
+          "side": "left",
+          "text": "それはよかったです。外は寒かったでしょう。どうぞ、おかけください。",
+          "zh": "那太好了。外面挺冷吧。请坐。",
+          "audio": "audio/lines/p12/12-01/l10.mp3",
+          "durationMs": 5032,
+          "pauseAfterMs": 450,
+          "rateTag": "normal",
+          "kana": "それわ よかったです、 そとわ さむかったでしょお、 どおぞ、 おかけ ください"
+        },
+        {
+          "id": "12-01-l11",
+          "speaker": "林",
+          "isMe": true,
+          "side": "right",
+          "text": "失礼いたします。",
+          "zh": "那我就不客气了（入座、进入房间时固定语）。",
+          "audio": "audio/lines/p12/12-01/l11.mp3",
+          "durationMs": 970,
+          "pauseAfterMs": 600,
+          "rateTag": "normal",
+          "kana": "しつれえ いたします"
+        }
+      ],
+      "altPrompts": [
+        {
+          "text": "〇〇社の△△と申します。いつもお世話になっております。",
+          "note": "商务开场自报家门",
+          "isTrap": false,
+          "audio": "audio/alts/p12/12-01/a01.mp3",
+          "kana": "ぜろ ぜろしゃの、 と もおします、 いつも おせわに なって おります"
+        },
+        {
+          "text": "お名刺、頂戴いたします。",
+          "note": "双手接名片时的标准敬语",
+          "isTrap": false,
+          "audio": "audio/alts/p12/12-01/a02.mp3",
+          "kana": "おめえし、 ちょおだい いたします"
+        },
+        {
+          "text": "あ、今ちょうど切らしてまして……。",
+          "note": "⚠️ 没带名片时的应对",
+          "isTrap": true,
+          "audio": "audio/alts/p12/12-01/a03.mp3",
+          "kana": "あ、 いま ちょおど きらしてまして"
+        }
+      ],
+      "replyTiers": {
+        "short": "はじめまして、ワンと申します。",
+        "natural": "はじめまして。〇〇のワンと申します。よろしくお願いします。",
+        "expand": "はじめまして。〇〇で△△を担当しております、ワンと申します。本日はお時間いただきありがとうございます。"
+      },
+      "quickReplies": null,
+      "katakana": [
+        {
+          "word": "アジアトレード",
+          "mora": "ア・ジ・ア・ト・レー・ド",
+          "origin": "Asia Trade",
+          "zh": "亚洲贸易（公司名）",
+          "audio": "audio/kata/k_369ebc090a.mp3"
+        }
+      ],
+      "keywords": [],
+      "holdouts": [
+        {
+          "id": "12-01-h01",
+          "text": "日本語、本当にお上手ですね。",
+          "hintZh": "您的日语真是太好了。",
+          "sampleReply": "いえいえ、まだまだです。",
+          "audio": "audio/holdout/p12/12-01/h01.mp3",
+          "durationMs": 2246,
+          "sampleReplyAudio": "audio/holdout/p12/12-01/r01.mp3",
+          "kana": "にほんご、 ほんとおに おじょおずですね"
+        },
+        {
+          "id": "12-01-h02",
+          "text": "ここまで迷わずに来られましたか。",
+          "hintZh": "您一路过来没迷路吧？",
+          "sampleReply": "はい、駅から近くて助かりました。",
+          "audio": "audio/holdout/p12/12-01/h02.mp3",
+          "durationMs": 1830,
+          "sampleReplyAudio": "audio/holdout/p12/12-01/r02.mp3",
+          "kana": "ここまで まよわずに こられましたか",
+          "sampleReplyKana": "はい、 えきから ちかくて たすかりました"
+        }
+      ],
+      "replyTiersAudio": {
+        "short": "audio/tiers/p12/12-01/short.mp3",
+        "natural": "audio/tiers/p12/12-01/natural.mp3",
+        "expand": "audio/tiers/p12/12-01/expand.mp3"
+      },
+      "replyTiersKana": {
+        "short": "はじめまして、 わんと もおします",
+        "natural": "はじめまして、 ぜろぜろの わんと もおします、 よろしくおねがいします",
+        "expand": "はじめまして、 ぜろぜろで、 お たんとお して おります、 わんと もおします、 ほんじつわ お じかん いただきありがとお ございます"
+      }
+    },
+    {
+      "id": "12-02",
+      "titleZh": "在交流会上（初次搭话）",
+      "titleJa": "交流会で",
+      "context": "",
+      "fullAudio": "audio/full/p12/12-02.mp3",
+      "durationSec": 48.0,
+      "lines": [
+        {
+          "id": "12-02-l01",
+          "speaker": "中村",
+          "isMe": false,
+          "side": "left",
+          "text": "こんばんは。お一人ですか。",
+          "zh": "晚上好，您是一个人来的吗？",
+          "audio": "audio/lines/p12/12-02/l01.mp3",
+          "durationMs": 1718,
+          "pauseAfterMs": 450,
+          "rateTag": "normal",
+          "kana": "こんばんわ、 お ひとりですか"
+        },
+        {
+          "id": "12-02-l02",
+          "speaker": "エミリー",
+          "isMe": true,
+          "side": "right",
+          "text": "こんばんは。はい、友達に誘われて来ました。エミリーです。",
+          "zh": "晚上好。是的，我是朋友邀我来的。我叫艾米丽。",
+          "audio": "audio/lines/p12/12-02/l02.mp3",
+          "durationMs": 4526,
+          "pauseAfterMs": 450,
+          "rateTag": "normal",
+          "kana": "こんばんわ、 はい、 ともだちに さそわれて きました、 えみりいです"
+        },
+        {
+          "id": "12-02-l03",
+          "speaker": "中村",
+          "isMe": false,
+          "side": "left",
+          "text": "中村です。エミリーさんは、どちらからいらしたんですか。",
+          "zh": "我叫中村。艾米丽您是从哪儿来的？",
+          "audio": "audio/lines/p12/12-02/l03.mp3",
+          "durationMs": 3908,
+          "pauseAfterMs": 450,
+          "rateTag": "normal",
+          "kana": "なかむらです、 えみりいさんわ、 どちら からいらした んですか"
+        },
+        {
+          "id": "12-02-l04",
+          "speaker": "エミリー",
+          "isMe": true,
+          "side": "right",
+          "text": "アメリカのシアトルです。今、東京の大学院で経済を勉強しています。",
+          "zh": "美国西雅图。现在在东京的研究生院学经济。",
+          "audio": "audio/lines/p12/12-02/l04.mp3",
+          "durationMs": 5230,
+          "pauseAfterMs": 450,
+          "rateTag": "normal",
+          "kana": "あめりかの しあとるです、 いま、 とおきょおの だいがくいんで けえざいお べんきょお して います"
+        },
+        {
+          "id": "12-02-l05",
+          "speaker": "中村",
+          "isMe": false,
+          "side": "left",
+          "text": "へえ、大学院生なんですね。日本には、いつ頃来られたんですか。",
+          "zh": "哦，是研究生呀。您是什么时候来日本的呢？",
+          "audio": "audio/lines/p12/12-02/l05.mp3",
+          "durationMs": 5166,
+          "pauseAfterMs": 450,
+          "rateTag": "normal",
+          "kana": "へえ、 だいがくいんせえな んですね、 にっぽんにわ、 いつごろ こられた んですか"
+        },
+        {
+          "id": "12-02-l06",
+          "speaker": "エミリー",
+          "isMe": true,
+          "side": "right",
+          "text": "去年の四月です。だから、まだ一年ちょっとですね。",
+          "zh": "去年四月。所以才刚一年多一点。",
+          "audio": "audio/lines/p12/12-02/l06.mp3",
+          "durationMs": 3620,
+          "pauseAfterMs": 450,
+          "rateTag": "normal",
+          "kana": "きょねんの しがつです、 だから、 まだ いちねん ちょっとですね"
+        },
+        {
+          "id": "12-02-l07",
+          "speaker": "中村",
+          "isMe": false,
+          "side": "left",
+          "text": "一年でそんなに話せるんですか。すごいですね。",
+          "zh": "一年就能说得这么好吗？太厉害了。",
+          "audio": "audio/lines/p12/12-02/l07.mp3",
+          "durationMs": 3040,
+          "pauseAfterMs": 450,
+          "rateTag": "normal",
+          "kana": "いちねんで そんなに はなせる んですか、 すごいですね"
+        },
+        {
+          "id": "12-02-l08",
+          "speaker": "エミリー",
+          "isMe": true,
+          "side": "right",
+          "text": "アメリカでも少し勉強していたので。中村さんは、お仕事は何をされているんですか。",
+          "zh": "因为在美国也稍微学过一点。中村先生您是做什么工作的？",
+          "audio": "audio/lines/p12/12-02/l08.mp3",
+          "durationMs": 5803,
+          "pauseAfterMs": 450,
+          "rateTag": "normal",
+          "kana": "あめりかでも すこし べんきょお して いたので、 なかむらさんわ、 おしごとわ なにお されて いる んですか"
+        },
+        {
+          "id": "12-02-l09",
+          "speaker": "中村",
+          "isMe": false,
+          "side": "left",
+          "text": "IT系の会社で営業をしています。こういう会は、仕事の延長みたいなものですね。",
+          "zh": "在 IT 公司做销售。这种聚会算是工作的延伸吧。",
+          "audio": "audio/lines/p12/12-02/l09.mp3",
+          "durationMs": 6069,
+          "pauseAfterMs": 450,
+          "rateTag": "normal",
+          "kana": "あいてぃいけえの かいしゃで ええぎょおお して います、 こおゆう かいわ、 しごとの えんちょおみたいな ものですね"
+        },
+        {
+          "id": "12-02-l10",
+          "speaker": "エミリー",
+          "isMe": true,
+          "side": "right",
+          "text": "なるほど。じゃあ、今日はいろんな方とお話しされるんですね。",
+          "zh": "原来如此。那您今天要和各种各样的人聊天呢。",
+          "audio": "audio/lines/p12/12-02/l10.mp3",
+          "durationMs": 4304,
+          "pauseAfterMs": 600,
+          "rateTag": "normal",
+          "kana": "なるほど、 じゃあ、 きょおわ いろんな ほおと おはなし される んですね"
+        }
+      ],
+      "altPrompts": [
+        {
+          "text": "今日はどういったきっかけで来られたんですか？",
+          "note": "交流会高频搭话",
+          "isTrap": false,
+          "audio": "audio/alts/p12/12-02/a01.mp3",
+          "kana": "きょおわ どお いった きっかけで こられた んですか"
+        },
+        {
+          "text": "よくこういうイベントに来られるんですか？",
+          "note": "问你常来这种活动吗",
+          "isTrap": false,
+          "audio": "audio/alts/p12/12-02/a02.mp3",
+          "kana": "よく こおゆう いべんとに こられる んですか"
+        },
+        {
+          "text": "こんばんは、お飲み物もうお取りになりました？",
+          "note": "拿着酒杯自然破冰",
+          "isTrap": false,
+          "audio": "audio/alts/p12/12-02/a03.mp3",
+          "kana": "こんばんわ、 おのみものもうおとりに なりました"
+        }
+      ],
+      "replyTiers": {
+        "short": "はい、一人です。ワンです。",
+        "natural": "こんばんは。はい、初めて来ました。ワンです。",
+        "expand": "こんばんは。友達に紹介してもらって、初めて参加しました。ワンと申します。よろしければ乾杯しませんか？"
+      },
+      "quickReplies": null,
+      "katakana": [
+        {
+          "word": "エミリー",
+          "mora": "エ・ミ・リー",
+          "origin": "Emily",
+          "zh": "艾米丽（人名）",
+          "audio": "audio/kata/k_78a97b980a.mp3"
+        },
+        {
+          "word": "エミリー",
+          "mora": "エ・ミ・リー",
+          "origin": "Emily",
+          "zh": "艾米丽（人名）",
+          "audio": "audio/kata/k_78a97b980a.mp3"
+        },
+        {
+          "word": "アメリカ",
+          "mora": "ア・メ・リ・カ",
+          "origin": "America",
+          "zh": "美国",
+          "audio": "audio/kata/k_2dcbf2a36c.mp3"
+        },
+        {
+          "word": "シアトル",
+          "mora": "シ・ア・ト・ル",
+          "origin": "Seattle",
+          "zh": "西雅图",
+          "audio": "audio/kata/k_ed4e7748c8.mp3"
+        },
+        {
+          "word": "アメリカ",
+          "mora": "ア・メ・リ・カ",
+          "origin": "America",
+          "zh": "美国",
+          "audio": "audio/kata/k_2dcbf2a36c.mp3"
+        }
+      ],
+      "keywords": [],
+      "holdouts": [
+        {
+          "id": "12-02-h01",
+          "text": "日本に来て、どのくらいになりますか。",
+          "hintZh": "来日本有多久了？",
+          "sampleReply": "去年の四月に来ました。まだ一年ちょっとです。",
+          "audio": "audio/holdout/p12/12-02/h01.mp3",
+          "durationMs": 2397,
+          "sampleReplyAudio": "audio/holdout/p12/12-02/r01.mp3",
+          "kana": "にっぽんに きて、 どのくらいに なりますか",
+          "sampleReplyKana": "きょねんの しがつに きました、 まだ いちねん ちょっとです"
+        },
+        {
+          "id": "12-02-h02",
+          "text": "普段はどんなお仕事をされているんですか。",
+          "hintZh": "您平时是做什么工作的？",
+          "sampleReply": "IT関係の会社で働いています。",
+          "audio": "audio/holdout/p12/12-02/h02.mp3",
+          "durationMs": 2294,
+          "sampleReplyAudio": "audio/holdout/p12/12-02/r02.mp3",
+          "kana": "ふだんわ どんな おしごとお されて いる んですか",
+          "sampleReplyKana": "あいてぃいかんけえの かいしゃで はたらいて います"
+        }
+      ],
+      "replyTiersAudio": {
+        "short": "audio/tiers/p12/12-02/short.mp3",
+        "natural": "audio/tiers/p12/12-02/natural.mp3",
+        "expand": "audio/tiers/p12/12-02/expand.mp3"
+      },
+      "replyTiersKana": {
+        "short": "はい、 ひとりです、 わんです",
+        "natural": "こんばんわ、 はい、 はじめて きました、 わんです",
+        "expand": "こんばんわ、 ともだちに しょおかい して もらって、 はじめて さんか しました、 わんと もおします、 よろしければ かんぱい しませんか"
+      }
+    },
+    {
+      "id": "12-03",
+      "titleZh": "语言学校第一天（同学之间）",
+      "titleJa": "日本語学校の初日",
+      "context": "",
+      "fullAudio": "audio/full/p12/12-03.mp3",
+      "durationSec": 53.6,
+      "lines": [
+        {
+          "id": "12-03-l01",
+          "speaker": "グエン",
+          "isMe": false,
+          "side": "left",
+          "text": "あの、はじめまして。グエンです。ベトナムから来ました。",
+          "zh": "那个，初次见面，我是阮，来自越南。",
+          "audio": "audio/lines/p12/12-03/l01.mp3",
+          "durationMs": 4345,
+          "pauseAfterMs": 450,
+          "rateTag": "normal",
+          "kana": "あの、 はじめまして、 ぐえんです、 べとなむから きました"
+        },
+        {
+          "id": "12-03-l02",
+          "speaker": "キム",
+          "isMe": true,
+          "side": "right",
+          "text": "はじめまして、キムです。韓国の釜山出身です。よろしくお願いします。",
+          "zh": "初次见面，我叫金，来自韩国釜山。请多关照。",
+          "audio": "audio/lines/p12/12-03/l02.mp3",
+          "durationMs": 5805,
+          "pauseAfterMs": 450,
+          "rateTag": "normal",
+          "kana": "はじめまして、 きむです、 かんこくの ぷさんしゅっしんです、 よろしくおねがいします"
+        },
+        {
+          "id": "12-03-l03",
+          "speaker": "グエン",
+          "isMe": false,
+          "side": "left",
+          "text": "よろしくお願いします。キムさんは、どうして日本語を勉強しているんですか。",
+          "zh": "请多关照。金同学为什么在学日语呢？",
+          "audio": "audio/lines/p12/12-03/l03.mp3",
+          "durationMs": 5339,
+          "pauseAfterMs": 450,
+          "rateTag": "normal",
+          "kana": "よろしくおねがいします、 きむさんわ、 どおして にほんごお べんきょお して いる んですか"
+        },
+        {
+          "id": "12-03-l04",
+          "speaker": "キム",
+          "isMe": true,
+          "side": "right",
+          "text": "日本の会社で働きたいんです。グエンさんは？",
+          "zh": "我想在日本公司工作。阮同学呢？",
+          "audio": "audio/lines/p12/12-03/l04.mp3",
+          "durationMs": 3349,
+          "pauseAfterMs": 450,
+          "rateTag": "normal",
+          "kana": "にっぽんの かいしゃで はたらきたい んです、 ぐえんさんわ"
+        },
+        {
+          "id": "12-03-l05",
+          "speaker": "グエン",
+          "isMe": false,
+          "side": "left",
+          "text": "私は、日本の大学に入りたいと思っています。専門は建築です。",
+          "zh": "我想考日本的大学，专业是建筑。",
+          "audio": "audio/lines/p12/12-03/l05.mp3",
+          "durationMs": 5421,
+          "pauseAfterMs": 450,
+          "rateTag": "normal",
+          "kana": "わたしわ、 にっぽんの だいがくに はいりたいと おもって います、 せんもんわ けんちくです"
+        },
+        {
+          "id": "12-03-l06",
+          "speaker": "キム",
+          "isMe": true,
+          "side": "right",
+          "text": "建築ですか、かっこいいですね。日本はどうですか。もう慣れましたか。",
+          "zh": "建筑啊，好酷。日本怎么样，已经习惯了吗？",
+          "audio": "audio/lines/p12/12-03/l06.mp3",
+          "durationMs": 5284,
+          "pauseAfterMs": 450,
+          "rateTag": "normal",
+          "kana": "けんちくですか、 かっこいいですね、 にっぽんわ どおですか、 もお なれましたか"
+        },
+        {
+          "id": "12-03-l07",
+          "speaker": "グエン",
+          "isMe": false,
+          "side": "left",
+          "text": "まだ三週間なので、全然です。電車の乗り換えが難しくて。",
+          "zh": "才来了三周，完全不习惯。电车换乘太难了。",
+          "audio": "audio/lines/p12/12-03/l07.mp3",
+          "durationMs": 4941,
+          "pauseAfterMs": 400,
+          "rateTag": "normal",
+          "kana": "まだ さんしゅうかんなので、 ぜんぜんです、 でんしゃの のりかえが むずかしくて"
+        },
+        {
+          "id": "12-03-l08",
+          "speaker": "キム",
+          "isMe": true,
+          "side": "right",
+          "text": "わかります！私も最初、何回も間違えました。",
+          "zh": "我懂！我一开始也坐错过好多次。",
+          "audio": "audio/lines/p12/12-03/l08.mp3",
+          "durationMs": 4129,
+          "pauseAfterMs": 400,
+          "rateTag": "normal",
+          "kana": "わかります、 わたしも さいしょ、 なんかいも まちがえました"
+        },
+        {
+          "id": "12-03-l09",
+          "speaker": "グエン",
+          "isMe": false,
+          "side": "left",
+          "text": "本当ですか。ちょっと安心しました。",
+          "zh": "真的吗？稍微放心了一点。",
+          "audio": "audio/lines/p12/12-03/l09.mp3",
+          "durationMs": 2563,
+          "pauseAfterMs": 450,
+          "rateTag": "normal",
+          "kana": "ほんとおですか、 ちょっと あんしん しました"
+        },
+        {
+          "id": "12-03-l10",
+          "speaker": "キム",
+          "isMe": true,
+          "side": "right",
+          "text": "今度、一緒にお昼ご飯食べませんか。学校の近くに安いお店があるんです。",
+          "zh": "下次一起吃午饭吧？学校附近有家便宜的店。",
+          "audio": "audio/lines/p12/12-03/l10.mp3",
+          "durationMs": 6008,
+          "pauseAfterMs": 400,
+          "rateTag": "normal",
+          "kana": "こんど、 いっしょに おひる ごはん たべませんか、 がっこおの ちかくに やすい おみせが ある んです"
+        },
+        {
+          "id": "12-03-l11",
+          "speaker": "グエン",
+          "isMe": false,
+          "side": "left",
+          "text": "いいですね、ぜひ。",
+          "zh": "好呀，一定去。",
+          "audio": "audio/lines/p12/12-03/l11.mp3",
+          "durationMs": 1493,
+          "pauseAfterMs": 600,
+          "rateTag": "normal"
+        }
+      ],
+      "altPrompts": [
+        {
+          "text": "ねえ、どこの国から来たの？",
+          "note": "同学之间随意版",
+          "isTrap": false,
+          "audio": "audio/alts/p12/12-03/a01.mp3",
+          "kana": "ねえ、 どこの くにから きたの"
+        },
+        {
+          "text": "日本語、もう結構勉強したの？",
+          "note": "问学了多久日语",
+          "isTrap": false,
+          "audio": "audio/alts/p12/12-03/a02.mp3",
+          "kana": "にほんご、 もお けっこお べんきょお したの"
+        },
+        {
+          "text": "よかったら、お昼一緒に行かない？",
+          "note": "下课自然约午饭",
+          "isTrap": false,
+          "audio": "audio/alts/p12/12-03/a03.mp3",
+          "kana": "よかったら、 おひる いっしょに いかない"
+        }
+      ],
+      "replyTiers": {
+        "short": "ワンです。中国からです。",
+        "natural": "はじめまして、ワンです。よろしくね。",
+        "expand": "はじめまして！中国から来たワンです。まだ緊張してますけど、仲良くしてください！"
+      },
+      "quickReplies": null,
+      "katakana": [
+        {
+          "word": "グエン",
+          "mora": "グ・エ・ン",
+          "origin": "Nguyen",
+          "zh": "阮（越南常见姓氏）",
+          "audio": "audio/kata/k_c50b50a905.mp3"
+        },
+        {
+          "word": "ベトナム",
+          "mora": "ベ・ト・ナ・ム",
+          "origin": "Vietnam",
+          "zh": "越南",
+          "audio": "audio/kata/k_13d9fdc6f1.mp3"
+        },
+        {
+          "word": "キム",
+          "mora": "キ・ム",
+          "origin": "Kim",
+          "zh": "金（韩国常见姓氏）",
+          "audio": "audio/kata/k_a882a24b66.mp3"
+        },
+        {
+          "word": "キム",
+          "mora": "キ・ム",
+          "origin": "Kim",
+          "zh": "金",
+          "audio": "audio/kata/k_a882a24b66.mp3"
+        },
+        {
+          "word": "グエン",
+          "mora": "グ・エ・ン",
+          "origin": "Nguyen",
+          "zh": "阮",
+          "audio": "audio/kata/k_c50b50a905.mp3"
+        }
+      ],
+      "keywords": [],
+      "holdouts": [
+        {
+          "id": "12-03-h01",
+          "text": "日本での生活、もう慣れましたか。",
+          "hintZh": "日本的生活已经习惯了吗？",
+          "sampleReply": "まだ来たばかりなので、全然です。",
+          "audio": "audio/holdout/p12/12-03/h01.mp3",
+          "durationMs": 2427,
+          "sampleReplyAudio": "audio/holdout/p12/12-03/r01.mp3",
+          "kana": "にっぽんでの せえかつ、 もお なれましたか",
+          "sampleReplyKana": "まだ きたばかりなので、 ぜんぜんです"
+        }
+      ],
+      "replyTiersAudio": {
+        "short": "audio/tiers/p12/12-03/short.mp3",
+        "natural": "audio/tiers/p12/12-03/natural.mp3",
+        "expand": "audio/tiers/p12/12-03/expand.mp3"
+      },
+      "replyTiersKana": {
+        "short": "わんです、 ちゅうごくからです",
+        "expand": "はじめまして、 ちゅうごくから きた わんです、 まだ きんちょお してますけど、 なかよく して ください"
+      }
+    },
+    {
+      "id": "12-04",
+      "titleZh": "在新职场（新人与前辈）",
+      "titleJa": "新しい職場で",
+      "context": "",
+      "fullAudio": "audio/full/p12/12-04.mp3",
+      "durationSec": 40.4,
+      "lines": [
+        {
+          "id": "12-04-l01",
+          "speaker": "高橋",
+          "isMe": true,
+          "side": "left",
+          "text": "おはようございます。本日からお世話になります、高橋と申します。",
+          "zh": "早上好，从今天起承蒙关照，我叫高橋。",
+          "audio": "audio/lines/p12/12-04/l01.mp3",
+          "durationMs": 4352,
+          "pauseAfterMs": 450,
+          "rateTag": "normal",
+          "kana": "おはよおございます、 ほんじつから おせわに なります、 たかはしと もおします"
+        },
+        {
+          "id": "12-04-l02",
+          "speaker": "小林",
+          "isMe": false,
+          "side": "right",
+          "text": "おはようございます。小林です。よろしくね。",
+          "zh": "早上好，我是小林。请多关照呀。",
+          "audio": "audio/lines/p12/12-04/l02.mp3",
+          "durationMs": 3449,
+          "pauseAfterMs": 450,
+          "rateTag": "normal",
+          "kana": "おはよおございます、 こばやしです、 よろしくね"
+        },
+        {
+          "id": "12-04-l03",
+          "speaker": "高橋",
+          "isMe": true,
+          "side": "left",
+          "text": "よろしくお願いいたします。至らない点も多いと思いますが、ご指導のほど、よろしくお願いいたします。",
+          "zh": "请多关照。我想有很多不足之处，还请多多指导。",
+          "audio": "audio/lines/p12/12-04/l03.mp3",
+          "durationMs": 6531,
+          "pauseAfterMs": 450,
+          "rateTag": "normal",
+          "kana": "よろしく おねがい いたします、 いたらない てんも おおいと おもいますが、 ごしどおのほど、 よろしく おねがい いたします"
+        },
+        {
+          "id": "12-04-l04",
+          "speaker": "小林",
+          "isMe": false,
+          "side": "right",
+          "text": "そんなに固くならなくて大丈夫だよ。前はどこで働いてたの？",
+          "zh": "不用这么拘谨啦。之前在哪里工作的？",
+          "audio": "audio/lines/p12/12-04/l04.mp3",
+          "durationMs": 4059,
+          "pauseAfterMs": 450,
+          "rateTag": "normal",
+          "kana": "そんなに かたくなら なくて だいじょおぶだよ、 まえわ どこで はたらいてたの"
+        },
+        {
+          "id": "12-04-l05",
+          "speaker": "高橋",
+          "isMe": true,
+          "side": "left",
+          "text": "前は大阪の印刷会社で、営業をしていました。",
+          "zh": "之前在大阪的印刷公司做销售。",
+          "audio": "audio/lines/p12/12-04/l05.mp3",
+          "durationMs": 3354,
+          "pauseAfterMs": 450,
+          "rateTag": "normal",
+          "kana": "まえわ おおさかの いんさつがいしゃで、 ええぎょおお して いました"
+        },
+        {
+          "id": "12-04-l06",
+          "speaker": "小林",
+          "isMe": false,
+          "side": "right",
+          "text": "へえ、大阪から来たんだ。じゃあ、東京は初めて？",
+          "zh": "哦，是从大阪来的呀。那东京是第一次来吗？",
+          "audio": "audio/lines/p12/12-04/l06.mp3",
+          "durationMs": 4354,
+          "pauseAfterMs": 450,
+          "rateTag": "normal",
+          "kana": "へえ、 おおさかから きた んだ、 じゃあ、 とおきょおわ はじめて"
+        },
+        {
+          "id": "12-04-l07",
+          "speaker": "高橋",
+          "isMe": true,
+          "side": "left",
+          "text": "はい、住むのは初めてです。まだ道がよくわからなくて。",
+          "zh": "是的，住在这儿是第一次。路还不太熟。",
+          "audio": "audio/lines/p12/12-04/l07.mp3",
+          "durationMs": 3674,
+          "pauseAfterMs": 450,
+          "rateTag": "normal",
+          "kana": "はい、 すむ のわ はじめてです、 まだ みちが よく わからなくて"
+        },
+        {
+          "id": "12-04-l08",
+          "speaker": "小林",
+          "isMe": false,
+          "side": "right",
+          "text": "すぐ慣れるよ。わからないことがあったら、何でも聞いてね。",
+          "zh": "很快就会习惯的。有不懂的随便问我。",
+          "audio": "audio/lines/p12/12-04/l08.mp3",
+          "durationMs": 4059,
+          "pauseAfterMs": 450,
+          "rateTag": "normal",
+          "kana": "すぐ なれるよ、 わからない ことが あったら、 なにでも きいてね"
+        },
+        {
+          "id": "12-04-l09",
+          "speaker": "高橋",
+          "isMe": true,
+          "side": "left",
+          "text": "ありがとうございます。心強いです。",
+          "zh": "谢谢，有您这句话真是踏实多了。",
+          "audio": "audio/lines/p12/12-04/l09.mp3",
+          "durationMs": 2361,
+          "pauseAfterMs": 600,
+          "rateTag": "normal",
+          "kana": "ありがとお ございます、 こころずよいです"
+        }
+      ],
+      "altPrompts": [
+        {
+          "text": "今日から一緒だね、よろしく！",
+          "note": "前辈热情打招呼",
+          "isTrap": false,
+          "audio": "audio/alts/p12/12-04/a01.mp3",
+          "kana": "きょおから いっしょだね、 よろしく"
+        },
+        {
+          "text": "わからないことがあったら、何でも聞いてね。",
+          "note": "常用关照语",
+          "isTrap": false,
+          "audio": "audio/alts/p12/12-04/a02.mp3",
+          "kana": "わからない ことが あったら、 なにでも きいてね"
+        },
+        {
+          "text": "もうパソコンのセットアップ終わった？",
+          "note": "新职场日常关心",
+          "isTrap": false,
+          "audio": "audio/alts/p12/12-04/a03.mp3",
+          "kana": "もお ぱそこんの せっとあっぷ おわった"
+        }
+      ],
+      "replyTiers": {
+        "short": "よろしくお願いします！",
+        "natural": "本日からお世話になります。ワンと申します。",
+        "expand": "本日からお世話になります、ワンと申します。まだ至らない点ばかりですが、どうぞよろしくお願いいたします。"
+      },
+      "quickReplies": null,
+      "katakana": [],
+      "keywords": [],
+      "holdouts": [
+        {
+          "id": "12-04-h01",
+          "text": "そんなにかしこまらなくていいよ、楽にしてね。",
+          "hintZh": "不用那么客气正式，放轻松。",
+          "sampleReply": "ありがとうございます。心強いです。",
+          "audio": "audio/holdout/p12/12-04/h01.mp3",
+          "durationMs": 2718,
+          "sampleReplyAudio": "audio/holdout/p12/12-04/r01.mp3",
+          "kana": "そんなに かしこまらなくていいよ、 らくに してね",
+          "sampleReplyKana": "ありがとお ございます、 こころずよいです"
+        }
+      ],
+      "replyTiersAudio": {
+        "short": "audio/tiers/p12/12-04/short.mp3",
+        "natural": "audio/tiers/p12/12-04/natural.mp3",
+        "expand": "audio/tiers/p12/12-04/expand.mp3"
+      },
+      "replyTiersKana": {
+        "short": "よろしくおねがいします",
+        "natural": "ほんじつから おせわに なります、 わんと もおします",
+        "expand": "ほんじつから おせわに なります、 わんと もおします、 まだ いたらない てんばかりですが、 どおぞ よろしく おねがい いたします"
+      }
+    },
+    {
+      "id": "12-05",
+      "titleZh": "搬家打招呼（拜访邻居）",
+      "titleJa": "引っ越しの挨拶",
+      "context": "",
+      "fullAudio": "audio/full/p12/12-05.mp3",
+      "durationSec": 53.3,
+      "lines": [
+        {
+          "id": "12-05-l01",
+          "speaker": "田村",
+          "isMe": true,
+          "side": "left",
+          "text": "こんにちは。隣の302号室に引っ越してきました、田村と申します。",
+          "zh": "您好，我是刚搬到隔壁 302 室的田村。",
+          "audio": "audio/lines/p12/12-05/l01.mp3",
+          "durationMs": 5056,
+          "pauseAfterMs": 500,
+          "rateTag": "normal",
+          "kana": "こんにちわ、 となりの さんびゃく にごおしつに ひっこして きました、 たむらと もおします"
+        },
+        {
+          "id": "12-05-l02",
+          "speaker": "鈴木",
+          "isMe": false,
+          "side": "right",
+          "text": "あら、どうもご丁寧に。鈴木です。",
+          "zh": "哎呀，您真客气。我是铃木。",
+          "audio": "audio/lines/p12/12-05/l02.mp3",
+          "durationMs": 4661,
+          "pauseAfterMs": 450,
+          "rateTag": "normal",
+          "kana": "あら、 どおも ごてえねえに、 すずきです"
+        },
+        {
+          "id": "12-05-l03",
+          "speaker": "田村",
+          "isMe": true,
+          "side": "left",
+          "text": "これ、つまらないものですが、よろしければどうぞ。",
+          "zh": "这点小东西不成敬意，请收下。",
+          "audio": "audio/lines/p12/12-05/l03.mp3",
+          "durationMs": 3302,
+          "pauseAfterMs": 500,
+          "rateTag": "normal"
+        },
+        {
+          "id": "12-05-l04",
+          "speaker": "鈴木",
+          "isMe": false,
+          "side": "right",
+          "text": "まあ、ありがとうございます。どちらから越してこられたんですか。",
+          "zh": "哎呀，谢谢您。您是从哪儿搬过来的？",
+          "audio": "audio/lines/p12/12-05/l04.mp3",
+          "durationMs": 6909,
+          "pauseAfterMs": 450,
+          "rateTag": "normal",
+          "kana": "まあ、 ありがとお ございます、 どちらから こして こられた んですか"
+        },
+        {
+          "id": "12-05-l05",
+          "speaker": "田村",
+          "isMe": true,
+          "side": "left",
+          "text": "名古屋からです。転勤でこちらに来ました。",
+          "zh": "从名古屋来的，因为工作调动搬来这边。",
+          "audio": "audio/lines/p12/12-05/l05.mp3",
+          "durationMs": 2880,
+          "pauseAfterMs": 450,
+          "rateTag": "normal",
+          "kana": "なごやからです、 てんきんで こちらに きました"
+        },
+        {
+          "id": "12-05-l06",
+          "speaker": "鈴木",
+          "isMe": false,
+          "side": "right",
+          "text": "そうですか。このあたりは静かで住みやすいですよ。ゴミの日だけ気をつけてくださいね。燃えるゴミは月曜と木曜です。",
+          "zh": "这样啊。这一带很安静宜居。就是要注意一下倒垃圾的日子，可燃垃圾是周一和周四。",
+          "audio": "audio/lines/p12/12-05/l06.mp3",
+          "durationMs": 12810,
+          "pauseAfterMs": 500,
+          "rateTag": "normal",
+          "kana": "そおですか、 この あたりわ しずかで すみやすいですよ、 ごみの ひだけ きお つけて くださいね、 もえる ごみわ げつよおと もくよおです"
+        },
+        {
+          "id": "12-05-l07",
+          "speaker": "田村",
+          "isMe": true,
+          "side": "left",
+          "text": "月曜と木曜ですね。わかりました。何かとご迷惑をおかけするかもしれませんが、よろしくお願いします。",
+          "zh": "周一和周四对吧，知道了。今后可能会给您添麻烦，请多关照。",
+          "audio": "audio/lines/p12/12-05/l07.mp3",
+          "durationMs": 7486,
+          "pauseAfterMs": 450,
+          "rateTag": "normal",
+          "kana": "げつよおと もくよおですね、 わかりました、 なにかと ごめえわくお おかけ するかも しれませんが、 よろしくおねがいします"
+        },
+        {
+          "id": "12-05-l08",
+          "speaker": "鈴木",
+          "isMe": false,
+          "side": "right",
+          "text": "こちらこそ。何かあったら、声をかけてくださいね。",
+          "zh": "彼此彼此。有什么事随时叫我哦。",
+          "audio": "audio/lines/p12/12-05/l08.mp3",
+          "durationMs": 6251,
+          "pauseAfterMs": 600,
+          "rateTag": "normal",
+          "kana": "こちらこそ、 なにか あったら、 こえお かけて くださいね"
+        }
+      ],
+      "altPrompts": [
+        {
+          "text": "あら、ご丁寧にどうも。",
+          "note": "邻居客套回应",
+          "isTrap": false,
+          "audio": "audio/alts/p12/12-05/a01.mp3",
+          "kana": "あら、 ごてえねえに どおも"
+        },
+        {
+          "text": "お引っ越し、大変だったでしょう？",
+          "note": "寒暄搬家辛苦了",
+          "isTrap": false,
+          "audio": "audio/alts/p12/12-05/a02.mp3",
+          "kana": "おひっこし、 たいへんだったでしょお"
+        },
+        {
+          "text": "こちらこそ、よろしくお願いしますね。",
+          "note": "对方回礼",
+          "isTrap": false,
+          "audio": "audio/alts/p12/12-05/a03.mp3",
+          "kana": "こちらこそ、 よろしくおねがいしますね"
+        }
+      ],
+      "replyTiers": {
+        "short": "隣に引っ越してきたワンです。",
+        "natural": "こんにちは。隣に引っ越してきました、ワンです。よろしくお願いします。",
+        "expand": "こんにちは。隣の号室に引っ越してきました、ワンと申します。つまらないものですが、よかったらどうぞ。これからよろしくお願いします。"
+      },
+      "quickReplies": null,
+      "katakana": [
+        {
+          "word": "ゴミ",
+          "mora": "ゴ・ミ",
+          "origin": "日语固有词（常写作片假名）",
+          "zh": "垃圾",
+          "audio": "audio/kata/k_2b1c168403.mp3"
+        }
+      ],
+      "keywords": [],
+      "holdouts": [
+        {
+          "id": "12-05-h01",
+          "text": "プラスチックのゴミは毎週水曜日ですよ。",
+          "hintZh": "塑料垃圾是每周三哦。",
+          "sampleReply": "わかりました、教えていただきありがとうございます。",
+          "audio": "audio/holdout/p12/12-05/h01.mp3",
+          "durationMs": 2462,
+          "sampleReplyAudio": "audio/holdout/p12/12-05/r01.mp3",
+          "kana": "ぷらすちっくの ごみわ まいしゅう すいよおびですよ",
+          "sampleReplyKana": "わかりました、 おしえて いただきありがとお ございます"
+        }
+      ],
+      "replyTiersAudio": {
+        "short": "audio/tiers/p12/12-05/short.mp3",
+        "natural": "audio/tiers/p12/12-05/natural.mp3",
+        "expand": "audio/tiers/p12/12-05/expand.mp3"
+      },
+      "replyTiersKana": {
+        "short": "となりに ひっこして きた わんです",
+        "natural": "こんにちわ、 となりに ひっこして きました、 わんです、 よろしくおねがいします",
+        "expand": "こんにちわ、 となりのごおしつに ひっこして きました、 わんと もおします、 つまらない ものですが、 よかったら どおぞ、 これから よろしくおねがいします"
+      }
+    },
+    {
+      "id": "12-06",
+      "titleZh": "聊出身地",
+      "titleJa": "出身地の話",
+      "context": "",
+      "fullAudio": "audio/full/p12/12-06.mp3",
+      "durationSec": 40.0,
+      "lines": [
+        {
+          "id": "12-06-l01",
+          "speaker": "山本",
+          "isMe": false,
+          "side": "left",
+          "text": "大野さんって、ご出身はどちらなんですか。",
+          "zh": "大野先生，您的老家是哪里呀？",
+          "audio": "audio/lines/p12/12-06/l01.mp3",
+          "durationMs": 2848,
+          "pauseAfterMs": 400,
+          "rateTag": "normal",
+          "kana": "おおのさんって、 ごしゅっしんわ どちらな んですか"
+        },
+        {
+          "id": "12-06-l02",
+          "speaker": "大野",
+          "isMe": true,
+          "side": "right",
+          "text": "北海道の札幌です。",
+          "zh": "北海道的札幌。",
+          "audio": "audio/lines/p12/12-06/l02.mp3",
+          "durationMs": 1478,
+          "pauseAfterMs": 400,
+          "rateTag": "normal",
+          "kana": "ほっかいどおの さっぽろです"
+        },
+        {
+          "id": "12-06-l03",
+          "speaker": "山本",
+          "isMe": false,
+          "side": "left",
+          "text": "札幌！冬はやっぱり寒いんですよね。",
+          "zh": "札幌！冬天果然很冷对吧。",
+          "audio": "audio/lines/p12/12-06/l03.mp3",
+          "durationMs": 2607,
+          "pauseAfterMs": 450,
+          "rateTag": "normal",
+          "kana": "さっぽろ、 ふゆわ やっぱり さむい んですよね"
+        },
+        {
+          "id": "12-06-l04",
+          "speaker": "大野",
+          "isMe": true,
+          "side": "right",
+          "text": "外はすごく寒いんですけど、家の中は暖房が強いので、むしろ東京の家のほうが寒く感じます。",
+          "zh": "外面是很冷，但屋里暖气很足，反而觉得东京的房子更冷。",
+          "audio": "audio/lines/p12/12-06/l04.mp3",
+          "durationMs": 6877,
+          "pauseAfterMs": 450,
+          "rateTag": "normal",
+          "kana": "そとわ すごくさむい んですけど、 いえの なかわ だんぼおが つよいので、 むしろ とおきょおの いえの ほおが さむくかんじます"
+        },
+        {
+          "id": "12-06-l05",
+          "speaker": "山本",
+          "isMe": false,
+          "side": "left",
+          "text": "へえ、意外です。じゃあ、地元のおすすめは何ですか。",
+          "zh": "哇，好意外。那老家有什么推荐的？",
+          "audio": "audio/lines/p12/12-06/l05.mp3",
+          "durationMs": 4260,
+          "pauseAfterMs": 450,
+          "rateTag": "normal",
+          "kana": "へえ、 いがいです、 じゃあ、 じもとの おすすめわ なにですか"
+        },
+        {
+          "id": "12-06-l06",
+          "speaker": "大野",
+          "isMe": true,
+          "side": "right",
+          "text": "食べ物なら、スープカレーですね。あとは、二月の雪まつりもいいですよ。",
+          "zh": "吃的嘛，汤咖喱。另外二月的雪祭也不错哦。",
+          "audio": "audio/lines/p12/12-06/l06.mp3",
+          "durationMs": 5276,
+          "pauseAfterMs": 450,
+          "rateTag": "normal",
+          "kana": "たべものなら、 すうぷかれえですね、 あとわ、 にがつの ゆきまつりも いいですよ"
+        },
+        {
+          "id": "12-06-l07",
+          "speaker": "山本",
+          "isMe": false,
+          "side": "left",
+          "text": "雪まつり、一度は行ってみたいんですよね。",
+          "zh": "雪祭，真想至少去一次看看呀。",
+          "audio": "audio/lines/p12/12-06/l07.mp3",
+          "durationMs": 2767,
+          "pauseAfterMs": 400,
+          "rateTag": "normal",
+          "kana": "ゆき まつり、 いちどわ いって みたい んですよね"
+        },
+        {
+          "id": "12-06-l08",
+          "speaker": "大野",
+          "isMe": true,
+          "side": "right",
+          "text": "ぜひ。山本さんは？",
+          "zh": "一定要去。山本小姐呢？",
+          "audio": "audio/lines/p12/12-06/l08.mp3",
+          "durationMs": 1856,
+          "pauseAfterMs": 400,
+          "rateTag": "normal",
+          "kana": "ぜひ、 やまもとさんわ"
+        },
+        {
+          "id": "12-06-l09",
+          "speaker": "山本",
+          "isMe": false,
+          "side": "left",
+          "text": "私は福岡です。食べ物が美味しくて、しかも安いのが自慢です。",
+          "zh": "我是福冈人。吃的又好吃又便宜是我最自豪的。",
+          "audio": "audio/lines/p12/12-06/l09.mp3",
+          "durationMs": 4823,
+          "pauseAfterMs": 450,
+          "rateTag": "normal",
+          "kana": "わたしわ ふくおかです、 たべものが おいしくて、 しかも やすい のが じまんです"
+        },
+        {
+          "id": "12-06-l10",
+          "speaker": "大野",
+          "isMe": true,
+          "side": "right",
+          "text": "いいなあ。屋台とか、憧れます。",
+          "zh": "真好呀。像路边摊之类的，好让人向往。",
+          "audio": "audio/lines/p12/12-06/l10.mp3",
+          "durationMs": 2713,
+          "pauseAfterMs": 600,
+          "rateTag": "normal",
+          "kana": "いいなあ、 やたいとか、 あこがれます"
+        }
+      ],
+      "altPrompts": [
+        {
+          "text": "もともとどちらの方なんですか？",
+          "note": "更礼貌的问出身",
+          "isTrap": false,
+          "audio": "audio/alts/p12/12-06/a01.mp3",
+          "kana": "もともと どちらの ほおな んですか"
+        },
+        {
+          "text": "生まれも育ちもそちらなんですか？",
+          "note": "问从小到大都在那儿吗",
+          "isTrap": false,
+          "audio": "audio/alts/p12/12-06/a02.mp3",
+          "kana": "うまれも そだちも そちらな んですか"
+        },
+        {
+          "text": "ご実家はどちらですか？",
+          "note": "问老家在哪",
+          "isTrap": false,
+          "audio": "audio/alts/p12/12-06/a03.mp3",
+          "kana": "ごじっかわ どちらですか"
+        }
+      ],
+      "replyTiers": {
+        "short": "中国の上海です。",
+        "natural": "上海出身です。田中さんは？",
+        "expand": "中国の上海出身です。大学までずっと上海にいました。田中さんは、ずっと東京ですか？"
+      },
+      "quickReplies": null,
+      "katakana": [
+        {
+          "word": "スープカレー",
+          "mora": "スー・プ・カ・レー",
+          "origin": "soup curry",
+          "zh": "汤咖喱（北海道名物）",
+          "audio": "audio/kata/k_ebddf8fc8f.mp3"
+        }
+      ],
+      "keywords": [],
+      "holdouts": [
+        {
+          "id": "12-06-h01",
+          "text": "もともとどちらの方なんですか。",
+          "hintZh": "您原本是哪边人？",
+          "sampleReply": "北海道の札幌出身です。",
+          "audio": "audio/holdout/p12/12-06/h01.mp3",
+          "durationMs": 1647,
+          "sampleReplyAudio": "audio/holdout/p12/12-06/r01.mp3",
+          "kana": "もともと どちらの ほおな んですか",
+          "sampleReplyKana": "ほっかいどおの さっぽろしゅっしんです"
+        },
+        {
+          "id": "12-06-h02",
+          "text": "地元で有名なものって何かありますか。",
+          "hintZh": "您老家有什么出名的东西吗？",
+          "sampleReply": "食べ物なら、スープカレーが有名ですね。",
+          "audio": "audio/holdout/p12/12-06/h02.mp3",
+          "durationMs": 2282,
+          "sampleReplyAudio": "audio/holdout/p12/12-06/r02.mp3",
+          "kana": "じもとで ゆうめえな ものって なにか ありますか",
+          "sampleReplyKana": "たべものなら、 すうぷかれえが ゆうめえですね"
+        },
+        {
+          "id": "12-06-h3",
+          "text": "上海って、どんなところなんですか？",
+          "hintZh": "一句话介绍家乡并反问",
+          "sampleReply": "すごく賑やかで、食べ物がおいしいですよ。行ったことありますか？",
+          "audio": "audio/holdout/p12/12-06/h03.mp3",
+          "durationMs": 2987,
+          "sampleReplyAudio": "audio/holdout/p12/12-06/r03.mp3",
+          "kana": "しゃんはいって、 どんな ところな んですか",
+          "sampleReplyKana": "すごく にぎやかで、 たべものが おいしいですよ、 いった こと ありますか"
+        }
+      ],
+      "replyTiersAudio": {
+        "short": "audio/tiers/p12/12-06/short.mp3",
+        "natural": "audio/tiers/p12/12-06/natural.mp3",
+        "expand": "audio/tiers/p12/12-06/expand.mp3"
+      },
+      "replyTiersKana": {
+        "short": "ちゅうごくの しゃんはいです",
+        "natural": "しゃんはいしゅっしんです、 たなかさんわ",
+        "expand": "ちゅうごくの しゃんはいしゅっしんです、 だいがくまで ずっと しゃんはいに いました、 たなかさんわ、 ずっと とおきょおですか"
+      }
+    },
+    {
+      "id": "12-07",
+      "titleZh": "来日本的契机",
+      "titleJa": "日本に来たきっかけ",
+      "context": "",
+      "fullAudio": "audio/full/p12/12-07.mp3",
+      "durationSec": 42.6,
+      "lines": [
+        {
+          "id": "12-07-l01",
+          "speaker": "石井",
+          "isMe": false,
+          "side": "left",
+          "text": "ルーカスさんは、どうして日本に来たんですか。",
+          "zh": "卢卡斯，你为什么来日本呀？",
+          "audio": "audio/lines/p12/12-07/l01.mp3",
+          "durationMs": 2911,
+          "pauseAfterMs": 450,
+          "rateTag": "normal",
+          "kana": "るうかすさんわ、 どおして にっぽんに きた んですか"
+        },
+        {
+          "id": "12-07-l02",
+          "speaker": "ルーカス",
+          "isMe": true,
+          "side": "right",
+          "text": "実は、きっかけはラーメンなんです。",
+          "zh": "其实，契机是拉面。",
+          "audio": "audio/lines/p12/12-07/l02.mp3",
+          "durationMs": 2672,
+          "pauseAfterMs": 350,
+          "rateTag": "normal",
+          "kana": "じつわ、 きっかけわ らあめんな んです"
+        },
+        {
+          "id": "12-07-l03",
+          "speaker": "石井",
+          "isMe": false,
+          "side": "left",
+          "text": "ラーメン？",
+          "zh": "拉面？（惊讶反问）",
+          "audio": "audio/lines/p12/12-07/l03.mp3",
+          "durationMs": 512,
+          "pauseAfterMs": 400,
+          "rateTag": "normal"
+        },
+        {
+          "id": "12-07-l04",
+          "speaker": "ルーカス",
+          "isMe": true,
+          "side": "right",
+          "text": "はい。ブラジルにいたとき、日本のラーメンのドキュメンタリーを見て、すごく感動したんです。それで、本場で修業したいと思って。",
+          "zh": "是的。在巴西时看了日本拉面的纪录片，特别感动。所以想来发源地修业学艺。",
+          "audio": "audio/lines/p12/12-07/l04.mp3",
+          "durationMs": 10732,
+          "pauseAfterMs": 450,
+          "rateTag": "normal",
+          "kana": "はい、 ぶらじるに いた とき、 にっぽんの らあめんの どきゅめんたりいお みて、 すごく かんどお した んです、 それで、 ほんばで しゅぎょお したいと おもって"
+        },
+        {
+          "id": "12-07-l05",
+          "speaker": "石井",
+          "isMe": false,
+          "side": "left",
+          "text": "すごい行動力ですね。今はラーメン屋さんで働いているんですか。",
+          "zh": "行动力好强啊。现在在拉面店工作吗？",
+          "audio": "audio/lines/p12/12-07/l05.mp3",
+          "durationMs": 4256,
+          "pauseAfterMs": 450,
+          "rateTag": "normal",
+          "kana": "すごい こおどおりょくですね、 いまわ らあめんやさんで はたらいて いる んですか"
+        },
+        {
+          "id": "12-07-l06",
+          "speaker": "ルーカス",
+          "isMe": true,
+          "side": "right",
+          "text": "はい、高円寺のお店で働いて、もう三年になります。",
+          "zh": "是的，在高圆寺的店里工作已经三年了。",
+          "audio": "audio/lines/p12/12-07/l06.mp3",
+          "durationMs": 4813,
+          "pauseAfterMs": 450,
+          "rateTag": "normal",
+          "kana": "はい、 こおえんじの おみせで はたらいて、 もお さんねんに なります"
+        },
+        {
+          "id": "12-07-l07",
+          "speaker": "石井",
+          "isMe": false,
+          "side": "left",
+          "text": "将来は、自分のお店を出したいんですか。",
+          "zh": "将来想开一家自己的店吗？",
+          "audio": "audio/lines/p12/12-07/l07.mp3",
+          "durationMs": 2774,
+          "pauseAfterMs": 450,
+          "rateTag": "normal",
+          "kana": "しょおらいわ、 じぶんの おみせお だしたい んですか"
+        },
+        {
+          "id": "12-07-l08",
+          "speaker": "ルーカス",
+          "isMe": true,
+          "side": "right",
+          "text": "そうですね。いつかサンパウロで、日本の味のラーメン屋を開くのが夢です。",
+          "zh": "是啊。总有一天在圣保罗开一家日本味道的拉面店是我的梦想。",
+          "audio": "audio/lines/p12/12-07/l08.mp3",
+          "durationMs": 5912,
+          "pauseAfterMs": 450,
+          "rateTag": "normal",
+          "kana": "そおですね、 いつか さんぱうろで、 にっぽんの あじの らあめんやお ひらく のが ゆめです"
+        },
+        {
+          "id": "12-07-l09",
+          "speaker": "石井",
+          "isMe": false,
+          "side": "left",
+          "text": "応援してます！開店したら、絶対食べに行きますね。",
+          "zh": "我支持你！开业了一定去吃。",
+          "audio": "audio/lines/p12/12-07/l09.mp3",
+          "durationMs": 3918,
+          "pauseAfterMs": 600,
+          "rateTag": "normal",
+          "kana": "おおえん してます、 かいてん したら、 ぜったい たべに いきますね"
+        }
+      ],
+      "altPrompts": [
+        {
+          "text": "日本に住もうと思った理由、聞いてもいいですか？",
+          "note": "温和追问理由",
+          "isTrap": false,
+          "audio": "audio/alts/p12/12-07/a01.mp3",
+          "kana": "にっぽんに すもおと おもった りゆう、 きいても いいですか"
+        },
+        {
+          "text": "ずっと日本に興味あったんですか？",
+          "note": "是不是一直对日本感兴趣",
+          "isTrap": false,
+          "audio": "audio/alts/p12/12-07/a02.mp3",
+          "kana": "ずっと にっぽんに きょおみ あった んですか"
+        },
+        {
+          "text": "来てみて、イメージと違いました？",
+          "note": "来了以后和想象中一样吗",
+          "isTrap": false,
+          "audio": "audio/alts/p12/12-07/a03.mp3",
+          "kana": "きて みて、 いめえじと ちがいました"
+        }
+      ],
+      "replyTiers": {
+        "short": "仕事と、日本の文化が好きだからです。",
+        "natural": "もともと日本が好きで、一度住んでみたいと思っていました。",
+        "expand": "もともと日本の文化や食べ物に興味があって、ちょうど仕事のタイミングも合ったので、思い切って来てみました。"
+      },
+      "quickReplies": null,
+      "katakana": [
+        {
+          "word": "ルーカス",
+          "mora": "ルー・カ・ス",
+          "origin": "Lucas",
+          "zh": "卢卡斯（人名）",
+          "audio": "audio/kata/k_e004e41f1e.mp3"
+        },
+        {
+          "word": "ラーメン",
+          "mora": "ラー・メ・ン",
+          "origin": "拉面（外来中餐词）",
+          "zh": "拉面",
+          "audio": "audio/kata/k_9dadb366ab.mp3"
+        },
+        {
+          "word": "ラーメン",
+          "mora": "ラー・メ・ン",
+          "origin": "拉面",
+          "zh": "拉面",
+          "audio": "audio/kata/k_9dadb366ab.mp3"
+        },
+        {
+          "word": "ブラジル",
+          "mora": "ブ・ラ・ジ・ル",
+          "origin": "Brazil",
+          "zh": "巴西",
+          "audio": "audio/kata/k_363c9b1c34.mp3"
+        },
+        {
+          "word": "ラーメン",
+          "mora": "ラー・メ・ン",
+          "origin": "拉面",
+          "zh": "拉面",
+          "audio": "audio/kata/k_9dadb366ab.mp3"
+        },
+        {
+          "word": "ドキュメンタリー",
+          "mora": "ド・キュ・メ・ン・タ・リー",
+          "origin": "documentary",
+          "zh": "纪录片",
+          "audio": "audio/kata/k_d1487118cf.mp3"
+        },
+        {
+          "word": "ラーメン",
+          "mora": "ラー・メ・ン",
+          "origin": "拉面",
+          "zh": "拉面",
+          "audio": "audio/kata/k_9dadb366ab.mp3"
+        },
+        {
+          "word": "サンパウロ",
+          "mora": "サ・ン・パ・ウ・ロ",
+          "origin": "São Paulo",
+          "zh": "圣保罗（巴西城市）",
+          "audio": "audio/kata/k_64e7325e66.mp3"
+        },
+        {
+          "word": "ラーメン",
+          "mora": "ラー・メ・ン",
+          "origin": "拉面",
+          "zh": "拉面",
+          "audio": "audio/kata/k_9dadb366ab.mp3"
+        }
+      ],
+      "keywords": [],
+      "holdouts": [
+        {
+          "id": "12-07-h01",
+          "text": "日本に来られたきっかけは何ですか。",
+          "hintZh": "您当初因为什么契机来日本的？",
+          "sampleReply": "そうですね、もともと日本の文化に興味があって……",
+          "audio": "audio/holdout/p12/12-07/h01.mp3",
+          "durationMs": 2109,
+          "sampleReplyAudio": "audio/holdout/p12/12-07/r01.mp3",
+          "kana": "にっぽんに こられた きっかけわ なにですか",
+          "sampleReplyKana": "そおですね、 もともと にっぽんの ぶんかに きょおみが あって"
+        },
+        {
+          "id": "12-07-h2",
+          "text": "実際に住んでみて、一番びっくりしたことは何ですか？",
+          "hintZh": "说一个直观感受",
+          "sampleReply": "電車がすごく正確で、街がきれいなことです。",
+          "audio": "audio/holdout/p12/12-07/h02.mp3",
+          "durationMs": 4277,
+          "sampleReplyAudio": "audio/holdout/p12/12-07/r02.mp3",
+          "kana": "じっさいに すんで みて、 いちばん びっくり した ことわ なにですか",
+          "sampleReplyKana": "でんしゃが すごく せえかくで、 まちが きれいな ことです"
+        }
+      ],
+      "replyTiersAudio": {
+        "short": "audio/tiers/p12/12-07/short.mp3",
+        "natural": "audio/tiers/p12/12-07/natural.mp3",
+        "expand": "audio/tiers/p12/12-07/expand.mp3"
+      },
+      "replyTiersKana": {
+        "short": "しごとと、 にっぽんの ぶんかが すきだからです",
+        "natural": "もともと にっぽんが すきで、 いちど すんで みたいと おもって いました",
+        "expand": "もともと にっぽんの ぶんかや たべものに きょおみが あって、 ちょおど しごとの たいみんぐも あったので、 おもいきって きて みました"
+      }
+    },
+    {
+      "id": "12-08",
+      "titleZh": "深入聊工作",
+      "titleJa": "仕事の話を深める",
+      "context": "",
+      "fullAudio": "audio/full/p12/12-08.mp3",
+      "durationSec": 38.7,
+      "lines": [
+        {
+          "id": "12-08-l01",
+          "speaker": "前田",
+          "isMe": false,
+          "side": "left",
+          "text": "お仕事は何をされているんですか。",
+          "zh": "您是做什么工作的？",
+          "audio": "audio/lines/p12/12-08/l01.mp3",
+          "durationMs": 1780,
+          "pauseAfterMs": 450,
+          "rateTag": "normal",
+          "kana": "おしごとわ なにお されて いる んですか"
+        },
+        {
+          "id": "12-08-l02",
+          "speaker": "岡田",
+          "isMe": true,
+          "side": "right",
+          "text": "不動産会社で、オフィスの仲介をしています。",
+          "zh": "在房地产公司做写字楼中介。",
+          "audio": "audio/lines/p12/12-08/l02.mp3",
+          "durationMs": 2861,
+          "pauseAfterMs": 450,
+          "rateTag": "normal",
+          "kana": "ふどおさんがいしゃで、 おふぃすの ちゅうかいお して います"
+        },
+        {
+          "id": "12-08-l03",
+          "speaker": "前田",
+          "isMe": false,
+          "side": "left",
+          "text": "オフィスですか。最近、東京のオフィスってどうなんですか。",
+          "zh": "写字楼啊。最近东京的写字楼市场怎么样？",
+          "audio": "audio/lines/p12/12-08/l03.mp3",
+          "durationMs": 3595,
+          "pauseAfterMs": 450,
+          "rateTag": "normal",
+          "kana": "おふぃすですか、 さいきん、 とおきょおの おふぃすって どおな んですか"
+        },
+        {
+          "id": "12-08-l04",
+          "speaker": "岡田",
+          "isMe": true,
+          "side": "right",
+          "text": "エリアによりますね。駅近は今も人気ですけど、駅から遠いところは少し空きが増えています。",
+          "zh": "看地段吧。离车站近的还是很抢手，离车站远的空置率稍微高了点。",
+          "audio": "audio/lines/p12/12-08/l04.mp3",
+          "durationMs": 6127,
+          "pauseAfterMs": 450,
+          "rateTag": "normal",
+          "kana": "えりあに よりますね、 えきちかわ いまも にんきですけど、 えきから とおい ところわ すこし あきが ふえて います"
+        },
+        {
+          "id": "12-08-l05",
+          "speaker": "前田",
+          "isMe": false,
+          "side": "left",
+          "text": "なるほど。一番大変なのはどんなところですか。",
+          "zh": "原来如此。最辛苦的是哪方面？",
+          "audio": "audio/lines/p12/12-08/l05.mp3",
+          "durationMs": 2935,
+          "pauseAfterMs": 450,
+          "rateTag": "normal",
+          "kana": "なるほど、 いちばん たいへんな のわ どんな ところですか"
+        },
+        {
+          "id": "12-08-l06",
+          "speaker": "岡田",
+          "isMe": true,
+          "side": "right",
+          "text": "お客さんの希望がバラバラなので、条件に合う物件を探すのが大変ですね。前田さんは？",
+          "zh": "客户的需求五花八门，找符合条件的房源挺辛苦的。前田先生呢？",
+          "audio": "audio/lines/p12/12-08/l06.mp3",
+          "durationMs": 6253,
+          "pauseAfterMs": 450,
+          "rateTag": "normal",
+          "kana": "おきゃくさんの きぼおが ばらばらなので、 じょおけんに あう ぶっけんお さがす のが たいへんですね、 まえださんわ"
+        },
+        {
+          "id": "12-08-l07",
+          "speaker": "前田",
+          "isMe": false,
+          "side": "left",
+          "text": "私はゲーム会社でエンジニアをやっています。",
+          "zh": "我在游戏公司做工程师。",
+          "audio": "audio/lines/p12/12-08/l07.mp3",
+          "durationMs": 2353,
+          "pauseAfterMs": 400,
+          "rateTag": "normal",
+          "kana": "わたしわ げえむがいしゃで えんじにあお やって います"
+        },
+        {
+          "id": "12-08-l08",
+          "speaker": "岡田",
+          "isMe": true,
+          "side": "right",
+          "text": "ゲーム！どんなゲームを作ってるんですか。",
+          "zh": "游戏！你在做什么样的游戏呀？",
+          "audio": "audio/lines/p12/12-08/l08.mp3",
+          "durationMs": 2646,
+          "pauseAfterMs": 400,
+          "rateTag": "normal",
+          "kana": "げえむ、 どんな げえむお つくってる んですか"
+        },
+        {
+          "id": "12-08-l09",
+          "speaker": "前田",
+          "isMe": false,
+          "side": "left",
+          "text": "スマホのパズルゲームです。名前を言ったら、たぶん知ってると思いますよ。",
+          "zh": "手机益智游戏。说出名字的话，你大概知道哦。",
+          "audio": "audio/lines/p12/12-08/l09.mp3",
+          "durationMs": 4354,
+          "pauseAfterMs": 400,
+          "rateTag": "normal",
+          "kana": "すまほの ぱずるげえむです、 なまえお いったら、 たぶん しってると おもいますよ"
+        },
+        {
+          "id": "12-08-l10",
+          "speaker": "岡田",
+          "isMe": true,
+          "side": "right",
+          "text": "え、気になります！",
+          "zh": "诶，我好好奇！",
+          "audio": "audio/lines/p12/12-08/l10.mp3",
+          "durationMs": 1308,
+          "pauseAfterMs": 600,
+          "rateTag": "normal",
+          "kana": "え、 きに なります"
+        }
+      ],
+      "altPrompts": [
+        {
+          "text": "普段は、どんなお仕事をされているんですか？",
+          "note": "日常礼貌问职业",
+          "isTrap": false,
+          "audio": "audio/alts/p12/12-08/a01.mp3",
+          "kana": "ふだんわ、 どんな おしごとお されて いる んですか"
+        },
+        {
+          "text": "在宅が多いですか？出社ですか？",
+          "note": "远程还是坐班",
+          "isTrap": false,
+          "audio": "audio/alts/p12/12-08/a02.mp3",
+          "kana": "ざいたくが おおいですか、 しゅっしゃですか"
+        },
+        {
+          "text": "今のお仕事、長いんですか？",
+          "note": "干这一行很久了吗",
+          "isTrap": false,
+          "audio": "audio/alts/p12/12-08/a03.mp3",
+          "kana": "いまの おしごと、 ながい んですか"
+        }
+      ],
+      "replyTiers": {
+        "short": "IT関係です。",
+        "natural": "IT関係の仕事をしています。田中さんは？",
+        "expand": "IT会社でサービスの企画・開発をしています。最近はAI関連のプロジェクトが多くて、結構忙しいです。"
+      },
+      "quickReplies": null,
+      "katakana": [
+        {
+          "word": "オフィス",
+          "mora": "オ・フィ・ス",
+          "origin": "office",
+          "zh": "办公室 / 写字楼",
+          "audio": "audio/kata/k_f713282a59.mp3"
+        },
+        {
+          "word": "オフィス",
+          "mora": "オ・フィ・ス",
+          "origin": "office",
+          "zh": "办公室 / 写字楼",
+          "audio": "audio/kata/k_f713282a59.mp3"
+        },
+        {
+          "word": "エリア",
+          "mora": "エ・リ・ア",
+          "origin": "area",
+          "zh": "区域 / 地段",
+          "audio": "audio/kata/k_e61e12908c.mp3"
+        },
+        {
+          "word": "バラバラ",
+          "mora": "バ・ラ・バ・ラ",
+          "origin": "拟态词",
+          "zh": "零散、各不相同",
+          "audio": "audio/kata/k_4dd6ebd161.mp3"
+        },
+        {
+          "word": "ゲーム",
+          "mora": "ゲー・ム",
+          "origin": "game",
+          "zh": "游戏",
+          "audio": "audio/kata/k_3081d77392.mp3"
+        },
+        {
+          "word": "エンジニア",
+          "mora": "エ・ン・ジ・ニ・ア",
+          "origin": "engineer",
+          "zh": "工程师",
+          "audio": "audio/kata/k_8204ff0165.mp3"
+        },
+        {
+          "word": "ゲーム",
+          "mora": "ゲー・ム",
+          "origin": "game",
+          "zh": "游戏",
+          "audio": "audio/kata/k_3081d77392.mp3"
+        },
+        {
+          "word": "スマホ",
+          "mora": "ス・マ・ホ",
+          "origin": "smartphone (缩略)",
+          "zh": "智能手机",
+          "audio": "audio/kata/k_a221639ae8.mp3"
+        },
+        {
+          "word": "パズルゲーム",
+          "mora": "パ・ズ・ル・ゲー・ム",
+          "origin": "puzzle game",
+          "zh": "益智解谜游戏",
+          "audio": "audio/kata/k_20a81febc8.mp3"
+        }
+      ],
+      "keywords": [],
+      "holdouts": [
+        {
+          "id": "12-08-h01",
+          "text": "お仕事で一番気を使っていることって何ですか。",
+          "hintZh": "工作中最费心的是什么？",
+          "sampleReply": "エリアや時期によりますね。",
+          "audio": "audio/holdout/p12/12-08/h01.mp3",
+          "durationMs": 2815,
+          "sampleReplyAudio": "audio/holdout/p12/12-08/r01.mp3",
+          "kana": "おしごとで いちばん きお つかって いる ことって なにですか",
+          "sampleReplyKana": "えりあや じきに よりますね"
+        },
+        {
+          "id": "12-08-h2",
+          "text": "テレワークと出社、どっちが多いですか？",
+          "hintZh": "简单说比例",
+          "sampleReply": "だいたい半々ぐらいです。",
+          "audio": "audio/holdout/p12/12-08/h02.mp3",
+          "durationMs": 3232,
+          "sampleReplyAudio": "audio/holdout/p12/12-08/r02.mp3",
+          "kana": "てれわあくと しゅっしゃ、 どっちが おおいですか",
+          "sampleReplyKana": "だいたい はんはんぐらいです"
+        }
+      ],
+      "replyTiersAudio": {
+        "short": "audio/tiers/p12/12-08/short.mp3",
+        "natural": "audio/tiers/p12/12-08/natural.mp3",
+        "expand": "audio/tiers/p12/12-08/expand.mp3"
+      },
+      "replyTiersKana": {
+        "short": "あいてぃいかんけえです",
+        "natural": "あいてぃいかんけえの しごとお して います、 たなかさんわ",
+        "expand": "あいてぃいがいしゃで さあびすの きかく、 かいはつお して います、 さいきんわ ええあいかんれんの ぷろじぇくとが おおくて、 けっこお いそがしいです"
+      }
+    },
+    {
+      "id": "12-09",
+      "titleZh": "聊兴趣爱好",
+      "titleJa": "趣味の話",
+      "context": "",
+      "fullAudio": "audio/full/p12/12-09.mp3",
+      "durationSec": 48.9,
+      "lines": [
+        {
+          "id": "12-09-l01",
+          "speaker": "松本",
+          "isMe": false,
+          "side": "left",
+          "text": "休みの日は、何をして過ごしているんですか。",
+          "zh": "休息日你一般怎么过？",
+          "audio": "audio/lines/p12/12-09/l01.mp3",
+          "durationMs": 2999,
+          "pauseAfterMs": 450,
+          "rateTag": "normal",
+          "kana": "やすみの ひわ、 なにお して すごして いる んですか"
+        },
+        {
+          "id": "12-09-l02",
+          "speaker": "木村",
+          "isMe": true,
+          "side": "right",
+          "text": "最近はサウナにハマってます。週末は、ほぼ毎週行ってますね。",
+          "zh": "最近沉迷蒸桑拿，周末几乎每周都去。",
+          "audio": "audio/lines/p12/12-09/l02.mp3",
+          "durationMs": 4623,
+          "pauseAfterMs": 450,
+          "rateTag": "normal",
+          "kana": "さいきんわ さうなに はまってます、 しゅうまつわ、 ほぼ まいしゅう いってますね"
+        },
+        {
+          "id": "12-09-l03",
+          "speaker": "松本",
+          "isMe": false,
+          "side": "left",
+          "text": "サウナ、流行ってますよね。何がそんなにいいんですか。",
+          "zh": "桑拿最近很火呀。它到底哪里好？",
+          "audio": "audio/lines/p12/12-09/l03.mp3",
+          "durationMs": 3860,
+          "pauseAfterMs": 450,
+          "rateTag": "normal",
+          "kana": "さうな、 はやってますよね、 なにが そんなに いい んですか"
+        },
+        {
+          "id": "12-09-l04",
+          "speaker": "木村",
+          "isMe": true,
+          "side": "right",
+          "text": "サウナに入って、水風呂に入って、外で休憩する。これを繰り返すと、頭がすっきりするんですよ。「ととのう」って言うんですけど。",
+          "zh": "蒸完桑拿泡冷水池，再去外面歇会儿。反复这么做脑子会特别清爽，叫「ととのう（进入调和状态）」。",
+          "audio": "audio/lines/p12/12-09/l04.mp3",
+          "durationMs": 9634,
+          "pauseAfterMs": 450,
+          "rateTag": "normal",
+          "kana": "さうなに はいって、 みずぶろに はいって、 そとで きゅうけえ する、 これお くりかえすと、 あたまが すっきり する んですよ、 ととのうって いう んですけど"
+        },
+        {
+          "id": "12-09-l05",
+          "speaker": "松本",
+          "isMe": false,
+          "side": "left",
+          "text": "聞いたことあります。私はランニングなんですけど、走ったあとの感じに近いのかもしれませんね。",
+          "zh": "我听说过。我是爱跑步，也许跟跑完步的感觉差不多吧。",
+          "audio": "audio/lines/p12/12-09/l05.mp3",
+          "durationMs": 6577,
+          "pauseAfterMs": 450,
+          "rateTag": "normal",
+          "kana": "きいた こと あります、 わたしわ らんにんぐな んですけど、 はしった あとの かんじに ちかい のかも しれませんね"
+        },
+        {
+          "id": "12-09-l06",
+          "speaker": "木村",
+          "isMe": true,
+          "side": "right",
+          "text": "あ、それ近いと思います！どのくらい走るんですか。",
+          "zh": "啊，我觉得很像！你一般跑多少？",
+          "audio": "audio/lines/p12/12-09/l06.mp3",
+          "durationMs": 3879,
+          "pauseAfterMs": 450,
+          "rateTag": "normal",
+          "kana": "あ、 それ ちかいと おもいます、 どのくらい はしる んですか"
+        },
+        {
+          "id": "12-09-l07",
+          "speaker": "松本",
+          "isMe": false,
+          "side": "left",
+          "text": "週に三回、五キロくらいです。来年はハーフマラソンに出てみようかなと思ってて。",
+          "zh": "一周三次，大概五公里。想着明年要不要报名半程马拉松试试。",
+          "audio": "audio/lines/p12/12-09/l07.mp3",
+          "durationMs": 6398,
+          "pauseAfterMs": 450,
+          "rateTag": "normal",
+          "kana": "しゅうに さんかい、 ごきろくらいです、 らいねんわ はあふまらそんに でて みよおかなと おもってて"
+        },
+        {
+          "id": "12-09-l08",
+          "speaker": "木村",
+          "isMe": true,
+          "side": "right",
+          "text": "すごい。じゃあ、走ったあとにサウナ、最高の組み合わせですよ。",
+          "zh": "厉害。那跑完步再去蒸桑拿，简直绝配。",
+          "audio": "audio/lines/p12/12-09/l08.mp3",
+          "durationMs": 5229,
+          "pauseAfterMs": 400,
+          "rateTag": "normal",
+          "kana": "すごい、 じゃあ、 はしった あとに さうな、 さいこおの くみあわせですよ"
+        },
+        {
+          "id": "12-09-l09",
+          "speaker": "松本",
+          "isMe": false,
+          "side": "left",
+          "text": "それ、いいですね。",
+          "zh": "那个主意真不错。",
+          "audio": "audio/lines/p12/12-09/l09.mp3",
+          "durationMs": 1584,
+          "pauseAfterMs": 600,
+          "rateTag": "normal"
+        }
+      ],
+      "altPrompts": [
+        {
+          "text": "オフの日は何されてますか？",
+          "note": "商务/社交常用",
+          "isTrap": false,
+          "audio": "audio/alts/p12/12-09/a01.mp3",
+          "kana": "おふの ひわ なに されてますか"
+        },
+        {
+          "text": "最近ハマってること、ありますか？",
+          "note": "最近沉迷什么",
+          "isTrap": false,
+          "audio": "audio/alts/p12/12-09/a02.mp3",
+          "kana": "さいきん はまってる こと、 ありますか"
+        },
+        {
+          "text": "週末は出かける派ですか？",
+          "note": "周末出门派吗",
+          "isTrap": false,
+          "audio": "audio/alts/p12/12-09/a03.mp3",
+          "kana": "しゅうまつわ でかける はですか"
+        }
+      ],
+      "replyTiers": {
+        "short": "よく映画を見ます。",
+        "natural": "休みの日はカフェ巡りや料理をしています。",
+        "expand": "最近は街歩きやコーヒー巡りにハマっています。田中さんは、お休みの日は何をして過ごされていますか？"
+      },
+      "quickReplies": null,
+      "katakana": [
+        {
+          "word": "サウナ",
+          "mora": "サ・ウ・ナ",
+          "origin": "sauna",
+          "zh": "桑拿",
+          "audio": "audio/kata/k_9062b51cd6.mp3"
+        },
+        {
+          "word": "ハマって",
+          "mora": "ハ・マッ・テ",
+          "origin": "嵌る（常用片假名）",
+          "zh": "沉迷、入坑",
+          "audio": "audio/kata/k_b28218156f.mp3"
+        },
+        {
+          "word": "サウナ",
+          "mora": "サ・ウ・ナ",
+          "origin": "sauna",
+          "zh": "桑拿",
+          "audio": "audio/kata/k_9062b51cd6.mp3"
+        },
+        {
+          "word": "サウナ",
+          "mora": "サ・ウ・ナ",
+          "origin": "sauna",
+          "zh": "桑拿",
+          "audio": "audio/kata/k_9062b51cd6.mp3"
+        },
+        {
+          "word": "ランニング",
+          "mora": "ラ・ン・ニ・ン・グ",
+          "origin": "running",
+          "zh": "跑步",
+          "audio": "audio/kata/k_42e9b4ed98.mp3"
+        },
+        {
+          "word": "キロ",
+          "mora": "キ・ロ",
+          "origin": "kilometer",
+          "zh": "公里",
+          "audio": "audio/kata/k_b3af9a7dd5.mp3"
+        },
+        {
+          "word": "ハーフマラソン",
+          "mora": "ハー・フ・マ・ラ・ソ・ン",
+          "origin": "half marathon",
+          "zh": "半程马拉松",
+          "audio": "audio/kata/k_9c3b2addc0.mp3"
+        },
+        {
+          "word": "サウナ",
+          "mora": "サ・ウ・ナ",
+          "origin": "sauna",
+          "zh": "桑拿",
+          "audio": "audio/kata/k_9062b51cd6.mp3"
+        }
+      ],
+      "keywords": [],
+      "holdouts": [
+        {
+          "id": "12-09-h01",
+          "text": "何かご趣味ってありますか。",
+          "hintZh": "您有什么兴趣爱好吗？",
+          "sampleReply": "最近はサウナにハマってます。",
+          "audio": "audio/holdout/p12/12-09/h01.mp3",
+          "durationMs": 1428,
+          "sampleReplyAudio": "audio/holdout/p12/12-09/r01.mp3",
+          "kana": "なにか ごしゅみって ありますか",
+          "sampleReplyKana": "さいきんわ さうなに はまってます"
+        },
+        {
+          "id": "12-09-h2",
+          "text": "おすすめのカフェ、あったら教えてください！",
+          "hintZh": "答应下次发给他",
+          "sampleReply": "はい！あとでLINEで送りますね。",
+          "audio": "audio/holdout/p12/12-09/h02.mp3",
+          "durationMs": 2987,
+          "sampleReplyAudio": "audio/holdout/p12/12-09/r02.mp3",
+          "kana": "おすすめの かふぇ、 あったら おしえて ください",
+          "sampleReplyKana": "はい、 あとで らいんで おくりますね"
+        }
+      ],
+      "replyTiersAudio": {
+        "short": "audio/tiers/p12/12-09/short.mp3",
+        "natural": "audio/tiers/p12/12-09/natural.mp3",
+        "expand": "audio/tiers/p12/12-09/expand.mp3"
+      },
+      "replyTiersKana": {
+        "short": "よく ええがお みます",
+        "natural": "やすみの ひわ かふぇめぐりや りょおりお して います",
+        "expand": "さいきんわ まちあるきや こおひいめぐりに はまって います、 たなかさんわ、 おやすみの ひわ なにお して すごされて いますか"
+      }
+    },
+    {
+      "id": "12-10",
+      "titleZh": "聊食物喜好与忌口",
+      "titleJa": "食べ物の話",
+      "context": "",
+      "fullAudio": "audio/full/p12/12-10.mp3",
+      "durationSec": 44.2,
+      "lines": [
+        {
+          "id": "12-10-l01",
+          "speaker": "小川",
+          "isMe": false,
+          "side": "left",
+          "text": "日本の食べ物で、何が一番好きですか。",
+          "zh": "日本食物里，你最喜欢什么？",
+          "audio": "audio/lines/p12/12-10/l01.mp3",
+          "durationMs": 2888,
+          "pauseAfterMs": 450,
+          "rateTag": "normal",
+          "kana": "にっぽんの たべもので、 なにが いちばん すきですか"
+        },
+        {
+          "id": "12-10-l02",
+          "speaker": "マリア",
+          "isMe": true,
+          "side": "right",
+          "text": "一つに決めるのは難しいですけど。",
+          "zh": "只选一个挺难的，不过……",
+          "audio": "audio/lines/p12/12-10/l02.mp3",
+          "durationMs": 2478,
+          "pauseAfterMs": 450,
+          "rateTag": "normal",
+          "kana": "ひとつに きめる のわ むずかしいですけど"
+        },
+        {
+          "id": "12-10-l03",
+          "speaker": "マリア",
+          "isMe": true,
+          "side": "right",
+          "text": "お寿司ですね。特に回転寿司が好きです。",
+          "zh": "还是寿司吧，特别喜欢回转寿司。",
+          "audio": "audio/lines/p12/12-10/l03.mp3",
+          "durationMs": 3132,
+          "pauseAfterMs": 450,
+          "rateTag": "normal",
+          "kana": "おすしですね、 とくに かいてんずしが すきです"
+        },
+        {
+          "id": "12-10-l04",
+          "speaker": "小川",
+          "isMe": false,
+          "side": "left",
+          "text": "回転寿司ですか。どのネタが好きですか。",
+          "zh": "回转寿司呀。喜欢哪种寿司料？",
+          "audio": "audio/lines/p12/12-10/l04.mp3",
+          "durationMs": 2559,
+          "pauseAfterMs": 450,
+          "rateTag": "normal",
+          "kana": "かいてんずしですか、 どの ねたが すきですか"
+        },
+        {
+          "id": "12-10-l05",
+          "speaker": "マリア",
+          "isMe": true,
+          "side": "right",
+          "text": "サーモンとえんがわです。最近は光り物も食べられるようになりました。",
+          "zh": "三文鱼和比目鱼裙边。最近也开始能吃亮皮鱼了。",
+          "audio": "audio/lines/p12/12-10/l05.mp3",
+          "durationMs": 4969,
+          "pauseAfterMs": 450,
+          "rateTag": "normal",
+          "kana": "さあもんと えんがわです、 さいきんわ ひかりものも たべられる よおに なりました"
+        },
+        {
+          "id": "12-10-l06",
+          "speaker": "小川",
+          "isMe": false,
+          "side": "left",
+          "text": "通ですね！逆に、苦手なものってありますか。",
+          "zh": "很懂行呀！反过来，有没有不擅长的食物？",
+          "audio": "audio/lines/p12/12-10/l06.mp3",
+          "durationMs": 3259,
+          "pauseAfterMs": 450,
+          "rateTag": "normal",
+          "kana": "つうですね、 ぎゃくに、 にがてな ものって ありますか"
+        },
+        {
+          "id": "12-10-l07",
+          "speaker": "マリア",
+          "isMe": true,
+          "side": "right",
+          "text": "納豆は、まだちょっと。",
+          "zh": "纳豆还是有点……",
+          "audio": "audio/lines/p12/12-10/l07.mp3",
+          "durationMs": 1960,
+          "pauseAfterMs": 450,
+          "rateTag": "normal",
+          "kana": "なっとおわ、 まだ ちょっと"
+        },
+        {
+          "id": "12-10-l08",
+          "speaker": "マリア",
+          "isMe": true,
+          "side": "right",
+          "text": "においより、あのネバネバがどうしても。",
+          "zh": "比起味道，那个黏糊糊的口感实在受不了。",
+          "audio": "audio/lines/p12/12-10/l08.mp3",
+          "durationMs": 2749,
+          "pauseAfterMs": 450,
+          "rateTag": "normal"
+        },
+        {
+          "id": "12-10-l09",
+          "speaker": "小川",
+          "isMe": false,
+          "side": "left",
+          "text": "日本人でも苦手な人、けっこういますよ。",
+          "zh": "就连日本人里不喜欢吃的也挺多的哦。",
+          "audio": "audio/lines/p12/12-10/l09.mp3",
+          "durationMs": 2810,
+          "pauseAfterMs": 450,
+          "rateTag": "normal",
+          "kana": "にっぽんじんでも にがてな ひと、 けっこお いますよ"
+        },
+        {
+          "id": "12-10-l10",
+          "speaker": "マリア",
+          "isMe": true,
+          "side": "right",
+          "text": "そうなんですか。ちょっと安心しました。小川さんは、苦手なものありますか。",
+          "zh": "这样啊，稍微安心了一点。小川先生有忌口的吗？",
+          "audio": "audio/lines/p12/12-10/l10.mp3",
+          "durationMs": 6390,
+          "pauseAfterMs": 450,
+          "rateTag": "normal",
+          "kana": "そおな んですか、 ちょっと あんしん しました、 おがわさんわ、 にがてな もの ありますか"
+        },
+        {
+          "id": "12-10-l11",
+          "speaker": "小川",
+          "isMe": false,
+          "side": "left",
+          "text": "実は、パクチーがダメなんです。",
+          "zh": "其实我不吃香菜。",
+          "audio": "audio/lines/p12/12-10/l11.mp3",
+          "durationMs": 2088,
+          "pauseAfterMs": 400,
+          "rateTag": "normal",
+          "kana": "じつわ、 ぱくちいが だめな んです"
+        },
+        {
+          "id": "12-10-l12",
+          "speaker": "マリア",
+          "isMe": true,
+          "side": "right",
+          "text": "え、私の国では何にでも入ってますよ。",
+          "zh": "诶，在我们国家什么菜里都放香菜呀。",
+          "audio": "audio/lines/p12/12-10/l12.mp3",
+          "durationMs": 3467,
+          "pauseAfterMs": 600,
+          "rateTag": "normal",
+          "kana": "え、 わたしの くにでわ なににでも はいってますよ"
+        }
+      ],
+      "altPrompts": [
+        {
+          "text": "日本食、口に合いますか？",
+          "note": "日本料理合胃口吗",
+          "isTrap": false,
+          "audio": "audio/alts/p12/12-10/a01.mp3",
+          "kana": "にっぽんしょく、 くちに あいますか"
+        },
+        {
+          "text": "苦手な食べ物とかないですか？",
+          "note": "有没有不吃的",
+          "isTrap": false,
+          "audio": "audio/alts/p12/12-10/a02.mp3",
+          "kana": "にがてな たべものとか ないですか"
+        },
+        {
+          "text": "ラーメン派？うどん派？",
+          "note": "轻松二选一破冰",
+          "isTrap": false,
+          "audio": "audio/alts/p12/12-10/a03.mp3",
+          "kana": "らあめんは、 うどんは"
+        }
+      ],
+      "replyTiers": {
+        "short": "ラーメンが好きです。",
+        "natural": "日本食、どれも好きです。特にラーメンをよく食べます。",
+        "expand": "基本何でも食べられますけど、やっぱりラーメンと寿司が大好きです。逆に、納豆だけはちょっとまだ練習中です。"
+      },
+      "quickReplies": null,
+      "katakana": [
+        {
+          "word": "ネタ",
+          "mora": "ネ・タ",
+          "origin": "種（たね倒读）",
+          "zh": "寿司上的配料/食材",
+          "audio": "audio/kata/k_b8f2b7cd7a.mp3"
+        },
+        {
+          "word": "サーモン",
+          "mora": "サー・モ・ン",
+          "origin": "salmon",
+          "zh": "三文鱼",
+          "audio": "audio/kata/k_687532bb2b.mp3"
+        },
+        {
+          "word": "ネバネバ",
+          "mora": "ネ・バ・ネ・バ",
+          "origin": "拟态词",
+          "zh": "黏糊糊的（纳豆口感）",
+          "audio": "audio/kata/k_24999c5ce4.mp3"
+        },
+        {
+          "word": "パクチー",
+          "mora": "パ・ク・チー",
+          "origin": "泰语 phak chi",
+          "zh": "香菜",
+          "audio": "audio/kata/k_8ccf7ef9fa.mp3"
+        },
+        {
+          "word": "ダメ",
+          "mora": "ダ・メ",
+          "origin": "駄目（常写片假名）",
+          "zh": "不行、受不了",
+          "audio": "audio/kata/k_d4b4d3d8b8.mp3"
+        }
+      ],
+      "keywords": [],
+      "holdouts": [
+        {
+          "id": "12-10-h01",
+          "text": "食べられないものとか、アレルギーはありますか。",
+          "hintZh": "有不能吃的东西或者过敏吗？",
+          "sampleReply": "納豆はまだちょっと苦手です。",
+          "audio": "audio/holdout/p12/12-10/h01.mp3",
+          "durationMs": 2658,
+          "sampleReplyAudio": "audio/holdout/p12/12-10/r01.mp3",
+          "kana": "たべられない ものとか、 あれるぎいわ ありますか",
+          "sampleReplyKana": "なっとおわ まだ ちょっと にがてです"
+        },
+        {
+          "id": "12-10-h2",
+          "text": "納豆、食べられるようになりました？",
+          "hintZh": "还没太习惯，幽默回应",
+          "sampleReply": "まだちょっと練習中です……。",
+          "audio": "audio/holdout/p12/12-10/h02.mp3",
+          "durationMs": 2816,
+          "sampleReplyAudio": "audio/holdout/p12/12-10/r02.mp3",
+          "kana": "なっとお、 たべられる よおに なりました",
+          "sampleReplyKana": "まだ ちょっと れんしゅうちゅうです"
+        }
+      ],
+      "replyTiersAudio": {
+        "short": "audio/tiers/p12/12-10/short.mp3",
+        "natural": "audio/tiers/p12/12-10/natural.mp3",
+        "expand": "audio/tiers/p12/12-10/expand.mp3"
+      },
+      "replyTiersKana": {
+        "short": "らあめんが すきです",
+        "natural": "にっぽんしょく、 どれも すきです、 とくに らあめんお よく たべます",
+        "expand": "きほんなにでも たべられますけど、 やっぱり らあめんと すしが だいすきです、 ぎゃくに、 なっとおだけわ ちょっと まだ れんしゅうちゅうです"
+      }
+    },
+    {
+      "id": "12-11",
+      "titleZh": "经朋友介绍（敬语切换平语）",
+      "titleJa": "友達の紹介で",
+      "context": "",
+      "fullAudio": "audio/full/p12/12-11.mp3",
+      "durationSec": 38.3,
+      "lines": [
+        {
+          "id": "12-11-l01",
+          "speaker": "美咲",
+          "isMe": false,
+          "side": "center",
+          "text": "こちら、大学の同期の健太。こっちは、職場の後輩のさやか。",
+          "zh": "这位是我大学同届的健太。这位是职场的后辈彩香。",
+          "audio": "audio/lines/p12/12-11/l01.mp3",
+          "durationMs": 4880,
+          "pauseAfterMs": 450,
+          "rateTag": "normal",
+          "kana": "こちら、 だいがくの どおきの けんた、 こっちわ、 しょくばの こおはいの さやか"
+        },
+        {
+          "id": "12-11-l02",
+          "speaker": "健太",
+          "isMe": false,
+          "side": "left",
+          "text": "どうも、健太です。美咲から話は聞いてます。",
+          "zh": "你好，我是健太。美咲跟我提过你。",
+          "audio": "audio/lines/p12/12-11/l02.mp3",
+          "durationMs": 3581,
+          "pauseAfterMs": 400,
+          "rateTag": "normal",
+          "kana": "どおも、 けんたです、 みさきから はなしわ きいてます"
+        },
+        {
+          "id": "12-11-l03",
+          "speaker": "さやか",
+          "isMe": true,
+          "side": "right",
+          "text": "はじめまして、さやかです。",
+          "zh": "初次见面，我是彩香。",
+          "audio": "audio/lines/p12/12-11/l03.mp3",
+          "durationMs": 1692,
+          "pauseAfterMs": 400,
+          "rateTag": "normal"
+        },
+        {
+          "id": "12-11-l04",
+          "speaker": "さやか",
+          "isMe": true,
+          "side": "right",
+          "text": "え、何て聞いてるんですか。",
+          "zh": "诶，她都说什么了？",
+          "audio": "audio/lines/p12/12-11/l04.mp3",
+          "durationMs": 2062,
+          "pauseAfterMs": 350,
+          "rateTag": "normal",
+          "kana": "え、 なにて きいてる んですか"
+        },
+        {
+          "id": "12-11-l05",
+          "speaker": "健太",
+          "isMe": false,
+          "side": "left",
+          "text": "いや、いい話しか聞いてないです。",
+          "zh": "没啦，听到的都是好话。",
+          "audio": "audio/lines/p12/12-11/l05.mp3",
+          "durationMs": 2491,
+          "pauseAfterMs": 350,
+          "rateTag": "normal",
+          "kana": "いや、 いい はなししか きいてないです"
+        },
+        {
+          "id": "12-11-l06",
+          "speaker": "さやか",
+          "isMe": true,
+          "side": "right",
+          "text": "よかった。健太さんって、おいくつなんですか。",
+          "zh": "那就好。健太你多大啦？",
+          "audio": "audio/lines/p12/12-11/l06.mp3",
+          "durationMs": 3178,
+          "pauseAfterMs": 350,
+          "rateTag": "normal",
+          "kana": "よかった、 けんたさんって、 おいくつな んですか"
+        },
+        {
+          "id": "12-11-l07",
+          "speaker": "健太",
+          "isMe": false,
+          "side": "left",
+          "text": "二十八です。",
+          "zh": "二十八岁。",
+          "audio": "audio/lines/p12/12-11/l07.mp3",
+          "durationMs": 883,
+          "pauseAfterMs": 300,
+          "rateTag": "normal",
+          "kana": "にじゅう はちです"
+        },
+        {
+          "id": "12-11-l08",
+          "speaker": "さやか",
+          "isMe": true,
+          "side": "right",
+          "text": "え、同い年！じゃあ、敬語やめません？",
+          "zh": "诶，同岁！那咱们别用敬语了吧？",
+          "audio": "audio/lines/p12/12-11/l08.mp3",
+          "durationMs": 4176,
+          "pauseAfterMs": 350,
+          "rateTag": "normal",
+          "kana": "え、 おないどし、 じゃあ、 けえご やめません"
+        },
+        {
+          "id": "12-11-l09",
+          "speaker": "健太",
+          "isMe": false,
+          "side": "left",
+          "text": "そうしよっか。じゃあ、さやかちゃんって呼んでいい？",
+          "zh": "好呀。那我可以叫你彩香酱吗？",
+          "audio": "audio/lines/p12/12-11/l09.mp3",
+          "durationMs": 3433,
+          "pauseAfterMs": 300,
+          "rateTag": "normal",
+          "kana": "そお し よっか、 じゃあ、 さやかちゃんって よんでいい"
+        },
+        {
+          "id": "12-11-l10",
+          "speaker": "さやか",
+          "isMe": true,
+          "side": "right",
+          "text": "うん、いいよ。健太くんは、何の仕事してるの？",
+          "zh": "嗯，可以呀。健太你是做什么工作的？",
+          "audio": "audio/lines/p12/12-11/l10.mp3",
+          "durationMs": 4008,
+          "pauseAfterMs": 350,
+          "rateTag": "normal",
+          "kana": "うん、 いいよ、 けんたくんわ、 なにの しごと してるの"
+        },
+        {
+          "id": "12-11-l11",
+          "speaker": "健太",
+          "isMe": false,
+          "side": "left",
+          "text": "インテリアショップで店長やってる。",
+          "zh": "我在家居饰品店当店长。",
+          "audio": "audio/lines/p12/12-11/l11.mp3",
+          "durationMs": 1986,
+          "pauseAfterMs": 300,
+          "rateTag": "normal",
+          "kana": "いんてりあしょっぷで てんちょお やってる"
+        },
+        {
+          "id": "12-11-l12",
+          "speaker": "さやか",
+          "isMe": true,
+          "side": "right",
+          "text": "えー、おしゃれ！",
+          "zh": "哇，好时髦！",
+          "audio": "audio/lines/p12/12-11/l12.mp3",
+          "durationMs": 1468,
+          "pauseAfterMs": 600,
+          "rateTag": "normal"
+        }
+      ],
+      "altPrompts": [
+        {
+          "text": "タメ口でいいよ、敬語なしで！",
+          "note": "朋友提议切平语",
+          "isTrap": false,
+          "audio": "audio/alts/p12/12-11/a01.mp3",
+          "kana": "ためこおで いいよ、 けえご なしで"
+        },
+        {
+          "text": "同い年かな？敬語じゃなくて大丈夫だよ。",
+          "note": "同龄不用敬语",
+          "isTrap": false,
+          "audio": "audio/alts/p12/12-11/a02.mp3",
+          "kana": "おないどしかな、 けえごじゃなくて だいじょおぶだよ"
+        },
+        {
+          "text": "あ、こっちこそよろしくね。",
+          "note": "自然拉近距离",
+          "isTrap": false,
+          "audio": "audio/alts/p12/12-11/a03.mp3"
+        }
+      ],
+      "replyTiers": {
+        "short": "わかった、よろしくね！",
+        "natural": "じゃあ、タメ口でいくね！よろしく。",
+        "expand": "あ、ありがとう！じゃあ、これから敬語なしで話すね。よろしく！"
+      },
+      "quickReplies": null,
+      "katakana": [
+        {
+          "word": "インテリアショップ",
+          "mora": "イ・ン・テ・リ・ア・ショッ・プ",
+          "origin": "interior shop",
+          "zh": "家居饰品店",
+          "audio": "audio/kata/k_db201d14ce.mp3"
+        }
+      ],
+      "keywords": [],
+      "holdouts": [
+        {
+          "id": "12-11-h01",
+          "text": "同い年だし、敬語なしで話さない？",
+          "hintZh": "既然同岁，不用敬语聊天怎么样？",
+          "sampleReply": "そうしよっか！よろしくね。",
+          "audio": "audio/holdout/p12/12-11/h01.mp3",
+          "durationMs": 2581,
+          "sampleReplyAudio": "audio/holdout/p12/12-11/r01.mp3",
+          "kana": "おないどしだし、 けえご なしで はなさない"
+        },
+        {
+          "id": "12-11-h2",
+          "text": "名前、何て呼んだらいい？",
+          "hintZh": "告诉对方怎么称呼自己",
+          "sampleReply": "ワンって呼んで！",
+          "audio": "audio/holdout/p12/12-11/h02.mp3",
+          "durationMs": 2336,
+          "sampleReplyAudio": "audio/holdout/p12/12-11/r02.mp3",
+          "kana": "なまえ、 なにて よんだら いい",
+          "sampleReplyKana": "わんって よんで"
+        }
+      ],
+      "replyTiersAudio": {
+        "short": "audio/tiers/p12/12-11/short.mp3",
+        "natural": "audio/tiers/p12/12-11/natural.mp3",
+        "expand": "audio/tiers/p12/12-11/expand.mp3"
+      },
+      "replyTiersKana": {
+        "natural": "じゃあ、 ためこおで いくね、 よろしく",
+        "expand": "あ、 ありがとお、 じゃあ、 これから けえご なしで はなすね、 よろしく"
+      }
+    },
+    {
+      "id": "12-12",
+      "titleZh": "聚餐酒会轮流自我介绍",
+      "titleJa": "飲み会で一人ずつ自己紹介",
+      "context": "",
+      "fullAudio": "audio/full/p12/12-12.mp3",
+      "durationSec": 53.5,
+      "lines": [
+        {
+          "id": "12-12-l01",
+          "speaker": "幹事",
+          "isMe": false,
+          "side": "center",
+          "text": "じゃあ、せっかくなんで、一人ずつ軽く自己紹介しましょうか。じゃ、右から。",
+          "zh": "那难得大家都在，每人简单自我介绍下吧。从右边开始。",
+          "audio": "audio/lines/p12/12-12/l01.mp3",
+          "durationMs": 6741,
+          "pauseAfterMs": 450,
+          "rateTag": "normal",
+          "kana": "じゃあ、 せっかく なんで、 ひとりずつ かるく じこしょおかい しましょおか、 じゃ、 みぎから"
+        },
+        {
+          "id": "12-12-l02",
+          "speaker": "坂本",
+          "isMe": false,
+          "side": "left",
+          "text": "えー、坂本です。総務部で、入社五年目です。趣味は釣りで、休みの日はだいたい海にいます。よろしくお願いします！",
+          "zh": "呃，我是坂本，总务部入职第五年。爱好是钓鱼，休息日基本都在海边。请多关照！",
+          "audio": "audio/lines/p12/12-12/l02.mp3",
+          "durationMs": 8264,
+          "pauseAfterMs": 650,
+          "rateTag": "normal",
+          "kana": "ええ、 さかもとです、 そおむぶで、 にゅうしゃ ごねんめです、 しゅみわ つりで、 やすみの ひわ だいたい うみに います、 よろしくおねがいします"
+        },
+        {
+          "id": "12-12-l03",
+          "speaker": "アンナ",
+          "isMe": true,
+          "side": "right",
+          "text": "アンナです。ドイツ出身で、日本に来て二年になります。仕事は翻訳です。最近、日本酒にハマってるので、おすすめがあったら教えてください！",
+          "zh": "我是安娜，德国出身，来日本两年，做翻译工作。最近迷上日本酒，有推荐的话请告诉我！",
+          "audio": "audio/lines/p12/12-12/l03.mp3",
+          "durationMs": 18690,
+          "pauseAfterMs": 450,
+          "rateTag": "normal",
+          "kana": "あんなです、 どいつしゅっしんで、 にっぽんに きて にねんに なります、 しごとわ ほんやくです、 さいきん、 にほんしゅに はまってるので、 おすすめが あったら おしえて ください"
+        },
+        {
+          "id": "12-12-l04",
+          "speaker": "幹事",
+          "isMe": false,
+          "side": "center",
+          "text": "お、日本酒いける口なんだ！",
+          "zh": "哦，很能喝日本酒呀！",
+          "audio": "audio/lines/p12/12-12/l04.mp3",
+          "durationMs": 2495,
+          "pauseAfterMs": 350,
+          "rateTag": "normal",
+          "kana": "お、 にほんしゅ いける くちな んだ"
+        },
+        {
+          "id": "12-12-l05",
+          "speaker": "アンナ",
+          "isMe": true,
+          "side": "right",
+          "text": "はい、けっこう飲みます。",
+          "zh": "是的，挺能喝的。",
+          "audio": "audio/lines/p12/12-12/l05.mp3",
+          "durationMs": 2752,
+          "pauseAfterMs": 500,
+          "rateTag": "normal",
+          "kana": "はい、 けっこお のみます"
+        },
+        {
+          "id": "12-12-l06",
+          "speaker": "吉田",
+          "isMe": false,
+          "side": "left",
+          "text": "吉田です。営業部です。",
+          "zh": "我是吉田，营业部的。",
+          "audio": "audio/lines/p12/12-12/l06.mp3",
+          "durationMs": 1856,
+          "pauseAfterMs": 350,
+          "rateTag": "normal",
+          "kana": "よしだです、 ええぎょおぶです"
+        },
+        {
+          "id": "12-12-l07",
+          "speaker": "吉田",
+          "isMe": false,
+          "side": "left",
+          "text": "えっと、特技は、どこでも寝られることです。",
+          "zh": "呃，我的特长是在哪儿都能睡着。",
+          "audio": "audio/lines/p12/12-12/l07.mp3",
+          "durationMs": 3064,
+          "pauseAfterMs": 450,
+          "rateTag": "normal",
+          "kana": "えっと、 とくぎわ、 どこでも ねられる ことです"
+        },
+        {
+          "id": "12-12-l08",
+          "speaker": "幹事",
+          "isMe": false,
+          "side": "center",
+          "text": "それ特技なの？じゃあ最後、乾杯しましょう。かんぱーい！",
+          "zh": "这也算特长吗？那最后干杯吧。干杯——！",
+          "audio": "audio/lines/p12/12-12/l08.mp3",
+          "durationMs": 4890,
+          "pauseAfterMs": 250,
+          "rateTag": "normal",
+          "kana": "それとくぎなの、 じゃあ さいご、 かんぱい しましょお、 かんぱあい"
+        },
+        {
+          "id": "12-12-l09",
+          "speaker": "幹事",
+          "isMe": false,
+          "side": "center",
+          "text": "かんぱーい！",
+          "zh": "干杯——！（全员齐喊）",
+          "audio": "audio/lines/p12/12-12/l09.mp3",
+          "durationMs": 612,
+          "pauseAfterMs": 700,
+          "rateTag": "normal"
+        }
+      ],
+      "altPrompts": [
+        {
+          "text": "じゃあ、最後にワンさん、お願いします！",
+          "note": "聚餐轮流点到你",
+          "isTrap": false,
+          "audio": "audio/alts/p12/12-12/a01.mp3",
+          "kana": "じゃあ、 さいごに わんさん、 おねがい します"
+        },
+        {
+          "text": "好きな食べ物も一言添えてくださいね。",
+          "note": "加一句喜欢的食物",
+          "isTrap": false,
+          "audio": "audio/alts/p12/12-12/a02.mp3",
+          "kana": "すきな たべものも ひとこと そえて くださいね"
+        },
+        {
+          "text": "かんぱーい！",
+          "note": "聚餐开场干杯",
+          "isTrap": false,
+          "audio": "audio/alts/p12/12-12/a03.mp3"
+        }
+      ],
+      "replyTiers": {
+        "short": "ワンです。よろしくお願いします！",
+        "natural": "ワンです。中国出身で、ITの仕事をしています。よろしくお願いします。",
+        "expand": "皆さんこんばんは、ワンと申します。中国出身で、日本に来て半年です。美味しいもの巡りが好きです。今日はぜひたくさんお話ししましょう！"
+      },
+      "quickReplies": null,
+      "katakana": [
+        {
+          "word": "アンナ",
+          "mora": "ア・ン・ナ",
+          "origin": "Anna",
+          "zh": "安娜（人名）",
+          "audio": "audio/kata/k_fa0b8299da.mp3"
+        },
+        {
+          "word": "ドイツ",
+          "mora": "ド・イ・ツ",
+          "origin": "Deutsch (荷兰语转音)",
+          "zh": "德国",
+          "audio": "audio/kata/k_b64b40a7ec.mp3"
+        },
+        {
+          "word": "ハマって",
+          "mora": "ハ・マッ・テ",
+          "origin": "嵌る",
+          "zh": "沉迷",
+          "audio": "audio/kata/k_b28218156f.mp3"
+        }
+      ],
+      "keywords": [],
+      "holdouts": [
+        {
+          "id": "12-12-h01",
+          "text": "じゃあ、まずは軽く自己紹介お願いします。",
+          "hintZh": "那首先请简单自我介绍一下。",
+          "sampleReply": "はじめまして。最近は日本酒にハマってるので、おすすめがあったら教えてください。",
+          "audio": "audio/holdout/p12/12-12/h01.mp3",
+          "durationMs": 3171,
+          "sampleReplyAudio": "audio/holdout/p12/12-12/r01.mp3",
+          "kana": "じゃあ、 まずわ かるく じこしょおかいおねがい します",
+          "sampleReplyKana": "はじめまして、 さいきんわ にほんしゅに はまってるので、 おすすめが あったら おしえて ください"
+        },
+        {
+          "id": "12-12-h2",
+          "text": "趣味とか、最近ハマってることも教えてください！",
+          "hintZh": "补一句兴趣爱好",
+          "sampleReply": "最近は散歩とラーメン巡りにハマってます。",
+          "audio": "audio/holdout/p12/12-12/h02.mp3",
+          "durationMs": 3520,
+          "sampleReplyAudio": "audio/holdout/p12/12-12/r02.mp3",
+          "kana": "しゅみとか、 さいきん はまってる ことも おしえて ください",
+          "sampleReplyKana": "さいきんわ さんぽと らあめんめぐりに はまってます"
+        }
+      ],
+      "replyTiersAudio": {
+        "short": "audio/tiers/p12/12-12/short.mp3",
+        "natural": "audio/tiers/p12/12-12/natural.mp3",
+        "expand": "audio/tiers/p12/12-12/expand.mp3"
+      },
+      "replyTiersKana": {
+        "short": "わんです、 よろしくおねがいします",
+        "natural": "わんです、 ちゅうごくしゅっしんで、 あいてぃいの しごとお して います、 よろしくおねがいします",
+        "expand": "みなさん こんばんわ、 わんと もおします、 ちゅうごくしゅっしんで、 にっぽんに きて はんとしです、 おいしい ものめぐりが すきです、 きょおわ ぜひ たくさん おはなし しましょお"
+      }
+    },
+    {
+      "id": "12-13",
+      "titleZh": "好久不见的重逢",
+      "titleJa": "久しぶりの再会",
+      "context": "",
+      "fullAudio": "audio/full/p12/12-13.mp3",
+      "durationSec": 41.6,
+      "lines": [
+        {
+          "id": "12-13-l01",
+          "speaker": "真央",
+          "isMe": true,
+          "side": "left",
+          "text": "え、うそ、拓也？",
+          "zh": "诶，不是吧，拓也？",
+          "audio": "audio/lines/p12/12-13/l01.mp3",
+          "durationMs": 2421,
+          "pauseAfterMs": 300,
+          "rateTag": "normal",
+          "kana": "え、 うそ、 たくや"
+        },
+        {
+          "id": "12-13-l02",
+          "speaker": "拓也",
+          "isMe": false,
+          "side": "right",
+          "text": "真央！？うわ、久しぶり！何年ぶり？",
+          "zh": "真央！？哇，好久不见！几年没见了？",
+          "audio": "audio/lines/p12/12-13/l02.mp3",
+          "durationMs": 3720,
+          "pauseAfterMs": 350,
+          "rateTag": "normal",
+          "kana": "まお、 うわ、 ひさしぶり、 なんねんぶり"
+        },
+        {
+          "id": "12-13-l03",
+          "speaker": "真央",
+          "isMe": true,
+          "side": "left",
+          "text": "卒業してからだから、",
+          "zh": "从毕业以后算起的话……",
+          "audio": "audio/lines/p12/12-13/l03.mp3",
+          "durationMs": 1327,
+          "pauseAfterMs": 300,
+          "rateTag": "normal",
+          "kana": "そつぎょお してからだから"
+        },
+        {
+          "id": "12-13-l04",
+          "speaker": "真央",
+          "isMe": true,
+          "side": "left",
+          "text": "五年ぶりくらい？",
+          "zh": "大概五年没见了？",
+          "audio": "audio/lines/p12/12-13/l04.mp3",
+          "durationMs": 917,
+          "pauseAfterMs": 350,
+          "rateTag": "normal",
+          "kana": "ごねんぶりくらい"
+        },
+        {
+          "id": "12-13-l05",
+          "speaker": "拓也",
+          "isMe": false,
+          "side": "right",
+          "text": "もうそんなに経つのか。全然変わってないね。",
+          "zh": "已经过了这么久啊。你一点没变呢。",
+          "audio": "audio/lines/p12/12-13/l05.mp3",
+          "durationMs": 2933,
+          "pauseAfterMs": 350,
+          "rateTag": "normal",
+          "kana": "もお そんなに たつ のか、 ぜんぜん かわってないね"
+        },
+        {
+          "id": "12-13-l06",
+          "speaker": "真央",
+          "isMe": true,
+          "side": "left",
+          "text": "拓也こそ。あ、でもちょっと痩せた？",
+          "zh": "你才是呢。啊，不过是不是瘦了点？",
+          "audio": "audio/lines/p12/12-13/l06.mp3",
+          "durationMs": 2990,
+          "pauseAfterMs": 350,
+          "rateTag": "normal",
+          "kana": "たくやこそ、 あ、 でも ちょっと やせた"
+        },
+        {
+          "id": "12-13-l07",
+          "speaker": "拓也",
+          "isMe": false,
+          "side": "right",
+          "text": "最近、ジム通ってて。今、何してるの？",
+          "zh": "最近在去健身房。你现在在干嘛呢？",
+          "audio": "audio/lines/p12/12-13/l07.mp3",
+          "durationMs": 4125,
+          "pauseAfterMs": 350,
+          "rateTag": "normal",
+          "kana": "さいきん、 じむ かよってて、 いま、 なに してるの"
+        },
+        {
+          "id": "12-13-l08",
+          "speaker": "真央",
+          "isMe": true,
+          "side": "left",
+          "text": "転職して、今は旅行会社で働いてる。拓也は？",
+          "zh": "跳槽了，现在在旅行社工作。你呢？",
+          "audio": "audio/lines/p12/12-13/l08.mp3",
+          "durationMs": 3801,
+          "pauseAfterMs": 350,
+          "rateTag": "normal",
+          "kana": "てんしょく して、 いまわ りょこおがいしゃで はたらいてる、 たくやわ"
+        },
+        {
+          "id": "12-13-l09",
+          "speaker": "拓也",
+          "isMe": false,
+          "side": "right",
+          "text": "相変わらず同じ会社。最近やっと仕事が楽しくなってきたかな。",
+          "zh": "还是同一家公司。最近总算开始觉得工作有意思了。",
+          "audio": "audio/lines/p12/12-13/l09.mp3",
+          "durationMs": 4529,
+          "pauseAfterMs": 400,
+          "rateTag": "normal",
+          "kana": "あいかわらず おなじ かいしゃ、 さいきん やっと しごとが たのしくなって きたかな"
+        },
+        {
+          "id": "12-13-l10",
+          "speaker": "真央",
+          "isMe": true,
+          "side": "left",
+          "text": "そっか、よかったじゃん。ねえ、今度ゆっくりご飯でも行こうよ。",
+          "zh": "这样啊，那挺好呀。喂，下次好好吃顿饭吧。",
+          "audio": "audio/lines/p12/12-13/l10.mp3",
+          "durationMs": 5147,
+          "pauseAfterMs": 350,
+          "rateTag": "normal",
+          "kana": "そっか、 よかったじゃん、 ねえ、 こんど ゆっくり ごはんでも いこおよ"
+        },
+        {
+          "id": "12-13-l11",
+          "speaker": "拓也",
+          "isMe": false,
+          "side": "right",
+          "text": "いいね、行こう行こう。ライン変わってない？",
+          "zh": "好呀，去吧去吧。你 LINE 没换吧？",
+          "audio": "audio/lines/p12/12-13/l11.mp3",
+          "durationMs": 3292,
+          "pauseAfterMs": 300,
+          "rateTag": "normal",
+          "kana": "いいね、 ぎょおこお いこお、 らいん かわってない"
+        },
+        {
+          "id": "12-13-l12",
+          "speaker": "真央",
+          "isMe": true,
+          "side": "left",
+          "text": "変わってないよ。また連絡する！",
+          "zh": "没换哦。回头联系你！",
+          "audio": "audio/lines/p12/12-13/l12.mp3",
+          "durationMs": 2045,
+          "pauseAfterMs": 600,
+          "rateTag": "normal",
+          "kana": "かわってないよ、 また れんらく する"
+        }
+      ],
+      "altPrompts": [
+        {
+          "text": "えー、変わらないね！元気だった？",
+          "note": "久别重逢寒暄",
+          "isTrap": false,
+          "audio": "audio/alts/p12/12-13/a01.mp3",
+          "kana": "ええ、 かわらないね、 げんきだった"
+        },
+        {
+          "text": "今、何してるの？近くに住んでるの？",
+          "note": "问近况",
+          "isTrap": false,
+          "audio": "audio/alts/p12/12-13/a02.mp3",
+          "kana": "いま、 なに してるの、 ちかくに すんでるの"
+        },
+        {
+          "text": "今度ゆっくりご飯でも行こうよ！",
+          "note": "约下次",
+          "isTrap": false,
+          "audio": "audio/alts/p12/12-13/a03.mp3",
+          "kana": "こんど ゆっくり ごはんでも いこおよ"
+        }
+      ],
+      "replyTiers": {
+        "short": "久しぶり！元気だよ。",
+        "natural": "うわ、久しぶり！元気にしてた？",
+        "expand": "えっ、本当に久しぶり！変わってないね。今この辺りによく来るの？"
+      },
+      "quickReplies": null,
+      "katakana": [
+        {
+          "word": "ジム",
+          "mora": "ジ・ム",
+          "origin": "gym",
+          "zh": "健身房",
+          "audio": "audio/kata/k_4099fd9114.mp3"
+        },
+        {
+          "word": "ライン",
+          "mora": "ラ・イ・ン",
+          "origin": "LINE",
+          "zh": "LINE（日本常用即时通讯）",
+          "audio": "audio/kata/k_d66208e54c.mp3"
+        }
+      ],
+      "keywords": [],
+      "holdouts": [
+        {
+          "id": "12-13-h01",
+          "text": "うわ、お久しぶりです！お元気でしたか。",
+          "hintZh": "哇，好久不见！最近还好吗？",
+          "sampleReply": "お久しぶり！そっちこそ全然変わってないね。",
+          "audio": "audio/holdout/p12/12-13/h01.mp3",
+          "durationMs": 3143,
+          "sampleReplyAudio": "audio/holdout/p12/12-13/r01.mp3",
+          "kana": "うわ、 おひさしぶりです、 おげんきでしたか",
+          "sampleReplyKana": "おひさしぶり、 そっちこそ ぜんぜん かわってないね"
+        },
+        {
+          "id": "12-13-h2",
+          "text": "あれから何年経つんだろうね？",
+          "hintZh": "感叹时间过得快",
+          "sampleReply": "ほんと、あっという間だね！",
+          "audio": "audio/holdout/p12/12-13/h02.mp3",
+          "durationMs": 2123,
+          "sampleReplyAudio": "audio/holdout/p12/12-13/r02.mp3",
+          "kana": "あれから なんねん たつ んだろおね",
+          "sampleReplyKana": "ほんと、 あっとゆうまだね"
+        }
+      ],
+      "replyTiersAudio": {
+        "short": "audio/tiers/p12/12-13/short.mp3",
+        "natural": "audio/tiers/p12/12-13/natural.mp3",
+        "expand": "audio/tiers/p12/12-13/expand.mp3"
+      },
+      "replyTiersKana": {
+        "short": "ひさしぶり、 げんきだよ",
+        "natural": "うわ、 ひさしぶり、 げんきに してた",
+        "expand": "えっ、 ほんとおに ひさしぶり、 かわってないね、 いま この あたりに よく くるの"
+      }
+    },
+    {
+      "id": "12-14",
+      "titleZh": "没听清时反问与接话（救命第一课）",
+      "titleJa": "聞き返す・話をつなぐ",
+      "context": "",
+      "fullAudio": "audio/full/p12/12-14.mp3",
+      "durationSec": 40.9,
+      "lines": [
+        {
+          "id": "12-14-l01",
+          "speaker": "悠斗",
+          "isMe": false,
+          "side": "left",
+          "text": "あれ、リンさんって、こっち来てけっこう経つんでしたっけ？",
+          "zh": "哎，林小姐你来这边是不是已经挺久了？（故意偏快语速）",
+          "audio": "audio/lines/p12/12-14/l01.mp3",
+          "durationMs": 3442,
+          "pauseAfterMs": 450,
+          "rateTag": "fast",
+          "kana": "あれ、 りんさんって、 こっち きて けっこお たつんでしたっけ"
+        },
+        {
+          "id": "12-14-l02",
+          "speaker": "リン",
+          "isMe": true,
+          "side": "right",
+          "text": "すみません、もう一回いいですか。",
+          "zh": "不好意思，可以再说一遍吗？",
+          "audio": "audio/lines/p12/12-14/l02.mp3",
+          "durationMs": 2574,
+          "pauseAfterMs": 400,
+          "rateTag": "normal",
+          "kana": "すみません、 もお いっかい いいですか"
+        },
+        {
+          "id": "12-14-l03",
+          "speaker": "悠斗",
+          "isMe": false,
+          "side": "left",
+          "text": "あ、ごめん、早かったよね。日本に来て、長いんだっけ？",
+          "zh": "啊抱歉，我说快了吧。你来日本已经很久了吗？",
+          "audio": "audio/lines/p12/12-14/l03.mp3",
+          "durationMs": 5200,
+          "pauseAfterMs": 400,
+          "rateTag": "normal",
+          "kana": "あ、 ごめん、 はやかったよね、 にっぽんに きて、 ながい んだっけ"
+        },
+        {
+          "id": "12-14-l04",
+          "speaker": "リン",
+          "isMe": true,
+          "side": "right",
+          "text": "あ、三年です。",
+          "zh": "啊，三年了。",
+          "audio": "audio/lines/p12/12-14/l04.mp3",
+          "durationMs": 1678,
+          "pauseAfterMs": 450,
+          "rateTag": "normal",
+          "kana": "あ、 さんねんです"
+        },
+        {
+          "id": "12-14-l05",
+          "speaker": "リン",
+          "isMe": true,
+          "side": "right",
+          "text": "「でしたっけ」って、どういう意味ですか。",
+          "zh": "「でしたっけ」是什么意思呀？",
+          "audio": "audio/lines/p12/12-14/l05.mp3",
+          "durationMs": 2941,
+          "pauseAfterMs": 450,
+          "rateTag": "normal",
+          "kana": "でしたっけって、 どおゆう いみですか"
+        },
+        {
+          "id": "12-14-l06",
+          "speaker": "悠斗",
+          "isMe": false,
+          "side": "left",
+          "text": "「だったよね？」って、確認するときに使うんだよ。",
+          "zh": "就是「好像是……对吧？」，用来确认记忆的时候用。",
+          "audio": "audio/lines/p12/12-14/l06.mp3",
+          "durationMs": 3777,
+          "pauseAfterMs": 400,
+          "rateTag": "normal",
+          "kana": "だったよね、 って、 かくにん する ときに つかう んだよ"
+        },
+        {
+          "id": "12-14-l07",
+          "speaker": "リン",
+          "isMe": true,
+          "side": "right",
+          "text": "なるほど。勉強になります。",
+          "zh": "原来如此，学到了。",
+          "audio": "audio/lines/p12/12-14/l07.mp3",
+          "durationMs": 2039,
+          "pauseAfterMs": 450,
+          "rateTag": "normal",
+          "kana": "なるほど、 べんきょおに なります"
+        },
+        {
+          "id": "12-14-l08",
+          "speaker": "悠斗",
+          "isMe": false,
+          "side": "left",
+          "text": "ちなみにさ、この店、餃子が羽根つきで有名なんだよ。",
+          "zh": "顺便一提啊，这家店的冰花煎饺很有名哦。",
+          "audio": "audio/lines/p12/12-14/l08.mp3",
+          "durationMs": 4213,
+          "pauseAfterMs": 400,
+          "rateTag": "normal",
+          "kana": "ちなみにさ、 この みせ、 ぎょおざが はねつきで ゆうめえな んだよ"
+        },
+        {
+          "id": "12-14-l09",
+          "speaker": "リン",
+          "isMe": true,
+          "side": "right",
+          "text": "はねつき？",
+          "zh": "羽根つき？（抓关键词反问）",
+          "audio": "audio/lines/p12/12-14/l09.mp3",
+          "durationMs": 705,
+          "pauseAfterMs": 400,
+          "rateTag": "normal"
+        },
+        {
+          "id": "12-14-l10",
+          "speaker": "悠斗",
+          "isMe": false,
+          "side": "left",
+          "text": "焼くと、周りにパリパリの薄い皮ができるの。羽みたいに。",
+          "zh": "煎的时候周围会结一层脆脆的薄皮，像翅膀一样。",
+          "audio": "audio/lines/p12/12-14/l10.mp3",
+          "durationMs": 4362,
+          "pauseAfterMs": 400,
+          "rateTag": "normal",
+          "kana": "やくと、 まわりに ぱりぱりの うすい かわが できるの、 はねみたいに"
+        },
+        {
+          "id": "12-14-l11",
+          "speaker": "リン",
+          "isMe": true,
+          "side": "right",
+          "text": "ああ、見たことある！食べてみたいです。",
+          "zh": "啊啊，我见过！好想尝尝。",
+          "audio": "audio/lines/p12/12-14/l11.mp3",
+          "durationMs": 3134,
+          "pauseAfterMs": 350,
+          "rateTag": "normal",
+          "kana": "ああ、 みた こと ある、 たべて みたいです"
+        },
+        {
+          "id": "12-14-l12",
+          "speaker": "悠斗",
+          "isMe": false,
+          "side": "left",
+          "text": "じゃあ、頼もう頼もう。",
+          "zh": "那点吧点吧！",
+          "audio": "audio/lines/p12/12-14/l12.mp3",
+          "durationMs": 1702,
+          "pauseAfterMs": 600,
+          "rateTag": "normal",
+          "kana": "じゃあ、 たのもお たのもお"
+        }
+      ],
+      "altPrompts": [
+        {
+          "text": "え、今の聞こえた？",
+          "note": "确认你听见没",
+          "isTrap": false,
+          "audio": "audio/alts/p12/12-14/a01.mp3",
+          "kana": "え、 いまの きこえた"
+        },
+        {
+          "text": "あ、専門用語っぽかったね。簡単に言うと〜",
+          "note": "对方解释",
+          "isTrap": false,
+          "audio": "audio/alts/p12/12-14/a02.mp3",
+          "kana": "あ、 せんもんよおごっぽかったね、 かんたんに いうと"
+        },
+        {
+          "text": "大丈夫、ゆっくり話すね。",
+          "note": "对方体谅",
+          "isTrap": false,
+          "audio": "audio/alts/p12/12-14/a03.mp3",
+          "kana": "だいじょおぶ、 ゆっくり はなすね"
+        }
+      ],
+      "replyTiers": {
+        "short": "すみません、もう一回いいですか？",
+        "natural": "あ、ごめんなさい。もう少しゆっくり言ってもらえますか？",
+        "expand": "すみません、今の言葉がちょっと難しかったんですが、どういう意味ですか？"
+      },
+      "quickReplies": null,
+      "katakana": [
+        {
+          "word": "リン",
+          "mora": "リ・ン",
+          "origin": "Lin",
+          "zh": "林（人名）",
+          "audio": "audio/kata/k_384033944a.mp3"
+        },
+        {
+          "word": "パリパリ",
+          "mora": "パ・リ・パ・リ",
+          "origin": "拟态词",
+          "zh": "脆脆的、酥脆",
+          "audio": "audio/kata/k_aad036e313.mp3"
+        }
+      ],
+      "keywords": [],
+      "holdouts": [
+        {
+          "id": "12-14-h01",
+          "text": "あ、ちなみに来週の件なんですけど、木曜の午後ってご都合いかがでしたっけ？",
+          "hintZh": "啊顺便下周那事，周四下午您方便来着吗？",
+          "sampleReply": "すみません、もう一回いいですか。",
+          "audio": "audio/holdout/p12/12-14/h01.mp3",
+          "durationMs": 5399,
+          "sampleReplyAudio": "audio/holdout/p12/12-14/r01.mp3",
+          "kana": "あ、 ちなみに らいしゅうの けんな んですけど、 もくよおの ごごって ごつごお いかがでしたっけ",
+          "sampleReplyKana": "すみません、 もお いっかい いいですか"
+        },
+        {
+          "id": "12-14-h02",
+          "text": "あのお店、けっこう穴場なんだよね。",
+          "hintZh": "那家店算是个挺冷门的宝藏店呢。",
+          "sampleReply": "すみません、〇〇ってどういう意味ですか。",
+          "audio": "audio/holdout/p12/12-14/h02.mp3",
+          "durationMs": 2328,
+          "sampleReplyAudio": "audio/holdout/p12/12-14/r02.mp3",
+          "kana": "あの おみせ、 けっこお あなばな んだよね",
+          "sampleReplyKana": "すみません、 ぜろぜろって どおゆう いみですか"
+        }
+      ],
+      "replyTiersAudio": {
+        "short": "audio/tiers/p12/12-14/short.mp3",
+        "natural": "audio/tiers/p12/12-14/natural.mp3",
+        "expand": "audio/tiers/p12/12-14/expand.mp3"
+      },
+      "replyTiersKana": {
+        "short": "すみません、 もお いっかい いいですか",
+        "natural": "あ、 ごめんなさい、 もおすこし ゆっくり いって もらえますか",
+        "expand": "すみません、 いまの ことばが ちょっと むずかしかった んですが、 どおゆう いみですか"
+      }
+    },
+    {
+      "id": "12-15",
+      "titleZh": "委婉躲开不好回答的问题",
+      "titleJa": "答えにくい質問をかわす",
+      "context": "",
+      "fullAudio": "audio/full/p12/12-15.mp3",
+      "durationSec": 34.4,
+      "lines": [
+        {
+          "id": "12-15-l01",
+          "speaker": "先輩",
+          "isMe": false,
+          "side": "left",
+          "text": "ねえ、陽菜ちゃんって、彼氏いるの？",
+          "zh": "喂，阳菜你有男朋友吗？",
+          "audio": "audio/lines/p12/12-15/l01.mp3",
+          "durationMs": 3070,
+          "pauseAfterMs": 400,
+          "rateTag": "normal",
+          "kana": "ねえ、 ひなちゃんって、 かれし いるの"
+        },
+        {
+          "id": "12-15-l02",
+          "speaker": "陽菜",
+          "isMe": true,
+          "side": "right",
+          "text": "え、急にどうしたんですか。",
+          "zh": "诶，怎么突然问这个呀。",
+          "audio": "audio/lines/p12/12-15/l02.mp3",
+          "durationMs": 2203,
+          "pauseAfterMs": 350,
+          "rateTag": "normal",
+          "kana": "え、 きゅうに どお した んですか"
+        },
+        {
+          "id": "12-15-l03",
+          "speaker": "先輩",
+          "isMe": false,
+          "side": "left",
+          "text": "いや、気になって。",
+          "zh": "没啥，就是好奇。",
+          "audio": "audio/lines/p12/12-15/l03.mp3",
+          "durationMs": 1368,
+          "pauseAfterMs": 400,
+          "rateTag": "normal",
+          "kana": "いや、 きに なって"
+        },
+        {
+          "id": "12-15-l04",
+          "speaker": "陽菜",
+          "isMe": true,
+          "side": "right",
+          "text": "うーん、それはご想像におまかせします。",
+          "zh": "嗯——这个就留给您自己想象啦。",
+          "audio": "audio/lines/p12/12-15/l04.mp3",
+          "durationMs": 3011,
+          "pauseAfterMs": 400,
+          "rateTag": "normal",
+          "kana": "ううん、 それわ ごそおぞおに おまかせ します"
+        },
+        {
+          "id": "12-15-l05",
+          "speaker": "先輩",
+          "isMe": false,
+          "side": "left",
+          "text": "ずるい。じゃあ、何歳？",
+          "zh": "狡猾。那你几岁？",
+          "audio": "audio/lines/p12/12-15/l05.mp3",
+          "durationMs": 2521,
+          "pauseAfterMs": 350,
+          "rateTag": "normal",
+          "kana": "ずるい、 じゃあ、 なんさい"
+        },
+        {
+          "id": "12-15-l06",
+          "speaker": "陽菜",
+          "isMe": true,
+          "side": "right",
+          "text": "いくつに見えます？",
+          "zh": "您看我像几岁？",
+          "audio": "audio/lines/p12/12-15/l06.mp3",
+          "durationMs": 1145,
+          "pauseAfterMs": 350,
+          "rateTag": "normal",
+          "kana": "いくつに みえます"
+        },
+        {
+          "id": "12-15-l07",
+          "speaker": "先輩",
+          "isMe": false,
+          "side": "left",
+          "text": "二十五くらい？",
+          "zh": "二十五左右？",
+          "audio": "audio/lines/p12/12-15/l07.mp3",
+          "durationMs": 905,
+          "pauseAfterMs": 350,
+          "rateTag": "normal",
+          "kana": "にじゅう ごくらい"
+        },
+        {
+          "id": "12-15-l08",
+          "speaker": "陽菜",
+          "isMe": true,
+          "side": "right",
+          "text": "じゃあ、それでお願いします。それより先輩、この前言ってた焼肉屋さん、行きました？",
+          "zh": "那就按这个算吧！话说前辈，您上次说的烤肉店去了吗？",
+          "audio": "audio/lines/p12/12-15/l08.mp3",
+          "durationMs": 7736,
+          "pauseAfterMs": 400,
+          "rateTag": "normal",
+          "kana": "じゃあ、 それで おねがい します、 それより せんぱい、 この まえ いってた やきにくやさん、 いきました"
+        },
+        {
+          "id": "12-15-l09",
+          "speaker": "先輩",
+          "isMe": false,
+          "side": "left",
+          "text": "あ、話そらしたでしょ。",
+          "zh": "啊，你转移话题了吧。",
+          "audio": "audio/lines/p12/12-15/l09.mp3",
+          "durationMs": 1886,
+          "pauseAfterMs": 400,
+          "rateTag": "normal",
+          "kana": "あ、 はなし そらしたでしょ"
+        },
+        {
+          "id": "12-15-l10",
+          "speaker": "先輩",
+          "isMe": false,
+          "side": "left",
+          "text": "行った行った、めっちゃ美味しかったよ。",
+          "zh": "去了去了，超级好吃哦。",
+          "audio": "audio/lines/p12/12-15/l10.mp3",
+          "durationMs": 2354,
+          "pauseAfterMs": 350,
+          "rateTag": "normal",
+          "kana": "いった いった、 めっちゃ おいしかったよ"
+        },
+        {
+          "id": "12-15-l11",
+          "speaker": "陽菜",
+          "isMe": true,
+          "side": "right",
+          "text": "えー、いいなあ。今度連れてってくださいよ。",
+          "zh": "哇，真好呀。下次带我去嘛。",
+          "audio": "audio/lines/p12/12-15/l11.mp3",
+          "durationMs": 3875,
+          "pauseAfterMs": 600,
+          "rateTag": "normal",
+          "kana": "ええ、 いいなあ、 こんど つれて って くださいよ"
+        }
+      ],
+      "altPrompts": [
+        {
+          "text": "ちなみに、お給料ってどのくらいですか？",
+          "note": "⚠️ 敏感问题：委婉化解",
+          "isTrap": true,
+          "audio": "audio/alts/p12/12-15/a01.mp3",
+          "kana": "ちなみに、 おきゅうりょおって どのくらいですか"
+        },
+        {
+          "text": "結婚のご予定とか、あるんですか？",
+          "note": "⚠️ 私人问题：笑着带过",
+          "isTrap": true,
+          "audio": "audio/alts/p12/12-15/a02.mp3",
+          "kana": "けっこんの ごよてえとか、 ある んですか"
+        },
+        {
+          "text": "どっちの派閥ですか？",
+          "note": "⚠️ 站队问题：中立转移话题",
+          "isTrap": true,
+          "audio": "audio/alts/p12/12-15/a03.mp3",
+          "kana": "どっちの はばつですか"
+        }
+      ],
+      "replyTiers": {
+        "short": "うーん、秘密です！",
+        "natural": "どうでしょうね〜。まだまだこれからです。",
+        "expand": "あはは、それはちょっと答えにくいですね！それより、田中さんは最近どうですか？"
+      },
+      "quickReplies": null,
+      "katakana": [],
+      "keywords": [],
+      "holdouts": [
+        {
+          "id": "12-15-h01",
+          "text": "ちなみに、お給料ってどれくらいもらってるの？",
+          "hintZh": "顺便问一下，你工资大概拿多少呀？",
+          "sampleReply": "うーん、秘密です。ご想像におまかせします。",
+          "audio": "audio/holdout/p12/12-15/h01.mp3",
+          "durationMs": 2965,
+          "sampleReplyAudio": "audio/holdout/p12/12-15/r01.mp3",
+          "kana": "ちなみに、 おきゅうりょおって どれくらい もらってるの",
+          "sampleReplyKana": "ううん、 ひみつです、 ごそおぞおに おまかせ します"
+        },
+        {
+          "id": "12-15-h2",
+          "text": "ぶっちゃけ、年収どれぐらい？",
+          "hintZh": "笑着委婉躲开",
+          "sampleReply": "あはは、秘密にさせてください！",
+          "audio": "audio/holdout/p12/12-15/h02.mp3",
+          "durationMs": 2315,
+          "sampleReplyAudio": "audio/holdout/p12/12-15/r02.mp3",
+          "kana": "ぶっちゃけ、 ねんしゅうどれぐらい",
+          "sampleReplyKana": "あはは、 ひみつに させて ください"
+        }
+      ],
+      "replyTiersAudio": {
+        "short": "audio/tiers/p12/12-15/short.mp3",
+        "natural": "audio/tiers/p12/12-15/natural.mp3",
+        "expand": "audio/tiers/p12/12-15/expand.mp3"
+      },
+      "replyTiersKana": {
+        "short": "ううん、 ひみつです",
+        "expand": "あはは、 それわ ちょっと こたえにくいですね、 それより、 たなかさんわ さいきん どおですか"
+      }
+    },
+    {
+      "id": "12-16",
+      "titleZh": "年轻人之间（大学社团）",
+      "titleJa": "若者同士",
+      "context": "",
+      "fullAudio": "audio/full/p12/12-16.mp3",
+      "durationSec": 33.3,
+      "lines": [
+        {
+          "id": "12-16-l01",
+          "speaker": "翔",
+          "isMe": false,
+          "side": "left",
+          "text": "え、新しく入った人？",
+          "zh": "诶，是新加入的吗？",
+          "audio": "audio/lines/p12/12-16/l01.mp3",
+          "durationMs": 2205,
+          "pauseAfterMs": 350,
+          "rateTag": "normal",
+          "kana": "え、 あたらしくはいった ひと"
+        },
+        {
+          "id": "12-16-l02",
+          "speaker": "蓮",
+          "isMe": true,
+          "side": "right",
+          "text": "あ、はい。経済学部一年の蓮です。",
+          "zh": "啊是的，我是经济系大一的莲。",
+          "audio": "audio/lines/p12/12-16/l02.mp3",
+          "durationMs": 3077,
+          "pauseAfterMs": 350,
+          "rateTag": "normal",
+          "kana": "あ、 はい、 けえざいがくぶ いちねんの れんです"
+        },
+        {
+          "id": "12-16-l03",
+          "speaker": "翔",
+          "isMe": false,
+          "side": "left",
+          "text": "俺、翔。二年。タメ口でいいよ、全然。",
+          "zh": "我叫翔，大二。直接用平语就行，没事。",
+          "audio": "audio/lines/p12/12-16/l03.mp3",
+          "durationMs": 4083,
+          "pauseAfterMs": 350,
+          "rateTag": "normal",
+          "kana": "おれ、 しょお、 にねん、 ためこおで いいよ、 ぜんぜん"
+        },
+        {
+          "id": "12-16-l04",
+          "speaker": "蓮",
+          "isMe": true,
+          "side": "right",
+          "text": "あ、じゃあ、",
+          "zh": "啊，那……",
+          "audio": "audio/lines/p12/12-16/l04.mp3",
+          "durationMs": 949,
+          "pauseAfterMs": 250,
+          "rateTag": "normal"
+        },
+        {
+          "id": "12-16-l05",
+          "speaker": "蓮",
+          "isMe": true,
+          "side": "right",
+          "text": "よろしく！",
+          "zh": "请多关照！（立即切换タメ口）",
+          "audio": "audio/lines/p12/12-16/l05.mp3",
+          "durationMs": 434,
+          "pauseAfterMs": 350,
+          "rateTag": "normal"
+        },
+        {
+          "id": "12-16-l06",
+          "speaker": "翔",
+          "isMe": false,
+          "side": "left",
+          "text": "よろしくー。どこ出身？",
+          "zh": "请多关照呀。哪儿人？",
+          "audio": "audio/lines/p12/12-16/l06.mp3",
+          "durationMs": 1943,
+          "pauseAfterMs": 300,
+          "rateTag": "normal",
+          "kana": "よろしくう、 どこしゅっしん"
+        },
+        {
+          "id": "12-16-l07",
+          "speaker": "蓮",
+          "isMe": true,
+          "side": "right",
+          "text": "静岡。",
+          "zh": "静冈。",
+          "audio": "audio/lines/p12/12-16/l07.mp3",
+          "durationMs": 483,
+          "pauseAfterMs": 300,
+          "rateTag": "normal",
+          "kana": "しずおか"
+        },
+        {
+          "id": "12-16-l08",
+          "speaker": "翔",
+          "isMe": false,
+          "side": "left",
+          "text": "マジ？俺、浜松！",
+          "zh": "真的？我是滨松的！",
+          "audio": "audio/lines/p12/12-16/l08.mp3",
+          "durationMs": 2253,
+          "pauseAfterMs": 300,
+          "rateTag": "normal",
+          "kana": "まじ、 おれ、 はままつ"
+        },
+        {
+          "id": "12-16-l09",
+          "speaker": "蓮",
+          "isMe": true,
+          "side": "right",
+          "text": "え、ガチで？近っ！",
+          "zh": "诶，认真的？好近！",
+          "audio": "audio/lines/p12/12-16/l09.mp3",
+          "durationMs": 1788,
+          "pauseAfterMs": 300,
+          "rateTag": "normal",
+          "kana": "え、 がちで、 ちかっ"
+        },
+        {
+          "id": "12-16-l10",
+          "speaker": "翔",
+          "isMe": false,
+          "side": "left",
+          "text": "それな。地元トークできる人いなくて、寂しかったんだよね。",
+          "zh": "就是说啊。一直没找到能聊老家的人，挺孤单的。",
+          "audio": "audio/lines/p12/12-16/l10.mp3",
+          "durationMs": 4163,
+          "pauseAfterMs": 350,
+          "rateTag": "normal",
+          "kana": "それな、 じもととおく できる じんい なくて、 さびしかった んだよね"
+        },
+        {
+          "id": "12-16-l11",
+          "speaker": "蓮",
+          "isMe": true,
+          "side": "right",
+          "text": "わかる。こっちの人、うなぎパイ知らなかったりするし。",
+          "zh": "懂。这边的人有的连鳗鱼派都不知道。",
+          "audio": "audio/lines/p12/12-16/l11.mp3",
+          "durationMs": 3476,
+          "pauseAfterMs": 350,
+          "rateTag": "normal",
+          "kana": "わかる、 こっちの ひと、 うなぎぱい しらなかったり するし"
+        },
+        {
+          "id": "12-16-l12",
+          "speaker": "翔",
+          "isMe": false,
+          "side": "left",
+          "text": "あるある。今度、浜松餃子の店行こうぜ。",
+          "zh": "太常见了。下次去滨松饺子店吧。",
+          "audio": "audio/lines/p12/12-16/l12.mp3",
+          "durationMs": 3483,
+          "pauseAfterMs": 300,
+          "rateTag": "normal",
+          "kana": "あるある、 こんど、 はままつぎょおざの みせ いこおぜ"
+        },
+        {
+          "id": "12-16-l13",
+          "speaker": "蓮",
+          "isMe": true,
+          "side": "right",
+          "text": "行く行く！",
+          "zh": "去去去！",
+          "audio": "audio/lines/p12/12-16/l13.mp3",
+          "durationMs": 486,
+          "pauseAfterMs": 600,
+          "rateTag": "normal",
+          "kana": "ゆくゆく"
+        }
+      ],
+      "altPrompts": [
+        {
+          "text": "てか、どこ住み？",
+          "note": "年轻人极简缩略",
+          "isTrap": false,
+          "audio": "audio/alts/p12/12-16/a01.mp3",
+          "kana": "てか、 どこ すみ"
+        },
+        {
+          "text": "バイト何かしてるの？",
+          "note": "问有没有打工",
+          "isTrap": false,
+          "audio": "audio/alts/p12/12-16/a02.mp3",
+          "kana": "ばいとなにか してるの"
+        },
+        {
+          "text": "SNS交換しよ！",
+          "note": "加社交账号",
+          "isTrap": false,
+          "audio": "audio/alts/p12/12-16/a03.mp3",
+          "kana": "えすえぬえすこおかん しよ"
+        }
+      ],
+      "replyTiers": {
+        "short": "うん、よろしく！",
+        "natural": "あ、新入生のワンです！よろしく。",
+        "expand": "お疲れさまです！今月から入ったワンです。いろいろ教えてもらえると嬉しいです！"
+      },
+      "quickReplies": null,
+      "katakana": [
+        {
+          "word": "タメ口",
+          "mora": "タ・メ・グ・チ",
+          "origin": "同辈口语（俗语）",
+          "zh": "不用敬语的平语",
+          "audio": "audio/kata/k_1e3619db00.mp3"
+        },
+        {
+          "word": "マジ",
+          "mora": "マ・ジ",
+          "origin": "真面目（缩略俗语）",
+          "zh": "真的吗？/认真？",
+          "audio": "audio/kata/k_73193169ca.mp3"
+        },
+        {
+          "word": "ガチ",
+          "mora": "ガ・チ",
+          "origin": "ガチンコ（缩略俗语）",
+          "zh": "认真的、真的",
+          "audio": "audio/kata/k_ef92bc286c.mp3"
+        },
+        {
+          "word": "トーク",
+          "mora": "トー・ク",
+          "origin": "talk",
+          "zh": "聊天、话题",
+          "audio": "audio/kata/k_72a37744b6.mp3"
+        },
+        {
+          "word": "うなぎパイ",
+          "mora": "う・な・ぎ・パ・イ",
+          "origin": "unagi pie",
+          "zh": "鳗鱼派（滨松特产点心）",
+          "audio": "audio/kata/k_4e1cd1e2e3.mp3"
+        }
+      ],
+      "keywords": [],
+      "holdouts": [
+        {
+          "id": "12-16-h01",
+          "text": "それ、ガチでヤバくない？",
+          "hintZh": "那个是不是真的超夸张/超厉害？",
+          "sampleReply": "それな！わかる。",
+          "audio": "audio/holdout/p12/12-16/h01.mp3",
+          "durationMs": 1694,
+          "sampleReplyAudio": "audio/holdout/p12/12-16/r01.mp3"
+        },
+        {
+          "id": "12-16-h2",
+          "text": "それ、マジでウケるんだけど！",
+          "hintZh": "轻松附和",
+          "sampleReply": "ほんとだよね、めっちゃ笑った！",
+          "audio": "audio/holdout/p12/12-16/h02.mp3",
+          "durationMs": 2144,
+          "sampleReplyAudio": "audio/holdout/p12/12-16/r02.mp3",
+          "sampleReplyKana": "ほんとだよね、 めっちゃ わらった"
+        }
+      ],
+      "replyTiersAudio": {
+        "short": "audio/tiers/p12/12-16/short.mp3",
+        "natural": "audio/tiers/p12/12-16/natural.mp3",
+        "expand": "audio/tiers/p12/12-16/expand.mp3"
+      },
+      "replyTiersKana": {
+        "natural": "あ、 しんにゅうせえの わんです、 よろしく",
+        "expand": "おつかれさまです、 こんげつから はいった わんです、 いろいろ おしえて もらえると うれしいです"
+      }
+    },
+    {
+      "id": "12-17",
+      "titleZh": "与关西人聊天（听力优先）",
+      "titleJa": "関西の人と",
+      "context": "",
+      "fullAudio": "audio/full/p12/12-17.mp3",
+      "durationSec": 30.4,
+      "lines": [
+        {
+          "id": "12-17-l01",
+          "speaker": "ケンジ",
+          "isMe": false,
+          "side": "left",
+          "text": "大阪には来たことあるん？",
+          "zh": "你来过大阪吗？",
+          "audio": "audio/lines/p12/12-17/l01.mp3",
+          "durationMs": 1550,
+          "pauseAfterMs": 350,
+          "rateTag": "normal",
+          "kana": "おおさかにわ きた こと あるん"
+        },
+        {
+          "id": "12-17-l02",
+          "speaker": "遥",
+          "isMe": true,
+          "side": "right",
+          "text": "まだないんです。",
+          "zh": "还没有呢。",
+          "audio": "audio/lines/p12/12-17/l02.mp3",
+          "durationMs": 779,
+          "pauseAfterMs": 350,
+          "rateTag": "normal"
+        },
+        {
+          "id": "12-17-l03",
+          "speaker": "ケンジ",
+          "isMe": false,
+          "side": "left",
+          "text": "ほんまに？ほな、絶対来たらええのに。食べもんうまいで。",
+          "zh": "真的吗？那一定要来呀，吃的可香了。",
+          "audio": "audio/lines/p12/12-17/l03.mp3",
+          "durationMs": 3848,
+          "pauseAfterMs": 400,
+          "rateTag": "normal",
+          "kana": "ほんまに、 ほな、 ぜったい きたら ええのに、 たべもん うまいで"
+        },
+        {
+          "id": "12-17-l04",
+          "speaker": "遥",
+          "isMe": true,
+          "side": "right",
+          "text": "何がおすすめですか。",
+          "zh": "有什么推荐的吗？",
+          "audio": "audio/lines/p12/12-17/l04.mp3",
+          "durationMs": 1264,
+          "pauseAfterMs": 350,
+          "rateTag": "normal",
+          "kana": "なにが おすすめですか"
+        },
+        {
+          "id": "12-17-l05",
+          "speaker": "ケンジ",
+          "isMe": false,
+          "side": "left",
+          "text": "新世界やな。串カツ食べなあかんで。ただ、ソースの二度づけは禁止やけどな。",
+          "zh": "新世界吧。必须去吃炸串哦。不过酱汁禁止蘸两次。",
+          "audio": "audio/lines/p12/12-17/l05.mp3",
+          "durationMs": 4916,
+          "pauseAfterMs": 400,
+          "rateTag": "normal",
+          "kana": "しんせかいやな、 くしかつ たべなあ かんで、 ただ、 そおすの にど ずけわ きんしやけどな"
+        },
+        {
+          "id": "12-17-l06",
+          "speaker": "遥",
+          "isMe": true,
+          "side": "right",
+          "text": "二度づけ？",
+          "zh": "蘸两次？（复读关键词反问）",
+          "audio": "audio/lines/p12/12-17/l06.mp3",
+          "durationMs": 680,
+          "pauseAfterMs": 350,
+          "rateTag": "normal",
+          "kana": "にど ずけ"
+        },
+        {
+          "id": "12-17-l07",
+          "speaker": "ケンジ",
+          "isMe": false,
+          "side": "left",
+          "text": "一回かじった串を、もう一回ソースにつけたらあかんってこと。",
+          "zh": "就是咬过一口的串不能再蘸回公共酱料碗里。",
+          "audio": "audio/lines/p12/12-17/l07.mp3",
+          "durationMs": 3671,
+          "pauseAfterMs": 400,
+          "rateTag": "normal",
+          "kana": "いっかい かじった くしお、 もお いっかい そおすに つけたら あかんって こと"
+        },
+        {
+          "id": "12-17-l08",
+          "speaker": "遥",
+          "isMe": true,
+          "side": "right",
+          "text": "なるほど。ルールがあるんですね。",
+          "zh": "原来如此，还有讲究呢。",
+          "audio": "audio/lines/p12/12-17/l08.mp3",
+          "durationMs": 2052,
+          "pauseAfterMs": 400,
+          "rateTag": "normal"
+        },
+        {
+          "id": "12-17-l09",
+          "speaker": "ケンジ",
+          "isMe": false,
+          "side": "left",
+          "text": "せやねん。あと、たこ焼きは家で焼くもんやで。",
+          "zh": "是啊。而且章鱼烧是在家里自己烤的哦。",
+          "audio": "audio/lines/p12/12-17/l09.mp3",
+          "durationMs": 2927,
+          "pauseAfterMs": 400,
+          "rateTag": "normal",
+          "kana": "せやねん、 あと、 たこやきわ いえで やく もんやで"
+        },
+        {
+          "id": "12-17-l10",
+          "speaker": "遥",
+          "isMe": true,
+          "side": "right",
+          "text": "え、みんな家にたこ焼き器があるんですか。",
+          "zh": "诶，大家家里都有章鱼烧机吗？",
+          "audio": "audio/lines/p12/12-17/l10.mp3",
+          "durationMs": 2577,
+          "pauseAfterMs": 350,
+          "rateTag": "normal",
+          "kana": "え、 みんなかに たこやききが ある んですか"
+        },
+        {
+          "id": "12-17-l11",
+          "speaker": "ケンジ",
+          "isMe": false,
+          "side": "left",
+          "text": "うちは二台あるで。",
+          "zh": "我家有两台哦。",
+          "audio": "audio/lines/p12/12-17/l11.mp3",
+          "durationMs": 945,
+          "pauseAfterMs": 350,
+          "rateTag": "normal",
+          "kana": "うちわ にだい あるで"
+        },
+        {
+          "id": "12-17-l12",
+          "speaker": "遥",
+          "isMe": true,
+          "side": "right",
+          "text": "二台！？",
+          "zh": "两台！？",
+          "audio": "audio/lines/p12/12-17/l12.mp3",
+          "durationMs": 502,
+          "pauseAfterMs": 600,
+          "rateTag": "normal",
+          "kana": "にだい"
+        }
+      ],
+      "altPrompts": [
+        {
+          "text": "ほんまに？知らんかったわ！",
+          "note": "关西腔「真的假的」",
+          "isTrap": false,
+          "audio": "audio/alts/p12/12-17/a01.mp3",
+          "kana": "ほんまに、 しらん かったわ"
+        },
+        {
+          "text": "めっちゃええやん！",
+          "note": "关西腔「超赞的」",
+          "isTrap": false,
+          "audio": "audio/alts/p12/12-17/a02.mp3"
+        },
+        {
+          "text": "何言うてんねん。",
+          "note": "关西腔玩笑吐槽",
+          "isTrap": false,
+          "audio": "audio/alts/p12/12-17/a03.mp3",
+          "kana": "なに ゆうて んねん"
+        }
+      ],
+      "replyTiers": {
+        "short": "そうなんですね！",
+        "natural": "へえ、関西弁かっこいいですね！",
+        "expand": "大阪、まだ行ったことないんです。おすすめの食べ歩きスポット、ありますか？"
+      },
+      "quickReplies": null,
+      "katakana": [
+        {
+          "word": "串カツ",
+          "mora": "く・し・カ・ツ",
+          "origin": "cutlet（炸肉排）",
+          "zh": "炸串（大阪名物）",
+          "audio": "audio/kata/k_7acd7c77a3.mp3"
+        },
+        {
+          "word": "ソース",
+          "mora": "ソー・ス",
+          "origin": "sauce",
+          "zh": "酱汁",
+          "audio": "audio/kata/k_36759ebf45.mp3"
+        },
+        {
+          "word": "ソース",
+          "mora": "ソー・ス",
+          "origin": "sauce",
+          "zh": "酱汁",
+          "audio": "audio/kata/k_36759ebf45.mp3"
+        },
+        {
+          "word": "ルール",
+          "mora": "ルー・ル",
+          "origin": "rule",
+          "zh": "规则、讲究",
+          "audio": "audio/kata/k_fafa32e8be.mp3"
+        }
+      ],
+      "keywords": [],
+      "holdouts": [
+        {
+          "id": "12-17-h01",
+          "text": "ほんまに？それは知らんかったわ。",
+          "hintZh": "真的吗？那我之前还真不知道。",
+          "sampleReply": "本当ですか？ぜひ試してみたいです。",
+          "audio": "audio/holdout/p12/12-17/h01.mp3",
+          "durationMs": 2221,
+          "sampleReplyAudio": "audio/holdout/p12/12-17/r01.mp3",
+          "kana": "ほんまに、 それわ しらん かったわ",
+          "sampleReplyKana": "ほんとおですか、 ぜひ ためして みたいです"
+        },
+        {
+          "id": "12-17-h2",
+          "text": "こっちの生活、もう慣れたん？",
+          "hintZh": "听懂关西语尾「ん？」=「の？」并回应",
+          "sampleReply": "だいぶ慣れてきました！",
+          "audio": "audio/holdout/p12/12-17/h02.mp3",
+          "durationMs": 2635,
+          "sampleReplyAudio": "audio/holdout/p12/12-17/r02.mp3",
+          "kana": "こっちの せえかつ、 もお なれた ん",
+          "sampleReplyKana": "だいぶ なれて きました"
+        }
+      ],
+      "replyTiersAudio": {
+        "short": "audio/tiers/p12/12-17/short.mp3",
+        "natural": "audio/tiers/p12/12-17/natural.mp3",
+        "expand": "audio/tiers/p12/12-17/expand.mp3"
+      },
+      "replyTiersKana": {
+        "natural": "へえ、 かんさいべん かっこいいですね",
+        "expand": "おおさか、 まだ いった こと ない んです、 おすすめの たべあるきすぽっと、 ありますか"
+      }
+    },
+    {
+      "id": "12-18",
+      "titleZh": "与年长者/上司闲聊（捧场艺术）",
+      "titleJa": "年上の人との雑談",
+      "context": "",
+      "fullAudio": "audio/full/p12/12-18.mp3",
+      "durationSec": 38.8,
+      "lines": [
+        {
+          "id": "12-18-l01",
+          "speaker": "部長",
+          "isMe": false,
+          "side": "left",
+          "text": "井上くんは、休みの日は何してるの。",
+          "zh": "井上，休息日你都在做什么呀？",
+          "audio": "audio/lines/p12/12-18/l01.mp3",
+          "durationMs": 2683,
+          "pauseAfterMs": 450,
+          "rateTag": "normal",
+          "kana": "いのうえくんわ、 やすみの ひわ なに してるの"
+        },
+        {
+          "id": "12-18-l02",
+          "speaker": "井上",
+          "isMe": true,
+          "side": "right",
+          "text": "最近、料理を少しずつ始めました。まだ簡単なものしか作れないんですけど。",
+          "zh": "最近开始一点点学做饭了，不过还只会做些简单的。",
+          "audio": "audio/lines/p12/12-18/l02.mp3",
+          "durationMs": 4944,
+          "pauseAfterMs": 450,
+          "rateTag": "normal",
+          "kana": "さいきん、 りょおりお すこしずつ はじめました、 まだ かんたんな ものしか つくれない んですけど"
+        },
+        {
+          "id": "12-18-l03",
+          "speaker": "部長",
+          "isMe": false,
+          "side": "left",
+          "text": "へえ、えらいね。僕も若い頃は自炊してたなあ。",
+          "zh": "哦，不错呀。我年轻的时候也自己做饭呢。",
+          "audio": "audio/lines/p12/12-18/l03.mp3",
+          "durationMs": 3577,
+          "pauseAfterMs": 450,
+          "rateTag": "normal",
+          "kana": "へえ、 えらいね、 ぼくも わかい ころわ じすい してたなあ"
+        },
+        {
+          "id": "12-18-l04",
+          "speaker": "井上",
+          "isMe": true,
+          "side": "right",
+          "text": "部長、料理されるんですか。",
+          "zh": "部长，您也做饭吗？",
+          "audio": "audio/lines/p12/12-18/l04.mp3",
+          "durationMs": 1871,
+          "pauseAfterMs": 400,
+          "rateTag": "normal",
+          "kana": "ぶちょお、 りょおり される んですか"
+        },
+        {
+          "id": "12-18-l05",
+          "speaker": "部長",
+          "isMe": false,
+          "side": "left",
+          "text": "今でも日曜日の夕飯は僕の担当だよ。カレーにはうるさいんだ。",
+          "zh": "现在周日的晚饭还是我负责呢。我对咖喱可是很挑剔的。",
+          "audio": "audio/lines/p12/12-18/l05.mp3",
+          "durationMs": 4447,
+          "pauseAfterMs": 450,
+          "rateTag": "normal",
+          "kana": "いまでも にちよおびの ゆうはんわ ぼくの たんとおだよ、 かれえにわ うるさい んだ"
+        },
+        {
+          "id": "12-18-l06",
+          "speaker": "井上",
+          "isMe": true,
+          "side": "right",
+          "text": "さすがですね。何かコツってあるんですか。",
+          "zh": "真不愧是您！有什么窍门吗？",
+          "audio": "audio/lines/p12/12-18/l06.mp3",
+          "durationMs": 2390,
+          "pauseAfterMs": 400,
+          "rateTag": "normal",
+          "kana": "さすがですね、 なにか こつって ある んですか"
+        },
+        {
+          "id": "12-18-l07",
+          "speaker": "部長",
+          "isMe": false,
+          "side": "left",
+          "text": "玉ねぎをね、とにかくじっくり炒める。最低三十分。",
+          "zh": "洋葱嘛，就是老老实实小火慢炒，至少三十分钟。",
+          "audio": "audio/lines/p12/12-18/l07.mp3",
+          "durationMs": 3926,
+          "pauseAfterMs": 450,
+          "rateTag": "normal",
+          "kana": "たまねぎおね、 とにかく じっくり いためる、 さいてえ さんじゅっぷん"
+        },
+        {
+          "id": "12-18-l08",
+          "speaker": "井上",
+          "isMe": true,
+          "side": "right",
+          "text": "三十分ですか！それは知りませんでした。勉強になります。今度、試してみます。",
+          "zh": "三十分钟吗！这我还真不知道。学到了，下次试一下。",
+          "audio": "audio/lines/p12/12-18/l08.mp3",
+          "durationMs": 5777,
+          "pauseAfterMs": 450,
+          "rateTag": "normal",
+          "kana": "さんじゅっぷんですか、 それわ しりませんでした、 べんきょおに なります、 こんど、 ためして みます"
+        },
+        {
+          "id": "12-18-l09",
+          "speaker": "部長",
+          "isMe": false,
+          "side": "left",
+          "text": "うまくできたら、感想聞かせてよ。",
+          "zh": "做得好的话告诉我感想哦。",
+          "audio": "audio/lines/p12/12-18/l09.mp3",
+          "durationMs": 2367,
+          "pauseAfterMs": 400,
+          "rateTag": "normal",
+          "kana": "うまくできたら、 かんそお きかせてよ"
+        },
+        {
+          "id": "12-18-l10",
+          "speaker": "井上",
+          "isMe": true,
+          "side": "right",
+          "text": "はい、ぜひご報告させてください。",
+          "zh": "好的，到时候一定向您汇报！",
+          "audio": "audio/lines/p12/12-18/l10.mp3",
+          "durationMs": 2271,
+          "pauseAfterMs": 600,
+          "rateTag": "normal",
+          "kana": "はい、 ぜひ ごほおこく させて ください"
+        }
+      ],
+      "altPrompts": [
+        {
+          "text": "最近は体調どうだい？",
+          "note": "长辈/上司关心",
+          "isTrap": false,
+          "audio": "audio/alts/p12/12-18/a01.mp3",
+          "kana": "さいきんわ たいちょおどおだい"
+        },
+        {
+          "text": "若い頃はよく行ったもんだよ。",
+          "note": "听长辈忆往昔，捧场",
+          "isTrap": false,
+          "audio": "audio/alts/p12/12-18/a02.mp3",
+          "kana": "わかい ころわ よく いった もんだよ"
+        },
+        {
+          "text": "まあ、無理だけはするなよ。",
+          "note": "关心你别太累",
+          "isTrap": false,
+          "audio": "audio/alts/p12/12-18/a03.mp3",
+          "kana": "まあ、 むりだけわ するなよ"
+        }
+      ],
+      "replyTiers": {
+        "short": "はい、勉強になります。",
+        "natural": "そうなんですね！すごいご経験ですね。",
+        "expand": "ありがとうございます。いつも気にかけていただいて、本当に心強いです。ぜひまたいろいろ教えてください。"
+      },
+      "quickReplies": null,
+      "katakana": [
+        {
+          "word": "カレー",
+          "mora": "カ・レー",
+          "origin": "curry",
+          "zh": "咖喱",
+          "audio": "audio/kata/k_c143148270.mp3"
+        },
+        {
+          "word": "コツ",
+          "mora": "コ・ツ",
+          "origin": "骨（常写片假名）",
+          "zh": "窍门、诀窍",
+          "audio": "audio/kata/k_e046b4e0ba.mp3"
+        }
+      ],
+      "keywords": [],
+      "holdouts": [
+        {
+          "id": "12-18-h01",
+          "text": "コーヒーは豆から挽くと、全然違うんだよ。",
+          "hintZh": "咖啡用豆子现磨的话，味道完全不一样哦。",
+          "sampleReply": "さすがですね！何かコツってあるんですか。",
+          "audio": "audio/holdout/p12/12-18/h01.mp3",
+          "durationMs": 2910,
+          "sampleReplyAudio": "audio/holdout/p12/12-18/r01.mp3",
+          "kana": "こおひいわ まめから ひくと、 ぜんぜん ちがう んだよ",
+          "sampleReplyKana": "さすがですね、 なにか こつって ある んですか"
+        },
+        {
+          "id": "12-18-h2",
+          "text": "たまには息抜きもしないとね。",
+          "hintZh": "礼貌回应并感谢",
+          "sampleReply": "はい、ありがとうございます。気をつけます。",
+          "audio": "audio/holdout/p12/12-18/h02.mp3",
+          "durationMs": 2059,
+          "sampleReplyAudio": "audio/holdout/p12/12-18/r02.mp3",
+          "kana": "たまにわ いきぬきも しないとね",
+          "sampleReplyKana": "はい、 ありがとお ございます、 きお つけます"
+        }
+      ],
+      "replyTiersAudio": {
+        "short": "audio/tiers/p12/12-18/short.mp3",
+        "natural": "audio/tiers/p12/12-18/natural.mp3",
+        "expand": "audio/tiers/p12/12-18/expand.mp3"
+      },
+      "replyTiersKana": {
+        "short": "はい、 べんきょおに なります",
+        "natural": "そおな んですね、 すごい ごけえけんですね",
+        "expand": "ありがとお ございます、 いつも きに かけて いただいて、 ほんとおに こころずよいです、 ぜひ また いろいろ おしえて ください"
+      }
+    },
+    {
+      "id": "12-19",
+      "titleZh": "稍长自我介绍（演讲独白）",
+      "titleJa": "長めの自己紹介",
+      "context": "",
+      "fullAudio": "audio/full/p12/12-19.mp3",
+      "durationSec": 55.6,
+      "lines": [
+        {
+          "id": "12-19-l01",
+          "speaker": "アレックス",
+          "isMe": false,
+          "side": "center",
+          "text": "皆さん、はじめまして。アレックスと申します。イギリスのマンチェスター出身です。",
+          "zh": "大家好，初次见面，我叫亚历克斯，来自英国曼彻斯特。",
+          "audio": "audio/lines/p12/12-19/l01.mp3",
+          "durationMs": 5939,
+          "pauseAfterMs": 600,
+          "rateTag": "normal",
+          "kana": "みなさん、 はじめまして、 あれっくすと もおします、 いぎりすの まんちぇすたあしゅっしんです"
+        },
+        {
+          "id": "12-19-l02",
+          "speaker": "アレックス",
+          "isMe": false,
+          "side": "center",
+          "text": "日本に来たのは、ちょうど四年前になります。もともとは大学で東洋史を勉強していて、交換留学で京都に一年住んだのがきっかけで、日本が大好きになりました。",
+          "zh": "来日本刚好四年。我本来在大学学东洋史，交换留学在京都住了一年，就是那个契机让我爱上了日本。",
+          "audio": "audio/lines/p12/12-19/l02.mp3",
+          "durationMs": 11910,
+          "pauseAfterMs": 650,
+          "rateTag": "normal",
+          "kana": "にっぽんに きた のわ、 ちょおど よねん まえに なります、 もともとわ だいがくで とおよおしお べんきょお して いて、 こおかんりゅうがくで きょおとに いちねん すんだ のが きっかけで、 にっぽんが だいすきに なりました"
+        },
+        {
+          "id": "12-19-l03",
+          "speaker": "アレックス",
+          "isMe": false,
+          "side": "center",
+          "text": "帰国してからも、やっぱり日本で働きたいという気持ちが強くて、今はこちらで、外国人観光客向けのガイドの仕事をしています。というのも、京都にいたとき、お寺の説明を英語で聞ける場所が少なくて、もったいないなと思ったんです。",
+          "zh": "回国后也依然很想在日本工作，现在在这边做面向外国游客的导游。因为之前在京都时，觉得能用英语听寺庙解说的地方太少，很可惜。",
+          "audio": "audio/lines/p12/12-19/l03.mp3",
+          "durationMs": 17085,
+          "pauseAfterMs": 650,
+          "rateTag": "normal",
+          "kana": "きこく してからも、 やっぱり にっぽんで はたらきたいと いう きもちが つよくて、 いまわ こちらで、 がいこくじん かんこおきゃくむけの がいどの しごとお して います、 とゆうのも、 きょおとに いた とき、 おてらの せつめえお ええごで きける ばしょが すくなくて、 もったいないなと おもった んです"
+        },
+        {
+          "id": "12-19-l04",
+          "speaker": "アレックス",
+          "isMe": false,
+          "side": "center",
+          "text": "趣味は、古い喫茶店めぐりです。ちなみに、今いちばん気に入っているのは神保町の小さなお店で、ナポリタンが絶品です。",
+          "zh": "爱好是探访老派咖啡馆。顺便一提，现在最喜欢的是神保町的一家小店，日式拿坡里意面堪称一绝。",
+          "audio": "audio/lines/p12/12-19/l04.mp3",
+          "durationMs": 9261,
+          "pauseAfterMs": 650,
+          "rateTag": "normal",
+          "kana": "しゅみわ、 ふるい きっさてん めぐりです、 ちなみに、 いま いちばん きにいって いる のわ じんぼおちょおの ちいさな おみせで、 なぽりたんが ぜっぴんです"
+        },
+        {
+          "id": "12-19-l05",
+          "speaker": "アレックス",
+          "isMe": false,
+          "side": "center",
+          "text": "まだまだ日本語は勉強中ですので、変なことを言っていたら、遠慮なく突っ込んでください。どうぞよろしくお願いします。",
+          "zh": "日语还在学习中，要是说了奇怪的话请别客气尽管吐槽。请多关照。",
+          "audio": "audio/lines/p12/12-19/l05.mp3",
+          "durationMs": 8137,
+          "pauseAfterMs": 700,
+          "rateTag": "normal",
+          "kana": "まだ まだ にほんごわ べんきょおちゅうですので、 へんな ことお いって いたら、 えんりょなくつっこんで ください、 どおぞ よろしくおねがいします"
+        }
+      ],
+      "altPrompts": [
+        {
+          "text": "それでは、二分程度で自己紹介をお願いします。",
+          "note": "主持邀请你做简短演讲",
+          "isTrap": false,
+          "audio": "audio/alts/p12/12-19/a01.mp3",
+          "kana": "それでわ、 にぶんてえどで じこしょおかいお おねがい します"
+        },
+        {
+          "text": "最後に、一言意気込みをどうぞ！",
+          "note": "结尾请说一句目标",
+          "isTrap": false,
+          "audio": "audio/alts/p12/12-19/a02.mp3",
+          "kana": "さいごに、 ひとこといきごみお どおぞ"
+        }
+      ],
+      "replyTiers": {
+        "short": "ワンと申します。これからよろしくお願いします。",
+        "natural": "皆さん、はじめまして。中国出身のワンです。日本に来て半年で、ITの仕事をしています。どうぞよろしくお願いいたします。",
+        "expand": "皆さん、はじめまして。ワンと申します。中国の出身で、現在は東京でITの仕事をしています。休日は料理や散歩を楽しんでいます。まだまだ勉強中ですが、皆さんと仲良くなれたら嬉しいです。よろしくお願いします。"
+      },
+      "quickReplies": null,
+      "katakana": [
+        {
+          "word": "アレックス",
+          "mora": "ア・レッ・ク・ス",
+          "origin": "Alex",
+          "zh": "亚历克斯（人名）",
+          "audio": "audio/kata/k_a076e3fdc7.mp3"
+        },
+        {
+          "word": "イギリス",
+          "mora": "イ・ギ・リ・ス",
+          "origin": "Inglez (葡语转音)",
+          "zh": "英国",
+          "audio": "audio/kata/k_67c73f17c8.mp3"
+        },
+        {
+          "word": "マンチェスター",
+          "mora": "マ・ン・チェ・ス・ター",
+          "origin": "Manchester",
+          "zh": "曼彻斯特",
+          "audio": "audio/kata/k_1d4f7c4332.mp3"
+        },
+        {
+          "word": "ガイド",
+          "mora": "ガ・イ・ド",
+          "origin": "guide",
+          "zh": "导游 / 向导",
+          "audio": "audio/kata/k_c25ce8ea37.mp3"
+        },
+        {
+          "word": "ナポリタン",
+          "mora": "ナ・ポ・リ・タ・ン",
+          "origin": "Napolitan（日本发明的番茄意面）",
+          "zh": "日式拿坡里番茄意面",
+          "audio": "audio/kata/k_00228953a2.mp3"
+        }
+      ],
+      "keywords": [],
+      "holdouts": [
+        {
+          "id": "12-19-h01",
+          "text": "さっきの喫茶店、何ていうお店なんですか。",
+          "hintZh": "刚才说的那家咖啡店叫什么名字呀？",
+          "sampleReply": "神保町の小さなお店です。後で場所をお送りしますね。",
+          "audio": "audio/holdout/p12/12-19/h01.mp3",
+          "durationMs": 2917,
+          "sampleReplyAudio": "audio/holdout/p12/12-19/r01.mp3",
+          "kana": "さっきの きっさてん、 なにていう おみせな んですか",
+          "sampleReplyKana": "じんぼおちょおの ちいさな おみせです、 あとで ばしょお おおくり しますね"
+        },
+        {
+          "id": "12-19-h2",
+          "text": "日本での目標を一つ教えてください。",
+          "hintZh": "说出一个简单目标",
+          "sampleReply": "日本語をもっと話せるようになって、友達をたくさん作りたいです。",
+          "audio": "audio/holdout/p12/12-19/h02.mp3",
+          "durationMs": 2859,
+          "sampleReplyAudio": "audio/holdout/p12/12-19/r02.mp3",
+          "kana": "にっぽんでの もくひょおお ひとつ おしえて ください",
+          "sampleReplyKana": "にほんごお もっと はなせる よおに なって、 ともだちお たくさん つくりたいです"
+        }
+      ],
+      "replyTiersAudio": {
+        "short": "audio/tiers/p12/12-19/short.mp3",
+        "natural": "audio/tiers/p12/12-19/natural.mp3",
+        "expand": "audio/tiers/p12/12-19/expand.mp3"
+      },
+      "replyTiersKana": {
+        "short": "わんと もおします、 これから よろしくおねがいします",
+        "natural": "みなさん、 はじめまして、 ちゅうごくしゅっしんの わんです、 にっぽんに きて はんとしで、 あいてぃいの しごとお して います、 どおぞ よろしく おねがい いたします",
+        "expand": "みなさん、 はじめまして、 わんと もおします、 ちゅうごくの しゅっしんで、 げんざいわ とおきょおで あいてぃいの しごとお して います、 きゅうじつわ りょおりや さんぽお たのしんで います、 まだ まだ べんきょおちゅうですが、 みなさんと なかよく なれたら うれしいです、 よろしくおねがいします"
+      }
+    },
+    {
+      "id": "12-20",
+      "titleZh": "告别与约下次（救命第二课）",
+      "titleJa": "別れ際と次の約束",
+      "context": "",
+      "fullAudio": "audio/full/p12/12-20.mp3",
+      "durationSec": 38.8,
+      "lines": [
+        {
+          "id": "12-20-l01",
+          "speaker": "ナナ",
+          "isMe": false,
+          "side": "left",
+          "text": "あ、もうこんな時間！そろそろ行かなきゃ。",
+          "zh": "啊，已经这么晚了！差不多该走了。",
+          "audio": "audio/lines/p12/12-20/l01.mp3",
+          "durationMs": 3073,
+          "pauseAfterMs": 350,
+          "rateTag": "normal",
+          "kana": "あ、 もおこんな じかん、 そろそろ いかなきゃ"
+        },
+        {
+          "id": "12-20-l02",
+          "speaker": "ユウ",
+          "isMe": true,
+          "side": "right",
+          "text": "え、もう？早くない？",
+          "zh": "诶，这就走了？是不是太早了？",
+          "audio": "audio/lines/p12/12-20/l02.mp3",
+          "durationMs": 2078,
+          "pauseAfterMs": 350,
+          "rateTag": "normal",
+          "kana": "え、 もお、 はやくない"
+        },
+        {
+          "id": "12-20-l03",
+          "speaker": "ナナ",
+          "isMe": false,
+          "side": "left",
+          "text": "明日、朝イチで会議なんだよね。ごめん。",
+          "zh": "明天一早有会议呢，抱歉啦。",
+          "audio": "audio/lines/p12/12-20/l03.mp3",
+          "durationMs": 3128,
+          "pauseAfterMs": 350,
+          "rateTag": "normal",
+          "kana": "あした、 あさ いちで かいぎな んだよね、 ごめん"
+        },
+        {
+          "id": "12-20-l04",
+          "speaker": "ユウ",
+          "isMe": true,
+          "side": "right",
+          "text": "そっか、それならしょうがないね。今日は来てくれてありがとう。",
+          "zh": "这样啊，那没办法。今天谢谢你过来。",
+          "audio": "audio/lines/p12/12-20/l04.mp3",
+          "durationMs": 3918,
+          "pauseAfterMs": 350,
+          "rateTag": "normal",
+          "kana": "そっか、 それなら しょおがないね、 きょおわ きて くれて ありがとお"
+        },
+        {
+          "id": "12-20-l05",
+          "speaker": "ナナ",
+          "isMe": false,
+          "side": "left",
+          "text": "こちらこそ。久々にいっぱい話せて楽しかった。",
+          "zh": "彼此彼此。好久没聊得这么尽兴了，好开心。",
+          "audio": "audio/lines/p12/12-20/l05.mp3",
+          "durationMs": 3115,
+          "pauseAfterMs": 350,
+          "rateTag": "normal",
+          "kana": "こちらこそ、 ひさびさに いっぱい はなせて たのしかった"
+        },
+        {
+          "id": "12-20-l06",
+          "speaker": "ユウ",
+          "isMe": true,
+          "side": "right",
+          "text": "じゃあ、次は来月あたりどう？あのタイ料理の店、まだ行けてないし。",
+          "zh": "那下次下个月左右怎么样？那家泰国菜馆还没去成呢。",
+          "audio": "audio/lines/p12/12-20/l06.mp3",
+          "durationMs": 5339,
+          "pauseAfterMs": 350,
+          "rateTag": "normal",
+          "kana": "じゃあ、 つぎわ らいげつあたり どお、 あの たいりょおりの みせ、 まだ いけて ないし"
+        },
+        {
+          "id": "12-20-l07",
+          "speaker": "ナナ",
+          "isMe": false,
+          "side": "left",
+          "text": "いいね！日程、またラインで決めよう。",
+          "zh": "好呀！具体日期回头在 LINE 上定吧。",
+          "audio": "audio/lines/p12/12-20/l07.mp3",
+          "durationMs": 2974,
+          "pauseAfterMs": 300,
+          "rateTag": "normal",
+          "kana": "いいね、 にってえ、 また らいんで きめよお"
+        },
+        {
+          "id": "12-20-l08",
+          "speaker": "ユウ",
+          "isMe": true,
+          "side": "right",
+          "text": "オッケー。気をつけて帰ってね。",
+          "zh": "OK，路上小心哦。",
+          "audio": "audio/lines/p12/12-20/l08.mp3",
+          "durationMs": 1957,
+          "pauseAfterMs": 350,
+          "rateTag": "normal",
+          "kana": "おっけえ、 きお つけて かえってね"
+        },
+        {
+          "id": "12-20-l09",
+          "speaker": "ナナ",
+          "isMe": false,
+          "side": "left",
+          "text": "うん、ありがと。じゃあねー。",
+          "zh": "嗯谢谢，拜拜——",
+          "audio": "audio/lines/p12/12-20/l09.mp3",
+          "durationMs": 2241,
+          "pauseAfterMs": 300,
+          "rateTag": "normal"
+        },
+        {
+          "id": "12-20-l10",
+          "speaker": "ユウ",
+          "isMe": true,
+          "side": "right",
+          "text": "またねー。",
+          "zh": "回头见——",
+          "audio": "audio/lines/p12/12-20/l10.mp3",
+          "durationMs": 437,
+          "pauseAfterMs": 1400,
+          "rateTag": "normal"
+        },
+        {
+          "id": "12-20-l11",
+          "speaker": "ナナ",
+          "isMe": false,
+          "side": "left",
+          "text": "昨日はありがと！めっちゃ楽しかったー。タイ料理、来月絶対行こうね！",
+          "zh": "（翌日 LINE）昨天谢谢啦！超开心——泰国菜下个月一定去哦！",
+          "audio": "audio/lines/p12/12-20/l11.mp3",
+          "durationMs": 5427,
+          "pauseAfterMs": 700,
+          "rateTag": "normal",
+          "kana": "きのおわ ありがと、 めっちゃ たのしかったあ、 たいりょおり、 らいげつ ぜったい いこおね"
+        }
+      ],
+      "altPrompts": [
+        {
+          "text": "今日はほんとに楽しかったです！",
+          "note": "道别表达开心",
+          "isTrap": false,
+          "audio": "audio/alts/p12/12-20/a01.mp3",
+          "kana": "きょおわ ほんとに たのしかったです"
+        },
+        {
+          "text": "着いたら連絡してね。",
+          "note": "到家报平安",
+          "isTrap": false,
+          "audio": "audio/alts/p12/12-20/a02.mp3",
+          "kana": "ついたら れんらく してね"
+        },
+        {
+          "text": "またすぐ会いましょう！",
+          "note": "约下次见面",
+          "isTrap": false,
+          "audio": "audio/alts/p12/12-20/a03.mp3",
+          "kana": "また すぐ あいましょお"
+        }
+      ],
+      "replyTiers": {
+        "short": "じゃあ、またね！",
+        "natural": "今日はありがとうございました。また会いましょう！",
+        "expand": "今日は本当に楽しかったです！ありがとうございました。また落ち着いたら、ぜひご飯行きましょうね。"
+      },
+      "quickReplies": null,
+      "katakana": [
+        {
+          "word": "朝イチ",
+          "mora": "あ・さ・イ・チ",
+          "origin": "朝一番（口语缩略）",
+          "zh": "一大早、早上头一件",
+          "audio": "audio/kata/k_c0a124971a.mp3"
+        },
+        {
+          "word": "タイ",
+          "mora": "タ・イ",
+          "origin": "Thailand",
+          "zh": "泰国",
+          "audio": "audio/kata/k_d9b6ded59a.mp3"
+        },
+        {
+          "word": "ライン",
+          "mora": "ラ・イ・ン",
+          "origin": "LINE",
+          "zh": "LINE",
+          "audio": "audio/kata/k_d66208e54c.mp3"
+        },
+        {
+          "word": "オッケー",
+          "mora": "オッ・ケー",
+          "origin": "OK",
+          "zh": "好的、OK",
+          "audio": "audio/kata/k_94af695c6f.mp3"
+        },
+        {
+          "word": "タイ",
+          "mora": "タ・イ",
+          "origin": "Thailand",
+          "zh": "泰国",
+          "audio": "audio/kata/k_d9b6ded59a.mp3"
+        }
+      ],
+      "keywords": [],
+      "holdouts": [
+        {
+          "id": "12-20-h01",
+          "text": "今日はお時間いただき、ありがとうございました。",
+          "hintZh": "今天非常感谢您抽出时间。",
+          "sampleReply": "こちらこそ、今日はありがとうございました。気をつけてお帰りください。",
+          "audio": "audio/holdout/p12/12-20/h01.mp3",
+          "durationMs": 2873,
+          "sampleReplyAudio": "audio/holdout/p12/12-20/r01.mp3",
+          "kana": "きょおわ お じかん いただき、 ありがとお ございました",
+          "sampleReplyKana": "こちらこそ、 きょおわ ありがとお ございました、 きお つけて おかえりください"
+        }
+      ],
+      "replyTiersAudio": {
+        "short": "audio/tiers/p12/12-20/short.mp3",
+        "natural": "audio/tiers/p12/12-20/natural.mp3",
+        "expand": "audio/tiers/p12/12-20/expand.mp3"
+      },
+      "replyTiersKana": {
+        "natural": "きょおわ ありがとお ございました、 また あいましょお",
+        "expand": "きょおわ ほんとおに たのしかったです、 ありがとお ございました、 また おちついたら、 ぜひ ごはん いきましょおね"
+      }
+    }
+  ]
+}

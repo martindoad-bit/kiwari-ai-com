@@ -1,0 +1,564 @@
+{
+  "id": "ear1",
+  "code": "耳1",
+  "batch": 5,
+  "batchLabel": "贯穿 · 只练耳朵",
+  "title": "广播与通知",
+  "shortTitle": "广播与通知",
+  "subtitle": "只练耳朵不用开口：抓关键词就知道该做什么（10 场）",
+  "model": "N→0",
+  "sceneCount": 10,
+  "totalDurationSec": 70.1,
+  "scenes": [
+    {
+      "id": "ear1-01",
+      "titleZh": "车站：列车进站",
+      "titleJa": "",
+      "context": "",
+      "fullAudio": "audio/full/ear1/ear1-01.mp3",
+      "durationSec": 8.5,
+      "lines": [
+        {
+          "id": "ear1-01-l01",
+          "speaker": "放送",
+          "isMe": false,
+          "side": "center",
+          "text": "まもなく、三番線に、渋谷行きがまいります。危ないですから、黄色い線の内側まで、お下がりください。",
+          "zh": "3 号站台开往涩谷的列车即将进站，请退到黄线以内。",
+          "audio": "audio/lines/ear1/ear1-01/l01.mp3",
+          "durationMs": 7875,
+          "pauseAfterMs": 650,
+          "rateTag": "normal",
+          "kana": "まもなく、 さんばんせんに、 しぶやいきが まいります、 あぶないですから、 きいろい せんの うちがわまで、 おさがりください"
+        }
+      ],
+      "altPrompts": [],
+      "replyTiers": null,
+      "quickReplies": null,
+      "katakana": [],
+      "keywords": [
+        {
+          "word": "○番線",
+          "meaning": "几号站台"
+        },
+        {
+          "word": "○○行き",
+          "meaning": "开往哪里"
+        },
+        {
+          "word": "まいります",
+          "meaning": "来了"
+        }
+      ],
+      "holdouts": [],
+      "quiz": [
+        {
+          "q": "这班车开往哪里？",
+          "opts": [
+            "新宿",
+            "渋谷",
+            "東京",
+            "池袋"
+          ],
+          "ans": 1
+        },
+        {
+          "q": "列车进几号站台？",
+          "opts": [
+            "1 号",
+            "2 号",
+            "3 号",
+            "4 号"
+          ],
+          "ans": 2
+        }
+      ]
+    },
+    {
+      "id": "ear1-02",
+      "titleZh": "车内：下一站",
+      "titleJa": "",
+      "context": "",
+      "fullAudio": "audio/full/ear1/ear1-02.mp3",
+      "durationSec": 8.5,
+      "lines": [
+        {
+          "id": "ear1-02-l01",
+          "speaker": "放送",
+          "isMe": false,
+          "side": "center",
+          "text": "次は、新宿、新宿です。お出口は右側です。中央線、山手線は、お乗り換えです。",
+          "zh": "下一站新宿，右侧开门，可换乘中央线山手线。",
+          "audio": "audio/lines/ear1/ear1-02/l01.mp3",
+          "durationMs": 7850,
+          "pauseAfterMs": 650,
+          "rateTag": "normal",
+          "kana": "つぎわ、 しんじゅく、 しんじゅくです、 おでぐちわ みぎがわです、 ちゅうおおせん、 やまのてせんわ、 おのりかえです"
+        }
+      ],
+      "altPrompts": [],
+      "replyTiers": null,
+      "quickReplies": null,
+      "katakana": [],
+      "keywords": [
+        {
+          "word": "お出口は右側／左側",
+          "meaning": "哪边开门"
+        },
+        {
+          "word": "お乗り換え",
+          "meaning": "换乘"
+        }
+      ],
+      "holdouts": [],
+      "quiz": [
+        {
+          "q": "下一站是？",
+          "opts": [
+            "渋谷",
+            "新宿",
+            "目黒",
+            "東京"
+          ],
+          "ans": 1
+        },
+        {
+          "q": "哪一侧车门打开？",
+          "opts": [
+            "左侧",
+            "右侧",
+            "两侧都开"
+          ],
+          "ans": 1
+        }
+      ]
+    },
+    {
+      "id": "ear1-03",
+      "titleZh": "列车延误",
+      "titleJa": "",
+      "context": "",
+      "fullAudio": "audio/full/ear1/ear1-03.mp3",
+      "durationSec": 9.5,
+      "lines": [
+        {
+          "id": "ear1-03-l01",
+          "speaker": "放送",
+          "isMe": false,
+          "side": "center",
+          "text": "ただいま、新宿駅で発生した人身事故の影響で、電車が遅れております。お急ぎのところ、ご迷惑をおかけしております。",
+          "zh": "因新宿站人身事故，电车晚点。",
+          "audio": "audio/lines/ear1/ear1-03/l01.mp3",
+          "durationMs": 8829,
+          "pauseAfterMs": 650,
+          "rateTag": "normal",
+          "kana": "ただいま、 しんじゅくえきで はっせえ した じんしんじこの ええきょおで、 でんしゃが おくれて おります、 おいそぎの ところ、 ごめえわくお おかけ して おります"
+        }
+      ],
+      "altPrompts": [],
+      "replyTiers": null,
+      "quickReplies": null,
+      "katakana": [],
+      "keywords": [
+        {
+          "word": "〜の影響で",
+          "meaning": "由于……"
+        },
+        {
+          "word": "遅れております",
+          "meaning": "晚点"
+        }
+      ],
+      "holdouts": [],
+      "quiz": [
+        {
+          "q": "广播说了什么情况？",
+          "opts": [
+            "准点到达",
+            "电车晚点",
+            "临时停靠",
+            "换乘通知"
+          ],
+          "ans": 1
+        },
+        {
+          "q": "事故发生在哪个站？",
+          "opts": [
+            "渋谷駅",
+            "新宿駅",
+            "上野駅",
+            "品川駅"
+          ],
+          "ans": 1
+        }
+      ]
+    },
+    {
+      "id": "ear1-04",
+      "titleZh": "停运、替代运输",
+      "titleJa": "",
+      "context": "",
+      "fullAudio": "audio/full/ear1/ear1-04.mp3",
+      "durationSec": 9.0,
+      "lines": [
+        {
+          "id": "ear1-04-l01",
+          "speaker": "放送",
+          "isMe": false,
+          "side": "center",
+          "text": "山手線は現在、全線で運転を見合わせております。振替輸送を実施しておりますので、他の路線をご利用ください。",
+          "zh": "山手线暂停，请利用其他线路替代运输。",
+          "audio": "audio/lines/ear1/ear1-04/l01.mp3",
+          "durationMs": 8308,
+          "pauseAfterMs": 650,
+          "rateTag": "normal",
+          "kana": "やまのてせんわ げんざい、 ぜんせんで うんてんお みあわせて おります、 ふりかえゆそおお じっし して おりますので、 たの ろせんお ごりよおください"
+        }
+      ],
+      "altPrompts": [],
+      "replyTiers": null,
+      "quickReplies": null,
+      "katakana": [],
+      "keywords": [
+        {
+          "word": "見合わせ",
+          "meaning": "暂停"
+        },
+        {
+          "word": "振替輸送",
+          "meaning": "替代运输"
+        }
+      ],
+      "holdouts": [],
+      "quiz": [
+        {
+          "q": "山手线现在是什么状态？",
+          "opts": [
+            "正常运行",
+            "轻微晚点",
+            "全线暂停",
+            "部分区间快车"
+          ],
+          "ans": 2
+        },
+        {
+          "q": "建议乘客怎么做？",
+          "opts": [
+            "留在车厢",
+            "改乘其他线路（替代运输）",
+            "等 5 分钟"
+          ],
+          "ans": 1
+        }
+      ]
+    },
+    {
+      "id": "ear1-05",
+      "titleZh": "快车不停站",
+      "titleJa": "",
+      "context": "",
+      "fullAudio": "audio/full/ear1/ear1-05.mp3",
+      "durationSec": 5.9,
+      "lines": [
+        {
+          "id": "ear1-05-l01",
+          "speaker": "放送",
+          "isMe": false,
+          "side": "center",
+          "text": "この電車は、快速です。目黒駅には止まりませんので、ご注意ください。",
+          "zh": "本次快速不停目黑站，请注意。",
+          "audio": "audio/lines/ear1/ear1-05/l01.mp3",
+          "durationMs": 5231,
+          "pauseAfterMs": 650,
+          "rateTag": "normal",
+          "kana": "この でんしゃわ、 かいそくです、 めぐろえきにわ とまりませんので、 ごちゅうい ください"
+        }
+      ],
+      "altPrompts": [],
+      "replyTiers": null,
+      "quickReplies": null,
+      "katakana": [],
+      "keywords": [
+        {
+          "word": "快速",
+          "meaning": "快车"
+        },
+        {
+          "word": "止まりません",
+          "meaning": "不停"
+        }
+      ],
+      "holdouts": [],
+      "quiz": [
+        {
+          "q": "这班电车停不停「目黒駅」？",
+          "opts": [
+            "停",
+            "不停（直接通过）",
+            "看情况"
+          ],
+          "ans": 1
+        }
+      ]
+    },
+    {
+      "id": "ear1-06",
+      "titleZh": "商店：快关门了",
+      "titleJa": "",
+      "context": "",
+      "fullAudio": "audio/full/ear1/ear1-06.mp3",
+      "durationSec": 8.3,
+      "lines": [
+        {
+          "id": "ear1-06-l01",
+          "speaker": "放送",
+          "isMe": false,
+          "side": "center",
+          "text": "本日も、ご来店いただきまして、誠にありがとうございます。当店は、まもなく閉店のお時間となります。",
+          "zh": "感谢光临，本店即将打烊。",
+          "audio": "audio/lines/ear1/ear1-06/l01.mp3",
+          "durationMs": 7620,
+          "pauseAfterMs": 650,
+          "rateTag": "normal",
+          "kana": "ほんじつも、 ごらいてん いただきまして、 まことに ありがとお ございます、 とおてんわ、 まもなく へえてんの お じかんと なります"
+        }
+      ],
+      "altPrompts": [],
+      "replyTiers": null,
+      "quickReplies": null,
+      "katakana": [],
+      "keywords": [
+        {
+          "word": "閉店",
+          "meaning": "关门"
+        },
+        {
+          "word": "まもなく",
+          "meaning": "马上"
+        }
+      ],
+      "holdouts": [],
+      "quiz": [
+        {
+          "q": "广播在提醒什么？",
+          "opts": [
+            "即将开业",
+            "马上打烊",
+            "限时半价",
+            "遗失物品招领"
+          ],
+          "ans": 1
+        }
+      ]
+    },
+    {
+      "id": "ear1-07",
+      "titleZh": "超市：限时特价",
+      "titleJa": "",
+      "context": "",
+      "fullAudio": "audio/full/ear1/ear1-07.mp3",
+      "durationSec": 4.8,
+      "lines": [
+        {
+          "id": "ear1-07-l01",
+          "speaker": "放送",
+          "isMe": false,
+          "side": "center",
+          "text": "ただいまより、お惣菜コーナーにて、タイムセールを行います。",
+          "zh": "现在开始熟食区限时特价。",
+          "audio": "audio/lines/ear1/ear1-07/l01.mp3",
+          "durationMs": 4126,
+          "pauseAfterMs": 650,
+          "rateTag": "normal",
+          "kana": "ただ いまより、 おそおざいこおなあにて、 たいむせえるお おこないます"
+        }
+      ],
+      "altPrompts": [],
+      "replyTiers": null,
+      "quickReplies": null,
+      "katakana": [
+        {
+          "word": "タイムセール",
+          "mora": "タ・イ・ム・セー・ル",
+          "origin": "time sale",
+          "zh": "限时特价",
+          "audio": "audio/kata/k_721c5fd3c8.mp3"
+        }
+      ],
+      "keywords": [],
+      "holdouts": [],
+      "quiz": [
+        {
+          "q": "哪个区域在搞限时特价？",
+          "opts": [
+            "饮料区",
+            "生鲜区",
+            "熟食区（お惣菜）",
+            "收银台"
+          ],
+          "ans": 2
+        }
+      ]
+    },
+    {
+      "id": "ear1-08",
+      "titleZh": "紧急地震速报",
+      "titleJa": "",
+      "context": "",
+      "fullAudio": "audio/full/ear1/ear1-08.mp3",
+      "durationSec": 4.3,
+      "lines": [
+        {
+          "id": "ear1-08-l01",
+          "speaker": "放送",
+          "isMe": false,
+          "side": "center",
+          "text": "緊急地震速報です。強い揺れに警戒してください。",
+          "zh": "紧急地震速报，请警惕强烈摇晃。",
+          "audio": "audio/lines/ear1/ear1-08/l01.mp3",
+          "durationMs": 3610,
+          "pauseAfterMs": 650,
+          "rateTag": "normal",
+          "kana": "きんきゅう じしんそくほおです、 つよい ゆれに けえかい して ください"
+        }
+      ],
+      "altPrompts": [],
+      "replyTiers": null,
+      "quickReplies": null,
+      "katakana": [],
+      "keywords": [
+        {
+          "word": "緊急地震速報",
+          "meaning": "地震速报"
+        },
+        {
+          "word": "揺れ",
+          "meaning": "摇晃"
+        }
+      ],
+      "holdouts": [],
+      "quiz": [
+        {
+          "q": "这是哪类紧急通知？",
+          "opts": [
+            "台风预警",
+            "紧急地震速报",
+            "火灾演练",
+            "停电通知"
+          ],
+          "ans": 1
+        }
+      ]
+    },
+    {
+      "id": "ear1-09",
+      "titleZh": "台风、计划停运",
+      "titleJa": "",
+      "context": "",
+      "fullAudio": "audio/full/ear1/ear1-09.mp3",
+      "durationSec": 5.3,
+      "lines": [
+        {
+          "id": "ear1-09-l01",
+          "speaker": "放送",
+          "isMe": false,
+          "side": "center",
+          "text": "台風の接近に伴い、明日は始発から、計画運休となります。",
+          "zh": "受台风影响，明天首班车起计划停运。",
+          "audio": "audio/lines/ear1/ear1-09/l01.mp3",
+          "durationMs": 4635,
+          "pauseAfterMs": 650,
+          "rateTag": "normal",
+          "kana": "たいふうの せっきんに ともない、 あしたわ しはつから、 けえかくうんきゅうと なります"
+        }
+      ],
+      "altPrompts": [],
+      "replyTiers": null,
+      "quickReplies": null,
+      "katakana": [],
+      "keywords": [
+        {
+          "word": "計画運休",
+          "meaning": "计划停运"
+        },
+        {
+          "word": "始発",
+          "meaning": "首班车"
+        }
+      ],
+      "holdouts": [],
+      "quiz": [
+        {
+          "q": "明天列车怎么运行？",
+          "opts": [
+            "正常运行",
+            "末班车提前",
+            "从首班车起计划停运",
+            "仅停急行"
+          ],
+          "ans": 2
+        }
+      ]
+    },
+    {
+      "id": "ear1-10",
+      "titleZh": "叫号",
+      "titleJa": "",
+      "context": "",
+      "fullAudio": "audio/full/ear1/ear1-10.mp3",
+      "durationSec": 6.0,
+      "lines": [
+        {
+          "id": "ear1-10-l01",
+          "speaker": "放送",
+          "isMe": false,
+          "side": "center",
+          "text": "番号札、二十五番でお待ちのお客様、三番窓口までお越しください。",
+          "zh": "25 号请到 3 号窗口。",
+          "audio": "audio/lines/ear1/ear1-10/l01.mp3",
+          "durationMs": 5340,
+          "pauseAfterMs": 650,
+          "rateTag": "normal",
+          "kana": "ばんごおさつ、 にじゅう ごばんで おまちの おきゃくさま、 さんばん まどぐちまで おこしください"
+        }
+      ],
+      "altPrompts": [],
+      "replyTiers": null,
+      "quickReplies": null,
+      "katakana": [],
+      "keywords": [
+        {
+          "word": "番号札○番",
+          "meaning": "几号"
+        },
+        {
+          "word": "○番窓口",
+          "meaning": "几号窗口"
+        }
+      ],
+      "holdouts": [],
+      "quiz": [
+        {
+          "q": "叫到的是几号？",
+          "opts": [
+            "15 号",
+            "25 号",
+            "3 号",
+            "35 号"
+          ],
+          "ans": 1
+        },
+        {
+          "q": "需要去哪个窗口？",
+          "opts": [
+            "1 号窗口",
+            "2 号窗口",
+            "3 号窗口",
+            "5 号窗口"
+          ],
+          "ans": 2
+        }
+      ]
+    }
+  ]
+}
