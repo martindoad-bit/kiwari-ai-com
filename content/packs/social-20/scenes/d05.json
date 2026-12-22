@@ -1,0 +1,248 @@
+{
+  "id": "d05",
+  "order": 7,
+  "originalTrack": 5,
+  "titleJa": "引っ越しの挨拶",
+  "titleZh": "搬家打招呼（拜访邻居）",
+  "category": "first_meet",
+  "register": "keigo",
+  "speakerCount": 2,
+  "lineCount": 8,
+  "katakanaCount": 1,
+  "durationSec": 47.9,
+  "fullAudio": "audio/full/D05_引っ越しの挨拶.mp3",
+  "hasVariations": true,
+  "variationPromptCount": 3,
+  "speakers": [
+    {
+      "id": "tamura",
+      "name": "田村",
+      "pan": -0.35,
+      "side": "left"
+    },
+    {
+      "id": "suzuki",
+      "name": "鈴木",
+      "pan": 0.35,
+      "side": "right"
+    }
+  ],
+  "lines": [
+    {
+      "id": "d05-l01",
+      "speaker": "tamura",
+      "audio": "audio/lines/d05/l01.mp3",
+      "durationMs": 5514,
+      "pauseAfterMs": 500,
+      "text": "こんにちは。隣の302号室に引っ越してきました、田村と申します。",
+      "ruby": "こんにちは。隣(となり)の302号室(ごうしつ)に引(ひ)っ越(こ)してきました、田村(たむら)と申(もう)します。",
+      "zh": "您好，我是刚搬到隔壁 302 室的田村。",
+      "intent": "表明邻居身份",
+      "keywords": [
+        "引っ越してきました",
+        "と申します"
+      ],
+      "katakana": [],
+      "chunks": [
+        {
+          "text": "隣の〜号室に引っ越してきました",
+          "meaning": "我搬到了隔壁……号房",
+          "intentId": "self_intro"
+        }
+      ]
+    },
+    {
+      "id": "d05-l02",
+      "speaker": "suzuki",
+      "audio": "audio/lines/d05/l02.mp3",
+      "durationMs": 3532,
+      "pauseAfterMs": 450,
+      "text": "あら、どうもご丁寧に。鈴木です。",
+      "ruby": "あら、どうもご丁寧(ていねい)に。鈴木(すずき)です。",
+      "zh": "哎呀，您真客气。我是铃木。",
+      "intent": "邻里友善回应",
+      "keywords": [
+        "ご丁寧に"
+      ],
+      "katakana": [],
+      "chunks": [
+        {
+          "text": "どうもご丁寧に",
+          "meaning": "您太客气了/太周到了",
+          "intentId": "polite_cue"
+        }
+      ]
+    },
+    {
+      "id": "d05-l03",
+      "speaker": "tamura",
+      "audio": "audio/lines/d05/l03.mp3",
+      "durationMs": 3273,
+      "pauseAfterMs": 500,
+      "text": "これ、つまらないものですが、よろしければどうぞ。",
+      "ruby": "これ、つまらないものですが、よろしければどうぞ。",
+      "zh": "这点小东西不成敬意，请收下。",
+      "intent": "送伴手礼的固定谦辞",
+      "keywords": [
+        "つまらないものですが"
+      ],
+      "katakana": [],
+      "chunks": [
+        {
+          "text": "つまらないものですが、よろしければどうぞ",
+          "meaning": "小小心意请收下（送礼固定句）",
+          "intentId": "give_gift"
+        }
+      ]
+    },
+    {
+      "id": "d05-l04",
+      "speaker": "suzuki",
+      "audio": "audio/lines/d05/l04.mp3",
+      "durationMs": 5003,
+      "pauseAfterMs": 450,
+      "text": "まあ、ありがとうございます。どちらから越してこられたんですか。",
+      "ruby": "まあ、ありがとうございます。どちらから越(こ)してこられたんですか。",
+      "zh": "哎呀，谢谢您。您是从哪儿搬过来的？",
+      "intent": "道谢并寒暄来源地",
+      "keywords": [
+        "どちらから越してこられた"
+      ],
+      "katakana": [],
+      "chunks": []
+    },
+    {
+      "id": "d05-l05",
+      "speaker": "tamura",
+      "audio": "audio/lines/d05/l05.mp3",
+      "durationMs": 3220,
+      "pauseAfterMs": 450,
+      "text": "名古屋からです。転勤でこちらに来ました。",
+      "ruby": "名古屋(なごや)からです。転勤(てんきん)でこちらに来(き)ました。",
+      "zh": "从名古屋来的，因为工作调动搬来这边。",
+      "intent": "回答原居地和原因",
+      "keywords": [
+        "転勤で"
+      ],
+      "katakana": [],
+      "chunks": [
+        {
+          "text": "転勤でこちらに来ました",
+          "meaning": "因工作调动来到这边",
+          "intentId": "explain_reason"
+        }
+      ]
+    },
+    {
+      "id": "d05-l06",
+      "speaker": "suzuki",
+      "audio": "audio/lines/d05/l06.mp3",
+      "durationMs": 10709,
+      "pauseAfterMs": 500,
+      "text": "そうですか。このあたりは静かで住みやすいですよ。ゴミの日だけ気をつけてくださいね。燃えるゴミは月曜と木曜です。",
+      "ruby": "そうですか。このあたりは静(しず)かで住(す)みやすいですよ。ゴミの日(ひ)だけ気(き)をつけてくださいね。燃(も)えるゴミは月曜(げつよう)と木曜(もくよう)です。",
+      "zh": "这样啊。这一带很安静宜居。就是要注意一下倒垃圾的日子，可燃垃圾是周一和周四。",
+      "intent": "分享周边生活提示",
+      "keywords": [
+        "ゴミ",
+        "燃えるゴミ",
+        "月曜と木曜"
+      ],
+      "katakana": [
+        {
+          "word": "ゴミ",
+          "mora": "ゴ・ミ",
+          "origin": "日语固有词（常写作片假名）",
+          "zh": "垃圾"
+        }
+      ],
+      "chunks": [
+        {
+          "text": "〜だけ気をつけてくださいね",
+          "meaning": "只需要注意一下……就好",
+          "intentId": "give_tip"
+        }
+      ]
+    },
+    {
+      "id": "d05-l07",
+      "speaker": "tamura",
+      "audio": "audio/lines/d05/l07.mp3",
+      "durationMs": 8251,
+      "pauseAfterMs": 450,
+      "text": "月曜と木曜ですね。わかりました。何かとご迷惑をおかけするかもしれませんが、よろしくお願いします。",
+      "ruby": "月曜(げつよう)と木曜(もくよう)ですね。わかりました。何(なに)かとご迷惑(めいわく)をおかけするかもしれませんが、よろしくお願(ねが)いします。",
+      "zh": "周一和周四对吧，知道了。今后可能会给您添麻烦，请多关照。",
+      "intent": "复述确认并提前致歉",
+      "keywords": [
+        "ご迷惑をおかけするかもしれません"
+      ],
+      "katakana": [],
+      "chunks": [
+        {
+          "text": "何かとご迷惑をおかけするかもしれませんが",
+          "meaning": "今后可能多有打扰（日本邻里/职场高频谦辞）",
+          "intentId": "apology_polite"
+        }
+      ]
+    },
+    {
+      "id": "d05-l08",
+      "speaker": "suzuki",
+      "audio": "audio/lines/d05/l08.mp3",
+      "durationMs": 4520,
+      "pauseAfterMs": 600,
+      "text": "こちらこそ。何かあったら、声をかけてくださいね。",
+      "ruby": "こちらこそ。何(なに)かあったら、声(こえ)をかけてくださいね。",
+      "zh": "彼此彼此。有什么事随时叫我哦。",
+      "intent": "收尾示好",
+      "keywords": [
+        "声をかけてくださいね"
+      ],
+      "katakana": [],
+      "chunks": [
+        {
+          "text": "何かあったら、声をかけてくださいね",
+          "meaning": "有事随时跟我说/打招呼",
+          "intentId": "offer_help"
+        }
+      ]
+    }
+  ],
+  "variations": [
+    {
+      "targetLineId": "d05-l06",
+      "intent": "听懂并确认倒垃圾规则等生活提醒",
+      "prompts": [
+        {
+          "id": "d05-v01",
+          "audio": "audio/variations/d05/v01.mp3",
+          "durationMs": 3094,
+          "text": "プラスチックのゴミは毎週水曜日ですよ。",
+          "zh": "塑料垃圾是每周三哦。",
+          "register": "polite"
+        },
+        {
+          "id": "d05-v02",
+          "audio": "audio/variations/d05/v02.mp3",
+          "durationMs": 3742,
+          "text": "夜十時以降は洗濯機を回さない方がいいですよ。",
+          "zh": "晚上十点以后最好别开洗衣机哦。",
+          "register": "polite"
+        },
+        {
+          "id": "d05-v03",
+          "audio": "audio/variations/d05/v03.mp3",
+          "durationMs": 2753,
+          "text": "ゴミは朝八時までに出してくださいね。",
+          "zh": "垃圾请在早上八点前丢出去。",
+          "register": "polite"
+        }
+      ],
+      "sampleReplies": [
+        "わかりました、教えていただきありがとうございます。",
+        "なるほど、気をつけます。"
+      ]
+    }
+  ]
+}

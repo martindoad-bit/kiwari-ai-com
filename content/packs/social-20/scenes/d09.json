@@ -1,0 +1,320 @@
+{
+  "id": "d09",
+  "order": 11,
+  "originalTrack": 9,
+  "titleJa": "趣味の話",
+  "titleZh": "聊兴趣爱好",
+  "category": "expand",
+  "register": "polite",
+  "speakerCount": 2,
+  "lineCount": 9,
+  "katakanaCount": 5,
+  "durationSec": 50.3,
+  "fullAudio": "audio/full/D09_趣味の話.mp3",
+  "hasVariations": true,
+  "variationPromptCount": 3,
+  "speakers": [
+    {
+      "id": "matsumoto",
+      "name": "松本",
+      "pan": -0.35,
+      "side": "left"
+    },
+    {
+      "id": "kimura",
+      "name": "木村",
+      "pan": 0.35,
+      "side": "right"
+    }
+  ],
+  "lines": [
+    {
+      "id": "d09-l01",
+      "speaker": "matsumoto",
+      "audio": "audio/lines/d09/l01.mp3",
+      "durationMs": 3058,
+      "pauseAfterMs": 450,
+      "text": "休みの日は、何をして過ごしているんですか。",
+      "ruby": "休(やす)みの日(ひ)は、何(なに)をして過(す)ごしているんですか。",
+      "zh": "休息日你一般怎么过？",
+      "intent": "自然引出爱好话题",
+      "keywords": [
+        "休みの日は何をして"
+      ],
+      "katakana": [],
+      "chunks": [
+        {
+          "text": "休みの日は、何をして過ごしているんですか",
+          "meaning": "比直问「趣味は？」更自然的说法",
+          "intentId": "ask_hobby"
+        }
+      ]
+    },
+    {
+      "id": "d09-l02",
+      "speaker": "kimura",
+      "audio": "audio/lines/d09/l02.mp3",
+      "durationMs": 4975,
+      "pauseAfterMs": 450,
+      "text": "最近はサウナにハマってます。週末は、ほぼ毎週行ってますね。",
+      "ruby": "最近(さいきん)はサウナにハマってます。週末(しゅうまつ)は、ほぼ毎週行(まいしゅうい)ってますね。",
+      "zh": "最近沉迷蒸桑拿，周末几乎每周都去。",
+      "intent": "介绍最近沉迷的事",
+      "keywords": [
+        "サウナ",
+        "ハマってます"
+      ],
+      "katakana": [
+        {
+          "word": "サウナ",
+          "mora": "サ・ウ・ナ",
+          "origin": "sauna",
+          "zh": "桑拿"
+        },
+        {
+          "word": "ハマって",
+          "mora": "ハ・マッ・テ",
+          "origin": "嵌る（常用片假名）",
+          "zh": "沉迷、入坑"
+        }
+      ],
+      "chunks": [
+        {
+          "text": "最近は〜にハマってます",
+          "meaning": "最近沉迷于……（超高频）",
+          "intentId": "hobby"
+        }
+      ]
+    },
+    {
+      "id": "d09-l03",
+      "speaker": "matsumoto",
+      "audio": "audio/lines/d09/l03.mp3",
+      "durationMs": 4384,
+      "pauseAfterMs": 450,
+      "text": "サウナ、流行ってますよね。何がそんなにいいんですか。",
+      "ruby": "サウナ、流行(はや)ってますよね。何(なに)がそんなにいいんですか。",
+      "zh": "桑拿最近很火呀。它到底哪里好？",
+      "intent": "顺势提问魅力点",
+      "keywords": [
+        "何がそんなにいいんですか"
+      ],
+      "katakana": [
+        {
+          "word": "サウナ",
+          "mora": "サ・ウ・ナ",
+          "origin": "sauna",
+          "zh": "桑拿"
+        }
+      ],
+      "chunks": [
+        {
+          "text": "何がそんなにいいんですか",
+          "meaning": "它好在哪里呀？（让对方滔滔不绝神句）",
+          "intentId": "follow_up"
+        }
+      ]
+    },
+    {
+      "id": "d09-l04",
+      "speaker": "kimura",
+      "audio": "audio/lines/d09/l04.mp3",
+      "durationMs": 9871,
+      "pauseAfterMs": 450,
+      "text": "サウナに入って、水風呂に入って、外で休憩する。これを繰り返すと、頭がすっきりするんですよ。「ととのう」って言うんですけど。",
+      "ruby": "サウナに入(はい)って、水風呂(みずぶろ)に入(はい)って、外(そと)で休憩(きゅうけい)する。これを繰(く)り返(かえ)すと、頭(あたま)がすっきりするんですよ。「ととのう」って言(い)うんですけど。",
+      "zh": "蒸完桑拿泡冷水池，再去外面歇会儿。反复这么做脑子会特别清爽，叫「ととのう（进入调和状态）」。",
+      "intent": "用步骤解释一个概念",
+      "keywords": [
+        "サウナ",
+        "水風呂",
+        "ととのう"
+      ],
+      "katakana": [
+        {
+          "word": "サウナ",
+          "mora": "サ・ウ・ナ",
+          "origin": "sauna",
+          "zh": "桑拿"
+        }
+      ],
+      "chunks": [
+        {
+          "text": "これを繰り返すと、〜んですよ",
+          "meaning": "反复这么做的话就会……",
+          "intentId": "explain_process"
+        }
+      ]
+    },
+    {
+      "id": "d09-l05",
+      "speaker": "matsumoto",
+      "audio": "audio/lines/d09/l05.mp3",
+      "durationMs": 7124,
+      "pauseAfterMs": 450,
+      "text": "聞いたことあります。私はランニングなんですけど、走ったあとの感じに近いのかもしれませんね。",
+      "ruby": "聞(き)いたことあります。私(わたし)はランニングなんですけど、走(はし)ったあとの感(かん)じに近(ちか)いのかもしれませんね。",
+      "zh": "我听说过。我是爱跑步，也许跟跑完步的感觉差不多吧。",
+      "intent": "联系自身爱好寻找共鸣",
+      "keywords": [
+        "ランニング",
+        "近いのかもしれません"
+      ],
+      "katakana": [
+        {
+          "word": "ランニング",
+          "mora": "ラ・ン・ニ・ン・グ",
+          "origin": "running",
+          "zh": "跑步"
+        }
+      ],
+      "chunks": [
+        {
+          "text": "〜に近いのかもしれませんね",
+          "meaning": "说不定和……很像呢",
+          "intentId": "empathy"
+        }
+      ]
+    },
+    {
+      "id": "d09-l06",
+      "speaker": "kimura",
+      "audio": "audio/lines/d09/l06.mp3",
+      "durationMs": 3977,
+      "pauseAfterMs": 450,
+      "text": "あ、それ近いと思います！どのくらい走るんですか。",
+      "ruby": "あ、それ近(ちか)いと思(おも)います！どのくらい走(はし)るんですか。",
+      "zh": "啊，我觉得很像！你一般跑多少？",
+      "intent": "肯定共鸣并反问细节",
+      "keywords": [
+        "どのくらい走るんですか"
+      ],
+      "katakana": [],
+      "chunks": []
+    },
+    {
+      "id": "d09-l07",
+      "speaker": "matsumoto",
+      "audio": "audio/lines/d09/l07.mp3",
+      "durationMs": 6527,
+      "pauseAfterMs": 450,
+      "text": "週に三回、五キロくらいです。来年はハーフマラソンに出てみようかなと思ってて。",
+      "ruby": "週(しゅう)に三回(さんかい)、五(ご)キロくらいです。来年(らいねん)はハーフマラソンに出(で)てみようかなと思(おも)ってて。",
+      "zh": "一周三次，大概五公里。想着明年要不要报名半程马拉松试试。",
+      "intent": "说明频率和小目标",
+      "keywords": [
+        "キロ",
+        "ハーフマラソン"
+      ],
+      "katakana": [
+        {
+          "word": "キロ",
+          "mora": "キ・ロ",
+          "origin": "kilometer",
+          "zh": "公里"
+        },
+        {
+          "word": "ハーフマラソン",
+          "mora": "ハー・フ・マ・ラ・ソ・ン",
+          "origin": "half marathon",
+          "zh": "半程马拉松"
+        }
+      ],
+      "chunks": [
+        {
+          "text": "〜てみようかなと思ってて",
+          "meaning": "我在想要不要试着……",
+          "intentId": "express_goal"
+        }
+      ]
+    },
+    {
+      "id": "d09-l08",
+      "speaker": "kimura",
+      "audio": "audio/lines/d09/l08.mp3",
+      "durationMs": 5058,
+      "pauseAfterMs": 400,
+      "text": "すごい。じゃあ、走ったあとにサウナ、最高の組み合わせですよ。",
+      "ruby": "すごい。じゃあ、走(はし)ったあとにサウナ、最高(さいこう)の組(く)み合(あ)わせですよ。",
+      "zh": "厉害。那跑完步再去蒸桑拿，简直绝配。",
+      "intent": "把两人的爱好组合起来",
+      "keywords": [
+        "サウナ",
+        "最高の組み合わせ"
+      ],
+      "katakana": [
+        {
+          "word": "サウナ",
+          "mora": "サ・ウ・ナ",
+          "origin": "sauna",
+          "zh": "桑拿"
+        }
+      ],
+      "chunks": [
+        {
+          "text": "最高の組み合わせ",
+          "meaning": "绝配 / 最棒的组合",
+          "intentId": "compliment"
+        }
+      ]
+    },
+    {
+      "id": "d09-l09",
+      "speaker": "matsumoto",
+      "audio": "audio/lines/d09/l09.mp3",
+      "durationMs": 1183,
+      "pauseAfterMs": 600,
+      "text": "それ、いいですね。",
+      "ruby": "それ、いいですね。",
+      "zh": "那个主意真不错。",
+      "intent": "轻松收尾赞同",
+      "keywords": [
+        "それ、いいですね"
+      ],
+      "katakana": [],
+      "chunks": [
+        {
+          "text": "それ、いいですね",
+          "meaning": "这个真不错（高频短回应）",
+          "intentId": "accept"
+        }
+      ]
+    }
+  ],
+  "variations": [
+    {
+      "targetLineId": "d09-l01",
+      "intent": "回应关于休息日和爱好的多种问法",
+      "prompts": [
+        {
+          "id": "d09-v01",
+          "audio": "audio/variations/d09/v01.mp3",
+          "durationMs": 1700,
+          "text": "何かご趣味ってありますか。",
+          "zh": "您有什么兴趣爱好吗？",
+          "register": "polite"
+        },
+        {
+          "id": "d09-v02",
+          "audio": "audio/variations/d09/v02.mp3",
+          "durationMs": 2230,
+          "text": "週末はいつも何してるんですか。",
+          "zh": "周末通常在做什么呀？",
+          "register": "polite"
+        },
+        {
+          "id": "d09-v03",
+          "audio": "audio/variations/d09/v03.mp3",
+          "durationMs": 2742,
+          "text": "最近ハマってること、何かあります？",
+          "zh": "最近有沉迷什么事情吗？",
+          "register": "casual"
+        }
+      ],
+      "sampleReplies": [
+        "最近はサウナにハマってます。",
+        "休みの日はよくランニングをしています。"
+      ]
+    }
+  ]
+}

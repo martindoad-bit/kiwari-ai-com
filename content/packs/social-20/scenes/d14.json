@@ -1,0 +1,358 @@
+{
+  "id": "d14",
+  "order": 1,
+  "originalTrack": 14,
+  "titleJa": "聞き返す・話をつなぐ",
+  "titleZh": "没听清时反问与接话（救命第一课）",
+  "category": "survival",
+  "register": "mixed",
+  "speakerCount": 2,
+  "lineCount": 12,
+  "katakanaCount": 2,
+  "durationSec": 39.2,
+  "fullAudio": "audio/full/D14_聞き返す・話をつなぐ.mp3",
+  "hasVariations": true,
+  "variationPromptCount": 6,
+  "speakers": [
+    {
+      "id": "yuto",
+      "name": "悠斗",
+      "pan": -0.35,
+      "side": "left"
+    },
+    {
+      "id": "rin",
+      "name": "リン",
+      "pan": 0.35,
+      "side": "right"
+    }
+  ],
+  "lines": [
+    {
+      "id": "d14-l01",
+      "speaker": "yuto",
+      "audio": "audio/lines/d14/l01.mp3",
+      "durationMs": 3155,
+      "pauseAfterMs": 450,
+      "text": "あれ、リンさんって、こっち来てけっこう経つんでしたっけ？",
+      "ruby": "あれ、リンさんって、こっち来(き)てけっこう経(た)つんでしたっけ？",
+      "zh": "哎，林小姐你来这边是不是已经挺久了？（故意偏快语速）",
+      "intent": "真实快语速确认信息",
+      "keywords": [
+        "〜んでしたっけ？"
+      ],
+      "katakana": [
+        {
+          "word": "リン",
+          "mora": "リ・ン",
+          "origin": "Lin",
+          "zh": "林（人名）"
+        }
+      ],
+      "chunks": [
+        {
+          "text": "〜んでしたっけ？",
+          "meaning": "是不是……来着？（确认模糊记忆，口语高频）",
+          "intentId": "confirm"
+        }
+      ],
+      "rateTag": "fast"
+    },
+    {
+      "id": "d14-l02",
+      "speaker": "rin",
+      "audio": "audio/lines/d14/l02.mp3",
+      "durationMs": 2343,
+      "pauseAfterMs": 400,
+      "text": "すみません、もう一回いいですか。",
+      "ruby": "すみません、もう一回(いっかい)いいですか。",
+      "zh": "不好意思，可以再说一遍吗？",
+      "intent": "救命神句：请求重说",
+      "keywords": [
+        "もう一回いいですか"
+      ],
+      "katakana": [],
+      "chunks": [
+        {
+          "text": "すみません、もう一回いいですか",
+          "meaning": "没听清时万能救命第一句",
+          "intentId": "ask_repeat"
+        }
+      ],
+      "registerAlts": {
+        "formal": "恐れ入りますが、もう一度おっしゃっていただけますでしょうか。",
+        "polite": "すみません、もう一回いいですか。",
+        "casual": "ごめん、もう一回言って？"
+      }
+    },
+    {
+      "id": "d14-l03",
+      "speaker": "yuto",
+      "audio": "audio/lines/d14/l03.mp3",
+      "durationMs": 5029,
+      "pauseAfterMs": 400,
+      "text": "あ、ごめん、早かったよね。日本に来て、長いんだっけ？",
+      "ruby": "あ、ごめん、早(はや)かったよね。日本(にほん)に来(き)て、長(なが)いんだっけ？",
+      "zh": "啊抱歉，我说快了吧。你来日本已经很久了吗？",
+      "intent": "对方放慢并换简单说法",
+      "keywords": [
+        "長いんだっけ？"
+      ],
+      "katakana": [],
+      "chunks": []
+    },
+    {
+      "id": "d14-l04",
+      "speaker": "rin",
+      "audio": "audio/lines/d14/l04.mp3",
+      "durationMs": 1242,
+      "pauseAfterMs": 450,
+      "text": "あ、三年です。",
+      "ruby": "あ、三年(さんねん)です。",
+      "zh": "啊，三年了。",
+      "intent": "简洁回答核心问题",
+      "keywords": [
+        "三年です"
+      ],
+      "katakana": [],
+      "chunks": []
+    },
+    {
+      "id": "d14-l05",
+      "speaker": "rin",
+      "audio": "audio/lines/d14/l05.mp3",
+      "durationMs": 2578,
+      "pauseAfterMs": 450,
+      "text": "「でしたっけ」って、どういう意味ですか。",
+      "ruby": "「でしたっけ」って、どういう意味(いみ)ですか。",
+      "zh": "「でしたっけ」是什么意思呀？",
+      "intent": "救命神句：追问生词含义",
+      "keywords": [
+        "どういう意味ですか"
+      ],
+      "katakana": [],
+      "chunks": [
+        {
+          "text": "「〇〇」って、どういう意味ですか",
+          "meaning": "XX 是什么意思？（当场学会生词的神句）",
+          "intentId": "ask_meaning"
+        }
+      ]
+    },
+    {
+      "id": "d14-l06",
+      "speaker": "yuto",
+      "audio": "audio/lines/d14/l06.mp3",
+      "durationMs": 2950,
+      "pauseAfterMs": 400,
+      "text": "「だったよね？」って、確認するときに使うんだよ。",
+      "ruby": "「だったよね？」って、確認(かくにん)するときに使(つか)うんだよ。",
+      "zh": "就是「好像是……对吧？」，用来确认记忆的时候用。",
+      "intent": "用更简单日语解释词义",
+      "keywords": [
+        "確認するときに使う"
+      ],
+      "katakana": [],
+      "chunks": []
+    },
+    {
+      "id": "d14-l07",
+      "speaker": "rin",
+      "audio": "audio/lines/d14/l07.mp3",
+      "durationMs": 2702,
+      "pauseAfterMs": 450,
+      "text": "なるほど。勉強になります。",
+      "ruby": "なるほど。勉強(べんきょう)になります。",
+      "zh": "原来如此，学到了。",
+      "intent": "正反馈收尾",
+      "keywords": [
+        "勉強になります"
+      ],
+      "katakana": [],
+      "chunks": [
+        {
+          "text": "勉強になります",
+          "meaning": "学到了/受教了（极好用高情商句）",
+          "intentId": "thank"
+        }
+      ]
+    },
+    {
+      "id": "d14-l08",
+      "speaker": "yuto",
+      "audio": "audio/lines/d14/l08.mp3",
+      "durationMs": 3876,
+      "pauseAfterMs": 400,
+      "text": "ちなみにさ、この店、餃子が羽根つきで有名なんだよ。",
+      "ruby": "ちなみにさ、この店(みせ)、餃子(ぎょうざ)が羽根(はね)つきで有名(ゆうめい)なんだよ。",
+      "zh": "顺便一提啊，这家店的冰花煎饺很有名哦。",
+      "intent": "抛新话题与生词",
+      "keywords": [
+        "ちなみにさ",
+        "羽根つき"
+      ],
+      "katakana": [],
+      "chunks": [
+        {
+          "text": "ちなみにさ、〜",
+          "meaning": "顺便说一下啊……",
+          "intentId": "topic_start"
+        }
+      ]
+    },
+    {
+      "id": "d14-l09",
+      "speaker": "rin",
+      "audio": "audio/lines/d14/l09.mp3",
+      "durationMs": 602,
+      "pauseAfterMs": 400,
+      "text": "はねつき？",
+      "ruby": "はねつき？",
+      "zh": "羽根つき？（抓关键词反问）",
+      "intent": "最省力救命法：复读生词加问号",
+      "keywords": [
+        "はねつき？"
+      ],
+      "katakana": [],
+      "chunks": [
+        {
+          "text": "（没听懂的词）？",
+          "meaning": "直接复读关键词加升调，对方自然就会解释",
+          "intentId": "ask_meaning"
+        }
+      ]
+    },
+    {
+      "id": "d14-l10",
+      "speaker": "yuto",
+      "audio": "audio/lines/d14/l10.mp3",
+      "durationMs": 4519,
+      "pauseAfterMs": 400,
+      "text": "焼くと、周りにパリパリの薄い皮ができるの。羽みたいに。",
+      "ruby": "焼(や)くと、周(まわ)りにパリパリの薄(うす)い皮(かわ)ができるの。羽(はね)みたいに。",
+      "zh": "煎的时候周围会结一层脆脆的薄皮，像翅膀一样。",
+      "intent": "用拟态词画面化解释",
+      "keywords": [
+        "パリパリ"
+      ],
+      "katakana": [
+        {
+          "word": "パリパリ",
+          "mora": "パ・リ・パ・リ",
+          "origin": "拟态词",
+          "zh": "脆脆的、酥脆"
+        }
+      ],
+      "chunks": []
+    },
+    {
+      "id": "d14-l11",
+      "speaker": "rin",
+      "audio": "audio/lines/d14/l11.mp3",
+      "durationMs": 3360,
+      "pauseAfterMs": 350,
+      "text": "ああ、見たことある！食べてみたいです。",
+      "ruby": "ああ、見(み)たことある！食(た)べてみたいです。",
+      "zh": "啊啊，我见过！好想尝尝。",
+      "intent": "理解并表达兴趣",
+      "keywords": [
+        "見たことある",
+        "食べてみたいです"
+      ],
+      "katakana": [],
+      "chunks": [
+        {
+          "text": "〜てみたいです",
+          "meaning": "想试试……",
+          "intentId": "express_wish"
+        }
+      ]
+    },
+    {
+      "id": "d14-l12",
+      "speaker": "yuto",
+      "audio": "audio/lines/d14/l12.mp3",
+      "durationMs": 1667,
+      "pauseAfterMs": 600,
+      "text": "じゃあ、頼もう頼もう。",
+      "ruby": "じゃあ、頼(たの)もう頼(たの)もう。",
+      "zh": "那点吧点吧！",
+      "intent": "顺畅推动行动",
+      "keywords": [
+        "頼もう頼もう"
+      ],
+      "katakana": [],
+      "chunks": []
+    }
+  ],
+  "variations": [
+    {
+      "targetLineId": "d14-l02",
+      "intent": "听到太快/含糊的话，立即请求重说或放慢",
+      "prompts": [
+        {
+          "id": "d14-v01",
+          "audio": "audio/variations/d14/v01.mp3",
+          "durationMs": 4594,
+          "text": "あ、ちなみに来週の件なんですけど、木曜の午後ってご都合いかがでしたっけ？",
+          "zh": "啊顺便下周那事，周四下午您方便来着吗？",
+          "register": "polite"
+        },
+        {
+          "id": "d14-v02",
+          "audio": "audio/variations/d14/v02.mp3",
+          "durationMs": 3243,
+          "text": "ここの会計、別々でもいけるみたいだから先出しとくね。",
+          "zh": "这儿结账好像能分开付，我先垫上啦。",
+          "register": "casual"
+        },
+        {
+          "id": "d14-v03",
+          "audio": "audio/variations/d14/v03.mp3",
+          "durationMs": 3393,
+          "text": "お預かりいたします。レシートはご入り用でしょうか。",
+          "zh": "收您钱了。请问需要小票吗？",
+          "register": "formal"
+        }
+      ],
+      "sampleReplies": [
+        "すみません、もう一回いいですか。",
+        "もう少しゆっくり話していただけますか。"
+      ]
+    },
+    {
+      "targetLineId": "d14-l05",
+      "intent": "对话中突然冒出不懂的词，当场问清楚",
+      "prompts": [
+        {
+          "id": "d14-v04",
+          "audio": "audio/variations/d14/v04.mp3",
+          "durationMs": 2417,
+          "text": "あのお店、けっこう穴場なんだよね。",
+          "zh": "那家店算是个挺冷门的宝藏店呢。",
+          "register": "casual"
+        },
+        {
+          "id": "d14-v05",
+          "audio": "audio/variations/d14/v05.mp3",
+          "durationMs": 2086,
+          "text": "とりあえず、お通しから食べよう。",
+          "zh": "先吃着开胃小菜吧。",
+          "register": "casual"
+        },
+        {
+          "id": "d14-v06",
+          "audio": "audio/variations/d14/v06.mp3",
+          "durationMs": 2043,
+          "text": "この辺、ワンチャン空いてるかも。",
+          "zh": "这附近说不定还有空位。",
+          "register": "casual"
+        }
+      ],
+      "sampleReplies": [
+        "すみません、〇〇ってどういう意味ですか。",
+        "〇〇？聞いたことないです、教えてください。"
+      ]
+    }
+  ]
+}

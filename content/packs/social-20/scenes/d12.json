@@ -1,0 +1,279 @@
+{
+  "id": "d12",
+  "order": 14,
+  "originalTrack": 12,
+  "titleJa": "飲み会で一人ずつ自己紹介",
+  "titleZh": "聚餐酒会轮流自我介绍",
+  "category": "advanced",
+  "register": "polite",
+  "speakerCount": 4,
+  "lineCount": 9,
+  "katakanaCount": 3,
+  "durationSec": 47.8,
+  "fullAudio": "audio/full/D12_飲み会で一人ずつ自己紹介.mp3",
+  "hasVariations": true,
+  "variationPromptCount": 3,
+  "speakers": [
+    {
+      "id": "kanji",
+      "name": "幹事",
+      "pan": 0.0,
+      "side": "center"
+    },
+    {
+      "id": "sakamoto",
+      "name": "坂本",
+      "pan": -0.4,
+      "side": "left"
+    },
+    {
+      "id": "anna",
+      "name": "アンナ",
+      "pan": 0.35,
+      "side": "right"
+    },
+    {
+      "id": "yoshida",
+      "name": "吉田",
+      "pan": -0.2,
+      "side": "left"
+    }
+  ],
+  "lines": [
+    {
+      "id": "d12-l01",
+      "speaker": "kanji",
+      "audio": "audio/lines/d12/l01.mp3",
+      "durationMs": 5941,
+      "pauseAfterMs": 450,
+      "text": "じゃあ、せっかくなんで、一人ずつ軽く自己紹介しましょうか。じゃ、右から。",
+      "ruby": "じゃあ、せっかくなんで、一人(ひとり)ずつ軽(かる)く自己紹介(じこしょうかい)しましょうか。じゃ、右(みぎ)から。",
+      "zh": "那难得大家都在，每人简单自我介绍下吧。从右边开始。",
+      "intent": "主持人开场控场",
+      "keywords": [
+        "せっかくなんで",
+        "一人ずつ軽く"
+      ],
+      "katakana": [],
+      "chunks": [
+        {
+          "text": "せっかくなんで、〜しましょうか",
+          "meaning": "难得大家聚在一起，不如……",
+          "intentId": "host"
+        }
+      ]
+    },
+    {
+      "id": "d12-l02",
+      "speaker": "sakamoto",
+      "audio": "audio/lines/d12/l02.mp3",
+      "durationMs": 10808,
+      "pauseAfterMs": 650,
+      "text": "えー、坂本です。総務部で、入社五年目です。趣味は釣りで、休みの日はだいたい海にいます。よろしくお願いします！",
+      "ruby": "えー、坂本(さかもと)です。総務部(そうむぶ)で、入社五年目(にゅうしゃごねんめ)です。趣味(しゅみ)は釣(つ)りで、休(やす)みの日(ひ)はだいたい海(うみ)にいます。よろしくお願(ねが)いします！",
+      "zh": "呃，我是坂本，总务部入职第五年。爱好是钓鱼，休息日基本都在海边。请多关照！",
+      "intent": "典型日本职场简短自介",
+      "keywords": [
+        "入社五年目",
+        "だいたい〜にいます"
+      ],
+      "katakana": [],
+      "chunks": [
+        {
+          "text": "名前 → 部署/年数 → 趣味 → よろしく",
+          "meaning": "酒会 15 秒黄金自我介绍模板",
+          "intentId": "self_intro"
+        }
+      ]
+    },
+    {
+      "id": "d12-l03",
+      "speaker": "anna",
+      "audio": "audio/lines/d12/l03.mp3",
+      "durationMs": 12470,
+      "pauseAfterMs": 450,
+      "text": "アンナです。ドイツ出身で、日本に来て二年になります。仕事は翻訳です。最近、日本酒にハマってるので、おすすめがあったら教えてください！",
+      "ruby": "アンナです。ドイツ出身(しゅっしん)で、日本(にほん)に来(き)て二年(にねん)になります。仕事(しごと)は翻訳(ほんやく)です。最近(さいきん)、日本酒(にほんしゅ)にハマってるので、おすすめがあったら教(おし)えてください！",
+      "zh": "我是安娜，德国出身，来日本两年，做翻译工作。最近迷上日本酒，有推荐的话请告诉我！",
+      "intent": "带互动钩子的自我介绍",
+      "keywords": [
+        "アンナ",
+        "ドイツ",
+        "おすすめがあったら教えてください"
+      ],
+      "katakana": [
+        {
+          "word": "アンナ",
+          "mora": "ア・ン・ナ",
+          "origin": "Anna",
+          "zh": "安娜（人名）"
+        },
+        {
+          "word": "ドイツ",
+          "mora": "ド・イ・ツ",
+          "origin": "Deutsch (荷兰语转音)",
+          "zh": "德国"
+        },
+        {
+          "word": "ハマって",
+          "mora": "ハ・マッ・テ",
+          "origin": "嵌る",
+          "zh": "沉迷"
+        }
+      ],
+      "chunks": [
+        {
+          "text": "おすすめがあったら教えてください",
+          "meaning": "有推荐的话请告诉我（绝佳抛话题收尾）",
+          "intentId": "invite_tip"
+        }
+      ]
+    },
+    {
+      "id": "d12-l04",
+      "speaker": "kanji",
+      "audio": "audio/lines/d12/l04.mp3",
+      "durationMs": 1788,
+      "pauseAfterMs": 350,
+      "text": "お、日本酒いける口なんだ！",
+      "ruby": "お、日本酒(にほんしゅ)いける口(くち)なんだ！",
+      "zh": "哦，很能喝日本酒呀！",
+      "intent": "打趣接住酒量话题",
+      "keywords": [
+        "いける口"
+      ],
+      "katakana": [],
+      "chunks": [
+        {
+          "text": "いける口（くち）",
+          "meaning": "能喝/酒量不错（地道日语惯用）",
+          "intentId": "drink"
+        }
+      ]
+    },
+    {
+      "id": "d12-l05",
+      "speaker": "anna",
+      "audio": "audio/lines/d12/l05.mp3",
+      "durationMs": 1546,
+      "pauseAfterMs": 500,
+      "text": "はい、けっこう飲みます。",
+      "ruby": "はい、けっこう飲(の)みます。",
+      "zh": "是的，挺能喝的。",
+      "intent": "幽默坦率回应",
+      "keywords": [
+        "けっこう飲みます"
+      ],
+      "katakana": [],
+      "chunks": []
+    },
+    {
+      "id": "d12-l06",
+      "speaker": "yoshida",
+      "audio": "audio/lines/d12/l06.mp3",
+      "durationMs": 2367,
+      "pauseAfterMs": 350,
+      "text": "吉田です。営業部です。",
+      "ruby": "吉田(よしだ)です。営業部(えいぎょうぶ)です。",
+      "zh": "我是吉田，营业部的。",
+      "intent": "超简短开场停顿",
+      "keywords": [
+        "営業部"
+      ],
+      "katakana": [],
+      "chunks": []
+    },
+    {
+      "id": "d12-l07",
+      "speaker": "yoshida",
+      "audio": "audio/lines/d12/l07.mp3",
+      "durationMs": 3012,
+      "pauseAfterMs": 450,
+      "text": "えっと、特技は、どこでも寝られることです。",
+      "ruby": "えっと、特技(とくぎ)は、どこでも寝(ね)られることです。",
+      "zh": "呃，我的特长是在哪儿都能睡着。",
+      "intent": "自嘲梗活跃气氛",
+      "keywords": [
+        "特技は〜ことです"
+      ],
+      "katakana": [],
+      "chunks": [
+        {
+          "text": "特技は〜ことです",
+          "meaning": "特长是……",
+          "intentId": "self_intro"
+        }
+      ]
+    },
+    {
+      "id": "d12-l08",
+      "speaker": "kanji",
+      "audio": "audio/lines/d12/l08.mp3",
+      "durationMs": 5021,
+      "pauseAfterMs": 250,
+      "text": "それ特技なの？じゃあ最後、乾杯しましょう。かんぱーい！",
+      "ruby": "それ特技(とくぎ)なの？じゃあ最後(さいご)、乾杯(かんぱい)しましょう。かんぱーい！",
+      "zh": "这也算特长吗？那最后干杯吧。干杯——！",
+      "intent": "吐槽并带头干杯",
+      "keywords": [
+        "それ特技なの？",
+        "乾杯"
+      ],
+      "katakana": [],
+      "chunks": []
+    },
+    {
+      "id": "d12-l09",
+      "speaker": "__chorus__",
+      "audio": "audio/lines/d12/l09.mp3",
+      "durationMs": 682,
+      "pauseAfterMs": 700,
+      "text": "かんぱーい！",
+      "ruby": "かんぱーい！",
+      "zh": "干杯——！（全员齐喊）",
+      "intent": "全员合唱干杯",
+      "keywords": [
+        "かんぱーい"
+      ],
+      "katakana": [],
+      "chunks": [],
+      "isSystemCue": true
+    }
+  ],
+  "variations": [
+    {
+      "targetLineId": "d12-l01",
+      "intent": "聚会被突然点名自我介绍",
+      "prompts": [
+        {
+          "id": "d12-v01",
+          "audio": "audio/variations/d12/v01.mp3",
+          "durationMs": 2860,
+          "text": "じゃあ、まずは軽く自己紹介お願いします。",
+          "zh": "那首先请简单自我介绍一下。",
+          "register": "polite"
+        },
+        {
+          "id": "d12-v02",
+          "audio": "audio/variations/d12/v02.mp3",
+          "durationMs": 2504,
+          "text": "次はそちらの方、一言いただけますか。",
+          "zh": "下面那边那位，能说两句吗？",
+          "register": "formal"
+        },
+        {
+          "id": "d12-v03",
+          "audio": "audio/variations/d12/v03.mp3",
+          "durationMs": 3251,
+          "text": "せっかくなので、名前と最近ハマってること教えて！",
+          "zh": "难得大家在，说说名字和最近迷上的事吧！",
+          "register": "casual"
+        }
+      ],
+      "sampleReplies": [
+        "はじめまして。最近は日本酒にハマってるので、おすすめがあったら教えてください。",
+        "よろしくお願いします。休みの日はだいたい家にいます。"
+      ]
+    }
+  ]
+}

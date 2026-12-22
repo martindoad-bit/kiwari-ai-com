@@ -1,0 +1,318 @@
+{
+  "id": "d11",
+  "order": 13,
+  "originalTrack": 11,
+  "titleJa": "友達の紹介で",
+  "titleZh": "经朋友介绍（敬语切换平语）",
+  "category": "advanced",
+  "register": "mixed",
+  "speakerCount": 3,
+  "lineCount": 12,
+  "katakanaCount": 1,
+  "durationSec": 38.4,
+  "fullAudio": "audio/full/D11_友達の紹介で.mp3",
+  "hasVariations": true,
+  "variationPromptCount": 3,
+  "speakers": [
+    {
+      "id": "misaki",
+      "name": "美咲",
+      "pan": 0.0,
+      "side": "center"
+    },
+    {
+      "id": "kenta",
+      "name": "健太",
+      "pan": -0.35,
+      "side": "left"
+    },
+    {
+      "id": "sayaka",
+      "name": "さやか",
+      "pan": 0.35,
+      "side": "right"
+    }
+  ],
+  "lines": [
+    {
+      "id": "d11-l01",
+      "speaker": "misaki",
+      "audio": "audio/lines/d11/l01.mp3",
+      "durationMs": 5737,
+      "pauseAfterMs": 450,
+      "text": "こちら、大学の同期の健太。こっちは、職場の後輩のさやか。",
+      "ruby": "こちら、大学(だいがく)の同期(どうき)の健太(けんた)。こっちは、職場(しょくば)の後輩(こうはい)のさやか。",
+      "zh": "这位是我大学同届的健太。这位是职场的后辈彩香。",
+      "intent": "第三方引荐两人",
+      "keywords": [
+        "同期",
+        "後輩"
+      ],
+      "katakana": [],
+      "chunks": [
+        {
+          "text": "こちら、〜の〜",
+          "meaning": "这位是……（介绍熟人）",
+          "intentId": "introduce_other"
+        }
+      ]
+    },
+    {
+      "id": "d11-l02",
+      "speaker": "kenta",
+      "audio": "audio/lines/d11/l02.mp3",
+      "durationMs": 3910,
+      "pauseAfterMs": 400,
+      "text": "どうも、健太です。美咲から話は聞いてます。",
+      "ruby": "どうも、健太(けんた)です。美咲(みさき)から話(はなし)は聞(き)いてます。",
+      "zh": "你好，我是健太。美咲跟我提过你。",
+      "intent": "自然寒暄并建立共同联系人",
+      "keywords": [
+        "話は聞いてます"
+      ],
+      "katakana": [],
+      "chunks": [
+        {
+          "text": "〜から話は聞いてます",
+          "meaning": "听XX提起过你（绝佳开场）",
+          "intentId": "icebreak"
+        }
+      ]
+    },
+    {
+      "id": "d11-l03",
+      "speaker": "sayaka",
+      "audio": "audio/lines/d11/l03.mp3",
+      "durationMs": 1768,
+      "pauseAfterMs": 400,
+      "text": "はじめまして、さやかです。",
+      "ruby": "はじめまして、さやかです。",
+      "zh": "初次见面，我是彩香。",
+      "intent": "简洁问候",
+      "keywords": [
+        "はじめまして"
+      ],
+      "katakana": [],
+      "chunks": []
+    },
+    {
+      "id": "d11-l04",
+      "speaker": "sayaka",
+      "audio": "audio/lines/d11/l04.mp3",
+      "durationMs": 1812,
+      "pauseAfterMs": 350,
+      "text": "え、何て聞いてるんですか。",
+      "ruby": "え、何(なん)て聞(き)いてるんですか。",
+      "zh": "诶，她都说什么了？",
+      "intent": "俏皮反问制造轻松氛围",
+      "keywords": [
+        "何て聞いてるんですか"
+      ],
+      "katakana": [],
+      "chunks": []
+    },
+    {
+      "id": "d11-l05",
+      "speaker": "kenta",
+      "audio": "audio/lines/d11/l05.mp3",
+      "durationMs": 2052,
+      "pauseAfterMs": 350,
+      "text": "いや、いい話しか聞いてないです。",
+      "ruby": "いや、いい話(はなし)しか聞(き)いてないです。",
+      "zh": "没啦，听到的都是好话。",
+      "intent": "机智接梗",
+      "keywords": [
+        "いい話しか聞いてない"
+      ],
+      "katakana": [],
+      "chunks": [
+        {
+          "text": "〜しか〜ない",
+          "meaning": "只……（听到的全都是好话）",
+          "intentId": "humble_reply"
+        }
+      ]
+    },
+    {
+      "id": "d11-l06",
+      "speaker": "sayaka",
+      "audio": "audio/lines/d11/l06.mp3",
+      "durationMs": 3671,
+      "pauseAfterMs": 350,
+      "text": "よかった。健太さんって、おいくつなんですか。",
+      "ruby": "よかった。健太(けんた)さんって、おいくつなんですか。",
+      "zh": "那就好。健太你多大啦？",
+      "intent": "委婉询问年龄",
+      "keywords": [
+        "おいくつなんですか"
+      ],
+      "katakana": [],
+      "chunks": [
+        {
+          "text": "おいくつなんですか",
+          "meaning": "您贵庚/多大？（比何歳更礼貌）",
+          "intentId": "ask_age"
+        }
+      ]
+    },
+    {
+      "id": "d11-l07",
+      "speaker": "kenta",
+      "audio": "audio/lines/d11/l07.mp3",
+      "durationMs": 800,
+      "pauseAfterMs": 300,
+      "text": "二十八です。",
+      "ruby": "二十八(にじゅうはち)です。",
+      "zh": "二十八岁。",
+      "intent": "简短回答年龄",
+      "keywords": [
+        "二十八"
+      ],
+      "katakana": [],
+      "chunks": []
+    },
+    {
+      "id": "d11-l08",
+      "speaker": "sayaka",
+      "audio": "audio/lines/d11/l08.mp3",
+      "durationMs": 3773,
+      "pauseAfterMs": 350,
+      "text": "え、同い年！じゃあ、敬語やめません？",
+      "ruby": "え、同(おな)い年(どし)！じゃあ、敬語(けいご)やめません？",
+      "zh": "诶，同岁！那咱们别用敬语了吧？",
+      "intent": "提议切换成平语（关系升级）",
+      "keywords": [
+        "同い年",
+        "敬語やめません？"
+      ],
+      "katakana": [],
+      "chunks": [
+        {
+          "text": "敬語やめません？",
+          "meaning": "要不要不用敬语了？（日本人切换タメ口经典句）",
+          "intentId": "switch_casual"
+        }
+      ]
+    },
+    {
+      "id": "d11-l09",
+      "speaker": "kenta",
+      "audio": "audio/lines/d11/l09.mp3",
+      "durationMs": 3590,
+      "pauseAfterMs": 300,
+      "text": "そうしよっか。じゃあ、さやかちゃんって呼んでいい？",
+      "ruby": "そうしよっか。じゃあ、さやかちゃんって呼(よ)んでいい？",
+      "zh": "好呀。那我可以叫你彩香酱吗？",
+      "intent": "同意切换并确认昵称",
+      "keywords": [
+        "そうしよっか",
+        "〜って呼んでいい？"
+      ],
+      "katakana": [],
+      "chunks": [
+        {
+          "text": "〜って呼んでいい？",
+          "meaning": "可以叫你……吗？",
+          "intentId": "switch_casual"
+        }
+      ]
+    },
+    {
+      "id": "d11-l10",
+      "speaker": "sayaka",
+      "audio": "audio/lines/d11/l10.mp3",
+      "durationMs": 4076,
+      "pauseAfterMs": 350,
+      "text": "うん、いいよ。健太くんは、何の仕事してるの？",
+      "ruby": "うん、いいよ。健太(けんた)くんは、何(なに)の仕事(しごと)してるの？",
+      "zh": "嗯，可以呀。健太你是做什么工作的？",
+      "intent": "切换到平语聊天",
+      "keywords": [
+        "何の仕事してるの？"
+      ],
+      "katakana": [],
+      "chunks": [],
+      "registerAlts": {
+        "formal": "どのようなお仕事をされていますか。",
+        "polite": "お仕事は何をされているんですか。",
+        "casual": "何の仕事してるの？"
+      }
+    },
+    {
+      "id": "d11-l11",
+      "speaker": "kenta",
+      "audio": "audio/lines/d11/l11.mp3",
+      "durationMs": 1697,
+      "pauseAfterMs": 300,
+      "text": "インテリアショップで店長やってる。",
+      "ruby": "インテリアショップで店長(てんちょう)やってる。",
+      "zh": "我在家居饰品店当店长。",
+      "intent": "平语回答职业",
+      "keywords": [
+        "インテリアショップ",
+        "店長"
+      ],
+      "katakana": [
+        {
+          "word": "インテリアショップ",
+          "mora": "イ・ン・テ・リ・ア・ショッ・プ",
+          "origin": "interior shop",
+          "zh": "家居饰品店"
+        }
+      ],
+      "chunks": []
+    },
+    {
+      "id": "d11-l12",
+      "speaker": "sayaka",
+      "audio": "audio/lines/d11/l12.mp3",
+      "durationMs": 1046,
+      "pauseAfterMs": 600,
+      "text": "えー、おしゃれ！",
+      "ruby": "えー、おしゃれ！",
+      "zh": "哇，好时髦！",
+      "intent": "简短情绪反馈",
+      "keywords": [
+        "おしゃれ"
+      ],
+      "katakana": [],
+      "chunks": []
+    }
+  ],
+  "variations": [
+    {
+      "targetLineId": "d11-l08",
+      "intent": "对方提议切换成平语（タメ口）",
+      "prompts": [
+        {
+          "id": "d11-v01",
+          "audio": "audio/variations/d11/v01.mp3",
+          "durationMs": 2450,
+          "text": "同い年だし、敬語なしで話さない？",
+          "zh": "既然同岁，不用敬语聊天怎么样？",
+          "register": "casual"
+        },
+        {
+          "id": "d11-v02",
+          "audio": "audio/variations/d11/v02.mp3",
+          "durationMs": 1366,
+          "text": "タメ口で大丈夫ですよ。",
+          "zh": "用平语没关系的。",
+          "register": "polite"
+        },
+        {
+          "id": "d11-v03",
+          "audio": "audio/variations/d11/v03.mp3",
+          "durationMs": 2448,
+          "text": "さん付けじゃなくてもいいよ、名前で呼んで。",
+          "zh": "不用加「さん」，直接叫名字就行。",
+          "register": "casual"
+        }
+      ],
+      "sampleReplies": [
+        "そうしよっか！よろしくね。",
+        "ありがとう。じゃあ、お言葉に甘えて。"
+      ]
+    }
+  ]
+}

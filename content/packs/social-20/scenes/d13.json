@@ -1,0 +1,325 @@
+{
+  "id": "d13",
+  "order": 15,
+  "originalTrack": 13,
+  "titleJa": "久しぶりの再会",
+  "titleZh": "好久不见的重逢",
+  "category": "advanced",
+  "register": "casual",
+  "speakerCount": 2,
+  "lineCount": 12,
+  "katakanaCount": 2,
+  "durationSec": 42.2,
+  "fullAudio": "audio/full/D13_久しぶりの再会.mp3",
+  "hasVariations": true,
+  "variationPromptCount": 3,
+  "speakers": [
+    {
+      "id": "mao",
+      "name": "真央",
+      "pan": -0.35,
+      "side": "left"
+    },
+    {
+      "id": "takuya",
+      "name": "拓也",
+      "pan": 0.35,
+      "side": "right"
+    }
+  ],
+  "lines": [
+    {
+      "id": "d13-l01",
+      "speaker": "mao",
+      "audio": "audio/lines/d13/l01.mp3",
+      "durationMs": 1430,
+      "pauseAfterMs": 300,
+      "text": "え、うそ、拓也？",
+      "ruby": "え、うそ、拓也(たくや)？",
+      "zh": "诶，不是吧，拓也？",
+      "intent": "惊喜认出老朋友",
+      "keywords": [
+        "え、うそ"
+      ],
+      "katakana": [],
+      "chunks": [
+        {
+          "text": "え、うそ！",
+          "meaning": "真的假的/不是吧（口语惊喜）",
+          "intentId": "surprise"
+        }
+      ]
+    },
+    {
+      "id": "d13-l02",
+      "speaker": "takuya",
+      "audio": "audio/lines/d13/l02.mp3",
+      "durationMs": 3858,
+      "pauseAfterMs": 350,
+      "text": "真央！？うわ、久しぶり！何年ぶり？",
+      "ruby": "真央(まお)！？うわ、久(ひさ)しぶり！何年(なんねん)ぶり？",
+      "zh": "真央！？哇，好久不见！几年没见了？",
+      "intent": "确认重逢间隔时间",
+      "keywords": [
+        "何年ぶり？"
+      ],
+      "katakana": [],
+      "chunks": [
+        {
+          "text": "何年ぶり？",
+          "meaning": "几年没见了？",
+          "intentId": "reunion"
+        }
+      ]
+    },
+    {
+      "id": "d13-l03",
+      "speaker": "mao",
+      "audio": "audio/lines/d13/l03.mp3",
+      "durationMs": 1326,
+      "pauseAfterMs": 300,
+      "text": "卒業してからだから、",
+      "ruby": "卒業(そつぎょう)してからだから、",
+      "zh": "从毕业以后算起的话……",
+      "intent": "推算时间",
+      "keywords": [
+        "卒業してからだから"
+      ],
+      "katakana": [],
+      "chunks": []
+    },
+    {
+      "id": "d13-l04",
+      "speaker": "mao",
+      "audio": "audio/lines/d13/l04.mp3",
+      "durationMs": 910,
+      "pauseAfterMs": 350,
+      "text": "五年ぶりくらい？",
+      "ruby": "五年(ごねん)ぶりくらい？",
+      "zh": "大概五年没见了？",
+      "intent": "给出概数时间",
+      "keywords": [
+        "五年ぶりくらい"
+      ],
+      "katakana": [],
+      "chunks": []
+    },
+    {
+      "id": "d13-l05",
+      "speaker": "takuya",
+      "audio": "audio/lines/d13/l05.mp3",
+      "durationMs": 3204,
+      "pauseAfterMs": 350,
+      "text": "もうそんなに経つのか。全然変わってないね。",
+      "ruby": "もうそんなに経(た)つのか。全然変(ぜんぜんか)わってないね。",
+      "zh": "已经过了这么久啊。你一点没变呢。",
+      "intent": "感慨时间与夸对方年轻",
+      "keywords": [
+        "全然変わってないね"
+      ],
+      "katakana": [],
+      "chunks": [
+        {
+          "text": "全然変わってないね",
+          "meaning": "你一点没变（重逢必说万能句）",
+          "intentId": "compliment"
+        }
+      ]
+    },
+    {
+      "id": "d13-l06",
+      "speaker": "mao",
+      "audio": "audio/lines/d13/l06.mp3",
+      "durationMs": 3205,
+      "pauseAfterMs": 350,
+      "text": "拓也こそ。あ、でもちょっと痩せた？",
+      "ruby": "拓也(たくや)こそ。あ、でもちょっと痩(や)せた？",
+      "zh": "你才是呢。啊，不过是不是瘦了点？",
+      "intent": "互夸并观察变化",
+      "keywords": [
+        "〜こそ",
+        "ちょっと痩せた？"
+      ],
+      "katakana": [],
+      "chunks": [
+        {
+          "text": "〇〇こそ",
+          "meaning": "你才是呢（回敬称赞）",
+          "intentId": "humble_reply"
+        }
+      ]
+    },
+    {
+      "id": "d13-l07",
+      "speaker": "takuya",
+      "audio": "audio/lines/d13/l07.mp3",
+      "durationMs": 3790,
+      "pauseAfterMs": 350,
+      "text": "最近、ジム通ってて。今、何してるの？",
+      "ruby": "最近(さいきん)、ジム通(かよ)ってて。今(いま)、何(なに)してるの？",
+      "zh": "最近在去健身房。你现在在干嘛呢？",
+      "intent": "说明变化并反问近况",
+      "keywords": [
+        "ジム",
+        "今何してるの？"
+      ],
+      "katakana": [
+        {
+          "word": "ジム",
+          "mora": "ジ・ム",
+          "origin": "gym",
+          "zh": "健身房"
+        }
+      ],
+      "chunks": [
+        {
+          "text": "ジム通ってて",
+          "meaning": "一直去健身房",
+          "intentId": "self_intro"
+        }
+      ]
+    },
+    {
+      "id": "d13-l08",
+      "speaker": "mao",
+      "audio": "audio/lines/d13/l08.mp3",
+      "durationMs": 4606,
+      "pauseAfterMs": 350,
+      "text": "転職して、今は旅行会社で働いてる。拓也は？",
+      "ruby": "転職(てんしょく)して、今(いま)は旅行会社(りょこうがいしゃ)で働(はたら)いてる。拓也(たくや)は？",
+      "zh": "跳槽了，现在在旅行社工作。你呢？",
+      "intent": "同步工作变动",
+      "keywords": [
+        "転職して"
+      ],
+      "katakana": [],
+      "chunks": []
+    },
+    {
+      "id": "d13-l09",
+      "speaker": "takuya",
+      "audio": "audio/lines/d13/l09.mp3",
+      "durationMs": 4552,
+      "pauseAfterMs": 400,
+      "text": "相変わらず同じ会社。最近やっと仕事が楽しくなってきたかな。",
+      "ruby": "相変(あいか)わらず同(おな)じ会社(かいしゃ)。最近(さいきん)やっと仕事(しごと)が楽(たの)しくなってきたかな。",
+      "zh": "还是同一家公司。最近总算开始觉得工作有意思了。",
+      "intent": "平淡真实地汇报近况",
+      "keywords": [
+        "相変わらず",
+        "やっと〜なってきた"
+      ],
+      "katakana": [],
+      "chunks": [
+        {
+          "text": "相変わらず同じ〜",
+          "meaning": "老样子，还是同一个……",
+          "intentId": "reunion"
+        }
+      ]
+    },
+    {
+      "id": "d13-l10",
+      "speaker": "mao",
+      "audio": "audio/lines/d13/l10.mp3",
+      "durationMs": 4914,
+      "pauseAfterMs": 350,
+      "text": "そっか、よかったじゃん。ねえ、今度ゆっくりご飯でも行こうよ。",
+      "ruby": "そっか、よかったじゃん。ねえ、今度(こんど)ゆっくりご飯(はん)でも行(い)こうよ。",
+      "zh": "这样啊，那挺好呀。喂，下次好好吃顿饭吧。",
+      "intent": "顺势邀约聚聚",
+      "keywords": [
+        "ゆっくりご飯でも行こうよ"
+      ],
+      "katakana": [],
+      "chunks": [
+        {
+          "text": "今度ゆっくりご飯でも行こうよ",
+          "meaning": "下次好好吃顿饭吧",
+          "intentId": "invite"
+        }
+      ]
+    },
+    {
+      "id": "d13-l11",
+      "speaker": "takuya",
+      "audio": "audio/lines/d13/l11.mp3",
+      "durationMs": 3196,
+      "pauseAfterMs": 300,
+      "text": "いいね、行こう行こう。ライン変わってない？",
+      "ruby": "いいね、行(い)こう行(い)こう。ライン変(か)わってない？",
+      "zh": "好呀，去吧去吧。你 LINE 没换吧？",
+      "intent": "爽快答应并确认联系方式",
+      "keywords": [
+        "ライン変わってない？"
+      ],
+      "katakana": [
+        {
+          "word": "ライン",
+          "mora": "ラ・イ・ン",
+          "origin": "LINE",
+          "zh": "LINE（日本常用即时通讯）"
+        }
+      ],
+      "chunks": []
+    },
+    {
+      "id": "d13-l12",
+      "speaker": "mao",
+      "audio": "audio/lines/d13/l12.mp3",
+      "durationMs": 2846,
+      "pauseAfterMs": 600,
+      "text": "変わってないよ。また連絡する！",
+      "ruby": "変(か)わってないよ。また連絡(れんらく)する！",
+      "zh": "没换哦。回头联系你！",
+      "intent": "轻松告别",
+      "keywords": [
+        "また連絡する"
+      ],
+      "katakana": [],
+      "chunks": [
+        {
+          "text": "また連絡する！",
+          "meaning": "回头联系你",
+          "intentId": "goodbye"
+        }
+      ]
+    }
+  ],
+  "variations": [
+    {
+      "targetLineId": "d13-l05",
+      "intent": "重逢时自然接住寒暄",
+      "prompts": [
+        {
+          "id": "d13-v01",
+          "audio": "audio/variations/d13/v01.mp3",
+          "durationMs": 3203,
+          "text": "うわ、お久しぶりです！お元気でしたか。",
+          "zh": "哇，好久不见！最近还好吗？",
+          "register": "polite"
+        },
+        {
+          "id": "d13-v02",
+          "audio": "audio/variations/d13/v02.mp3",
+          "durationMs": 2488,
+          "text": "久しぶり！最近どうしてんの？",
+          "zh": "好久不见！最近在忙啥呢？",
+          "register": "casual"
+        },
+        {
+          "id": "d13-v03",
+          "audio": "audio/variations/d13/v03.mp3",
+          "durationMs": 2359,
+          "text": "何年ぶりかな、全然変わってないね！",
+          "zh": "几年没见了呀，一点没变！",
+          "register": "casual"
+        }
+      ],
+      "sampleReplies": [
+        "お久しぶり！そっちこそ全然変わってないね。",
+        "元気だよ。相変わらず同じ会社で働いてる。"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,346 @@
+{
+  "id": "d16",
+  "order": 17,
+  "originalTrack": 16,
+  "titleJa": "若者同士",
+  "titleZh": "年轻人之间（大学社团）",
+  "category": "advanced",
+  "register": "casual",
+  "speakerCount": 2,
+  "lineCount": 13,
+  "katakanaCount": 5,
+  "durationSec": 34.4,
+  "fullAudio": "audio/full/D16_若者同士.mp3",
+  "hasVariations": true,
+  "variationPromptCount": 3,
+  "speakers": [
+    {
+      "id": "sho",
+      "name": "翔",
+      "pan": -0.35,
+      "side": "left"
+    },
+    {
+      "id": "ren",
+      "name": "蓮",
+      "pan": 0.35,
+      "side": "right"
+    }
+  ],
+  "lines": [
+    {
+      "id": "d16-l01",
+      "speaker": "sho",
+      "audio": "audio/lines/d16/l01.mp3",
+      "durationMs": 1673,
+      "pauseAfterMs": 350,
+      "text": "え、新しく入った人？",
+      "ruby": "え、新(あたら)しく入(はい)った人(ひと)？",
+      "zh": "诶，是新加入的吗？",
+      "intent": "轻松搭话",
+      "keywords": [
+        "新しく入った人"
+      ],
+      "katakana": [],
+      "chunks": []
+    },
+    {
+      "id": "d16-l02",
+      "speaker": "ren",
+      "audio": "audio/lines/d16/l02.mp3",
+      "durationMs": 3355,
+      "pauseAfterMs": 350,
+      "text": "あ、はい。経済学部一年の蓮です。",
+      "ruby": "あ、はい。経済学部(けいざいがくぶ)一年(いちねん)の蓮(れん)です。",
+      "zh": "啊是的，我是经济系大一的莲。",
+      "intent": "简洁礼貌自介",
+      "keywords": [
+        "経済学部一年"
+      ],
+      "katakana": [],
+      "chunks": []
+    },
+    {
+      "id": "d16-l03",
+      "speaker": "sho",
+      "audio": "audio/lines/d16/l03.mp3",
+      "durationMs": 4565,
+      "pauseAfterMs": 350,
+      "text": "俺、翔。二年。タメ口でいいよ、全然。",
+      "ruby": "俺(おれ)、翔(しょう)。二年(にねん)。タメ口(ぐち)でいいよ、全然(ぜんぜん)。",
+      "zh": "我叫翔，大二。直接用平语就行，没事。",
+      "intent": "学长主动降维",
+      "keywords": [
+        "俺",
+        "タメ口でいいよ"
+      ],
+      "katakana": [
+        {
+          "word": "タメ口",
+          "mora": "タ・メ・グ・チ",
+          "origin": "同辈口语（俗语）",
+          "zh": "不用敬语的平语"
+        }
+      ],
+      "chunks": [
+        {
+          "text": "タメ口でいいよ",
+          "meaning": "用平语就好（完全不拘束）",
+          "intentId": "switch_casual"
+        }
+      ]
+    },
+    {
+      "id": "d16-l04",
+      "speaker": "ren",
+      "audio": "audio/lines/d16/l04.mp3",
+      "durationMs": 822,
+      "pauseAfterMs": 250,
+      "text": "あ、じゃあ、",
+      "ruby": "あ、じゃあ、",
+      "zh": "啊，那……",
+      "intent": "小心翼翼切换",
+      "keywords": [
+        "じゃあ"
+      ],
+      "katakana": [],
+      "chunks": []
+    },
+    {
+      "id": "d16-l05",
+      "speaker": "ren",
+      "audio": "audio/lines/d16/l05.mp3",
+      "durationMs": 439,
+      "pauseAfterMs": 350,
+      "text": "よろしく！",
+      "ruby": "よろしく！",
+      "zh": "请多关照！（立即切换タメ口）",
+      "intent": "自然平语问候",
+      "keywords": [
+        "よろしく"
+      ],
+      "katakana": [],
+      "chunks": []
+    },
+    {
+      "id": "d16-l06",
+      "speaker": "sho",
+      "audio": "audio/lines/d16/l06.mp3",
+      "durationMs": 2134,
+      "pauseAfterMs": 300,
+      "text": "よろしくー。どこ出身？",
+      "ruby": "よろしくー。どこ出身(しゅっしん)？",
+      "zh": "请多关照呀。哪儿人？",
+      "intent": "最简口语问出身",
+      "keywords": [
+        "どこ出身？"
+      ],
+      "katakana": [],
+      "chunks": []
+    },
+    {
+      "id": "d16-l07",
+      "speaker": "ren",
+      "audio": "audio/lines/d16/l07.mp3",
+      "durationMs": 502,
+      "pauseAfterMs": 300,
+      "text": "静岡。",
+      "ruby": "静岡(しずおか)。",
+      "zh": "静冈。",
+      "intent": "极简回答",
+      "keywords": [
+        "静岡"
+      ],
+      "katakana": [],
+      "chunks": []
+    },
+    {
+      "id": "d16-l08",
+      "speaker": "sho",
+      "audio": "audio/lines/d16/l08.mp3",
+      "durationMs": 2267,
+      "pauseAfterMs": 300,
+      "text": "マジ？俺、浜松！",
+      "ruby": "マジ？俺(おれ)、浜松(はままつ)！",
+      "zh": "真的？我是滨松的！",
+      "intent": "激动发现同乡",
+      "keywords": [
+        "マジ？"
+      ],
+      "katakana": [
+        {
+          "word": "マジ",
+          "mora": "マ・ジ",
+          "origin": "真面目（缩略俗语）",
+          "zh": "真的吗？/认真？"
+        }
+      ],
+      "chunks": [
+        {
+          "text": "マジ？",
+          "meaning": "真的假的？（年轻人最高频惊叹词）",
+          "intentId": "surprise"
+        }
+      ]
+    },
+    {
+      "id": "d16-l09",
+      "speaker": "ren",
+      "audio": "audio/lines/d16/l09.mp3",
+      "durationMs": 2057,
+      "pauseAfterMs": 300,
+      "text": "え、ガチで？近っ！",
+      "ruby": "え、ガチで？近(ちか)っ！",
+      "zh": "诶，认真的？好近！",
+      "intent": "情绪拉满回应",
+      "keywords": [
+        "ガチで",
+        "近っ"
+      ],
+      "katakana": [
+        {
+          "word": "ガチ",
+          "mora": "ガ・チ",
+          "origin": "ガチンコ（缩略俗语）",
+          "zh": "认真的、真的"
+        }
+      ],
+      "chunks": [
+        {
+          "text": "ガチで？",
+          "meaning": "真的假的？（比マジ更强口语）",
+          "intentId": "surprise"
+        }
+      ]
+    },
+    {
+      "id": "d16-l10",
+      "speaker": "sho",
+      "audio": "audio/lines/d16/l10.mp3",
+      "durationMs": 4148,
+      "pauseAfterMs": 350,
+      "text": "それな。地元トークできる人いなくて、寂しかったんだよね。",
+      "ruby": "それな。地元(じもと)トークできる人(ひと)いなくて、寂(さび)しかったんだよね。",
+      "zh": "就是说啊。一直没找到能聊老家的人，挺孤单的。",
+      "intent": "认同对方情绪",
+      "keywords": [
+        "それな",
+        "地元トーク"
+      ],
+      "katakana": [
+        {
+          "word": "トーク",
+          "mora": "トー・ク",
+          "origin": "talk",
+          "zh": "聊天、话题"
+        }
+      ],
+      "chunks": [
+        {
+          "text": "それな",
+          "meaning": "就是说啊/太对了（年轻人共鸣词）",
+          "intentId": "empathy"
+        }
+      ]
+    },
+    {
+      "id": "d16-l11",
+      "speaker": "ren",
+      "audio": "audio/lines/d16/l11.mp3",
+      "durationMs": 3935,
+      "pauseAfterMs": 350,
+      "text": "わかる。こっちの人、うなぎパイ知らなかったりするし。",
+      "ruby": "わかる。こっちの人(ひと)、うなぎパイ知(し)らなかったりするし。",
+      "zh": "懂。这边的人有的连鳗鱼派都不知道。",
+      "intent": "举具体例子共鸣",
+      "keywords": [
+        "わかる",
+        "うなぎパイ"
+      ],
+      "katakana": [
+        {
+          "word": "うなぎパイ",
+          "mora": "う・な・ぎ・パ・イ",
+          "origin": "unagi pie",
+          "zh": "鳗鱼派（滨松特产点心）"
+        }
+      ],
+      "chunks": []
+    },
+    {
+      "id": "d16-l12",
+      "speaker": "sho",
+      "audio": "audio/lines/d16/l12.mp3",
+      "durationMs": 3585,
+      "pauseAfterMs": 300,
+      "text": "あるある。今度、浜松餃子の店行こうぜ。",
+      "ruby": "あるある。今度(こんど)、浜松餃子(はままつぎょうざ)の店行(みせい)こうぜ。",
+      "zh": "太常见了。下次去滨松饺子店吧。",
+      "intent": "共鸣并爽快约饭",
+      "keywords": [
+        "あるある",
+        "行こうぜ"
+      ],
+      "katakana": [],
+      "chunks": [
+        {
+          "text": "あるある",
+          "meaning": "确实经常这样/很有共鸣",
+          "intentId": "empathy"
+        }
+      ]
+    },
+    {
+      "id": "d16-l13",
+      "speaker": "ren",
+      "audio": "audio/lines/d16/l13.mp3",
+      "durationMs": 456,
+      "pauseAfterMs": 600,
+      "text": "行く行く！",
+      "ruby": "行(い)く行(い)く！",
+      "zh": "去去去！",
+      "intent": "叠词表示很想去",
+      "keywords": [
+        "行く行く"
+      ],
+      "katakana": [],
+      "chunks": []
+    }
+  ],
+  "variations": [
+    {
+      "targetLineId": "d16-l08",
+      "intent": "听懂并接住年轻人口语惊叹词（了解即可）",
+      "prompts": [
+        {
+          "id": "d16-v01",
+          "audio": "audio/variations/d16/v01.mp3",
+          "durationMs": 1542,
+          "text": "それ、ガチでヤバくない？",
+          "zh": "那个是不是真的超夸张/超厉害？",
+          "register": "casual"
+        },
+        {
+          "id": "d16-v02",
+          "audio": "audio/variations/d16/v02.mp3",
+          "durationMs": 2069,
+          "text": "わかるー、それめっちゃあるあるだわ。",
+          "zh": "懂——那确实超常见。",
+          "register": "casual"
+        },
+        {
+          "id": "d16-v03",
+          "audio": "audio/variations/d16/v03.mp3",
+          "durationMs": 2502,
+          "text": "マジ？じゃあ今度一緒に行こうよ。",
+          "zh": "真的？那下次一起去呗。",
+          "register": "casual"
+        }
+      ],
+      "sampleReplies": [
+        "それな！わかる。",
+        "行く行く！楽しみにしとく。"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,315 @@
+{
+  "id": "d07",
+  "order": 9,
+  "originalTrack": 7,
+  "titleJa": "日本に来たきっかけ",
+  "titleZh": "来日本的契机",
+  "category": "expand",
+  "register": "polite",
+  "speakerCount": 2,
+  "lineCount": 9,
+  "katakanaCount": 5,
+  "durationSec": 41.7,
+  "fullAudio": "audio/full/D07_日本に来たきっかけ.mp3",
+  "hasVariations": true,
+  "variationPromptCount": 3,
+  "speakers": [
+    {
+      "id": "ishii",
+      "name": "石井",
+      "pan": -0.35,
+      "side": "left"
+    },
+    {
+      "id": "lucas",
+      "name": "ルーカス",
+      "pan": 0.35,
+      "side": "right"
+    }
+  ],
+  "lines": [
+    {
+      "id": "d07-l01",
+      "speaker": "ishii",
+      "audio": "audio/lines/d07/l01.mp3",
+      "durationMs": 3045,
+      "pauseAfterMs": 450,
+      "text": "ルーカスさんは、どうして日本に来たんですか。",
+      "ruby": "ルーカスさんは、どうして日本(にほん)に来(き)たんですか。",
+      "zh": "卢卡斯，你为什么来日本呀？",
+      "intent": "询问来日契机",
+      "keywords": [
+        "ルーカス",
+        "どうして"
+      ],
+      "katakana": [
+        {
+          "word": "ルーカス",
+          "mora": "ルー・カ・ス",
+          "origin": "Lucas",
+          "zh": "卢卡斯（人名）"
+        }
+      ],
+      "chunks": []
+    },
+    {
+      "id": "d07-l02",
+      "speaker": "lucas",
+      "audio": "audio/lines/d07/l02.mp3",
+      "durationMs": 2278,
+      "pauseAfterMs": 350,
+      "text": "実は、きっかけはラーメンなんです。",
+      "ruby": "実(じつ)は、きっかけはラーメンなんです。",
+      "zh": "其实，契机是拉面。",
+      "intent": "抛出意外答案制造钩子",
+      "keywords": [
+        "実は",
+        "きっかけ",
+        "ラーメン"
+      ],
+      "katakana": [
+        {
+          "word": "ラーメン",
+          "mora": "ラー・メ・ン",
+          "origin": "拉面（外来中餐词）",
+          "zh": "拉面"
+        }
+      ],
+      "chunks": [
+        {
+          "text": "実は、きっかけは〜なんです",
+          "meaning": "其实契机是……",
+          "intentId": "explain_reason"
+        }
+      ]
+    },
+    {
+      "id": "d07-l03",
+      "speaker": "ishii",
+      "audio": "audio/lines/d07/l03.mp3",
+      "durationMs": 560,
+      "pauseAfterMs": 400,
+      "text": "ラーメン？",
+      "ruby": "ラーメン？",
+      "zh": "拉面？（惊讶反问）",
+      "intent": "重复关键词表示惊讶",
+      "keywords": [
+        "ラーメン"
+      ],
+      "katakana": [
+        {
+          "word": "ラーメン",
+          "mora": "ラー・メ・ン",
+          "origin": "拉面",
+          "zh": "拉面"
+        }
+      ],
+      "chunks": []
+    },
+    {
+      "id": "d07-l04",
+      "speaker": "lucas",
+      "audio": "audio/lines/d07/l04.mp3",
+      "durationMs": 9805,
+      "pauseAfterMs": 450,
+      "text": "はい。ブラジルにいたとき、日本のラーメンのドキュメンタリーを見て、すごく感動したんです。それで、本場で修業したいと思って。",
+      "ruby": "はい。ブラジルにいたとき、日本(にほん)のラーメンのドキュメンタリーを見(み)て、すごく感動(かんどう)したんです。それで、本場(ほんば)で修業(しゅぎょう)したいと思(おも)って。",
+      "zh": "是的。在巴西时看了日本拉面的纪录片，特别感动。所以想来发源地修业学艺。",
+      "intent": "讲一个小故事解释动机",
+      "keywords": [
+        "ブラジル",
+        "ドキュメンタリー",
+        "修業"
+      ],
+      "katakana": [
+        {
+          "word": "ブラジル",
+          "mora": "ブ・ラ・ジ・ル",
+          "origin": "Brazil",
+          "zh": "巴西"
+        },
+        {
+          "word": "ラーメン",
+          "mora": "ラー・メ・ン",
+          "origin": "拉面",
+          "zh": "拉面"
+        },
+        {
+          "word": "ドキュメンタリー",
+          "mora": "ド・キュ・メ・ン・タ・リー",
+          "origin": "documentary",
+          "zh": "纪录片"
+        }
+      ],
+      "chunks": [
+        {
+          "text": "それで、〜たいと思って",
+          "meaning": "于是就想着要……",
+          "intentId": "explain_reason"
+        }
+      ]
+    },
+    {
+      "id": "d07-l05",
+      "speaker": "ishii",
+      "audio": "audio/lines/d07/l05.mp3",
+      "durationMs": 5076,
+      "pauseAfterMs": 450,
+      "text": "すごい行動力ですね。今はラーメン屋さんで働いているんですか。",
+      "ruby": "すごい行動力(こうどうりょく)ですね。今(いま)はラーメン屋(や)さんで働(はたら)いているんですか。",
+      "zh": "行动力好强啊。现在在拉面店工作吗？",
+      "intent": "称赞并追问现状",
+      "keywords": [
+        "すごい行動力"
+      ],
+      "katakana": [
+        {
+          "word": "ラーメン",
+          "mora": "ラー・メ・ン",
+          "origin": "拉面",
+          "zh": "拉面"
+        }
+      ],
+      "chunks": [
+        {
+          "text": "すごい行動力ですね",
+          "meaning": "行动力真强（超好用的夸奖语块）",
+          "intentId": "compliment"
+        }
+      ]
+    },
+    {
+      "id": "d07-l06",
+      "speaker": "lucas",
+      "audio": "audio/lines/d07/l06.mp3",
+      "durationMs": 3943,
+      "pauseAfterMs": 450,
+      "text": "はい、高円寺のお店で働いて、もう三年になります。",
+      "ruby": "はい、高円寺(こうえんじ)のお店(みせ)で働(はたら)いて、もう三年(さんねん)になります。",
+      "zh": "是的，在高圆寺的店里工作已经三年了。",
+      "intent": "交代地点与时长",
+      "keywords": [
+        "もう三年になります"
+      ],
+      "katakana": [],
+      "chunks": [
+        {
+          "text": "〜て、もう三年になります",
+          "meaning": "做……已经三年了",
+          "intentId": "duration_jp"
+        }
+      ]
+    },
+    {
+      "id": "d07-l07",
+      "speaker": "ishii",
+      "audio": "audio/lines/d07/l07.mp3",
+      "durationMs": 2890,
+      "pauseAfterMs": 450,
+      "text": "将来は、自分のお店を出したいんですか。",
+      "ruby": "将来(しょうらい)は、自分(じぶん)のお店(みせ)を出(だ)したいんですか。",
+      "zh": "将来想开一家自己的店吗？",
+      "intent": "顺势追问未来打算",
+      "keywords": [
+        "自分のお店を出したい"
+      ],
+      "katakana": [],
+      "chunks": []
+    },
+    {
+      "id": "d07-l08",
+      "speaker": "lucas",
+      "audio": "audio/lines/d07/l08.mp3",
+      "durationMs": 5393,
+      "pauseAfterMs": 450,
+      "text": "そうですね。いつかサンパウロで、日本の味のラーメン屋を開くのが夢です。",
+      "ruby": "そうですね。いつかサンパウロで、日本(にほん)の味(あじ)のラーメン屋(や)を開(ひら)くのが夢(ゆめ)です。",
+      "zh": "是啊。总有一天在圣保罗开一家日本味道的拉面店是我的梦想。",
+      "intent": "分享未来梦想",
+      "keywords": [
+        "サンパウロ",
+        "〜のが夢です"
+      ],
+      "katakana": [
+        {
+          "word": "サンパウロ",
+          "mora": "サ・ン・パ・ウ・ロ",
+          "origin": "São Paulo",
+          "zh": "圣保罗（巴西城市）"
+        },
+        {
+          "word": "ラーメン",
+          "mora": "ラー・メ・ン",
+          "origin": "拉面",
+          "zh": "拉面"
+        }
+      ],
+      "chunks": [
+        {
+          "text": "いつか〜のが夢です",
+          "meaning": "总有一天……是我的梦想",
+          "intentId": "express_goal"
+        }
+      ]
+    },
+    {
+      "id": "d07-l09",
+      "speaker": "ishii",
+      "audio": "audio/lines/d07/l09.mp3",
+      "durationMs": 4621,
+      "pauseAfterMs": 600,
+      "text": "応援してます！開店したら、絶対食べに行きますね。",
+      "ruby": "応援(おうえん)してます！開店(かいてん)したら、絶対(ぜったい)食(た)べに行(い)きますね。",
+      "zh": "我支持你！开业了一定去吃。",
+      "intent": "积极打气收尾",
+      "keywords": [
+        "応援してます",
+        "絶対食べに行きます"
+      ],
+      "katakana": [],
+      "chunks": [
+        {
+          "text": "応援してます",
+          "meaning": "我给你加油/支持你",
+          "intentId": "encourage"
+        }
+      ]
+    }
+  ],
+  "variations": [
+    {
+      "targetLineId": "d07-l01",
+      "intent": "应对「来日本的契机」的多种问法",
+      "prompts": [
+        {
+          "id": "d07-v01",
+          "audio": "audio/variations/d07/v01.mp3",
+          "durationMs": 2266,
+          "text": "日本に来られたきっかけは何ですか。",
+          "zh": "您当初因为什么契机来日本的？",
+          "register": "formal"
+        },
+        {
+          "id": "d07-v02",
+          "audio": "audio/variations/d07/v02.mp3",
+          "durationMs": 2326,
+          "text": "なんで日本に来ようと思ったんですか。",
+          "zh": "怎么想到要来日本的？",
+          "register": "casual"
+        },
+        {
+          "id": "d07-v03",
+          "audio": "audio/variations/d07/v03.mp3",
+          "durationMs": 2323,
+          "text": "もともと日本に興味があったんですか。",
+          "zh": "您本来就对日本感兴趣吗？",
+          "register": "polite"
+        }
+      ],
+      "sampleReplies": [
+        "そうですね、もともと日本の文化に興味があって……",
+        "実は、きっかけはラーメンなんです。"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,323 @@
+{
+  "id": "d06",
+  "order": 8,
+  "originalTrack": 6,
+  "titleJa": "出身地の話",
+  "titleZh": "聊出身地",
+  "category": "expand",
+  "register": "polite",
+  "speakerCount": 2,
+  "lineCount": 10,
+  "katakanaCount": 1,
+  "durationSec": 42.7,
+  "fullAudio": "audio/full/D06_出身地の話.mp3",
+  "hasVariations": true,
+  "variationPromptCount": 6,
+  "speakers": [
+    {
+      "id": "yamamoto",
+      "name": "山本",
+      "pan": -0.35,
+      "side": "left"
+    },
+    {
+      "id": "ono",
+      "name": "大野",
+      "pan": 0.35,
+      "side": "right"
+    }
+  ],
+  "lines": [
+    {
+      "id": "d06-l01",
+      "speaker": "yamamoto",
+      "audio": "audio/lines/d06/l01.mp3",
+      "durationMs": 2941,
+      "pauseAfterMs": 400,
+      "text": "大野さんって、ご出身はどちらなんですか。",
+      "ruby": "大野(おおの)さんって、ご出身(しゅっしん)はどちらなんですか。",
+      "zh": "大野先生，您的老家是哪里呀？",
+      "intent": "自然引出出身话题",
+      "keywords": [
+        "〜さんって",
+        "ご出身"
+      ],
+      "katakana": [],
+      "chunks": [
+        {
+          "text": "〜さんって、〜なんですか",
+          "meaning": "说起来XX您……（口语温和起话题）",
+          "intentId": "topic_start"
+        }
+      ]
+    },
+    {
+      "id": "d06-l02",
+      "speaker": "ono",
+      "audio": "audio/lines/d06/l02.mp3",
+      "durationMs": 1359,
+      "pauseAfterMs": 400,
+      "text": "北海道の札幌です。",
+      "ruby": "北海道(ほっかいどう)の札幌(さっぽろ)です。",
+      "zh": "北海道的札幌。",
+      "intent": "直接回答出身地",
+      "keywords": [
+        "北海道",
+        "札幌"
+      ],
+      "katakana": [],
+      "chunks": []
+    },
+    {
+      "id": "d06-l03",
+      "speaker": "yamamoto",
+      "audio": "audio/lines/d06/l03.mp3",
+      "durationMs": 3471,
+      "pauseAfterMs": 450,
+      "text": "札幌！冬はやっぱり寒いんですよね。",
+      "ruby": "札幌(さっぽろ)！冬(ふゆ)はやっぱり寒(さむ)いんですよね。",
+      "zh": "札幌！冬天果然很冷对吧。",
+      "intent": "抛出现有印象",
+      "keywords": [
+        "やっぱり寒いですよね"
+      ],
+      "katakana": [],
+      "chunks": [
+        {
+          "text": "やっぱり〜んですよね",
+          "meaning": "果然是……对吧（寻求共鸣）",
+          "intentId": "confirm"
+        }
+      ]
+    },
+    {
+      "id": "d06-l04",
+      "speaker": "ono",
+      "audio": "audio/lines/d06/l04.mp3",
+      "durationMs": 6922,
+      "pauseAfterMs": 450,
+      "text": "外はすごく寒いんですけど、家の中は暖房が強いので、むしろ東京の家のほうが寒く感じます。",
+      "ruby": "外(そと)はすごく寒(さむ)いんですけど、家(いえ)の中(なか)は暖房(だんぼう)が強(つよ)いので、むしろ東京(とうきょう)の家(いえ)のほうが寒(さむ)く感(かん)じます。",
+      "zh": "外面是很冷，但屋里暖气很足，反而觉得东京的房子更冷。",
+      "intent": "给出意外反差",
+      "keywords": [
+        "むしろ",
+        "〜ほうが寒く感じます"
+      ],
+      "katakana": [],
+      "chunks": [
+        {
+          "text": "むしろ〜のほうが〜",
+          "meaning": "反而……更……",
+          "intentId": "contrast"
+        }
+      ]
+    },
+    {
+      "id": "d06-l05",
+      "speaker": "yamamoto",
+      "audio": "audio/lines/d06/l05.mp3",
+      "durationMs": 4555,
+      "pauseAfterMs": 450,
+      "text": "へえ、意外です。じゃあ、地元のおすすめは何ですか。",
+      "ruby": "へえ、意外(いがい)です。じゃあ、地元(じもと)のおすすめは何(なに)ですか。",
+      "zh": "哇，好意外。那老家有什么推荐的？",
+      "intent": "表示惊讶并追问推荐",
+      "keywords": [
+        "地元のおすすめ"
+      ],
+      "katakana": [],
+      "chunks": [
+        {
+          "text": "地元のおすすめは何ですか",
+          "meaning": "老家有什么推荐的？（万能接话）",
+          "intentId": "follow_up"
+        }
+      ]
+    },
+    {
+      "id": "d06-l06",
+      "speaker": "ono",
+      "audio": "audio/lines/d06/l06.mp3",
+      "durationMs": 5591,
+      "pauseAfterMs": 450,
+      "text": "食べ物なら、スープカレーですね。あとは、二月の雪まつりもいいですよ。",
+      "ruby": "食(た)べ物(もの)なら、スープカレーですね。あとは、二月(にがつ)の雪(ゆき)まつりもいいですよ。",
+      "zh": "吃的嘛，汤咖喱。另外二月的雪祭也不错哦。",
+      "intent": "分点给出本地推荐",
+      "keywords": [
+        "スープカレー",
+        "雪まつり"
+      ],
+      "katakana": [
+        {
+          "word": "スープカレー",
+          "mora": "スー・プ・カ・レー",
+          "origin": "soup curry",
+          "zh": "汤咖喱（北海道名物）"
+        }
+      ],
+      "chunks": [
+        {
+          "text": "〜なら、〜ですね。あとは、〜",
+          "meaning": "要是……的话，就是……；还有……",
+          "intentId": "recommend"
+        }
+      ]
+    },
+    {
+      "id": "d06-l07",
+      "speaker": "yamamoto",
+      "audio": "audio/lines/d06/l07.mp3",
+      "durationMs": 2655,
+      "pauseAfterMs": 400,
+      "text": "雪まつり、一度は行ってみたいんですよね。",
+      "ruby": "雪(ゆき)まつり、一度(いちど)は行(い)ってみたいんですよね。",
+      "zh": "雪祭，真想至少去一次看看呀。",
+      "intent": "表达向往",
+      "keywords": [
+        "一度は行ってみたい"
+      ],
+      "katakana": [],
+      "chunks": [
+        {
+          "text": "一度は〜てみたいんですよね",
+          "meaning": "真想有生之年试/去一次",
+          "intentId": "express_wish"
+        }
+      ]
+    },
+    {
+      "id": "d06-l08",
+      "speaker": "ono",
+      "audio": "audio/lines/d06/l08.mp3",
+      "durationMs": 2101,
+      "pauseAfterMs": 400,
+      "text": "ぜひ。山本さんは？",
+      "ruby": "ぜひ。山本(やまもと)さんは？",
+      "zh": "一定要去。山本小姐呢？",
+      "intent": "简短鼓励并反问",
+      "keywords": [
+        "ぜひ"
+      ],
+      "katakana": [],
+      "chunks": []
+    },
+    {
+      "id": "d06-l09",
+      "speaker": "yamamoto",
+      "audio": "audio/lines/d06/l09.mp3",
+      "durationMs": 5541,
+      "pauseAfterMs": 450,
+      "text": "私は福岡です。食べ物が美味しくて、しかも安いのが自慢です。",
+      "ruby": "私(わたし)は福岡(ふくおか)です。食(た)べ物(もの)が美味(おい)しくて、しかも安(やす)いのが自慢(じまん)です。",
+      "zh": "我是福冈人。吃的又好吃又便宜是我最自豪的。",
+      "intent": "介绍家乡卖点",
+      "keywords": [
+        "しかも",
+        "自慢です"
+      ],
+      "katakana": [],
+      "chunks": [
+        {
+          "text": "〜のが自慢です",
+          "meaning": "……是值得骄傲/推荐的点",
+          "intentId": "self_intro"
+        }
+      ]
+    },
+    {
+      "id": "d06-l10",
+      "speaker": "ono",
+      "audio": "audio/lines/d06/l10.mp3",
+      "durationMs": 3090,
+      "pauseAfterMs": 600,
+      "text": "いいなあ。屋台とか、憧れます。",
+      "ruby": "いいなあ。屋台(やたい)とか、憧(あこが)れます。",
+      "zh": "真好呀。像路边摊之类的，好让人向往。",
+      "intent": "夸奖对方家乡并共鸣",
+      "keywords": [
+        "いいなあ",
+        "憧れます"
+      ],
+      "katakana": [],
+      "chunks": [
+        {
+          "text": "〜とか、憧れます",
+          "meaning": "真羡慕/向往……之类的",
+          "intentId": "compliment"
+        }
+      ]
+    }
+  ],
+  "variations": [
+    {
+      "targetLineId": "d06-l01",
+      "intent": "回应关于出身地的多种问法",
+      "prompts": [
+        {
+          "id": "d06-v01",
+          "audio": "audio/variations/d06/v01.mp3",
+          "durationMs": 1913,
+          "text": "もともとどちらの方なんですか。",
+          "zh": "您原本是哪边人？",
+          "register": "polite"
+        },
+        {
+          "id": "d06-v02",
+          "audio": "audio/variations/d06/v02.mp3",
+          "durationMs": 1856,
+          "text": "ご実家はどちらにあるんですか。",
+          "zh": "您老家在哪里？",
+          "register": "formal"
+        },
+        {
+          "id": "d06-v03",
+          "audio": "audio/variations/d06/v03.mp3",
+          "durationMs": 1933,
+          "text": "生まれも育ちもそこなんですか。",
+          "zh": "您是在那儿土生土长的吗？",
+          "register": "polite"
+        }
+      ],
+      "sampleReplies": [
+        "北海道の札幌出身です。",
+        "生まれも育ちも東京です。"
+      ]
+    },
+    {
+      "targetLineId": "d06-l05",
+      "intent": "介绍自己家乡的推荐特色",
+      "prompts": [
+        {
+          "id": "d06-v04",
+          "audio": "audio/variations/d06/v04.mp3",
+          "durationMs": 2570,
+          "text": "地元で有名なものって何かありますか。",
+          "zh": "您老家有什么出名的东西吗？",
+          "register": "polite"
+        },
+        {
+          "id": "d06-v05",
+          "audio": "audio/variations/d06/v05.mp3",
+          "durationMs": 2555,
+          "text": "旅行で行くなら、何がおすすめですか。",
+          "zh": "如果去旅游，有什么推荐吗？",
+          "register": "polite"
+        },
+        {
+          "id": "d06-v06",
+          "audio": "audio/variations/d06/v06.mp3",
+          "durationMs": 2448,
+          "text": "そっちって、どんなところなんですか。",
+          "zh": "您那边是个什么样的地方？",
+          "register": "casual"
+        }
+      ],
+      "sampleReplies": [
+        "食べ物なら、スープカレーが有名ですね。",
+        "食べ物が美味しくて、しかも安いのが自慢です。"
+      ]
+    }
+  ]
+}

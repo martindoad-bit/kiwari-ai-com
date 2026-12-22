@@ -1,0 +1,376 @@
+{
+  "id": "d02",
+  "order": 4,
+  "originalTrack": 2,
+  "titleJa": "交流会で",
+  "titleZh": "在交流会上（初次搭话）",
+  "category": "first_meet",
+  "register": "polite",
+  "speakerCount": 2,
+  "lineCount": 10,
+  "katakanaCount": 3,
+  "durationSec": 53.8,
+  "fullAudio": "audio/full/D02_交流会で.mp3",
+  "hasVariations": true,
+  "variationPromptCount": 6,
+  "speakers": [
+    {
+      "id": "nakamura",
+      "name": "中村",
+      "pan": -0.35,
+      "side": "left"
+    },
+    {
+      "id": "emily",
+      "name": "エミリー",
+      "pan": 0.35,
+      "side": "right"
+    }
+  ],
+  "lines": [
+    {
+      "id": "d02-l01",
+      "speaker": "nakamura",
+      "audio": "audio/lines/d02/l01.mp3",
+      "durationMs": 2241,
+      "pauseAfterMs": 450,
+      "text": "こんばんは。お一人ですか。",
+      "ruby": "こんばんは。お一人(ひとり)ですか。",
+      "zh": "晚上好，您是一个人来的吗？",
+      "intent": "破冰搭话",
+      "keywords": [
+        "お一人ですか"
+      ],
+      "katakana": [],
+      "chunks": [
+        {
+          "text": "お一人ですか",
+          "meaning": "一个人来的吗？（交流会最自然开场白）",
+          "intentId": "icebreak"
+        }
+      ]
+    },
+    {
+      "id": "d02-l02",
+      "speaker": "emily",
+      "audio": "audio/lines/d02/l02.mp3",
+      "durationMs": 5622,
+      "pauseAfterMs": 450,
+      "text": "こんばんは。はい、友達に誘われて来ました。エミリーです。",
+      "ruby": "こんばんは。はい、友達(ともだち)に誘(さそ)われて来(き)ました。エミリーです。",
+      "zh": "晚上好。是的，我是朋友邀我来的。我叫艾米丽。",
+      "intent": "说明来意并报上名字",
+      "keywords": [
+        "誘われて",
+        "エミリー"
+      ],
+      "katakana": [
+        {
+          "word": "エミリー",
+          "mora": "エ・ミ・リー",
+          "origin": "Emily",
+          "zh": "艾米丽（人名）"
+        }
+      ],
+      "chunks": [
+        {
+          "text": "〜に誘われて来ました",
+          "meaning": "是被……邀请来的（被动表达）",
+          "intentId": "explain_reason"
+        }
+      ]
+    },
+    {
+      "id": "d02-l03",
+      "speaker": "nakamura",
+      "audio": "audio/lines/d02/l03.mp3",
+      "durationMs": 4259,
+      "pauseAfterMs": 450,
+      "text": "中村です。エミリーさんは、どちらからいらしたんですか。",
+      "ruby": "中村(なかむら)です。エミリーさんは、どちらからいらしたんですか。",
+      "zh": "我叫中村。艾米丽您是从哪儿来的？",
+      "intent": "询问来自哪里",
+      "keywords": [
+        "どちらからいらしたんですか"
+      ],
+      "katakana": [
+        {
+          "word": "エミリー",
+          "mora": "エ・ミ・リー",
+          "origin": "Emily",
+          "zh": "艾米丽（人名）"
+        }
+      ],
+      "chunks": [
+        {
+          "text": "どちらからいらしたんですか",
+          "meaning": "您从哪里来的？（来る的尊敬语）",
+          "intentId": "ask_origin"
+        }
+      ],
+      "registerAlts": {
+        "formal": "どちらからお越しになりましたか。",
+        "polite": "どちらからいらしたんですか。",
+        "casual": "どこから来たの？"
+      }
+    },
+    {
+      "id": "d02-l04",
+      "speaker": "emily",
+      "audio": "audio/lines/d02/l04.mp3",
+      "durationMs": 6154,
+      "pauseAfterMs": 450,
+      "text": "アメリカのシアトルです。今、東京の大学院で経済を勉強しています。",
+      "ruby": "アメリカのシアトルです。今(いま)、東京(とうきょう)の大学院(だいがくいん)で経済(けいざい)を勉強(べんきょう)しています。",
+      "zh": "美国西雅图。现在在东京的研究生院学经济。",
+      "intent": "回答出身和当前身份",
+      "keywords": [
+        "アメリカ",
+        "シアトル",
+        "大学院"
+      ],
+      "katakana": [
+        {
+          "word": "アメリカ",
+          "mora": "ア・メ・リ・カ",
+          "origin": "America",
+          "zh": "美国"
+        },
+        {
+          "word": "シアトル",
+          "mora": "シ・ア・ト・ル",
+          "origin": "Seattle",
+          "zh": "西雅图"
+        }
+      ],
+      "chunks": [
+        {
+          "text": "〜で〜を勉強しています",
+          "meaning": "在……学习……",
+          "intentId": "self_intro"
+        }
+      ]
+    },
+    {
+      "id": "d02-l05",
+      "speaker": "nakamura",
+      "audio": "audio/lines/d02/l05.mp3",
+      "durationMs": 5262,
+      "pauseAfterMs": 450,
+      "text": "へえ、大学院生なんですね。日本には、いつ頃来られたんですか。",
+      "ruby": "へえ、大学院生(だいがくいんせい)なんですね。日本(にほん)には、いつ頃(ごろ)来(こ)られたんですか。",
+      "zh": "哦，是研究生呀。您是什么时候来日本的呢？",
+      "intent": "表示兴趣并追问时间",
+      "keywords": [
+        "いつ頃来られたんですか"
+      ],
+      "katakana": [],
+      "chunks": [
+        {
+          "text": "〜なんですね",
+          "meaning": "原来是……呀（接住对方信息并确认）",
+          "intentId": "aizuchi"
+        }
+      ]
+    },
+    {
+      "id": "d02-l06",
+      "speaker": "emily",
+      "audio": "audio/lines/d02/l06.mp3",
+      "durationMs": 4422,
+      "pauseAfterMs": 450,
+      "text": "去年の四月です。だから、まだ一年ちょっとですね。",
+      "ruby": "去年(きょねん)の四月(しがつ)です。だから、まだ一年(いちねん)ちょっとですね。",
+      "zh": "去年四月。所以才刚一年多一点。",
+      "intent": "回答来日时间",
+      "keywords": [
+        "一年ちょっと"
+      ],
+      "katakana": [],
+      "chunks": [
+        {
+          "text": "〜ちょっと",
+          "meaning": "……多一点（口语高频概数）",
+          "intentId": "approx"
+        }
+      ]
+    },
+    {
+      "id": "d02-l07",
+      "speaker": "nakamura",
+      "audio": "audio/lines/d02/l07.mp3",
+      "durationMs": 3432,
+      "pauseAfterMs": 450,
+      "text": "一年でそんなに話せるんですか。すごいですね。",
+      "ruby": "一年(いちねん)でそんなに話(はな)せるんですか。すごいですね。",
+      "zh": "一年就能说得这么好吗？太厉害了。",
+      "intent": "表达佩服和夸奖",
+      "keywords": [
+        "そんなに話せるんですか"
+      ],
+      "katakana": [],
+      "chunks": [
+        {
+          "text": "〜でそんなに〜んですか",
+          "meaning": "才……就这么……吗？",
+          "intentId": "compliment"
+        }
+      ]
+    },
+    {
+      "id": "d02-l08",
+      "speaker": "emily",
+      "audio": "audio/lines/d02/l08.mp3",
+      "durationMs": 6787,
+      "pauseAfterMs": 450,
+      "text": "アメリカでも少し勉強していたので。中村さんは、お仕事は何をされているんですか。",
+      "ruby": "アメリカでも少(すこ)し勉強(べんきょう)していたので。中村(なかむら)さんは、お仕事(しごと)は何(なに)をされているんですか。",
+      "zh": "因为在美国也稍微学过一点。中村先生您是做什么工作的？",
+      "intent": "轻描淡写回应并把话题抛回",
+      "keywords": [
+        "お仕事は何をされているんですか"
+      ],
+      "katakana": [
+        {
+          "word": "アメリカ",
+          "mora": "ア・メ・リ・カ",
+          "origin": "America",
+          "zh": "美国"
+        }
+      ],
+      "chunks": [
+        {
+          "text": "〜ていたので（省略句尾）",
+          "meaning": "因为之前一直在……（谦虚收尾）",
+          "intentId": "humble_reply"
+        },
+        {
+          "text": "お仕事は何をされているんですか",
+          "meaning": "您是做什么工作的？",
+          "intentId": "ask_job"
+        }
+      ],
+      "registerAlts": {
+        "formal": "どのようなお仕事をされていますか。",
+        "polite": "お仕事は何をされているんですか。",
+        "casual": "何の仕事してるの？"
+      }
+    },
+    {
+      "id": "d02-l09",
+      "speaker": "nakamura",
+      "audio": "audio/lines/d02/l09.mp3",
+      "durationMs": 6309,
+      "pauseAfterMs": 450,
+      "text": "IT系の会社で営業をしています。こういう会は、仕事の延長みたいなものですね。",
+      "ruby": "IT系(けい)の会社(かいしゃ)で営業(えいぎょう)をしています。こういう会(かい)は、仕事(しごと)の延長(えんちょう)みたいなものですね。",
+      "zh": "在 IT 公司做销售。这种聚会算是工作的延伸吧。",
+      "intent": "介绍自己职业与来会原因",
+      "keywords": [
+        "IT系",
+        "営業",
+        "延長みたいなもの"
+      ],
+      "katakana": [],
+      "chunks": [
+        {
+          "text": "〜みたいなものですね",
+          "meaning": "差不多就是……之类的感觉",
+          "intentId": "approx"
+        }
+      ]
+    },
+    {
+      "id": "d02-l10",
+      "speaker": "emily",
+      "audio": "audio/lines/d02/l10.mp3",
+      "durationMs": 4634,
+      "pauseAfterMs": 600,
+      "text": "なるほど。じゃあ、今日はいろんな方とお話しされるんですね。",
+      "ruby": "なるほど。じゃあ、今日(きょう)はいろんな方(かた)とお話(はな)しされるんですね。",
+      "zh": "原来如此。那您今天要和各种各样的人聊天呢。",
+      "intent": "顺势接话总结",
+      "keywords": [
+        "いろんな方とお話しされる"
+      ],
+      "katakana": [],
+      "chunks": [
+        {
+          "text": "なるほど。じゃあ〜んですね",
+          "meaning": "原来如此，那今天会……呢",
+          "intentId": "follow_up"
+        }
+      ]
+    }
+  ],
+  "variations": [
+    {
+      "targetLineId": "d02-l05",
+      "intent": "回答什么时候来日本的",
+      "prompts": [
+        {
+          "id": "d02-v01",
+          "audio": "audio/variations/d02/v01.mp3",
+          "durationMs": 2274,
+          "text": "日本に来て、どのくらいになりますか。",
+          "zh": "来日本有多久了？",
+          "register": "polite"
+        },
+        {
+          "id": "d02-v02",
+          "audio": "audio/variations/d02/v02.mp3",
+          "durationMs": 1625,
+          "text": "いつから日本に住んでるんですか。",
+          "zh": "您是什么时候开始住在日本的？",
+          "register": "polite"
+        },
+        {
+          "id": "d02-v03",
+          "audio": "audio/variations/d02/v03.mp3",
+          "durationMs": 1452,
+          "text": "もう日本は長いんですか。",
+          "zh": "在日本待很久了吗？",
+          "register": "casual"
+        }
+      ],
+      "sampleReplies": [
+        "去年の四月に来ました。まだ一年ちょっとです。",
+        "実はまだ来たばかりなんです。"
+      ]
+    },
+    {
+      "targetLineId": "d02-l08",
+      "intent": "被问到做什么工作",
+      "prompts": [
+        {
+          "id": "d02-v04",
+          "audio": "audio/variations/d02/v04.mp3",
+          "durationMs": 2132,
+          "text": "普段はどんなお仕事をされているんですか。",
+          "zh": "您平时是做什么工作的？",
+          "register": "polite"
+        },
+        {
+          "id": "d02-v05",
+          "audio": "audio/variations/d02/v05.mp3",
+          "durationMs": 1721,
+          "text": "お仕事、何系ですか。",
+          "zh": "您的工作是哪一类的？",
+          "register": "casual"
+        },
+        {
+          "id": "d02-v06",
+          "audio": "audio/variations/d02/v06.mp3",
+          "durationMs": 1699,
+          "text": "どんな業界にいらっしゃるんですか。",
+          "zh": "您在什么行业？",
+          "register": "formal"
+        }
+      ],
+      "sampleReplies": [
+        "IT関係の会社で働いています。",
+        "今は東京の大学院で勉強しています。"
+      ]
+    }
+  ]
+}

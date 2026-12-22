@@ -1,0 +1,339 @@
+{
+  "id": "d20",
+  "order": 2,
+  "originalTrack": 20,
+  "titleJa": "別れ際と次の約束",
+  "titleZh": "告别与约下次（救命第二课）",
+  "category": "survival",
+  "register": "casual",
+  "speakerCount": 2,
+  "lineCount": 11,
+  "katakanaCount": 4,
+  "durationSec": 45.1,
+  "fullAudio": "audio/full/D20_別れ際と次の約束.mp3",
+  "hasVariations": true,
+  "variationPromptCount": 3,
+  "speakers": [
+    {
+      "id": "nana",
+      "name": "ナナ",
+      "pan": -0.35,
+      "side": "left"
+    },
+    {
+      "id": "yu",
+      "name": "ユウ",
+      "pan": 0.35,
+      "side": "right"
+    }
+  ],
+  "lines": [
+    {
+      "id": "d20-l01",
+      "speaker": "nana",
+      "audio": "audio/lines/d20/l01.mp3",
+      "durationMs": 3489,
+      "pauseAfterMs": 350,
+      "text": "あ、もうこんな時間！そろそろ行かなきゃ。",
+      "ruby": "あ、もうこんな時間(じかん)！そろそろ行(い)かなきゃ。",
+      "zh": "啊，已经这么晚了！差不多该走了。",
+      "intent": "自然发起告别",
+      "keywords": [
+        "もうこんな時間",
+        "そろそろ行かなきゃ"
+      ],
+      "katakana": [],
+      "chunks": [
+        {
+          "text": "そろそろ行かなきゃ / そろそろ失礼します",
+          "meaning": "差不多该走了（日语体面退场）",
+          "intentId": "goodbye"
+        }
+      ],
+      "registerAlts": {
+        "formal": "そろそろお暇いたします。",
+        "polite": "そろそろ失礼します。",
+        "casual": "そろそろ行かなきゃ。"
+      }
+    },
+    {
+      "id": "d20-l02",
+      "speaker": "yu",
+      "audio": "audio/lines/d20/l02.mp3",
+      "durationMs": 2365,
+      "pauseAfterMs": 350,
+      "text": "え、もう？早くない？",
+      "ruby": "え、もう？早(はや)くない？",
+      "zh": "诶，这就走了？是不是太早了？",
+      "intent": "不舍挽留",
+      "keywords": [
+        "え、もう？"
+      ],
+      "katakana": [],
+      "chunks": []
+    },
+    {
+      "id": "d20-l03",
+      "speaker": "nana",
+      "audio": "audio/lines/d20/l03.mp3",
+      "durationMs": 3596,
+      "pauseAfterMs": 350,
+      "text": "明日、朝イチで会議なんだよね。ごめん。",
+      "ruby": "明日(あした)、朝(あさ)イチで会議(かいぎ)なんだよね。ごめん。",
+      "zh": "明天一早有会议呢，抱歉啦。",
+      "intent": "给出具体理由体面脱身",
+      "keywords": [
+        "朝イチ",
+        "会議なんだよね"
+      ],
+      "katakana": [
+        {
+          "word": "朝イチ",
+          "mora": "あ・さ・イ・チ",
+          "origin": "朝一番（口语缩略）",
+          "zh": "一大早、早上头一件"
+        }
+      ],
+      "chunks": [
+        {
+          "text": "明日朝イチで〜なんだよね",
+          "meaning": "明天一大早有……（最自然借口）",
+          "intentId": "explain_reason"
+        }
+      ]
+    },
+    {
+      "id": "d20-l04",
+      "speaker": "yu",
+      "audio": "audio/lines/d20/l04.mp3",
+      "durationMs": 4576,
+      "pauseAfterMs": 350,
+      "text": "そっか、それならしょうがないね。今日は来てくれてありがとう。",
+      "ruby": "そっか、それならしょうがないね。今日(きょう)は来(き)てくれてありがとう。",
+      "zh": "这样啊，那没办法。今天谢谢你过来。",
+      "intent": "理解体谅并致谢",
+      "keywords": [
+        "それならしょうがないね"
+      ],
+      "katakana": [],
+      "chunks": [
+        {
+          "text": "それならしょうがないね",
+          "meaning": "那样的话就没办法啦",
+          "intentId": "accept"
+        }
+      ]
+    },
+    {
+      "id": "d20-l05",
+      "speaker": "nana",
+      "audio": "audio/lines/d20/l05.mp3",
+      "durationMs": 4022,
+      "pauseAfterMs": 350,
+      "text": "こちらこそ。久々にいっぱい話せて楽しかった。",
+      "ruby": "こちらこそ。久々(ひさびさ)にいっぱい話(はな)せて楽(たの)しかった。",
+      "zh": "彼此彼此。好久没聊得这么尽兴了，好开心。",
+      "intent": "回谢并肯定这次相聚",
+      "keywords": [
+        "久々に",
+        "楽しかった"
+      ],
+      "katakana": [],
+      "chunks": [
+        {
+          "text": "こちらこそ。いっぱい話せて楽しかった",
+          "meaning": "我也是，聊得很开心（告别必说）",
+          "intentId": "goodbye"
+        }
+      ]
+    },
+    {
+      "id": "d20-l06",
+      "speaker": "yu",
+      "audio": "audio/lines/d20/l06.mp3",
+      "durationMs": 5917,
+      "pauseAfterMs": 350,
+      "text": "じゃあ、次は来月あたりどう？あのタイ料理の店、まだ行けてないし。",
+      "ruby": "じゃあ、次(つぎ)は来月(らいげつ)あたりどう？あのタイ料理(りょうり)の店(みせ)、まだ行(い)けてないし。",
+      "zh": "那下次下个月左右怎么样？那家泰国菜馆还没去成呢。",
+      "intent": "顺势锁定下次邀约",
+      "keywords": [
+        "来月あたり",
+        "タイ"
+      ],
+      "katakana": [
+        {
+          "word": "タイ",
+          "mora": "タ・イ",
+          "origin": "Thailand",
+          "zh": "泰国"
+        }
+      ],
+      "chunks": [
+        {
+          "text": "次は来月あたりどう？",
+          "meaning": "下次下个月左右怎么样？",
+          "intentId": "invite"
+        }
+      ]
+    },
+    {
+      "id": "d20-l07",
+      "speaker": "nana",
+      "audio": "audio/lines/d20/l07.mp3",
+      "durationMs": 3421,
+      "pauseAfterMs": 300,
+      "text": "いいね！日程、またラインで決めよう。",
+      "ruby": "いいね！日程(にってい)、またラインで決(き)めよう。",
+      "zh": "好呀！具体日期回头在 LINE 上定吧。",
+      "intent": "爽快答应并留待后续敲定",
+      "keywords": [
+        "日程",
+        "ラインで決めよう"
+      ],
+      "katakana": [
+        {
+          "word": "ライン",
+          "mora": "ラ・イ・ン",
+          "origin": "LINE",
+          "zh": "LINE"
+        }
+      ],
+      "chunks": [
+        {
+          "text": "またラインで決めよう",
+          "meaning": "回头在 LINE 上定时间",
+          "intentId": "schedule"
+        }
+      ]
+    },
+    {
+      "id": "d20-l08",
+      "speaker": "yu",
+      "audio": "audio/lines/d20/l08.mp3",
+      "durationMs": 2815,
+      "pauseAfterMs": 350,
+      "text": "オッケー。気をつけて帰ってね。",
+      "ruby": "オッケー。気(き)をつけて帰(かえ)ってね。",
+      "zh": "OK，路上小心哦。",
+      "intent": "叮嘱安全",
+      "keywords": [
+        "オッケー",
+        "気をつけて帰ってね"
+      ],
+      "katakana": [
+        {
+          "word": "オッケー",
+          "mora": "オッ・ケー",
+          "origin": "OK",
+          "zh": "好的、OK"
+        }
+      ],
+      "chunks": [
+        {
+          "text": "気をつけて帰ってね",
+          "meaning": "回去路上小心（极高频告别）",
+          "intentId": "goodbye"
+        }
+      ]
+    },
+    {
+      "id": "d20-l09",
+      "speaker": "nana",
+      "audio": "audio/lines/d20/l09.mp3",
+      "durationMs": 2531,
+      "pauseAfterMs": 300,
+      "text": "うん、ありがと。じゃあねー。",
+      "ruby": "うん、ありがと。じゃあねー。",
+      "zh": "嗯谢谢，拜拜——",
+      "intent": "挥手告别",
+      "keywords": [
+        "じゃあねー"
+      ],
+      "katakana": [],
+      "chunks": []
+    },
+    {
+      "id": "d20-l10",
+      "speaker": "yu",
+      "audio": "audio/lines/d20/l10.mp3",
+      "durationMs": 550,
+      "pauseAfterMs": 1400,
+      "text": "またねー。",
+      "ruby": "またねー。",
+      "zh": "回头见——",
+      "intent": "简短告别",
+      "keywords": [
+        "またねー"
+      ],
+      "katakana": [],
+      "chunks": []
+    },
+    {
+      "id": "d20-l11",
+      "speaker": "nana",
+      "audio": "audio/lines/d20/l11.mp3",
+      "durationMs": 6644,
+      "pauseAfterMs": 700,
+      "text": "昨日はありがと！めっちゃ楽しかったー。タイ料理、来月絶対行こうね！",
+      "ruby": "昨日(きのう)はありがと！めっちゃ楽(たの)しかったー。タイ料理(りょうり)、来月絶対行(らいげつぜったいい)こうね！",
+      "zh": "（翌日 LINE）昨天谢谢啦！超开心——泰国菜下个月一定去哦！",
+      "intent": "次日发感谢信息维系关系",
+      "keywords": [
+        "昨日はありがと",
+        "タイ"
+      ],
+      "katakana": [
+        {
+          "word": "タイ",
+          "mora": "タ・イ",
+          "origin": "Thailand",
+          "zh": "泰国"
+        }
+      ],
+      "chunks": [
+        {
+          "text": "昨日はありがと！めっちゃ楽しかった",
+          "meaning": "聚会后第二天万能感谢 LINE",
+          "intentId": "follow_up"
+        }
+      ]
+    }
+  ],
+  "variations": [
+    {
+      "targetLineId": "d20-l01",
+      "intent": "自然结束对话、道别并约下次",
+      "prompts": [
+        {
+          "id": "d20-v01",
+          "audio": "audio/variations/d20/v01.mp3",
+          "durationMs": 2988,
+          "text": "今日はお時間いただき、ありがとうございました。",
+          "zh": "今天非常感谢您抽出时间。",
+          "register": "formal"
+        },
+        {
+          "id": "d20-v02",
+          "audio": "audio/variations/d20/v02.mp3",
+          "durationMs": 3603,
+          "text": "あ、もう終電近いかも！大丈夫？",
+          "zh": "啊，是不是快赶上末班车了？没事吧？",
+          "register": "casual"
+        },
+        {
+          "id": "d20-v03",
+          "audio": "audio/variations/d20/v03.mp3",
+          "durationMs": 2129,
+          "text": "また今度ぜひお茶でもしましょうね。",
+          "zh": "下次一定一起喝个茶吧。",
+          "register": "polite"
+        }
+      ],
+      "sampleReplies": [
+        "こちらこそ、今日はありがとうございました。気をつけてお帰りください。",
+        "いいね！日程はまたラインで連絡するね。"
+      ]
+    }
+  ]
+}

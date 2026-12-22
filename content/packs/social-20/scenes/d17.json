@@ -1,0 +1,328 @@
+{
+  "id": "d17",
+  "order": 18,
+  "originalTrack": 17,
+  "titleJa": "関西の人と",
+  "titleZh": "与关西人聊天（听力优先）",
+  "category": "advanced",
+  "register": "kansai",
+  "speakerCount": 2,
+  "lineCount": 12,
+  "katakanaCount": 3,
+  "durationSec": 34.2,
+  "fullAudio": "audio/full/D17_関西の人と.mp3",
+  "hasVariations": true,
+  "variationPromptCount": 3,
+  "listeningOnlyHint": "关西腔以「听懂」为主，你回答用标准语礼貌体完全自然。注：当前 TTS 音调偏标准语，主要熟悉关西高频词汇与句尾。",
+  "speakers": [
+    {
+      "id": "kenji",
+      "name": "ケンジ",
+      "pan": -0.35,
+      "side": "left"
+    },
+    {
+      "id": "haruka",
+      "name": "遥",
+      "pan": 0.35,
+      "side": "right"
+    }
+  ],
+  "lines": [
+    {
+      "id": "d17-l01",
+      "speaker": "kenji",
+      "audio": "audio/lines/d17/l01.mp3",
+      "durationMs": 1229,
+      "pauseAfterMs": 350,
+      "text": "大阪には来たことあるん？",
+      "ruby": "大阪(おおさか)には来(き)たことあるん？",
+      "zh": "你来过大阪吗？",
+      "intent": "关西腔询问经历（あるん＝あるの）",
+      "keywords": [
+        "あるん？"
+      ],
+      "katakana": [],
+      "chunks": [
+        {
+          "text": "〜あるん？",
+          "meaning": "关西腔：「〜あるの？」",
+          "intentId": "kansai"
+        }
+      ]
+    },
+    {
+      "id": "d17-l02",
+      "speaker": "haruka",
+      "audio": "audio/lines/d17/l02.mp3",
+      "durationMs": 931,
+      "pauseAfterMs": 350,
+      "text": "まだないんです。",
+      "ruby": "まだないんです。",
+      "zh": "还没有呢。",
+      "intent": "标准语礼貌回应",
+      "keywords": [
+        "まだないんです"
+      ],
+      "katakana": [],
+      "chunks": []
+    },
+    {
+      "id": "d17-l03",
+      "speaker": "kenji",
+      "audio": "audio/lines/d17/l03.mp3",
+      "durationMs": 4741,
+      "pauseAfterMs": 400,
+      "text": "ほんまに？ほな、絶対来たらええのに。食べもんうまいで。",
+      "ruby": "ほんまに？ほな、絶対来(ぜったいき)たらええのに。食(た)べもんうまいで。",
+      "zh": "真的吗？那一定要来呀，吃的可香了。",
+      "intent": "热情安利大阪（关西四连击）",
+      "keywords": [
+        "ほんまに",
+        "ほな",
+        "ええのに"
+      ],
+      "katakana": [],
+      "chunks": [
+        {
+          "text": "ほんまに ＝ 本当に",
+          "meaning": "关西腔：真的吗？",
+          "intentId": "kansai"
+        },
+        {
+          "text": "ほな ＝ それなら/じゃあ",
+          "meaning": "关西腔：那么/那",
+          "intentId": "kansai"
+        },
+        {
+          "text": "ええのに ＝ いいのに",
+          "meaning": "关西腔：来就好了",
+          "intentId": "kansai"
+        }
+      ]
+    },
+    {
+      "id": "d17-l04",
+      "speaker": "haruka",
+      "audio": "audio/lines/d17/l04.mp3",
+      "durationMs": 1362,
+      "pauseAfterMs": 350,
+      "text": "何がおすすめですか。",
+      "ruby": "何(なに)がおすすめですか。",
+      "zh": "有什么推荐的吗？",
+      "intent": "顺势提问",
+      "keywords": [
+        "おすすめ"
+      ],
+      "katakana": [],
+      "chunks": []
+    },
+    {
+      "id": "d17-l05",
+      "speaker": "kenji",
+      "audio": "audio/lines/d17/l05.mp3",
+      "durationMs": 6154,
+      "pauseAfterMs": 400,
+      "text": "新世界やな。串カツ食べなあかんで。ただ、ソースの二度づけは禁止やけどな。",
+      "ruby": "新世界(しんせかい)やな。串(くし)カツ食(た)べなあかんで。ただ、ソースの二度(にど)づけは禁止(きんし)やけどな。",
+      "zh": "新世界吧。必须去吃炸串哦。不过酱汁禁止蘸两次。",
+      "intent": "推荐并交代当地规矩",
+      "keywords": [
+        "串カツ",
+        "ソース",
+        "あかんで"
+      ],
+      "katakana": [
+        {
+          "word": "串カツ",
+          "mora": "く・し・カ・ツ",
+          "origin": "cutlet（炸肉排）",
+          "zh": "炸串（大阪名物）"
+        },
+        {
+          "word": "ソース",
+          "mora": "ソー・ス",
+          "origin": "sauce",
+          "zh": "酱汁"
+        }
+      ],
+      "chunks": [
+        {
+          "text": "〜なあかんで ＝ 〜なきゃダメだよ",
+          "meaning": "关西腔：必须得……哦",
+          "intentId": "kansai"
+        }
+      ]
+    },
+    {
+      "id": "d17-l06",
+      "speaker": "haruka",
+      "audio": "audio/lines/d17/l06.mp3",
+      "durationMs": 634,
+      "pauseAfterMs": 350,
+      "text": "二度づけ？",
+      "ruby": "二度(にど)づけ？",
+      "zh": "蘸两次？（复读关键词反问）",
+      "intent": "反问生词",
+      "keywords": [
+        "二度づけ"
+      ],
+      "katakana": [],
+      "chunks": []
+    },
+    {
+      "id": "d17-l07",
+      "speaker": "kenji",
+      "audio": "audio/lines/d17/l07.mp3",
+      "durationMs": 3717,
+      "pauseAfterMs": 400,
+      "text": "一回かじった串を、もう一回ソースにつけたらあかんってこと。",
+      "ruby": "一回(いっかい)かじった串(くし)を、もう一回(いっかい)ソースにつけたらあかんってこと。",
+      "zh": "就是咬过一口的串不能再蘸回公共酱料碗里。",
+      "intent": "解释规则",
+      "keywords": [
+        "ソース",
+        "あかんってこと"
+      ],
+      "katakana": [
+        {
+          "word": "ソース",
+          "mora": "ソー・ス",
+          "origin": "sauce",
+          "zh": "酱汁"
+        }
+      ],
+      "chunks": []
+    },
+    {
+      "id": "d17-l08",
+      "speaker": "haruka",
+      "audio": "audio/lines/d17/l08.mp3",
+      "durationMs": 2764,
+      "pauseAfterMs": 400,
+      "text": "なるほど。ルールがあるんですね。",
+      "ruby": "なるほど。ルールがあるんですね。",
+      "zh": "原来如此，还有讲究呢。",
+      "intent": "礼貌回应",
+      "keywords": [
+        "ルール"
+      ],
+      "katakana": [
+        {
+          "word": "ルール",
+          "mora": "ルー・ル",
+          "origin": "rule",
+          "zh": "规则、讲究"
+        }
+      ],
+      "chunks": []
+    },
+    {
+      "id": "d17-l09",
+      "speaker": "kenji",
+      "audio": "audio/lines/d17/l09.mp3",
+      "durationMs": 3570,
+      "pauseAfterMs": 400,
+      "text": "せやねん。あと、たこ焼きは家で焼くもんやで。",
+      "ruby": "せやねん。あと、たこ焼(や)きは家(いえ)で焼(や)くもんやで。",
+      "zh": "是啊。而且章鱼烧是在家里自己烤的哦。",
+      "intent": "分享关西冷知识",
+      "keywords": [
+        "せやねん",
+        "もんやで"
+      ],
+      "katakana": [],
+      "chunks": [
+        {
+          "text": "せやねん ＝ そうなんだよ",
+          "meaning": "关西腔：就是啊/可不是嘛",
+          "intentId": "kansai"
+        }
+      ]
+    },
+    {
+      "id": "d17-l10",
+      "speaker": "haruka",
+      "audio": "audio/lines/d17/l10.mp3",
+      "durationMs": 3053,
+      "pauseAfterMs": 350,
+      "text": "え、みんな家にたこ焼き器があるんですか。",
+      "ruby": "え、みんな家(いえ)にたこ焼(や)き器(き)があるんですか。",
+      "zh": "诶，大家家里都有章鱼烧机吗？",
+      "intent": "惊讶追问",
+      "keywords": [
+        "たこ焼き器"
+      ],
+      "katakana": [],
+      "chunks": []
+    },
+    {
+      "id": "d17-l11",
+      "speaker": "kenji",
+      "audio": "audio/lines/d17/l11.mp3",
+      "durationMs": 954,
+      "pauseAfterMs": 350,
+      "text": "うちは二台あるで。",
+      "ruby": "うちは二台(にだい)あるで。",
+      "zh": "我家有两台哦。",
+      "intent": "幽默炫耀",
+      "keywords": [
+        "二台あるで"
+      ],
+      "katakana": [],
+      "chunks": []
+    },
+    {
+      "id": "d17-l12",
+      "speaker": "haruka",
+      "audio": "audio/lines/d17/l12.mp3",
+      "durationMs": 385,
+      "pauseAfterMs": 600,
+      "text": "二台！？",
+      "ruby": "二台(にだい)！？",
+      "zh": "两台！？",
+      "intent": "震惊接梗",
+      "keywords": [
+        "二台"
+      ],
+      "katakana": [],
+      "chunks": []
+    }
+  ],
+  "variations": [
+    {
+      "targetLineId": "d17-l03",
+      "intent": "听懂常见关西腔句式（用标准语回就行）",
+      "prompts": [
+        {
+          "id": "d17-v01",
+          "audio": "audio/variations/d17/v01.mp3",
+          "durationMs": 2370,
+          "text": "ほんまに？それは知らんかったわ。",
+          "zh": "真的吗？那我之前还真不知道。",
+          "register": "casual"
+        },
+        {
+          "id": "d17-v02",
+          "audio": "audio/variations/d17/v02.mp3",
+          "durationMs": 1626,
+          "text": "めっちゃうまいで、食べてみ？",
+          "zh": "超级好吃的，你尝尝？",
+          "register": "casual"
+        },
+        {
+          "id": "d17-v03",
+          "audio": "audio/variations/d17/v03.mp3",
+          "durationMs": 1602,
+          "text": "ほな、また連絡するわな。",
+          "zh": "那回头再联系你哈。",
+          "register": "casual"
+        }
+      ],
+      "sampleReplies": [
+        "本当ですか？ぜひ試してみたいです。",
+        "ありがとうございます、またお願いします。"
+      ]
+    }
+  ]
+}

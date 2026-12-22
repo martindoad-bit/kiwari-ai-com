@@ -1,0 +1,281 @@
+{
+  "id": "d15",
+  "order": 16,
+  "originalTrack": 15,
+  "titleJa": "答えにくい質問をかわす",
+  "titleZh": "委婉躲开不好回答的问题",
+  "category": "advanced",
+  "register": "mixed",
+  "speakerCount": 2,
+  "lineCount": 11,
+  "katakanaCount": 0,
+  "durationSec": 30.9,
+  "fullAudio": "audio/full/D15_答えにくい質問をかわす.mp3",
+  "hasVariations": true,
+  "variationPromptCount": 3,
+  "speakers": [
+    {
+      "id": "senpai",
+      "name": "先輩",
+      "pan": -0.35,
+      "side": "left"
+    },
+    {
+      "id": "hina",
+      "name": "陽菜",
+      "pan": 0.35,
+      "side": "right"
+    }
+  ],
+  "lines": [
+    {
+      "id": "d15-l01",
+      "speaker": "senpai",
+      "audio": "audio/lines/d15/l01.mp3",
+      "durationMs": 2593,
+      "pauseAfterMs": 400,
+      "text": "ねえ、陽菜ちゃんって、彼氏いるの？",
+      "ruby": "ねえ、陽菜(ひな)ちゃんって、彼氏(かれし)いるの？",
+      "zh": "喂，阳菜你有男朋友吗？",
+      "intent": "略显私密的突然提问",
+      "keywords": [
+        "彼氏いるの？"
+      ],
+      "katakana": [],
+      "chunks": []
+    },
+    {
+      "id": "d15-l02",
+      "speaker": "hina",
+      "audio": "audio/lines/d15/l02.mp3",
+      "durationMs": 1844,
+      "pauseAfterMs": 350,
+      "text": "え、急にどうしたんですか。",
+      "ruby": "え、急(きゅう)にどうしたんですか。",
+      "zh": "诶，怎么突然问这个呀。",
+      "intent": "先反问缓冲节奏",
+      "keywords": [
+        "急にどうしたんですか"
+      ],
+      "katakana": [],
+      "chunks": [
+        {
+          "text": "え、急にどうしたんですか",
+          "meaning": "怎么突然……（争取思考时间）",
+          "intentId": "buffer"
+        }
+      ]
+    },
+    {
+      "id": "d15-l03",
+      "speaker": "senpai",
+      "audio": "audio/lines/d15/l03.mp3",
+      "durationMs": 1173,
+      "pauseAfterMs": 400,
+      "text": "いや、気になって。",
+      "ruby": "いや、気(き)になって。",
+      "zh": "没啥，就是好奇。",
+      "intent": "对方轻松搪塞",
+      "keywords": [
+        "気になって"
+      ],
+      "katakana": [],
+      "chunks": []
+    },
+    {
+      "id": "d15-l04",
+      "speaker": "hina",
+      "audio": "audio/lines/d15/l04.mp3",
+      "durationMs": 2626,
+      "pauseAfterMs": 400,
+      "text": "うーん、それはご想像におまかせします。",
+      "ruby": "うーん、それはご想像(そうぞう)におまかせします。",
+      "zh": "嗯——这个就留给您自己想象啦。",
+      "intent": "高情商委婉回避",
+      "keywords": [
+        "ご想像におまかせします"
+      ],
+      "katakana": [],
+      "chunks": [
+        {
+          "text": "ご想像におまかせします",
+          "meaning": "留给您想象吧（不尴尬的回避神句）",
+          "intentId": "deflect"
+        }
+      ]
+    },
+    {
+      "id": "d15-l05",
+      "speaker": "senpai",
+      "audio": "audio/lines/d15/l05.mp3",
+      "durationMs": 2449,
+      "pauseAfterMs": 350,
+      "text": "ずるい。じゃあ、何歳？",
+      "ruby": "ずるい。じゃあ、何歳(なんさい)？",
+      "zh": "狡猾。那你几岁？",
+      "intent": "对方继续追问私密问题",
+      "keywords": [
+        "ずるい"
+      ],
+      "katakana": [],
+      "chunks": []
+    },
+    {
+      "id": "d15-l06",
+      "speaker": "hina",
+      "audio": "audio/lines/d15/l06.mp3",
+      "durationMs": 1126,
+      "pauseAfterMs": 350,
+      "text": "いくつに見えます？",
+      "ruby": "いくつに見(み)えます？",
+      "zh": "您看我像几岁？",
+      "intent": "把球踢回给对方",
+      "keywords": [
+        "いくつに見えます？"
+      ],
+      "katakana": [],
+      "chunks": [
+        {
+          "text": "いくつに見えます？",
+          "meaning": "你觉得我像几岁？（化解年龄问题）",
+          "intentId": "deflect"
+        }
+      ]
+    },
+    {
+      "id": "d15-l07",
+      "speaker": "senpai",
+      "audio": "audio/lines/d15/l07.mp3",
+      "durationMs": 752,
+      "pauseAfterMs": 350,
+      "text": "二十五くらい？",
+      "ruby": "二十五(にじゅうご)くらい？",
+      "zh": "二十五左右？",
+      "intent": "猜一个讨喜的年龄",
+      "keywords": [
+        "二十五くらい"
+      ],
+      "katakana": [],
+      "chunks": []
+    },
+    {
+      "id": "d15-l08",
+      "speaker": "hina",
+      "audio": "audio/lines/d15/l08.mp3",
+      "durationMs": 6636,
+      "pauseAfterMs": 400,
+      "text": "じゃあ、それでお願いします。それより先輩、この前言ってた焼肉屋さん、行きました？",
+      "ruby": "じゃあ、それでお願(ねが)いします。それより先輩(せんぱい)、この前言(い)ってた焼肉屋(やきにくや)さん、行(い)きました？",
+      "zh": "那就按这个算吧！话说前辈，您上次说的烤肉店去了吗？",
+      "intent": "漂亮收尾并强力转话题",
+      "keywords": [
+        "それでお願いします",
+        "それより"
+      ],
+      "katakana": [],
+      "chunks": [
+        {
+          "text": "それより〜",
+          "meaning": "话说回来/比起这个……（自然切换话题）",
+          "intentId": "change_topic"
+        }
+      ]
+    },
+    {
+      "id": "d15-l09",
+      "speaker": "senpai",
+      "audio": "audio/lines/d15/l09.mp3",
+      "durationMs": 1540,
+      "pauseAfterMs": 400,
+      "text": "あ、話そらしたでしょ。",
+      "ruby": "あ、話(はなし)そらしたでしょ。",
+      "zh": "啊，你转移话题了吧。",
+      "intent": "笑着用词点破",
+      "keywords": [
+        "話そらしたでしょ"
+      ],
+      "katakana": [],
+      "chunks": [
+        {
+          "text": "話をそらす",
+          "meaning": "转移/岔开话题",
+          "intentId": "change_topic"
+        }
+      ]
+    },
+    {
+      "id": "d15-l10",
+      "speaker": "senpai",
+      "audio": "audio/lines/d15/l10.mp3",
+      "durationMs": 2140,
+      "pauseAfterMs": 350,
+      "text": "行った行った、めっちゃ美味しかったよ。",
+      "ruby": "行(い)った行(い)った、めっちゃ美味(おい)しかったよ。",
+      "zh": "去了去了，超级好吃哦。",
+      "intent": "顺坡下驴接新话题",
+      "keywords": [
+        "めっちゃ美味しかった"
+      ],
+      "katakana": [],
+      "chunks": []
+    },
+    {
+      "id": "d15-l11",
+      "speaker": "hina",
+      "audio": "audio/lines/d15/l11.mp3",
+      "durationMs": 3628,
+      "pauseAfterMs": 600,
+      "text": "えー、いいなあ。今度連れてってくださいよ。",
+      "ruby": "えー、いいなあ。今度連(こんどつ)れてってくださいよ。",
+      "zh": "哇，真好呀。下次带我去嘛。",
+      "intent": "反客为主愉快收尾",
+      "keywords": [
+        "今度連れてってくださいよ"
+      ],
+      "katakana": [],
+      "chunks": [
+        {
+          "text": "今度連れてってくださいよ",
+          "meaning": "下次带我去吧（职场/朋友万能捧场）",
+          "intentId": "invite"
+        }
+      ]
+    }
+  ],
+  "variations": [
+    {
+      "targetLineId": "d15-l04",
+      "intent": "不想正面回答私密/敏感问题时委婉化解",
+      "prompts": [
+        {
+          "id": "d15-v01",
+          "audio": "audio/variations/d15/v01.mp3",
+          "durationMs": 2714,
+          "text": "ちなみに、お給料ってどれくらいもらってるの？",
+          "zh": "顺便问一下，你工资大概拿多少呀？",
+          "register": "casual"
+        },
+        {
+          "id": "d15-v02",
+          "audio": "audio/variations/d15/v02.mp3",
+          "durationMs": 2582,
+          "text": "結婚の予定とか、そろそろあるんですか。",
+          "zh": "有结婚的打算了吗？",
+          "register": "polite"
+        },
+        {
+          "id": "d15-v03",
+          "audio": "audio/variations/d15/v03.mp3",
+          "durationMs": 2410,
+          "text": "ぶっちゃけ、今の会社どう思ってる？",
+          "zh": "说实话，你觉得现在的公司怎么样？",
+          "register": "casual"
+        }
+      ],
+      "sampleReplies": [
+        "うーん、秘密です。ご想像におまかせします。",
+        "ちょっと難しい質問ですね……それより最近どうですか？"
+      ]
+    }
+  ]
+}

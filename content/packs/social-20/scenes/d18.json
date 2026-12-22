@@ -1,0 +1,282 @@
+{
+  "id": "d18",
+  "order": 19,
+  "originalTrack": 18,
+  "titleJa": "年上の人との雑談",
+  "titleZh": "与年长者/上司闲聊（捧场艺术）",
+  "category": "advanced",
+  "register": "mixed",
+  "speakerCount": 2,
+  "lineCount": 10,
+  "katakanaCount": 2,
+  "durationSec": 43.8,
+  "fullAudio": "audio/full/D18_年上の人との雑談.mp3",
+  "hasVariations": true,
+  "variationPromptCount": 3,
+  "speakers": [
+    {
+      "id": "bucho",
+      "name": "部長",
+      "pan": -0.35,
+      "side": "left"
+    },
+    {
+      "id": "inoue",
+      "name": "井上",
+      "pan": 0.35,
+      "side": "right"
+    }
+  ],
+  "lines": [
+    {
+      "id": "d18-l01",
+      "speaker": "bucho",
+      "audio": "audio/lines/d18/l01.mp3",
+      "durationMs": 2667,
+      "pauseAfterMs": 450,
+      "text": "井上くんは、休みの日は何してるの。",
+      "ruby": "井上(いのうえ)くんは、休(やす)みの日(ひ)は何(なに)してるの。",
+      "zh": "井上，休息日你都在做什么呀？",
+      "intent": "上司轻松发起闲聊",
+      "keywords": [
+        "休みの日は何してるの"
+      ],
+      "katakana": [],
+      "chunks": []
+    },
+    {
+      "id": "d18-l02",
+      "speaker": "inoue",
+      "audio": "audio/lines/d18/l02.mp3",
+      "durationMs": 5690,
+      "pauseAfterMs": 450,
+      "text": "最近、料理を少しずつ始めました。まだ簡単なものしか作れないんですけど。",
+      "ruby": "最近(さいきん)、料理(りょうり)を少(すこ)しずつ始(はじ)めました。まだ簡単(かんたん)なものしか作(つく)れないんですけど。",
+      "zh": "最近开始一点点学做饭了，不过还只会做些简单的。",
+      "intent": "谦虚分享日常爱好",
+      "keywords": [
+        "少しずつ始めました"
+      ],
+      "katakana": [],
+      "chunks": [
+        {
+          "text": "まだ簡単なものしか〜ないんですけど",
+          "meaning": "还只会……（留出谦虚余地）",
+          "intentId": "humble_reply"
+        }
+      ]
+    },
+    {
+      "id": "d18-l03",
+      "speaker": "bucho",
+      "audio": "audio/lines/d18/l03.mp3",
+      "durationMs": 4181,
+      "pauseAfterMs": 450,
+      "text": "へえ、えらいね。僕も若い頃は自炊してたなあ。",
+      "ruby": "へえ、えらいね。僕(ぼく)も若(わか)い頃(ころ)は自炊(じすい)してたなあ。",
+      "zh": "哦，不错呀。我年轻的时候也自己做饭呢。",
+      "intent": "长辈回忆当年",
+      "keywords": [
+        "えらいね",
+        "自炊"
+      ],
+      "katakana": [],
+      "chunks": []
+    },
+    {
+      "id": "d18-l04",
+      "speaker": "inoue",
+      "audio": "audio/lines/d18/l04.mp3",
+      "durationMs": 1857,
+      "pauseAfterMs": 400,
+      "text": "部長、料理されるんですか。",
+      "ruby": "部長(ぶちょう)、料理(りょうり)されるんですか。",
+      "zh": "部长，您也做饭吗？",
+      "intent": "适时惊叹把舞台交给对方",
+      "keywords": [
+        "料理されるんですか"
+      ],
+      "katakana": [],
+      "chunks": [
+        {
+          "text": "〜されるんですか",
+          "meaning": "您也……吗？（尊敬语追问）",
+          "intentId": "respect_followup"
+        }
+      ]
+    },
+    {
+      "id": "d18-l05",
+      "speaker": "bucho",
+      "audio": "audio/lines/d18/l05.mp3",
+      "durationMs": 5063,
+      "pauseAfterMs": 450,
+      "text": "今でも日曜日の夕飯は僕の担当だよ。カレーにはうるさいんだ。",
+      "ruby": "今(いま)でも日曜日(にちようび)の夕飯(ゆうはん)は僕(ぼく)の担当(たんとう)だよ。カレーにはうるさいんだ。",
+      "zh": "现在周日的晚饭还是我负责呢。我对咖喱可是很挑剔的。",
+      "intent": "长辈亮出拿手绝活",
+      "keywords": [
+        "カレー",
+        "うるさいんだ"
+      ],
+      "katakana": [
+        {
+          "word": "カレー",
+          "mora": "カ・レー",
+          "origin": "curry",
+          "zh": "咖喱"
+        }
+      ],
+      "chunks": [
+        {
+          "text": "〜にはうるさい",
+          "meaning": "对……非常讲究/挑剔（并非吵闹）",
+          "intentId": "idiom"
+        }
+      ]
+    },
+    {
+      "id": "d18-l06",
+      "speaker": "inoue",
+      "audio": "audio/lines/d18/l06.mp3",
+      "durationMs": 3043,
+      "pauseAfterMs": 400,
+      "text": "さすがですね。何かコツってあるんですか。",
+      "ruby": "さすがですね。何(なに)かコツってあるんですか。",
+      "zh": "真不愧是您！有什么窍门吗？",
+      "intent": "捧场神句 + 请教经验",
+      "keywords": [
+        "さすがですね",
+        "コツ"
+      ],
+      "katakana": [
+        {
+          "word": "コツ",
+          "mora": "コ・ツ",
+          "origin": "骨（常写片假名）",
+          "zh": "窍门、诀窍"
+        }
+      ],
+      "chunks": [
+        {
+          "text": "さすがですね。何かコツってあるんですか",
+          "meaning": "捧场二连击（对前辈/长辈百试百灵）",
+          "intentId": "compliment"
+        }
+      ]
+    },
+    {
+      "id": "d18-l07",
+      "speaker": "bucho",
+      "audio": "audio/lines/d18/l07.mp3",
+      "durationMs": 4605,
+      "pauseAfterMs": 450,
+      "text": "玉ねぎをね、とにかくじっくり炒める。最低三十分。",
+      "ruby": "玉(たま)ねぎをね、とにかくじっくり炒(いた)める。最低三十分(さいていさんじゅっぷん)。",
+      "zh": "洋葱嘛，就是老老实实小火慢炒，至少三十分钟。",
+      "intent": "分享秘诀",
+      "keywords": [
+        "とにかくじっくり"
+      ],
+      "katakana": [],
+      "chunks": []
+    },
+    {
+      "id": "d18-l08",
+      "speaker": "inoue",
+      "audio": "audio/lines/d18/l08.mp3",
+      "durationMs": 7603,
+      "pauseAfterMs": 450,
+      "text": "三十分ですか！それは知りませんでした。勉強になります。今度、試してみます。",
+      "ruby": "三十分(さんじゅっぷん)ですか！それは知(し)りませんでした。勉強(べんきょう)になります。今度(こんど)、試(ため)してみます。",
+      "zh": "三十分钟吗！这我还真不知道。学到了，下次试一下。",
+      "intent": "三连捧场：惊讶→学到了→会去试",
+      "keywords": [
+        "それは知りませんでした",
+        "勉強になります"
+      ],
+      "katakana": [],
+      "chunks": [
+        {
+          "text": "それは知りませんでした。勉強になります",
+          "meaning": "日本职场对前辈最高好感度回应",
+          "intentId": "thank"
+        }
+      ]
+    },
+    {
+      "id": "d18-l09",
+      "speaker": "bucho",
+      "audio": "audio/lines/d18/l09.mp3",
+      "durationMs": 2343,
+      "pauseAfterMs": 400,
+      "text": "うまくできたら、感想聞かせてよ。",
+      "ruby": "うまくできたら、感想聞(かんそうき)かせてよ。",
+      "zh": "做得好的话告诉我感想哦。",
+      "intent": "留下下次聊天引子",
+      "keywords": [
+        "感想聞かせてよ"
+      ],
+      "katakana": [],
+      "chunks": []
+    },
+    {
+      "id": "d18-l10",
+      "speaker": "inoue",
+      "audio": "audio/lines/d18/l10.mp3",
+      "durationMs": 2248,
+      "pauseAfterMs": 600,
+      "text": "はい、ぜひご報告させてください。",
+      "ruby": "はい、ぜひご報告(ほうこく)させてください。",
+      "zh": "好的，到时候一定向您汇报！",
+      "intent": "得体正式收尾",
+      "keywords": [
+        "ご報告させてください"
+      ],
+      "katakana": [],
+      "chunks": [
+        {
+          "text": "ぜひご報告させてください",
+          "meaning": "请务必让我向您汇报（极加分敬语）",
+          "intentId": "polite_cue"
+        }
+      ]
+    }
+  ],
+  "variations": [
+    {
+      "targetLineId": "d18-l06",
+      "intent": "长辈分享经验/拿手事时得体捧场",
+      "prompts": [
+        {
+          "id": "d18-v01",
+          "audio": "audio/variations/d18/v01.mp3",
+          "durationMs": 2974,
+          "text": "コーヒーは豆から挽くと、全然違うんだよ。",
+          "zh": "咖啡用豆子现磨的话，味道完全不一样哦。",
+          "register": "casual"
+        },
+        {
+          "id": "d18-v02",
+          "audio": "audio/variations/d18/v02.mp3",
+          "durationMs": 2526,
+          "text": "僕はもう二十年くらいゴルフ続けてるんだ。",
+          "zh": "我打高尔夫已经坚持二十年左右了。",
+          "register": "casual"
+        },
+        {
+          "id": "d18-v03",
+          "audio": "audio/variations/d18/v03.mp3",
+          "durationMs": 3075,
+          "text": "やっぱり朝早く起きると、一日が長いよ。",
+          "zh": "果然早起的话，一天感觉挺长的。",
+          "register": "casual"
+        }
+      ],
+      "sampleReplies": [
+        "さすがですね！何かコツってあるんですか。",
+        "それは知りませんでした。勉強になります。"
+      ]
+    }
+  ]
+}

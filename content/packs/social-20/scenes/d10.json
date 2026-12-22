@@ -1,0 +1,346 @@
+{
+  "id": "d10",
+  "order": 12,
+  "originalTrack": 10,
+  "titleJa": "食べ物の話",
+  "titleZh": "聊食物喜好与忌口",
+  "category": "expand",
+  "register": "polite",
+  "speakerCount": 2,
+  "lineCount": 12,
+  "katakanaCount": 5,
+  "durationSec": 45.2,
+  "fullAudio": "audio/full/D10_食べ物の話.mp3",
+  "hasVariations": true,
+  "variationPromptCount": 3,
+  "speakers": [
+    {
+      "id": "ogawa",
+      "name": "小川",
+      "pan": -0.35,
+      "side": "left"
+    },
+    {
+      "id": "maria",
+      "name": "マリア",
+      "pan": 0.35,
+      "side": "right"
+    }
+  ],
+  "lines": [
+    {
+      "id": "d10-l01",
+      "speaker": "ogawa",
+      "audio": "audio/lines/d10/l01.mp3",
+      "durationMs": 2784,
+      "pauseAfterMs": 450,
+      "text": "日本の食べ物で、何が一番好きですか。",
+      "ruby": "日本(にほん)の食(た)べ物(もの)で、何(なに)が一番好(いちばんす)きですか。",
+      "zh": "日本食物里，你最喜欢什么？",
+      "intent": "引出食物偏好",
+      "keywords": [
+        "何が一番好きですか"
+      ],
+      "katakana": [],
+      "chunks": []
+    },
+    {
+      "id": "d10-l02",
+      "speaker": "maria",
+      "audio": "audio/lines/d10/l02.mp3",
+      "durationMs": 2250,
+      "pauseAfterMs": 450,
+      "text": "一つに決めるのは難しいですけど。",
+      "ruby": "一(ひと)つに決(き)めるのは難(むずか)しいですけど。",
+      "zh": "只选一个挺难的，不过……",
+      "intent": "缓冲思考时间",
+      "keywords": [
+        "一つに決めるのは難しい"
+      ],
+      "katakana": [],
+      "chunks": [
+        {
+          "text": "一つに決めるのは難しいですけど…",
+          "meaning": "只选一个有点难（超实用拖延缓冲句）",
+          "intentId": "buffer"
+        }
+      ]
+    },
+    {
+      "id": "d10-l03",
+      "speaker": "maria",
+      "audio": "audio/lines/d10/l03.mp3",
+      "durationMs": 3618,
+      "pauseAfterMs": 450,
+      "text": "お寿司ですね。特に回転寿司が好きです。",
+      "ruby": "お寿司(すし)ですね。特(とく)に回転寿司(かいてんずし)が好(す)きです。",
+      "zh": "还是寿司吧，特别喜欢回转寿司。",
+      "intent": "给出偏好并具体化",
+      "keywords": [
+        "回転寿司"
+      ],
+      "katakana": [],
+      "chunks": []
+    },
+    {
+      "id": "d10-l04",
+      "speaker": "ogawa",
+      "audio": "audio/lines/d10/l04.mp3",
+      "durationMs": 2970,
+      "pauseAfterMs": 450,
+      "text": "回転寿司ですか。どのネタが好きですか。",
+      "ruby": "回転寿司(かいてんずし)ですか。どのネタが好(す)きですか。",
+      "zh": "回转寿司呀。喜欢哪种寿司料？",
+      "intent": "用行业词追问细节",
+      "keywords": [
+        "ネタ"
+      ],
+      "katakana": [
+        {
+          "word": "ネタ",
+          "mora": "ネ・タ",
+          "origin": "種（たね倒读）",
+          "zh": "寿司上的配料/食材"
+        }
+      ],
+      "chunks": []
+    },
+    {
+      "id": "d10-l05",
+      "speaker": "maria",
+      "audio": "audio/lines/d10/l05.mp3",
+      "durationMs": 5310,
+      "pauseAfterMs": 450,
+      "text": "サーモンとえんがわです。最近は光り物も食べられるようになりました。",
+      "ruby": "サーモンとえんがわです。最近(さいきん)は光(ひか)り物(もの)も食(た)べられるようになりました。",
+      "zh": "三文鱼和比目鱼裙边。最近也开始能吃亮皮鱼了。",
+      "intent": "列举喜好与口味变化",
+      "keywords": [
+        "サーモン",
+        "光り物"
+      ],
+      "katakana": [
+        {
+          "word": "サーモン",
+          "mora": "サー・モ・ン",
+          "origin": "salmon",
+          "zh": "三文鱼"
+        }
+      ],
+      "chunks": [
+        {
+          "text": "〜られるようになりました",
+          "meaning": "变得能够……了（描述变化）",
+          "intentId": "change"
+        }
+      ]
+    },
+    {
+      "id": "d10-l06",
+      "speaker": "ogawa",
+      "audio": "audio/lines/d10/l06.mp3",
+      "durationMs": 3737,
+      "pauseAfterMs": 450,
+      "text": "通ですね！逆に、苦手なものってありますか。",
+      "ruby": "通(つう)ですね！逆(ぎゃく)に、苦手(にがて)なものってありますか。",
+      "zh": "很懂行呀！反过来，有没有不擅长的食物？",
+      "intent": "夸懂行并切到忌口",
+      "keywords": [
+        "通ですね",
+        "苦手なもの"
+      ],
+      "katakana": [],
+      "chunks": [
+        {
+          "text": "逆に、苦手なものってありますか",
+          "meaning": "反过来，有没有不爱吃/不擅长的？",
+          "intentId": "ask_dislike"
+        }
+      ]
+    },
+    {
+      "id": "d10-l07",
+      "speaker": "maria",
+      "audio": "audio/lines/d10/l07.mp3",
+      "durationMs": 1720,
+      "pauseAfterMs": 450,
+      "text": "納豆は、まだちょっと。",
+      "ruby": "納豆(なっとう)は、まだちょっと。",
+      "zh": "纳豆还是有点……",
+      "intent": "委婉表达不喜欢",
+      "keywords": [
+        "まだちょっと"
+      ],
+      "katakana": [],
+      "chunks": [
+        {
+          "text": "〜は、まだちょっと…",
+          "meaning": "……还是有点受不了（日语典型委婉拒绝）",
+          "intentId": "soft_refusal"
+        }
+      ]
+    },
+    {
+      "id": "d10-l08",
+      "speaker": "maria",
+      "audio": "audio/lines/d10/l08.mp3",
+      "durationMs": 2577,
+      "pauseAfterMs": 450,
+      "text": "においより、あのネバネバがどうしても。",
+      "ruby": "においより、あのネバネバがどうしても。",
+      "zh": "比起味道，那个黏糊糊的口感实在受不了。",
+      "intent": "具体说明嫌弃点",
+      "keywords": [
+        "ネバネバ",
+        "どうしても"
+      ],
+      "katakana": [
+        {
+          "word": "ネバネバ",
+          "mora": "ネ・バ・ネ・バ",
+          "origin": "拟态词",
+          "zh": "黏糊糊的（纳豆口感）"
+        }
+      ],
+      "chunks": [
+        {
+          "text": "〜より、〜がどうしても…",
+          "meaning": "比起……，还是……实在不行",
+          "intentId": "explain_trouble"
+        }
+      ]
+    },
+    {
+      "id": "d10-l09",
+      "speaker": "ogawa",
+      "audio": "audio/lines/d10/l09.mp3",
+      "durationMs": 2737,
+      "pauseAfterMs": 450,
+      "text": "日本人でも苦手な人、けっこういますよ。",
+      "ruby": "日本人(にほんじん)でも苦手(にがて)な人(ひと)、けっこういますよ。",
+      "zh": "就连日本人里不喜欢吃的也挺多的哦。",
+      "intent": "安慰缓解尴尬",
+      "keywords": [
+        "けっこういますよ"
+      ],
+      "katakana": [],
+      "chunks": [
+        {
+          "text": "日本人でも〜人、けっこういますよ",
+          "meaning": "日本人里也有不少人……",
+          "intentId": "empathy"
+        }
+      ]
+    },
+    {
+      "id": "d10-l10",
+      "speaker": "maria",
+      "audio": "audio/lines/d10/l10.mp3",
+      "durationMs": 6807,
+      "pauseAfterMs": 450,
+      "text": "そうなんですか。ちょっと安心しました。小川さんは、苦手なものありますか。",
+      "ruby": "そうなんですか。ちょっと安心(あんしん)しました。小川(おがわ)さんは、苦手(にがて)なものありますか。",
+      "zh": "这样啊，稍微安心了一点。小川先生有忌口的吗？",
+      "intent": "安心并反问对方",
+      "keywords": [
+        "ちょっと安心しました"
+      ],
+      "katakana": [],
+      "chunks": []
+    },
+    {
+      "id": "d10-l11",
+      "speaker": "ogawa",
+      "audio": "audio/lines/d10/l11.mp3",
+      "durationMs": 2118,
+      "pauseAfterMs": 400,
+      "text": "実は、パクチーがダメなんです。",
+      "ruby": "実(じつ)は、パクチーがダメなんです。",
+      "zh": "其实我不吃香菜。",
+      "intent": "说出自己忌口",
+      "keywords": [
+        "パクチー",
+        "ダメなんです"
+      ],
+      "katakana": [
+        {
+          "word": "パクチー",
+          "mora": "パ・ク・チー",
+          "origin": "泰语 phak chi",
+          "zh": "香菜"
+        },
+        {
+          "word": "ダメ",
+          "mora": "ダ・メ",
+          "origin": "駄目（常写片假名）",
+          "zh": "不行、受不了"
+        }
+      ],
+      "chunks": [
+        {
+          "text": "実は、〜がダメなんです",
+          "meaning": "其实我对……不行（点餐排雷神器）",
+          "intentId": "express_dislike"
+        }
+      ]
+    },
+    {
+      "id": "d10-l12",
+      "speaker": "maria",
+      "audio": "audio/lines/d10/l12.mp3",
+      "durationMs": 3041,
+      "pauseAfterMs": 600,
+      "text": "え、私の国では何にでも入ってますよ。",
+      "ruby": "え、私(わたし)の国(くに)では何(なに)にでも入(はい)ってますよ。",
+      "zh": "诶，在我们国家什么菜里都放香菜呀。",
+      "intent": "趣味文化反差收尾",
+      "keywords": [
+        "何にでも入ってますよ"
+      ],
+      "katakana": [],
+      "chunks": [
+        {
+          "text": "何にでも入ってますよ",
+          "meaning": "什么里面都放呢",
+          "intentId": "contrast"
+        }
+      ]
+    }
+  ],
+  "variations": [
+    {
+      "targetLineId": "d10-l06",
+      "intent": "回应关于忌口/不擅长的食物的提问",
+      "prompts": [
+        {
+          "id": "d10-v01",
+          "audio": "audio/variations/d10/v01.mp3",
+          "durationMs": 2644,
+          "text": "食べられないものとか、アレルギーはありますか。",
+          "zh": "有不能吃的东西或者过敏吗？",
+          "register": "polite"
+        },
+        {
+          "id": "d10-v02",
+          "audio": "audio/variations/d10/v02.mp3",
+          "durationMs": 2093,
+          "text": "辛いものって、大丈夫ですか。",
+          "zh": "辣的东西没问题吧？",
+          "register": "polite"
+        },
+        {
+          "id": "d10-v03",
+          "audio": "audio/variations/d10/v03.mp3",
+          "durationMs": 1722,
+          "text": "好き嫌い、あるほうですか。",
+          "zh": "你是会挑食的那种吗？",
+          "register": "casual"
+        }
+      ],
+      "sampleReplies": [
+        "納豆はまだちょっと苦手です。",
+        "実は、パクチーがダメなんです。それ以外は大丈夫です。"
+      ]
+    }
+  ]
+}

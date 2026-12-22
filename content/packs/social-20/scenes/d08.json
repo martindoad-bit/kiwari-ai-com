@@ -1,0 +1,336 @@
+{
+  "id": "d08",
+  "order": 10,
+  "originalTrack": 8,
+  "titleJa": "仕事の話を深める",
+  "titleZh": "深入聊工作",
+  "category": "expand",
+  "register": "polite",
+  "speakerCount": 2,
+  "lineCount": 10,
+  "katakanaCount": 7,
+  "durationSec": 44.4,
+  "fullAudio": "audio/full/D08_仕事の話を深める.mp3",
+  "hasVariations": true,
+  "variationPromptCount": 3,
+  "speakers": [
+    {
+      "id": "maeda",
+      "name": "前田",
+      "pan": -0.35,
+      "side": "left"
+    },
+    {
+      "id": "okada",
+      "name": "岡田",
+      "pan": 0.35,
+      "side": "right"
+    }
+  ],
+  "lines": [
+    {
+      "id": "d08-l01",
+      "speaker": "maeda",
+      "audio": "audio/lines/d08/l01.mp3",
+      "durationMs": 1788,
+      "pauseAfterMs": 450,
+      "text": "お仕事は何をされているんですか。",
+      "ruby": "お仕事(しごと)は何(なに)をされているんですか。",
+      "zh": "您是做什么工作的？",
+      "intent": "询问职业",
+      "keywords": [
+        "お仕事は何を"
+      ],
+      "katakana": [],
+      "chunks": [
+        {
+          "text": "お仕事は何をされているんですか",
+          "meaning": "询问对方职业（礼貌通用）",
+          "intentId": "ask_job"
+        }
+      ]
+    },
+    {
+      "id": "d08-l02",
+      "speaker": "okada",
+      "audio": "audio/lines/d08/l02.mp3",
+      "durationMs": 3148,
+      "pauseAfterMs": 450,
+      "text": "不動産会社で、オフィスの仲介をしています。",
+      "ruby": "不動産会社(ふどうさんがいしゃ)で、オフィスの仲介(ちゅうかい)をしています。",
+      "zh": "在房地产公司做写字楼中介。",
+      "intent": "说明行业与具体业务",
+      "keywords": [
+        "オフィス",
+        "仲介"
+      ],
+      "katakana": [
+        {
+          "word": "オフィス",
+          "mora": "オ・フィ・ス",
+          "origin": "office",
+          "zh": "办公室 / 写字楼"
+        }
+      ],
+      "chunks": []
+    },
+    {
+      "id": "d08-l03",
+      "speaker": "maeda",
+      "audio": "audio/lines/d08/l03.mp3",
+      "durationMs": 4317,
+      "pauseAfterMs": 450,
+      "text": "オフィスですか。最近、東京のオフィスってどうなんですか。",
+      "ruby": "オフィスですか。最近(さいきん)、東京(とうきょう)のオフィスってどうなんですか。",
+      "zh": "写字楼啊。最近东京的写字楼市场怎么样？",
+      "intent": "用行业近况深入聊",
+      "keywords": [
+        "オフィスってどうなんですか"
+      ],
+      "katakana": [
+        {
+          "word": "オフィス",
+          "mora": "オ・フィ・ス",
+          "origin": "office",
+          "zh": "办公室 / 写字楼"
+        }
+      ],
+      "chunks": [
+        {
+          "text": "最近、〜ってどうなんですか",
+          "meaning": "最近……怎么样啊？（万能深聊句）",
+          "intentId": "follow_up"
+        }
+      ]
+    },
+    {
+      "id": "d08-l04",
+      "speaker": "okada",
+      "audio": "audio/lines/d08/l04.mp3",
+      "durationMs": 7649,
+      "pauseAfterMs": 450,
+      "text": "エリアによりますね。駅近は今も人気ですけど、駅から遠いところは少し空きが増えています。",
+      "ruby": "エリアによりますね。駅近(えきちか)は今(いま)も人気(にんき)ですけど、駅(えき)から遠(とお)いところは少(すこ)し空(あ)きが増(ふ)えています。",
+      "zh": "看地段吧。离车站近的还是很抢手，离车站远的空置率稍微高了点。",
+      "intent": "分情况客观回答",
+      "keywords": [
+        "エリアによりますね",
+        "駅近"
+      ],
+      "katakana": [
+        {
+          "word": "エリア",
+          "mora": "エ・リ・ア",
+          "origin": "area",
+          "zh": "区域 / 地段"
+        }
+      ],
+      "chunks": [
+        {
+          "text": "〜によりますね",
+          "meaning": "要看……情况（高频缓冲回答）",
+          "intentId": "nuanced_reply"
+        }
+      ]
+    },
+    {
+      "id": "d08-l05",
+      "speaker": "maeda",
+      "audio": "audio/lines/d08/l05.mp3",
+      "durationMs": 3602,
+      "pauseAfterMs": 450,
+      "text": "なるほど。一番大変なのはどんなところですか。",
+      "ruby": "なるほど。一番大変(いちばんたいへん)なのはどんなところですか。",
+      "zh": "原来如此。最辛苦的是哪方面？",
+      "intent": "追问工作痛点",
+      "keywords": [
+        "一番大変なのは"
+      ],
+      "katakana": [],
+      "chunks": [
+        {
+          "text": "一番大変なのはどんなところですか",
+          "meaning": "最难/最辛苦的地方是什么？（聊工作神器）",
+          "intentId": "follow_up"
+        }
+      ]
+    },
+    {
+      "id": "d08-l06",
+      "speaker": "okada",
+      "audio": "audio/lines/d08/l06.mp3",
+      "durationMs": 7259,
+      "pauseAfterMs": 450,
+      "text": "お客さんの希望がバラバラなので、条件に合う物件を探すのが大変ですね。前田さんは？",
+      "ruby": "お客(きゃく)さんの希望(きぼう)がバラバラなので、条件(じょうけん)に合(あ)う物件(ぶっけん)を探(さが)すのが大変(たいへん)ですね。前田(まえだ)さんは？",
+      "zh": "客户的需求五花八门，找符合条件的房源挺辛苦的。前田先生呢？",
+      "intent": "回答难点并反问",
+      "keywords": [
+        "バラバラ",
+        "条件に合う"
+      ],
+      "katakana": [
+        {
+          "word": "バラバラ",
+          "mora": "バ・ラ・バ・ラ",
+          "origin": "拟态词",
+          "zh": "零散、各不相同"
+        }
+      ],
+      "chunks": [
+        {
+          "text": "〜のが大変ですね",
+          "meaning": "……这件事真不容易",
+          "intentId": "explain_trouble"
+        }
+      ]
+    },
+    {
+      "id": "d08-l07",
+      "speaker": "maeda",
+      "audio": "audio/lines/d08/l07.mp3",
+      "durationMs": 2515,
+      "pauseAfterMs": 400,
+      "text": "私はゲーム会社でエンジニアをやっています。",
+      "ruby": "私(わたし)はゲーム会社(がいしゃ)でエンジニアをやっています。",
+      "zh": "我在游戏公司做工程师。",
+      "intent": "介绍自己职业",
+      "keywords": [
+        "ゲーム",
+        "エンジニア"
+      ],
+      "katakana": [
+        {
+          "word": "ゲーム",
+          "mora": "ゲー・ム",
+          "origin": "game",
+          "zh": "游戏"
+        },
+        {
+          "word": "エンジニア",
+          "mora": "エ・ン・ジ・ニ・ア",
+          "origin": "engineer",
+          "zh": "工程师"
+        }
+      ],
+      "chunks": [
+        {
+          "text": "〜をやっています",
+          "meaning": "我在做……（比しています更口语自然）",
+          "intentId": "self_intro"
+        }
+      ]
+    },
+    {
+      "id": "d08-l08",
+      "speaker": "okada",
+      "audio": "audio/lines/d08/l08.mp3",
+      "durationMs": 3294,
+      "pauseAfterMs": 400,
+      "text": "ゲーム！どんなゲームを作ってるんですか。",
+      "ruby": "ゲーム！どんなゲームを作(つく)ってるんですか。",
+      "zh": "游戏！你在做什么样的游戏呀？",
+      "intent": "表现出兴奋并追问",
+      "keywords": [
+        "どんなゲーム"
+      ],
+      "katakana": [
+        {
+          "word": "ゲーム",
+          "mora": "ゲー・ム",
+          "origin": "game",
+          "zh": "游戏"
+        }
+      ],
+      "chunks": []
+    },
+    {
+      "id": "d08-l09",
+      "speaker": "maeda",
+      "audio": "audio/lines/d08/l09.mp3",
+      "durationMs": 5043,
+      "pauseAfterMs": 400,
+      "text": "スマホのパズルゲームです。名前を言ったら、たぶん知ってると思いますよ。",
+      "ruby": "スマホのパズルゲームです。名前(なまえ)を言(い)ったら、たぶん知(し)ってると思(おも)いますよ。",
+      "zh": "手机益智游戏。说出名字的话，你大概知道哦。",
+      "intent": "透露作品卖个关子",
+      "keywords": [
+        "スマホ",
+        "パズルゲーム"
+      ],
+      "katakana": [
+        {
+          "word": "スマホ",
+          "mora": "ス・マ・ホ",
+          "origin": "smartphone (缩略)",
+          "zh": "智能手机"
+        },
+        {
+          "word": "パズルゲーム",
+          "mora": "パ・ズ・ル・ゲー・ム",
+          "origin": "puzzle game",
+          "zh": "益智解谜游戏"
+        }
+      ],
+      "chunks": []
+    },
+    {
+      "id": "d08-l10",
+      "speaker": "okada",
+      "audio": "audio/lines/d08/l10.mp3",
+      "durationMs": 1271,
+      "pauseAfterMs": 600,
+      "text": "え、気になります！",
+      "ruby": "え、気(き)になります！",
+      "zh": "诶，我好好奇！",
+      "intent": "高情绪价值回应",
+      "keywords": [
+        "気になります"
+      ],
+      "katakana": [],
+      "chunks": [
+        {
+          "text": "気になります！",
+          "meaning": "好想知道/好好奇！（超常用情绪回应）",
+          "intentId": "aizuchi"
+        }
+      ]
+    }
+  ],
+  "variations": [
+    {
+      "targetLineId": "d08-l05",
+      "intent": "被追问工作里最难或最有趣的地方",
+      "prompts": [
+        {
+          "id": "d08-v01",
+          "audio": "audio/variations/d08/v01.mp3",
+          "durationMs": 2689,
+          "text": "お仕事で一番気を使っていることって何ですか。",
+          "zh": "工作中最费心的是什么？",
+          "register": "polite"
+        },
+        {
+          "id": "d08-v02",
+          "audio": "audio/variations/d08/v02.mp3",
+          "durationMs": 1929,
+          "text": "やっぱり忙しい時期とかありますか。",
+          "zh": "果然也有很忙的时期吧？",
+          "register": "polite"
+        },
+        {
+          "id": "d08-v03",
+          "audio": "audio/variations/d08/v03.mp3",
+          "durationMs": 1961,
+          "text": "その仕事、やりがいあります？",
+          "zh": "这份工作有成就感吗？",
+          "register": "casual"
+        }
+      ],
+      "sampleReplies": [
+        "エリアや時期によりますね。",
+        "条件に合うものを探すのが大変ですが、面白いです。"
+      ]
+    }
+  ]
+}

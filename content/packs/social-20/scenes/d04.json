@@ -1,0 +1,255 @@
+{
+  "id": "d04",
+  "order": 6,
+  "originalTrack": 4,
+  "titleJa": "新しい職場で",
+  "titleZh": "在新职场（新人与前辈）",
+  "category": "first_meet",
+  "register": "mixed",
+  "speakerCount": 2,
+  "lineCount": 9,
+  "katakanaCount": 0,
+  "durationSec": 46.7,
+  "fullAudio": "audio/full/D04_新しい職場で.mp3",
+  "hasVariations": true,
+  "variationPromptCount": 3,
+  "speakers": [
+    {
+      "id": "takahashi",
+      "name": "高橋",
+      "pan": -0.35,
+      "side": "left"
+    },
+    {
+      "id": "kobayashi",
+      "name": "小林",
+      "pan": 0.35,
+      "side": "right"
+    }
+  ],
+  "lines": [
+    {
+      "id": "d04-l01",
+      "speaker": "takahashi",
+      "audio": "audio/lines/d04/l01.mp3",
+      "durationMs": 5174,
+      "pauseAfterMs": 450,
+      "text": "おはようございます。本日からお世話になります、高橋と申します。",
+      "ruby": "おはようございます。本日(ほんじつ)からお世話(せわ)になります、高橋(たかはし)と申(もう)します。",
+      "zh": "早上好，从今天起承蒙关照，我叫高橋。",
+      "intent": "入职第一天正式问候",
+      "keywords": [
+        "本日からお世話になります"
+      ],
+      "katakana": [],
+      "chunks": [
+        {
+          "text": "本日からお世話になります",
+          "meaning": "从今天起请多关照（入职/新项目固定句）",
+          "intentId": "greeting"
+        }
+      ]
+    },
+    {
+      "id": "d04-l02",
+      "speaker": "kobayashi",
+      "audio": "audio/lines/d04/l02.mp3",
+      "durationMs": 4542,
+      "pauseAfterMs": 450,
+      "text": "おはようございます。小林です。よろしくね。",
+      "ruby": "おはようございます。小林(こばやし)です。よろしくね。",
+      "zh": "早上好，我是小林。请多关照呀。",
+      "intent": "前辈亲切回应",
+      "keywords": [
+        "よろしくね"
+      ],
+      "katakana": [],
+      "chunks": []
+    },
+    {
+      "id": "d04-l03",
+      "speaker": "takahashi",
+      "audio": "audio/lines/d04/l03.mp3",
+      "durationMs": 7475,
+      "pauseAfterMs": 450,
+      "text": "よろしくお願いいたします。至らない点も多いと思いますが、ご指導のほど、よろしくお願いいたします。",
+      "ruby": "よろしくお願(ねが)いいたします。至(いた)らない点(てん)も多(おお)いと思(おも)いますが、ご指導(しどう)のほど、よろしくお願(ねが)いいたします。",
+      "zh": "请多关照。我想有很多不足之处，还请多多指导。",
+      "intent": "表达谦逊与求教态度",
+      "keywords": [
+        "至らない点",
+        "ご指導のほど"
+      ],
+      "katakana": [],
+      "chunks": [
+        {
+          "text": "ご指導のほど、よろしくお願いいたします",
+          "meaning": "请多多指导（经典职场谦辞，整块记）",
+          "intentId": "humble_reply"
+        }
+      ]
+    },
+    {
+      "id": "d04-l04",
+      "speaker": "kobayashi",
+      "audio": "audio/lines/d04/l04.mp3",
+      "durationMs": 5157,
+      "pauseAfterMs": 450,
+      "text": "そんなに固くならなくて大丈夫だよ。前はどこで働いてたの？",
+      "ruby": "そんなに固(かた)くならなくて大丈夫(だいじょうぶ)だよ。前(まえ)はどこで働(はたら)いてたの？",
+      "zh": "不用这么拘谨啦。之前在哪里工作的？",
+      "intent": "缓和气氛并提问经历",
+      "keywords": [
+        "固くならなくて大丈夫"
+      ],
+      "katakana": [],
+      "chunks": [
+        {
+          "text": "そんなに固くならなくて大丈夫だよ",
+          "meaning": "不用那么拘束/紧张",
+          "intentId": "comfort"
+        }
+      ]
+    },
+    {
+      "id": "d04-l05",
+      "speaker": "takahashi",
+      "audio": "audio/lines/d04/l05.mp3",
+      "durationMs": 3391,
+      "pauseAfterMs": 450,
+      "text": "前は大阪の印刷会社で、営業をしていました。",
+      "ruby": "前(まえ)は大阪(おおさか)の印刷会社(いんさつがいしゃ)で、営業(えいぎょう)をしていました。",
+      "zh": "之前在大阪的印刷公司做销售。",
+      "intent": "简明交代前一份工作",
+      "keywords": [
+        "営業をしていました"
+      ],
+      "katakana": [],
+      "chunks": []
+    },
+    {
+      "id": "d04-l06",
+      "speaker": "kobayashi",
+      "audio": "audio/lines/d04/l06.mp3",
+      "durationMs": 4729,
+      "pauseAfterMs": 450,
+      "text": "へえ、大阪から来たんだ。じゃあ、東京は初めて？",
+      "ruby": "へえ、大阪(おおさか)から来(き)たんだ。じゃあ、東京(とうきょう)は初(はじ)めて？",
+      "zh": "哦，是从大阪来的呀。那东京是第一次来吗？",
+      "intent": "接话并确认",
+      "keywords": [
+        "東京は初めて？"
+      ],
+      "katakana": [],
+      "chunks": [
+        {
+          "text": "〜から来たんだ",
+          "meaning": "原来是从……来的啊（口语んだ）",
+          "intentId": "aizuchi"
+        }
+      ]
+    },
+    {
+      "id": "d04-l07",
+      "speaker": "takahashi",
+      "audio": "audio/lines/d04/l07.mp3",
+      "durationMs": 4376,
+      "pauseAfterMs": 450,
+      "text": "はい、住むのは初めてです。まだ道がよくわからなくて。",
+      "ruby": "はい、住(す)むのは初(はじ)めてです。まだ道(みち)がよくわからなくて。",
+      "zh": "是的，住在这儿是第一次。路还不太熟。",
+      "intent": "区分「来过」与「住」并示弱",
+      "keywords": [
+        "住むのは初めて"
+      ],
+      "katakana": [],
+      "chunks": [
+        {
+          "text": "住むのは初めてです",
+          "meaning": "住在这儿是第一次（精准区分）",
+          "intentId": "clarify"
+        }
+      ]
+    },
+    {
+      "id": "d04-l08",
+      "speaker": "kobayashi",
+      "audio": "audio/lines/d04/l08.mp3",
+      "durationMs": 4614,
+      "pauseAfterMs": 450,
+      "text": "すぐ慣れるよ。わからないことがあったら、何でも聞いてね。",
+      "ruby": "すぐ慣(な)れるよ。わからないことがあったら、何(なん)でも聞(き)いてね。",
+      "zh": "很快就会习惯的。有不懂的随便问我。",
+      "intent": "给予安全感",
+      "keywords": [
+        "何でも聞いてね"
+      ],
+      "katakana": [],
+      "chunks": [
+        {
+          "text": "わからないことがあったら、何でも聞いてね",
+          "meaning": "有不懂的尽管问",
+          "intentId": "offer_help"
+        }
+      ]
+    },
+    {
+      "id": "d04-l09",
+      "speaker": "takahashi",
+      "audio": "audio/lines/d04/l09.mp3",
+      "durationMs": 3006,
+      "pauseAfterMs": 600,
+      "text": "ありがとうございます。心強いです。",
+      "ruby": "ありがとうございます。心強(こころづよ)いです。",
+      "zh": "谢谢，有您这句话真是踏实多了。",
+      "intent": "表达由衷感谢",
+      "keywords": [
+        "心強いです"
+      ],
+      "katakana": [],
+      "chunks": [
+        {
+          "text": "心強いです",
+          "meaning": "好踏实/有依靠（日本人非常爱听的回应）",
+          "intentId": "thank"
+        }
+      ]
+    }
+  ],
+  "variations": [
+    {
+      "targetLineId": "d04-l04",
+      "intent": "回应前辈说「不用这么拘谨，随便问」",
+      "prompts": [
+        {
+          "id": "d04-v01",
+          "audio": "audio/variations/d04/v01.mp3",
+          "durationMs": 2918,
+          "text": "そんなにかしこまらなくていいよ、楽にしてね。",
+          "zh": "不用那么客气正式，放轻松。",
+          "register": "casual"
+        },
+        {
+          "id": "d04-v02",
+          "audio": "audio/variations/d04/v02.mp3",
+          "durationMs": 3332,
+          "text": "何か困ったことがあったら、遠慮なく言ってください。",
+          "zh": "有什么困难别客气直接说。",
+          "register": "polite"
+        },
+        {
+          "id": "d04-v03",
+          "audio": "audio/variations/d04/v03.mp3",
+          "durationMs": 2040,
+          "text": "敬語じゃなくても大丈夫だからね。",
+          "zh": "不用敬语也没关系的。",
+          "register": "casual"
+        }
+      ],
+      "sampleReplies": [
+        "ありがとうございます。心強いです。",
+        "ありがとうございます。そう言っていただけると安心します。"
+      ]
+    }
+  ]
+}

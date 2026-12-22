@@ -1,0 +1,381 @@
+{
+  "id": "d01",
+  "order": 3,
+  "originalTrack": 1,
+  "titleJa": "名刺交換",
+  "titleZh": "交换名片（商务初次见面）",
+  "category": "first_meet",
+  "register": "keigo",
+  "speakerCount": 2,
+  "lineCount": 11,
+  "katakanaCount": 1,
+  "durationSec": 54.0,
+  "fullAudio": "audio/full/D01_名刺交換.mp3",
+  "hasVariations": true,
+  "variationPromptCount": 6,
+  "speakers": [
+    {
+      "id": "sato",
+      "name": "佐藤",
+      "pan": -0.35,
+      "side": "left"
+    },
+    {
+      "id": "lin",
+      "name": "林",
+      "pan": 0.35,
+      "side": "right"
+    }
+  ],
+  "lines": [
+    {
+      "id": "d01-l01",
+      "speaker": "sato",
+      "audio": "audio/lines/d01/l01.mp3",
+      "durationMs": 3462,
+      "pauseAfterMs": 550,
+      "text": "はじめまして。東和商事の佐藤と申します。",
+      "ruby": "はじめまして。東和商事(とうわしょうじ)の佐藤(さとう)と申(もう)します。",
+      "zh": "初次见面，我是东和商事的佐藤。",
+      "intent": "报上公司与姓名",
+      "keywords": [
+        "東和商事",
+        "〜と申します"
+      ],
+      "katakana": [],
+      "chunks": [
+        {
+          "text": "〜と申します",
+          "meaning": "我叫……（谦让语，比です更正式）",
+          "intentId": "self_intro"
+        }
+      ],
+      "registerAlts": {
+        "formal": "東和商事の佐藤と申します。",
+        "polite": "東和商事の佐藤です。",
+        "casual": "佐藤だよ。"
+      }
+    },
+    {
+      "id": "d01-l02",
+      "speaker": "lin",
+      "audio": "audio/lines/d01/l02.mp3",
+      "durationMs": 6582,
+      "pauseAfterMs": 650,
+      "text": "はじめまして。アジアトレードの林と申します。よろしくお願いいたします。",
+      "ruby": "はじめまして。アジアトレードの林(りん)と申(もう)します。よろしくお願(ねが)いいたします。",
+      "zh": "初次见面，我是亚洲贸易的林。请多关照。",
+      "intent": "自我介绍并致意",
+      "keywords": [
+        "アジアトレード",
+        "よろしくお願いいたします"
+      ],
+      "katakana": [
+        {
+          "word": "アジアトレード",
+          "mora": "ア・ジ・ア・ト・レー・ド",
+          "origin": "Asia Trade",
+          "zh": "亚洲贸易（公司名）"
+        }
+      ],
+      "chunks": [
+        {
+          "text": "よろしくお願いいたします",
+          "meaning": "请多关照（最正式商务表达）",
+          "intentId": "greeting"
+        }
+      ]
+    },
+    {
+      "id": "d01-l03",
+      "speaker": "sato",
+      "audio": "audio/lines/d01/l03.mp3",
+      "durationMs": 770,
+      "pauseAfterMs": 550,
+      "text": "頂戴します。",
+      "ruby": "頂戴(ちょうだい)します。",
+      "zh": "承蒙惠赐（双手接名片时说）。",
+      "intent": "礼貌接过对方名片",
+      "keywords": [
+        "頂戴します"
+      ],
+      "katakana": [],
+      "chunks": [
+        {
+          "text": "頂戴します",
+          "meaning": "收下了（接名片、礼品时的固定谦让语）",
+          "intentId": "receive"
+        }
+      ],
+      "registerAlts": {
+        "formal": "頂戴いたします。",
+        "polite": "いただきます。",
+        "casual": "ありがとう、もらうね。"
+      }
+    },
+    {
+      "id": "d01-l04",
+      "speaker": "sato",
+      "audio": "audio/lines/d01/l04.mp3",
+      "durationMs": 2538,
+      "pauseAfterMs": 500,
+      "text": "林さんは、台湾のご出身ですか。",
+      "ruby": "林(りん)さんは、台湾(たいわん)のご出身(しゅっしん)ですか。",
+      "zh": "林先生/女士，您是台湾出身吗？",
+      "intent": "询问对方出身地",
+      "keywords": [
+        "ご出身ですか"
+      ],
+      "katakana": [],
+      "chunks": [
+        {
+          "text": "ご出身はどちらですか / 〜のご出身ですか",
+          "meaning": "礼貌询问出身地",
+          "intentId": "ask_origin"
+        }
+      ]
+    },
+    {
+      "id": "d01-l05",
+      "speaker": "lin",
+      "audio": "audio/lines/d01/l05.mp3",
+      "durationMs": 5612,
+      "pauseAfterMs": 500,
+      "text": "はい、台北出身です。日本に来て、もう八年になります。",
+      "ruby": "はい、台北(たいぺい)出身(しゅっしん)です。日本(にほん)に来(き)て、もう八年(はちねん)になります。",
+      "zh": "是的，我是台北人。来日本已经八年了。",
+      "intent": "回答出身并补充居住时长",
+      "keywords": [
+        "もう八年になります"
+      ],
+      "katakana": [],
+      "chunks": [
+        {
+          "text": "〜て、もう〜になります",
+          "meaning": "来到这里已经……年/月了",
+          "intentId": "duration_jp"
+        }
+      ]
+    },
+    {
+      "id": "d01-l06",
+      "speaker": "sato",
+      "audio": "audio/lines/d01/l06.mp3",
+      "durationMs": 4597,
+      "pauseAfterMs": 500,
+      "text": "そうでしたか。日本語がとてもお上手なので、驚きました。",
+      "ruby": "そうでしたか。日本語(にほんご)がとてもお上手(じょうず)なので、驚(おどろ)きました。",
+      "zh": "原来如此。您的日语非常好，我挺惊讶的。",
+      "intent": "回应信息并夸奖对方",
+      "keywords": [
+        "お上手なので",
+        "驚きました"
+      ],
+      "katakana": [],
+      "chunks": [
+        {
+          "text": "お上手ですね / お上手なので",
+          "meaning": "夸奖对方某项技能很棒",
+          "intentId": "compliment"
+        }
+      ]
+    },
+    {
+      "id": "d01-l07",
+      "speaker": "lin",
+      "audio": "audio/lines/d01/l07.mp3",
+      "durationMs": 7161,
+      "pauseAfterMs": 550,
+      "text": "いえいえ、まだまだです。大学で日本語を専攻していたので、そのおかげかもしれません。",
+      "ruby": "いえいえ、まだまだです。大学(だいがく)で日本語(にほんご)を専攻(せんこう)していたので、そのおかげかもしれません。",
+      "zh": "哪里哪里，还差得远呢。可能是因为在大学主修过日语吧。",
+      "intent": "谦逊回应夸奖并解释原因",
+      "keywords": [
+        "まだまだです",
+        "そのおかげかもしれません"
+      ],
+      "katakana": [],
+      "chunks": [
+        {
+          "text": "いえいえ、まだまだです",
+          "meaning": "没有没有，还差得远（经典回应夸奖）",
+          "intentId": "humble_reply"
+        },
+        {
+          "text": "そのおかげかもしれません",
+          "meaning": "也许是托了那个的福",
+          "intentId": "explain_reason"
+        }
+      ],
+      "registerAlts": {
+        "formal": "とんでもございません。まだまだ勉強不足です。",
+        "polite": "いえいえ、まだまだです。",
+        "casual": "いやいや、全然だよ。"
+      }
+    },
+    {
+      "id": "d01-l08",
+      "speaker": "sato",
+      "audio": "audio/lines/d01/l08.mp3",
+      "durationMs": 7774,
+      "pauseAfterMs": 500,
+      "text": "なるほど。本日はわざわざお越しいただき、ありがとうございます。場所はすぐおわかりになりましたか。",
+      "ruby": "なるほど。本日(ほんじつ)はわざわざお越(こ)しいただき、ありがとうございます。場所(ばしょ)はすぐおわかりになりましたか。",
+      "zh": "原来如此。今天非常感谢您特意过来。这边的位置好找吗？",
+      "intent": "感谢来访并寒暄路线",
+      "keywords": [
+        "お越しいただき",
+        "すぐおわかりになりましたか"
+      ],
+      "katakana": [],
+      "chunks": [
+        {
+          "text": "わざわざお越しいただき",
+          "meaning": "特意前来（接待客人的高频敬语）",
+          "intentId": "thank_visit"
+        },
+        {
+          "text": "おわかりになりましたか",
+          "meaning": "「分かりましたか」的尊敬语",
+          "intentId": "check_understanding"
+        }
+      ]
+    },
+    {
+      "id": "d01-l09",
+      "speaker": "lin",
+      "audio": "audio/lines/d01/l09.mp3",
+      "durationMs": 2544,
+      "pauseAfterMs": 500,
+      "text": "はい、駅から近くて助かりました。",
+      "ruby": "はい、駅(えき)から近(ちか)くて助(たす)かりました。",
+      "zh": "是的，离车站很近，真是太方便了。",
+      "intent": "礼貌回应并表达感谢",
+      "keywords": [
+        "近くて助かりました"
+      ],
+      "katakana": [],
+      "chunks": [
+        {
+          "text": "〜て助かりました",
+          "meaning": "多亏……帮了大忙（极实用高频句尾）",
+          "intentId": "thank"
+        }
+      ]
+    },
+    {
+      "id": "d01-l10",
+      "speaker": "sato",
+      "audio": "audio/lines/d01/l10.mp3",
+      "durationMs": 5972,
+      "pauseAfterMs": 450,
+      "text": "それはよかったです。外は寒かったでしょう。どうぞ、おかけください。",
+      "ruby": "それはよかったです。外(そと)は寒(さむ)かったでしょう。どうぞ、おかけください。",
+      "zh": "那太好了。外面挺冷吧。请坐。",
+      "intent": "关心天气并引导落座",
+      "keywords": [
+        "どうぞ、おかけください"
+      ],
+      "katakana": [],
+      "chunks": [
+        {
+          "text": "どうぞ、おかけください",
+          "meaning": "请坐（尊敬语）",
+          "intentId": "invite_sit"
+        }
+      ]
+    },
+    {
+      "id": "d01-l11",
+      "speaker": "lin",
+      "audio": "audio/lines/d01/l11.mp3",
+      "durationMs": 1166,
+      "pauseAfterMs": 600,
+      "text": "失礼いたします。",
+      "ruby": "失礼(しつれい)いたします。",
+      "zh": "那我就不客气了（入座、进入房间时固定语）。",
+      "intent": "礼貌入座回应",
+      "keywords": [
+        "失礼いたします"
+      ],
+      "katakana": [],
+      "chunks": [
+        {
+          "text": "失礼いたします",
+          "meaning": "打扰了/失礼了（商务通用万能句）",
+          "intentId": "polite_cue"
+        }
+      ]
+    }
+  ],
+  "variations": [
+    {
+      "targetLineId": "d01-l06",
+      "intent": "谦逊回应别人的称赞",
+      "prompts": [
+        {
+          "id": "d01-v01",
+          "audio": "audio/variations/d01/v01.mp3",
+          "durationMs": 2326,
+          "text": "日本語、本当にお上手ですね。",
+          "zh": "您的日语真是太好了。",
+          "register": "polite"
+        },
+        {
+          "id": "d01-v02",
+          "audio": "audio/variations/d01/v02.mp3",
+          "durationMs": 3262,
+          "text": "お仕事がとても速いですね。さすがです。",
+          "zh": "您工作真快，不愧是您。",
+          "register": "formal"
+        },
+        {
+          "id": "d01-v03",
+          "audio": "audio/variations/d01/v03.mp3",
+          "durationMs": 4121,
+          "text": "発音、すごくきれいですね。日本人みたいです。",
+          "zh": "您发音真标准，跟日本人一样。",
+          "register": "polite"
+        }
+      ],
+      "sampleReplies": [
+        "いえいえ、まだまだです。",
+        "ありがとうございます。そう言っていただけると嬉しいです。"
+      ]
+    },
+    {
+      "targetLineId": "d01-l08",
+      "intent": "回应「今天好不好找」的寒暄",
+      "prompts": [
+        {
+          "id": "d01-v04",
+          "audio": "audio/variations/d01/v04.mp3",
+          "durationMs": 1781,
+          "text": "ここまで迷わずに来られましたか。",
+          "zh": "您一路过来没迷路吧？",
+          "register": "polite"
+        },
+        {
+          "id": "d01-v05",
+          "audio": "audio/variations/d01/v05.mp3",
+          "durationMs": 2801,
+          "text": "弊社の場所、すぐにお分かりになりましたか。",
+          "zh": "我们公司的位置您一下就找到了吗？",
+          "register": "formal"
+        },
+        {
+          "id": "d01-v06",
+          "audio": "audio/variations/d01/v06.mp3",
+          "durationMs": 2248,
+          "text": "道、わかりにくかったんじゃないですか。",
+          "zh": "路是不是有点不好找？",
+          "register": "casual"
+        }
+      ],
+      "sampleReplies": [
+        "はい、駅から近くて助かりました。",
+        "大丈夫でした。地図通りに来られました。"
+      ]
+    }
+  ]
+}

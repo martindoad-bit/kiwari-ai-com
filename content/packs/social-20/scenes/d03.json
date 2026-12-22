@@ -1,0 +1,345 @@
+{
+  "id": "d03",
+  "order": 5,
+  "originalTrack": 3,
+  "titleJa": "日本語学校の初日",
+  "titleZh": "语言学校第一天（同学之间）",
+  "category": "first_meet",
+  "register": "polite",
+  "speakerCount": 2,
+  "lineCount": 11,
+  "katakanaCount": 3,
+  "durationSec": 57.2,
+  "fullAudio": "audio/full/D03_日本語学校の初日.mp3",
+  "hasVariations": true,
+  "variationPromptCount": 3,
+  "speakers": [
+    {
+      "id": "nguyen",
+      "name": "グエン",
+      "pan": -0.35,
+      "side": "left"
+    },
+    {
+      "id": "kim",
+      "name": "キム",
+      "pan": 0.35,
+      "side": "right"
+    }
+  ],
+  "lines": [
+    {
+      "id": "d03-l01",
+      "speaker": "nguyen",
+      "audio": "audio/lines/d03/l01.mp3",
+      "durationMs": 4964,
+      "pauseAfterMs": 450,
+      "text": "あの、はじめまして。グエンです。ベトナムから来ました。",
+      "ruby": "あの、はじめまして。グエンです。ベトナムから来(き)ました。",
+      "zh": "那个，初次见面，我是阮，来自越南。",
+      "intent": "主动开口自我介绍",
+      "keywords": [
+        "グエン",
+        "ベトナム"
+      ],
+      "katakana": [
+        {
+          "word": "グエン",
+          "mora": "グ・エ・ン",
+          "origin": "Nguyen",
+          "zh": "阮（越南常见姓氏）"
+        },
+        {
+          "word": "ベトナム",
+          "mora": "ベ・ト・ナ・ム",
+          "origin": "Vietnam",
+          "zh": "越南"
+        }
+      ],
+      "chunks": [
+        {
+          "text": "あの、はじめまして",
+          "meaning": "打扰一下，初次见面（降低压迫感）",
+          "intentId": "icebreak"
+        }
+      ]
+    },
+    {
+      "id": "d03-l02",
+      "speaker": "kim",
+      "audio": "audio/lines/d03/l02.mp3",
+      "durationMs": 6588,
+      "pauseAfterMs": 450,
+      "text": "はじめまして、キムです。韓国の釜山出身です。よろしくお願いします。",
+      "ruby": "はじめまして、キムです。韓国(かんこく)の釜山(ぷさん)出身(しゅっしん)です。よろしくお願(ねが)いします。",
+      "zh": "初次见面，我叫金，来自韩国釜山。请多关照。",
+      "intent": "回应介绍并报上家乡",
+      "keywords": [
+        "キム",
+        "釜山出身"
+      ],
+      "katakana": [
+        {
+          "word": "キム",
+          "mora": "キ・ム",
+          "origin": "Kim",
+          "zh": "金（韩国常见姓氏）"
+        }
+      ],
+      "chunks": []
+    },
+    {
+      "id": "d03-l03",
+      "speaker": "nguyen",
+      "audio": "audio/lines/d03/l03.mp3",
+      "durationMs": 5326,
+      "pauseAfterMs": 450,
+      "text": "よろしくお願いします。キムさんは、どうして日本語を勉強しているんですか。",
+      "ruby": "よろしくお願(ねが)いします。キムさんは、どうして日本語(にほんご)を勉強(べんきょう)しているんですか。",
+      "zh": "请多关照。金同学为什么在学日语呢？",
+      "intent": "询问学日语的动机",
+      "keywords": [
+        "どうして",
+        "勉強しているんですか"
+      ],
+      "katakana": [
+        {
+          "word": "キム",
+          "mora": "キ・ム",
+          "origin": "Kim",
+          "zh": "金"
+        }
+      ],
+      "chunks": [
+        {
+          "text": "どうして〜んですか",
+          "meaning": "为什么……呢（询问理由）",
+          "intentId": "ask_reason"
+        }
+      ]
+    },
+    {
+      "id": "d03-l04",
+      "speaker": "kim",
+      "audio": "audio/lines/d03/l04.mp3",
+      "durationMs": 3862,
+      "pauseAfterMs": 450,
+      "text": "日本の会社で働きたいんです。グエンさんは？",
+      "ruby": "日本(にほん)の会社(かいしゃ)で働(はたら)きたいんです。グエンさんは？",
+      "zh": "我想在日本公司工作。阮同学呢？",
+      "intent": "说明目标并反问",
+      "keywords": [
+        "働きたいんです"
+      ],
+      "katakana": [
+        {
+          "word": "グエン",
+          "mora": "グ・エ・ン",
+          "origin": "Nguyen",
+          "zh": "阮"
+        }
+      ],
+      "chunks": [
+        {
+          "text": "〜たいんです",
+          "meaning": "我想……（加上んです显得在解释背景）",
+          "intentId": "explain_reason"
+        }
+      ]
+    },
+    {
+      "id": "d03-l05",
+      "speaker": "nguyen",
+      "audio": "audio/lines/d03/l05.mp3",
+      "durationMs": 5472,
+      "pauseAfterMs": 450,
+      "text": "私は、日本の大学に入りたいと思っています。専門は建築です。",
+      "ruby": "私(わたし)は、日本(にほん)の大学(だいがく)に入(はい)りたいと思(おも)っています。専門(せんもん)は建築(けんちく)です。",
+      "zh": "我想考日本的大学，专业是建筑。",
+      "intent": "分享计划和专业",
+      "keywords": [
+        "入りたいと思っています",
+        "専門は建築"
+      ],
+      "katakana": [],
+      "chunks": [
+        {
+          "text": "〜たいと思っています",
+          "meaning": "我打算/希望……（比〜たい更委婉稳重）",
+          "intentId": "express_goal"
+        }
+      ]
+    },
+    {
+      "id": "d03-l06",
+      "speaker": "kim",
+      "audio": "audio/lines/d03/l06.mp3",
+      "durationMs": 6369,
+      "pauseAfterMs": 450,
+      "text": "建築ですか、かっこいいですね。日本はどうですか。もう慣れましたか。",
+      "ruby": "建築(けんちく)ですか、かっこいいですね。日本(にほん)はどうですか。もう慣(な)れましたか。",
+      "zh": "建筑啊，好酷。日本怎么样，已经习惯了吗？",
+      "intent": "称赞并转入适应情况",
+      "keywords": [
+        "もう慣れましたか"
+      ],
+      "katakana": [],
+      "chunks": [
+        {
+          "text": "もう慣れましたか",
+          "meaning": "已经习惯了吗？（在日高频寒暄）",
+          "intentId": "check_life"
+        }
+      ]
+    },
+    {
+      "id": "d03-l07",
+      "speaker": "nguyen",
+      "audio": "audio/lines/d03/l07.mp3",
+      "durationMs": 5140,
+      "pauseAfterMs": 400,
+      "text": "まだ三週間なので、全然です。電車の乗り換えが難しくて。",
+      "ruby": "まだ三週間(さんしゅうかん)なので、全然(ぜんぜん)です。電車(でんしゃ)の乗(の)り換(か)えが難(むずか)しくて。",
+      "zh": "才来了三周，完全不习惯。电车换乘太难了。",
+      "intent": "吐槽初期困难",
+      "keywords": [
+        "全然です",
+        "乗り換えが難しくて"
+      ],
+      "katakana": [],
+      "chunks": [
+        {
+          "text": "〜て。（省略后半句）",
+          "meaning": "因为……（实在不太习惯/头疼）",
+          "intentId": "explain_trouble"
+        }
+      ]
+    },
+    {
+      "id": "d03-l08",
+      "speaker": "kim",
+      "audio": "audio/lines/d03/l08.mp3",
+      "durationMs": 4247,
+      "pauseAfterMs": 400,
+      "text": "わかります！私も最初、何回も間違えました。",
+      "ruby": "わかります！私(わたし)も最初(さいしょ)、何回(なんかい)も間違(まちが)えました。",
+      "zh": "我懂！我一开始也坐错过好多次。",
+      "intent": "共情安慰",
+      "keywords": [
+        "わかります",
+        "何回も間違えました"
+      ],
+      "katakana": [],
+      "chunks": [
+        {
+          "text": "わかります！私も〜",
+          "meaning": "太懂了！我也……（拉近距离神句）",
+          "intentId": "empathy"
+        }
+      ]
+    },
+    {
+      "id": "d03-l09",
+      "speaker": "nguyen",
+      "audio": "audio/lines/d03/l09.mp3",
+      "durationMs": 2808,
+      "pauseAfterMs": 450,
+      "text": "本当ですか。ちょっと安心しました。",
+      "ruby": "本当(ほんとう)ですか。ちょっと安心(あんしん)しました。",
+      "zh": "真的吗？稍微放心了一点。",
+      "intent": "表达宽慰",
+      "keywords": [
+        "ちょっと安心しました"
+      ],
+      "katakana": [],
+      "chunks": [
+        {
+          "text": "ちょっと安心しました",
+          "meaning": "稍微放心了",
+          "intentId": "relief"
+        }
+      ]
+    },
+    {
+      "id": "d03-l10",
+      "speaker": "kim",
+      "audio": "audio/lines/d03/l10.mp3",
+      "durationMs": 6182,
+      "pauseAfterMs": 400,
+      "text": "今度、一緒にお昼ご飯食べませんか。学校の近くに安いお店があるんです。",
+      "ruby": "今度(こんど)、一緒(いっしょ)にお昼(ひる)ご飯(はん)食(た)べませんか。学校(がっこう)の近(ちか)くに安(やす)いお店(みせ)があるんです。",
+      "zh": "下次一起吃午饭吧？学校附近有家便宜的店。",
+      "intent": "发起轻度邀约",
+      "keywords": [
+        "今度",
+        "一緒に食べませんか"
+      ],
+      "katakana": [],
+      "chunks": [
+        {
+          "text": "今度、一緒に〜ませんか",
+          "meaning": "下次要不要一起……？",
+          "intentId": "invite"
+        }
+      ]
+    },
+    {
+      "id": "d03-l11",
+      "speaker": "nguyen",
+      "audio": "audio/lines/d03/l11.mp3",
+      "durationMs": 1254,
+      "pauseAfterMs": 600,
+      "text": "いいですね、ぜひ。",
+      "ruby": "いいですね、ぜひ。",
+      "zh": "好呀，一定去。",
+      "intent": "爽快答应邀约",
+      "keywords": [
+        "いいですね、ぜひ"
+      ],
+      "katakana": [],
+      "chunks": [
+        {
+          "text": "いいですね、ぜひ",
+          "meaning": "好啊，一定要（高频应答）",
+          "intentId": "accept"
+        }
+      ]
+    }
+  ],
+  "variations": [
+    {
+      "targetLineId": "d03-l06",
+      "intent": "被问到是否已经习惯日本生活",
+      "prompts": [
+        {
+          "id": "d03-v01",
+          "audio": "audio/variations/d03/v01.mp3",
+          "durationMs": 2507,
+          "text": "日本での生活、もう慣れましたか。",
+          "zh": "日本的生活已经习惯了吗？",
+          "register": "polite"
+        },
+        {
+          "id": "d03-v02",
+          "audio": "audio/variations/d03/v02.mp3",
+          "durationMs": 3958,
+          "text": "こっちの生活、どうですか。困ってないですか。",
+          "zh": "这边生活怎么样，没遇到什么麻烦吧？",
+          "register": "polite"
+        },
+        {
+          "id": "d03-v03",
+          "audio": "audio/variations/d03/v03.mp3",
+          "durationMs": 2193,
+          "text": "東京の生活、落ち着いた？",
+          "zh": "东京生活安顿下来了吗？",
+          "register": "casual"
+        }
+      ],
+      "sampleReplies": [
+        "まだ来たばかりなので、全然です。",
+        "だいぶ慣れてきました。でも電車の乗り換えがまだ難しくて。"
+      ]
+    }
+  ]
+}
