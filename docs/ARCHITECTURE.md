@@ -27,10 +27,10 @@ src/
     ├── difficulty.ts           # [V6 核心] 绝对难度映射表(L1–L4) + 舒适区浮标 U + 相对达标标准
     ├── recommend.ts            # [V6 核心] 句型亲缘图 + 双区间螺旋推荐引擎 + 随便练练抽选器
     ├── session.ts              # 按绝对难度划分的稳定小组引擎（4 段一组，中途不漂移）
-    ├── store.ts                # 持久化进度、舒适区基准、近期硬骨头目标、SRS 与难句
-    ├── TodayView.tsx           # 首页（继续练习 + 随便练练 + 顺手换换 + 近期要办 + 按需复习）
+    ├── store.ts                # 持久化进度、推荐基准、近期要办目标、SRS 与难句
+    ├── TodayView.tsx           # 首页（继续练习 + 随便练练 + 推荐卡 + 近期要办 + 按需复习）
     ├── SceneMapView.tsx        # 场景目录（按真实 L1–L4 筛选 + 真实难度区间标签）
-    ├── SceneDetailView.tsx     # 大场景详情页（硬骨头开关 + 离线轻下载 + 翻转层级列表）
+    ├── SceneDetailView.tsx     # 大场景详情页（近期要办开关 + 离线轻下载 + 翻转层级列表）
     ├── V5SubSceneList.tsx      # [V6 重构] 第一层大难度块 → 第二层自由折叠的细分小场景
     ├── EpisodePlayerView.tsx   # 唯一核心播放器（1盲听 → 2逐句听 → 3开口 + 相对标准轻提示 + 随便练练续抽）
     ├── ReviewQueueView.tsx     # 艾宾浩斯间隔复习（仅消费用户主动标记的内容）
@@ -47,7 +47,7 @@ src/
 | 状态键 | 存储内容 | 隔离约束 |
 |---|---|---|
 | `settings.activePackId` | 首页「继续练习」的主线场景 | 仅首页切换或点「设为当前练习」时更新；浏览场景页绝不改写 |
-| `settings.urgentPackId` | 用户手动指定的「近期要办的事（硬骨头）」 | 最多 1 个；其 `hard` 自评**不拉低**舒适区浮标 $U$ |
+| `settings.urgentPackId` | 用户手动指定的「近期要办的事」 | 最多 1 个；其 `hard` 自评**不拉低**日常推荐基准 $U$ |
 | `settings.comfortOverride` | 用户在「我的」中可选的舒适区手动基准 | 默认 `auto`（算法平滑估算） |
 | `progress[packId].epListened` | 每段已听遍数 | 按绝对难度分组统计，支撑倒 U 局部扎根与升阶判断 |
 | `stuckLines` / `srsCards` | 用户亲手标记的难句与收藏卡片 | **严格仅限用户显式点击写入**，0 静默写入 |
