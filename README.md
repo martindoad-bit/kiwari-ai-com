@@ -31,7 +31,7 @@ cd .. && git add -A && git commit && git push
 V13 的最后一版是 `520f3985`。退回去：
 
 ```bash
-git revert --no-edit <V14 的那个提交>
+git revert --no-edit 520f3985..HEAD   # 把 V13 之后的提交都退掉
 git push
 ```
 
