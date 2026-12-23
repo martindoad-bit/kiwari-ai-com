@@ -1,0 +1,4 @@
+.bk-show{display:grid;place-items:center;min-height:132px;padding:20px 16px;text-align:center;font-size:34px;line-height:1.4;font-weight:600;overflow-wrap:anywhere}
+.bk-show[data-long]{font-size:19px;font-weight:600;line-height:1.55}
+.bk-line{display:flex;align-items:flex-start;gap:10px} .bk-line .qz-said{flex:1;min-width:0;overflow-wrap:anywhere}
+.bk-show .bk-pic{display:block;font-size:34px;line-height:1.3} .bk-show small{display:block;margin-top:6px;font-size:17px;font-weight:400;color:var(--muted)}

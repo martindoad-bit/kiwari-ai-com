@@ -1,0 +1,117 @@
+/** 录自己的声音，只在本机回放，离开就删 */
+import { useEffect, useState } from 'react';
+import { forget, rest, start as sound, stopAll, type Job } from './engine';
+import { micMessage, pickMime } from './timing';
+
+export interface Recorder { supported: boolean; state: 'idle' | 'asking' | 'recording' | 'ready' | 'playing' | 'error'; error: string | null; seconds: number; start(): void; stop(): void; play(): void; clear(): void }
+type View = Pick<Recorder, 'state' | 'error' | 'seconds'>;
+
+const LONGEST = 45;
+/** 不能录音的原因；能录是 null */
+function blocked(): string | null {
+  if (!window.isSecureContext) return '这个网址不是 https，不能录音。直接开口说就行';
+  if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === 'undefined') return '这个浏览器不能录音。直接开口说就行';
+  return null;
+}
+function mime(): string | null {
+  const probe = document.createElement('audio');
+  return pickMime((t) => MediaRecorder.isTypeSupported(t) && probe.canPlayType(t) !== '', /Apple/.test(navigator.vendor));
+}
+
+class Mic implements Job {
+  view: View;
+  draw: (v: View) => void = () => {};
+  readonly blocked = blocked();
+  private turn = 0;
+  private stream: MediaStream | null = null;
+  private rec: MediaRecorder | null = null;
+  private clock = 0;
+  private src = '';
+
+  constructor() { this.view = { state: 'idle', error: this.blocked, seconds: 0 }; }
+  private set(v: Partial<View>) { this.view = { ...this.view, ...v }; this.draw(this.view); }
+  /** 放开麦克风：浏览器上的录音标志会灭，iPhone 的声音也会回到扬声器 */
+  private hangUp() {
+    clearInterval(this.clock);
+    this.stream?.getTracks().forEach((t) => { t.onended = null; t.stop(); });
+    this.stream = null; this.rec = null;
+  }
+  /** 停掉一切、删掉录音，不改画面 */
+  private drop() {
+    this.turn++;
+    rest(this);
+    const r = this.rec;
+    if (r) { r.ondataavailable = r.onstop = r.onerror = null; if (r.state !== 'inactive') r.stop(); }
+    this.hangUp();
+    if (this.src) { forget(this.src); URL.revokeObjectURL(this.src); this.src = ''; }
+  }
+
+  start = () => {
+    if (this.view.state === 'asking' || this.view.state === 'recording') return;
+    stopAll();
+    this.drop();
+    if (this.blocked) { this.set({ state: 'error', error: this.blocked, seconds: 0 }); return; }
+    const turn = this.turn;
+    const lost = (e: unknown) => {
+      if (turn !== this.turn) return;
+      this.drop();
+      this.set({ state: 'error', error: micMessage((e as { name?: string } | null)?.name ?? ''), seconds: 0 });
+    };
+    this.set({ state: 'asking', error: null, seconds: 0 });
+    navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } }).then((stream) => {
+      // 等用户点允许的时候，可能已经离开或者取消了
+      if (turn !== this.turn) { stream.getTracks().forEach((t) => t.stop()); return; }
+      stopAll();
+      this.stream = stream;
+      const type = mime();
+      const rec = new MediaRecorder(stream, type ? { mimeType: type } : undefined);
+      const parts: Blob[] = [];
+      this.rec = rec;
+      rec.ondataavailable = (e) => { if (e.data.size) parts.push(e.data); };
+      rec.onerror = lost;
+      rec.onstop = () => {
+        if (turn !== this.turn) return;
+        this.hangUp();
+        if (!parts.length) { this.set({ state: 'error', error: '没录到声音，再录一次', seconds: 0 }); return; }
+        this.src = URL.createObjectURL(new Blob(parts, { type: rec.mimeType || type || undefined }));
+        this.set({ state: 'ready' });
+      };
+      // 录到一半麦克风被拔掉或被系统收走：留下已经录到的
+      stream.getTracks().forEach((t) => { t.onended = () => this.finish(); });
+      rec.start();
+      const began = performance.now();
+      this.clock = window.setInterval(() => {
+        const s = Math.min(LONGEST, Math.floor((performance.now() - began) / 1000));
+        if (s !== this.view.seconds) this.set({ seconds: s });
+        if (s >= LONGEST) this.finish();
+      }, 100);
+      this.set({ state: 'recording' });
+    }).catch(lost);
+  };
+  private finish() { clearInterval(this.clock); if (this.rec && this.rec.state !== 'inactive') this.rec.stop(); }
+  /** 停止录音；正在回放时停止回放；还在等麦克风时取消 */
+  stop = () => {
+    if (this.view.state === 'recording') this.finish();
+    else if (this.view.state === 'asking') this.clear();
+    else if (rest(this) !== null) this.stopped();
+  };
+  play = () => {
+    if (!this.src || (this.view.state !== 'ready' && this.view.state !== 'playing')) return;
+    this.set({ state: 'playing', error: null });
+    sound(this, this.src, 0, 1);
+  };
+  clear = () => { this.drop(); this.set({ state: 'idle', error: this.blocked, seconds: 0 }); };
+  close = () => { this.draw = () => {}; this.drop(); this.view = { state: 'idle', error: this.blocked, seconds: 0 }; };
+
+  stopped() { this.set({ state: 'ready' }); }
+  ended() { this.set({ state: 'ready' }); }
+  failed(error: string) { this.set({ state: 'ready', error }); }
+}
+
+/** 录自己的声音，只在本机回放，离开就删。最长 45 秒 */
+export function useRecorder(): Recorder {
+  const [mic] = useState(() => new Mic());
+  const [view, draw] = useState(mic.view);
+  useEffect(() => { mic.draw = draw; draw(mic.view); return mic.close; }, [mic]);
+  return { supported: !mic.blocked, ...view, start: mic.start, stop: mic.stop, play: mic.play, clear: mic.clear };
+}

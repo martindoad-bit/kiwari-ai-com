@@ -1,0 +1,40 @@
+.ca-back{display:inline-flex;align-items:center;gap:6px;min-height:44px;margin:-8px 0 4px;padding-right:10px;color:var(--accent);font-size:15px;font-weight:600}
+.ca-h2{font-size:17px;line-height:1.4;font-weight:600;margin:24px 0 10px}
+.ca-grow{flex:1;min-width:0}
+.ca-list{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:0 14px}
+.ca-list>*+*{border-top:1px solid var(--line)}
+
+.ca-horn{display:grid;place-items:center;width:44px;height:44px;border-radius:50%;flex:none;background:var(--light);color:var(--accent)}
+.ca-horn.on{background:var(--accent);color:#fff}
+.ca-horn.big{width:92px;height:92px}
+.ca-hornbtn{flex:none;border-radius:50%}
+.ca-hornbtn:focus-visible{border-radius:50%}
+.ca-spin{animation:ca-spin .9s linear infinite}
+@keyframes ca-spin{to{transform:rotate(1turn)}}
+
+.ca-levels{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:4px;padding:4px;border-radius:16px;background:var(--soft)}
+.ca-levels button{position:relative;min-height:44px;border-radius:12px;font-size:15px;font-weight:600;color:var(--muted)}
+.ca-levels [aria-pressed=true]{background:var(--card);color:var(--accent);font-weight:600;box-shadow:0 1px 4px #10372522}
+
+.ca-unitrow{display:flex;align-items:center;gap:14px;width:100%;min-height:76px;padding:12px 0;text-align:left}
+.ca-unitrow strong{display:block;font-size:17px;font-weight:600;line-height:1.4;text-wrap:balance}
+.ca-unitrow small{display:block;font-size:14px;line-height:1.5;color:var(--muted);margin-top:2px;text-wrap:pretty}
+.ca-unitrow em{display:block;font-style:normal;font-size:14px;font-weight:600;color:var(--ink);margin-top:4px} .ca-unitrow em.none{color:var(--muted);font-weight:400}
+.ca-unitrow>svg{flex:none;color:var(--muted)}
+
+/* 点了放录音的一行：字能选中 */
+.ca-say{cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent;user-select:text;-webkit-user-select:text}
+
+/* 一段对话的一行，和列表最下面的「再看 N 段」 */
+.ca-clip{display:flex;align-items:center;gap:10px;width:100%;min-height:66px;padding:10px 0;text-align:left}
+.ca-clip strong{display:block;font-size:17px;font-weight:600;line-height:1.45;text-wrap:balance} .ca-clip small{display:block;min-height:21px;font-size:14px;line-height:21px;color:var(--muted);text-wrap:pretty} .ca-clip>svg{flex:none;color:var(--muted)}
+.ca-more{display:flex;align-items:center;justify-content:center;gap:6px;width:100%;min-height:50px;font-size:15px;font-weight:600;color:var(--accent)} .ca-more[aria-expanded=true] svg{transform:rotate(180deg)}
+
+/* 绿色按钮和下面那行字：首页、小节页 */
+.ca-start .btn{min-height:58px} .ca-start p{margin-top:8px;font-size:14px;color:var(--muted);text-align:center;text-wrap:balance}
+
+/* 空着的时候。离顶上一样远，不管上面有没有标题、搜索框 */
+.ca-empty{position:absolute;left:0;right:0;top:clamp(160px,24dvh,220px);display:flex;flex-direction:column;align-items:center;gap:18px;padding:0 16px;text-align:center} .ca-empty p,.ca-empty h1{font-size:15px;font-weight:400;max-width:21em;color:var(--muted);text-wrap:balance}
+@media(min-width:781px){.task .ca-empty{top:calc(clamp(160px,24dvh,220px) + 12px)}}
+
+@media(hover:hover){.ca-unitrow:hover strong,.ca-clip:hover strong,.ca-more:hover,.ca-back:hover{color:var(--accent-press)}.ca-levels button:not([aria-pressed=true]):hover{color:var(--ink)}}

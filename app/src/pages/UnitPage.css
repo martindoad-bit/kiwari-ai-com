@@ -1,0 +1,30 @@
+.ca-goal{overflow:hidden}
+/* 跟着宽度走：手机 150–170，再宽到 220 为止 */
+.ca-goal>.cover{height:clamp(150px,43vw,220px)}
+.ca-goalin{padding:15px 18px 14px} .ca-goalin h1{text-wrap:balance}
+.ca-can{font-size:15px;line-height:1.55;margin-top:4px;text-wrap:pretty}
+.ca-goal .lvs{margin:12px 0 15px} .ca-done{font-size:14px;color:var(--muted);margin:12px 0 14px} .lvs+.ca-done{margin-top:-6px} .ca-can+.ca-start{margin-top:14px}
+.ca-note{text-wrap:balance;display:flex;gap:8px;padding:10px 12px;margin-bottom:14px;border-radius:12px;background:var(--soft);font-size:15px;line-height:1.5} .ca-note svg{flex:none;margin-top:2px;color:var(--muted)}
+.ca-tools{display:flex;border-top:1px solid var(--line)} .ca-tools a{flex:1;min-width:0;min-height:68px;display:flex;flex-wrap:wrap;align-items:center;align-content:center;justify-content:center;gap:2px 7px;padding:8px 4px;font-size:15px;font-weight:600}
+.ca-tools a+a{border-left:1px solid var(--line)} .ca-tools svg{color:var(--accent)} .ca-tools small{color:var(--muted);font-size:14px;font-weight:400}
+.ca-tools a:focus-visible{outline-offset:-3px}
+
+.ca-pinhead{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:0 12px;margin:22px 0 10px} .ca-pinhead h2{margin:0} .ca-pinhead small{font-size:14px;color:var(--muted)}
+.ca-allscenes{margin-top:20px}
+
+.ca-lvhead{display:flex;flex-wrap:wrap;align-items:center;gap:2px 10px} .ca-lvhead .lv{font-size:17px;font-weight:600;color:var(--ink);gap:8px}
+.ca-lvhead>span:not(.lv){font-size:14px;font-weight:400;color:var(--muted)} .ca-lvhead em{display:inline-flex;align-items:center;gap:4px;margin-left:auto;font-style:normal;font-size:14px;font-weight:600;color:var(--ink)}
+.ca-marks{flex:none;display:grid;gap:2px} .ca-marks i{display:flex;align-items:center;gap:4px;font-style:normal;font-size:14px;line-height:1.4;color:var(--muted)} .ca-marks .ok{color:var(--accent);font-weight:600} .ca-marks .no{color:var(--warm)}
+.ca-fail{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:16px;padding:4px 6px 4px 14px;border-radius:16px;background:var(--warm-soft);font-size:15px}
+.ca-groups li{display:flex;align-items:baseline;justify-content:space-between;gap:12px;padding:12px 0;font-size:15px} .ca-groups small{flex:none;font-size:14px;color:var(--muted)}
+.ca-next{display:flex;align-items:center;gap:13px;width:100%;min-height:72px;margin-top:22px;padding:10px 14px 10px 12px;border-radius:16px;background:var(--card);border:1px solid var(--line);text-align:left} .ca-next small{display:block;font-size:14px;color:var(--muted)} .ca-next strong{display:block;font-size:17px;font-weight:600;line-height:1.4;text-wrap:balance} .ca-next>svg{flex:none;color:var(--muted)}
+
+@media(min-width:900px){
+  .ca-cols{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);gap:32px;align-items:start}
+  .ca-side{position:sticky;top:90px} .ca-goalin{padding:18px 22px 18px}
+  .ca-main>:first-child .ca-h2,.ca-main>:first-child.ca-pin .ca-pinhead{margin-top:0}
+}
+@media(max-width:899px){.ca-unit{max-width:680px}}
+@media(min-width:560px) and (max-width:899px){.ca-goal>.cover{height:250px}}
+@media(max-width:366px){.ca-tools svg{display:none}}
+@media(hover:hover){.ca-tools a:hover,.ca-next:hover{background:var(--soft)}}

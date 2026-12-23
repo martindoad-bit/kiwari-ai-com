@@ -1,32 +1,38 @@
-# Kiwari — 日本生活口语实战训练系统（V10）
+# Kiwari（V14）
 
-**Kiwari** 是一款面向准备赴日或已在日本生活的中文母语者的轻量化日语听力与口语实战训练 PWA（https://kiwari-ai.com/）。
+在日本生活的中国人练听和说。网址 https://kiwari-ai.com/ 。用户选场景，产品安排怎么练。
 
----
+**推到 `main` 就是上线。**（GitHub Pages 直接发布这个仓库的根目录。）
 
-## 当前体验
-
-1. 首次进入可一键试听三段便利店对话，也可从 15 个主场景和方言拓展中挑选。回到首页可从原队列和段落继续。选段抽屉支持按标题、段号查找。
-2. 先听或看原文，自选语速、假名和中文。点「试着回答」听对方说话，按自己的意图开口，再听示范。问法和回答只在有对应录音时出现。需要录音或讲解时进入完整练习。
-3. 复习分为没听清的句子、想学会说的句子、词与短语。新收藏的示范保留当时的意图和问题录音。已完成的卡片按间隔再次出现，按钮会提示下次时间。
-4. 「我的」显示练过的场景、收藏和生活笔记。默认保持安静，完成提示音在设置中开启。备份包含学习记录，录音留在本机。
-5. 开发时以本地素材清单为准。101 个小节中 85 个有实际入口，16 个尚待补充。未配齐的内容单独标出。用 `node scripts/check-scenes.mjs` 复核映射与音频文件。
-
-## 文档导航
-
-| 文档 | 说明 |
+| 位置 | 内容 |
 |---|---|
-| [AGENTS.md](./AGENTS.md) | 协作总则、V9 红线与上线验收标准 |
-| [docs/COPYWRITING.md](./docs/COPYWRITING.md) | 文案规范与自动拦截词表 |
-| [docs/ARCHITECTURE.md](./docs/ARCHITECTURE.md) | V10 模块结构、路由与 R2 映射说明 |
-| [docs/DIFFICULTY_AND_RECOMMENDATION.md](./docs/DIFFICULTY_AND_RECOMMENDATION.md) | 难度权重与诚实评分参考 |
+| `app/` | 源码和说明，从 [app/README.md](./app/README.md) 看起 |
+| `app/docs/产品设计.md` | 产品规则：为什么这么做，哪些不能动 |
+| `app/docs/难度规则.md` | 材料分四档的依据 |
+| `app/docs/内容缺口.md`、`app/docs/待重配.md` | 接下来要补的内容、要重录的句子 |
+| `index.html`、`404.html`、`assets/`、`sw.js` | 构建出来的，不要手改 |
+| `content/编号.json`、`content/search.json` | 每个小节的内容，由 `app/` 里的 `npm run data` 生成，不要手改 |
+| `audio/`、`art/` | 录音和配图 |
+| `docs/`、`scripts/`、`phrases.json`、`content/catalog.json`、`content/packs`、`content/v3` | V13 以前留下的，V14 不用，只作参考 |
 
-## 本地开发与构建
+## 改完怎么上线
 
 ```bash
-npm install
-npm run dev
-npm run lint:copy
-npx tsc --noEmit
-VITE_V4_BASE=https://pub-3a4aba80fb474e02baa085f48e0b4113.r2.dev npm run build
+git pull
+cd app && npm install
+# 改 src/、levels/ 或 tools/ 里的东西
+npm test
+node tools/release.mjs ..     # 检查文案、检查类型、构建，放到仓库根目录
+cd .. && git add -A && git commit && git push
 ```
+
+## 出了问题怎么退回
+
+V13 的最后一版是 `520f3985`。退回去：
+
+```bash
+git revert --no-edit <V14 的那个提交>
+git push
+```
+
+学习记录存在各人自己的浏览器里，V14 不改也不删 V13 的记录，退回去还能接着用。

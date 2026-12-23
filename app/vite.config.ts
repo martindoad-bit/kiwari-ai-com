@@ -1,0 +1,10 @@
+import { defineConfig } from 'vite';
+import react from '@vitejs/plugin-react';
+
+// site/ 里是内容、录音、配图（指向仓库里的 content、audio、art），体积大，构建时不复制。
+export default defineConfig({
+  base: './',
+  publicDir: 'site',
+  plugins: [react()],
+  build: { copyPublicDir: false, outDir: 'dist', target: 'es2021', chunkSizeWarningLimit: 900 },
+});

@@ -1,0 +1,30 @@
+.pr-lane{display:flex;flex-direction:column} .pr-lane .pr-bars>*{height:32px} .pr-lane .row{min-height:44px;margin:-2px -10px -8px 0}
+.pr-past{margin-top:-8px} .pr-past .fold{display:flex;align-items:center;gap:4px;min-height:44px;font-size:14px;color:var(--muted)} .pr-past .fold svg{transition:transform .15s} .pr-past .fold[aria-expanded=true] svg{transform:rotate(180deg)}
+.pr-past ol{scroll-margin-bottom:16px;border-left:2px solid var(--line);padding-left:12px;display:flex;flex-direction:column;gap:6px} .pr-past li{display:flex;gap:8px;align-items:baseline;font-size:15px;line-height:1.5} .pr-past li>span[lang]{flex:1;min-width:0} .pr-past .who{flex:none;min-width:2em;font-size:14px;color:var(--muted)}
+
+.pr-turn{padding:22px 18px;display:flex;flex-direction:column;align-items:center;gap:10px;text-align:center;min-height:clamp(220px,calc(100dvh - 410px),400px);justify-content:center;text-wrap:pretty}
+.pr-turn.turn-me{border:2px solid var(--accent)}
+.pr-inner{align-self:stretch;display:flex;flex-direction:column;align-items:center;gap:10px}
+.pr-turn .cue{font-size:19px;line-height:1.45;font-weight:600} .pr-turn .cue span{display:block;font-size:14px;font-weight:400;color:var(--muted)}
+.pr-turn .again{position:relative;display:grid;margin-top:4px} .pr-turn .again .iconbtn{width:56px;height:56px;border-radius:50%;background:var(--light);color:var(--accent)} .pr-turn .again .iconbtn.on{background:var(--accent);color:#fff} .pr-turn .again kbd{position:absolute;left:calc(100% + 8px);top:50%;transform:translateY(-50%);white-space:nowrap}
+.pr-turn .acts{display:flex;flex-wrap:wrap;justify-content:center;gap:2px 8px}
+.pr-turn .rec{display:flex;flex-wrap:wrap;justify-content:center;gap:4px 8px} .pr-turn .rec .on{border-color:var(--warm);color:var(--warm);font-variant-numeric:tabular-nums} .pr-turn .rec p{flex-basis:100%}
+.pr-turn .pr-broken{align-self:stretch;text-align:left}
+.pr-theirs{align-self:stretch;background:var(--paper);border-radius:16px;padding:10px 14px;display:flex;flex-direction:column;gap:8px;text-align:left}
+.pr-theirs .ja,.pr-mine .ja{display:block;font-size:19px;line-height:1.5;font-weight:500} .pr-theirs .kana,.pr-model .kana{display:block;font-size:14px;color:var(--muted)} .pr-theirs .zh,.pr-mine .zh{display:block;font-size:15px;color:var(--muted)}
+.pr-model .ja{display:block;font-size:26px;line-height:1.5;font-weight:600;overflow-wrap:anywhere} .pr-model .zh{display:block;font-size:15px;color:var(--muted);margin-top:2px}
+
+.pr-wave{display:flex;align-items:center;gap:5px;height:34px} .pr-wave i{width:6px;height:100%;border-radius:3px;background:var(--accent);transform:scaleY(.35);animation:pr-wave .9s ease-in-out infinite alternate} .pr-wave i:nth-child(2){animation-delay:.2s} .pr-wave i:nth-child(3){animation-delay:.45s} .pr-wave i:nth-child(4){animation-delay:.1s}
+.pr-wave.off{visibility:hidden}
+@keyframes pr-wave{to{transform:scaleY(1)}}
+
+.pr-mine{overflow:hidden} .pr-mine li{display:flex;align-items:center;gap:10px;padding:10px 12px 10px 14px} .pr-mine li+li{border-top:1px solid var(--line)} .pr-mine .tx{flex:1;min-width:0;overflow-wrap:anywhere} .pr-mine .iconbtn{border-radius:50%;background:var(--light);color:var(--accent)} .pr-mine .iconbtn.on{background:var(--accent);color:#fff}
+
+/* 底部一直是一行两个按钮：左边退一步，右边往前走，位置不变 */
+.taskfoot .pr-two{grid-template-columns:2fr 3fr} .taskfoot .pr-wait{min-height:52px;display:grid;place-items:center;font-size:15px;color:var(--muted)}
+.pr-just{margin-bottom:10px;color:var(--muted)} .pr-just>span:first-child{display:block;font-size:14px} .pr-just .ja{display:block;font-size:17px}
+/* 说得出、还不行：点一下就换。有边的小方块，看得出能点 */
+.pr-mark{flex:none;display:grid;place-items:center;width:44px;height:44px;margin:-6px -8px -6px -10px} .pr-mark i{display:grid;place-items:center;width:28px;height:28px;border-radius:8px;border:1.5px solid var(--warm);background:var(--warm-soft);color:var(--warm)} .pr-mark.ok i{border-color:var(--accent);background:var(--light);color:var(--accent)} .pr-past .pr-mark{margin:-10px -10px -10px 0}
+/* 很窄的屏幕：大字一行放不下一个文节，会把词拆开 */
+@media(max-width:360px){.pr-model .ja{font-size:19px}}
+@media(max-height:620px){.pr-turn{padding:12px 14px;min-height:190px} .pr-inner{gap:4px} .pr-lane .pr-bars>*{height:26px}}

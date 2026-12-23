@@ -1,0 +1,21 @@
+.pr-first .how{font-size:15px;color:var(--muted);margin-bottom:16px} .pr-first h1{margin-bottom:6px}
+.pr-first ul{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:16px}
+.pr-first li button{display:flex;flex-direction:column;width:100%;height:100%;overflow:hidden;text-align:left;border-radius:20px;transition:transform .1s} .pr-first li button:active{transform:scale(.985)}
+.pr-first .cover{width:100%;height:clamp(84px,13dvh,124px)} .pr-first strong{padding:9px 12px 11px;font-size:15px;line-height:1.35;font-weight:600;text-wrap:balance}
+@media(max-width:340px){.pr-first .how{font-size:14px}}
+@media(hover:hover){.pr-first li button:hover{border-color:var(--edge)}}
+@media(min-width:640px){.pr-first ul{grid-template-columns:repeat(3,1fr)} .pr-first .cover{height:132px}}
+
+.pr-home{display:flex;flex-direction:column;gap:14px} .pr-home .top{overflow:hidden}
+.pr-home .art{height:clamp(120px,25dvh,250px)} .pr-home:has(.due) .art{height:clamp(110px,18dvh,200px)}
+.pr-home .tx{padding:14px 18px 16px} .pr-home h1{margin:1px 0 4px;text-wrap:balance} .pr-home .can{color:var(--ink);font-size:15px;line-height:1.55;text-wrap:pretty}
+.pr-home .lvs{margin:12px 0 16px}
+.pr-home .enough{background:var(--soft);border-radius:16px;padding:10px 14px;margin-bottom:12px;font-size:15px}
+.pr-home .due{overflow:hidden;padding-bottom:4px} .pr-home .due h2{padding:12px 14px 2px;font-size:14px;font-weight:400;color:var(--muted)}
+.pr-home .due button{display:flex;align-items:center;gap:12px;width:100%;min-height:60px;padding:6px 14px;text-align:left} .pr-home .due strong{flex:1;min-width:0;font-size:17px;line-height:1.35;text-wrap:balance} .pr-home .due span:not(.cn){flex:none;font-size:15px} .pr-home .due svg{flex:none} .pr-home .due button>svg{color:var(--muted)}
+.pr-home .due button:focus-visible{outline-offset:-3px}
+.pr-home .side{display:grid;grid-template-columns:1fr 1fr;gap:10px} .pr-home .side .btn{padding:0 8px}
+.pr-home .more{display:grid;gap:8px} .pr-switch{gap:10px;padding-bottom:4px} .pr-switch .btn{margin-top:4px}
+.pr-home .bank{display:flex;align-items:center;gap:10px;width:100%;font-size:15px} .pr-home .bank .track{flex:1;height:3px;background:var(--line)} .pr-home .bank i{display:block;height:100%;background:var(--accent)} .pr-home .bank b{font-weight:600;font-variant-numeric:tabular-nums}
+@media(min-width:640px){.pr-home .art{height:clamp(200px,25dvh,250px)} .pr-home:has(.due) .art{height:clamp(200px,20dvh,220px)}}
+@media(hover:hover){.pr-home .due button:hover{background:var(--soft)}}

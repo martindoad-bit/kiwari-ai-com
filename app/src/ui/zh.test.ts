@@ -1,0 +1,22 @@
+import { expect, it } from 'vitest';
+import { UNITS } from '../content';
+import { chunks, wordsOf } from './zh';
+
+const show = (s: string) => chunks(s).join('/');
+it('词不从中间断', () => {
+  expect(show('便利店和超市结账')).toBe('便利店/和超市/结账');
+  expect(show('听懂怎么问袋子、积分卡、付款，用一两个词答完')).toBe('听懂/怎么/问袋子、/积分卡、/付款，/用一两个/词答完');
+  expect(show('改约和取消')).toBe('改约/和取消');
+});
+it('标点跟着前面，开引号跟着后面；短的引号里不断', () => {
+  expect(show('递出账单说一句「付这个」；听懂只能付现金、已经过期')).toContain('「付这个」；/听懂');
+  expect(show('介绍自己（正式）')).toMatch(/（正式）$/);
+});
+it('最后不剩一个字，第一块也不是一个字', () => {
+  for (const u of Object.values(UNITS)) for (const s of [u.name, u.canDo]) {
+    const c = chunks(s);
+    expect(c.join('')).toBe(s);
+    if (s.length > 3) for (const x of [c[0], c[c.length - 1]]) expect(x.replace(/[\p{P}\s]/gu, '').length, s).toBeGreaterThan(1);
+  }
+});
+it('搜索用的词', () => { expect(wordsOf('便利店结账')).toEqual(['便利店', '结账']); });

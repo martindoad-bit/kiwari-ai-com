@@ -1,0 +1,10 @@
+.ca-tabs{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;margin:-4px -16px 0;padding:4px 16px} .ca-tabs::-webkit-scrollbar{display:none}
+.ca-tabs button{flex:none;min-height:44px;padding:0 15px;border-radius:16px;font-size:15px;font-weight:600;color:var(--muted);background:var(--card);border:1px solid var(--edge)}
+.ca-tabs [aria-selected=true]{background:var(--light);border:2px solid var(--accent);padding:0 14px;color:var(--accent);font-weight:600}
+.ca-phrases{animation:fade .16s}
+.ca-phrasehead{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:0 10px;margin-bottom:6px} .ca-phrasehead p{font-size:14px;line-height:1.45;color:var(--muted)} .ca-phrasehead .pr-toggles{flex:0 1 auto;flex-wrap:wrap;margin:0 -8px}
+.ca-phrase{padding:14px;gap:11px;min-height:72px;scroll-margin:12px} .ca-phrases .ca-list{padding:0;overflow:hidden}
+.ca-phrase .tx{padding-top:1px} .ca-left{flex:none;display:grid;justify-items:center;gap:5px;min-width:44px} .ca-left .lv{gap:3px}
+.ca-phrase.here{background:var(--soft)} .ca-phrase.on{background:var(--light);box-shadow:inset 3px 0 var(--accent)} .ca-phrase:focus-visible{outline-offset:-3px}
+@media(min-width:781px){.ca-tabs{flex-wrap:wrap;margin:0;padding:0}}
+@media(hover:hover){.ca-phrase.ca-say:hover:not(.on){background:var(--soft)}.ca-tabs button:hover:not([aria-selected=true]){background:var(--soft)}}

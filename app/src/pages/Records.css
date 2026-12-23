@@ -1,0 +1,8 @@
+.rc-won{display:flex;flex-direction:column;gap:4px;margin:14px 0 20px} .rc-won .ca-list{margin-top:6px}
+.rc-sum{margin:6px 0 16px;font-size:15px} .rc-sum b{font-size:19px;font-weight:600}
+.rc-list{display:flex;flex-direction:column;gap:12px}
+.rc-unit{display:flex;flex-direction:column;gap:10px;width:100%;padding:14px 16px;text-align:left}
+@media(hover:hover){.rc-unit:hover{border-color:var(--edge);background:var(--soft)}}
+.rc-head{display:flex;align-items:center;gap:12px} .rc-head>svg{flex:none;color:var(--muted)}
+.rc-name{flex:1;min-width:0;overflow-wrap:anywhere} .rc-name b{display:block;font-size:17px;line-height:1.4;font-weight:600;text-wrap:balance} .rc-name small{display:block;font-size:14px;color:var(--muted)}
+.rc-nums{display:flex;flex-wrap:wrap;gap:2px 16px;font-size:15px} .rc-due{font-weight:600}
