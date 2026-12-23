@@ -36,7 +36,7 @@ export default function SpeakStep({ step, unit, learn, progress, onDone, onClose
   const before = learn.clips[step.clip];
 
   const [t, setT] = useState(talk?.at ?? 0);
-  const [phase, setPhase] = useState<Phase>(talk && talk.at >= turns.length ? 'end' : fresh && navigator.userActivation?.hasBeenActive !== false ? 'them' : 'ready');
+  const [phase, setPhase] = useState<Phase>(talk && turns.slice(talk.at).every((x) => x.me === null) ? 'end' : fresh && navigator.userActivation?.hasBeenActive !== false ? 'them' : 'ready');
   const [now, setNow] = useState<number | null>(null);
   /** 说完的几句：说出来了，还是没说好 */
   const [marks, setMarks] = useState<Record<number, boolean>>(talk?.marks ?? {});
@@ -74,7 +74,7 @@ export default function SpeakStep({ step, unit, learn, progress, onDone, onClose
         if (run.current !== my) return;
         // 没点过页面，浏览器不让自己放音：请他点「开始」，不算录音坏了
         if (!ok) { setPhase(auto && whyFailed() === BLOCKED ? 'ready' : 'stuck'); return; }
-        await wait(180);
+        await wait(lines[i].isMe ? 1000 : 180);
         if (run.current !== my) return;
       }
     }
@@ -126,7 +126,7 @@ export default function SpeakStep({ step, unit, learn, progress, onDone, onClose
   // 说完一句就告诉外面存一下：页面被清掉了，回来从那一句接着
   useEffect(() => {
     const at = phase === 'end' ? turns.length : phase === 'check' && me !== null && marks[me] !== undefined ? t + 1 : t;
-    if (at > 0 && !sent.current) onTalk?.({ step, at, marks, looked });
+    if ((at > 0 || looked.length) && !sent.current) onTalk?.({ step, at, marks, looked });
   }, [t, phase, marks, looked]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const over = Object.keys(marks).map(Number).sort((a, b) => a - b);
@@ -230,7 +230,7 @@ export default function SpeakStep({ step, unit, learn, progress, onDone, onClose
         <>
           {fresh && prev !== null && !theirs ? <p className="pr-just"><span>你</span><Ja p={lines[prev]} kana={learn.prefs.kana} /></p> : null}
           <Wave on={!loading} />
-          <h1 className="h2">{loading ? '录音加载中…' : forYou ? '这句应一声就行' : `${speaker}在说`}</h1>
+          <h1 className="h2">{loading ? '录音加载中…' : forYou ? '这句替你应了' : `${speaker}在说`}</h1>
           {forYou ? <p className="pr-just"><span>你</span><Ja p={lines[now!]} kana={learn.prefs.kana} /></p> : <>{theirBtn}{theirWords}</>}
         </>
       ) : null}

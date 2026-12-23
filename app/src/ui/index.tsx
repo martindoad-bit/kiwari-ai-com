@@ -135,7 +135,7 @@ export const Sheet = ({ title, onClose, children }: { title: string; onClose: ()
     return () => { here.current = false; queueMicrotask(() => { if (!here.current) { off.current?.(); off.current = null; } }); };
   }, []);
   useEffect(() => {
-    const prev = document.activeElement as HTMLElement | null;
+    const prev = document.activeElement as HTMLElement | null, byKey = prev?.matches(':focus-visible');
     box.current?.focus();
     const key = (e: KeyboardEvent) => {
       if (e.key === 'Escape') { onClose(); return; }
@@ -147,7 +147,7 @@ export const Sheet = ({ title, onClose, children }: { title: string; onClose: ()
     };
     addEventListener('keydown', key);
     document.body.style.overflow = 'hidden';
-    return () => { removeEventListener('keydown', key); document.body.style.overflow = ''; prev?.focus?.(); };
+    return () => { removeEventListener('keydown', key); document.body.style.overflow = ''; if (byKey) prev?.focus?.(); };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   return (

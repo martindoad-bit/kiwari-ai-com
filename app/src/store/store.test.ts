@@ -189,7 +189,7 @@ describe('收藏和没做完的一组', () => {
     const s = await open(), base: Session = { unit: '1.1', startedAt: 1, from: 1, done: [] };
     const talk = { step: { kind: 'speak', unit: '1.1', clip: C1, from: 'fresh', why: '' }, at: 2, marks: { 1: true, 3: false }, looked: [3] };
     s.saveSession({ ...base, pending: talk as never }); expect(s.loadSession()).toEqual({ ...base, pending: talk });
-    for (const bad of [{ ...talk, at: 0 }, { ...talk, marks: null }, { ...talk, marks: { a: true } }, { ...talk, marks: { 1: 'x' } }, { ...talk, step: { ...talk.step, from: '' } }, { ...talk, step: { ...talk.step, clip: 3 } }]) {
+    for (const bad of [{ ...talk, at: -1 }, { ...talk, marks: null }, { ...talk, marks: { a: true } }, { ...talk, marks: { 1: 'x' } }, { ...talk, step: { ...talk.step, from: '' } }, { ...talk, step: { ...talk.step, clip: 3 } }]) {
       s.saveSession({ ...base, pending: bad as never }); expect(s.loadSession()).toEqual(base);
     }
   });

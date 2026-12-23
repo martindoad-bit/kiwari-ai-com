@@ -6,7 +6,7 @@ import { update, useLearn } from '../store';
 import { stopAll } from '../audio';
 import { Failed, Loading, Task } from '../ui';
 import { Empty } from './ca-kit';
-import { back, lineIn, replace, usePath } from '../router';
+import { back, lineIn, replace, up, usePath } from '../router';
 import { useUnit } from '../useUnit';
 import type { Clip, StepResult, Unit } from '../types';
 import ListenStep from '../steps/ListenStep';
@@ -46,11 +46,13 @@ function One({ unit, clip, leave, from }: { unit: Unit; clip: Clip; leave: () =>
   const canSpeak = !clip.todo && clip.lines.some((l) => l.isMe);
   const write = (r: StepResult) => update((l) => applyFree(l, unit.id, r, unit, Date.now()));
   const to = (c?: Clip) => (c ? () => { stopAll(); replace(`/play/${c.id}`); } : undefined);
+  /** 按钮上写着「回到这一节」的，真的回这一节；左上角的箭头回来的地方 */
+  const home = () => { stopAll(); up(`/unit/${unit.id}`); };
   const common = { unit, learn, free: true, onDone: write, onClose: leave };
   if (speak) {
     return <SpeakStep key={`speak${round}`} {...common} step={{ kind: 'speak', unit: unit.id, clip: clip.id, from: 'fresh', why: WHY }}
-      nav={{ next: to(next), again: () => setRound(round + 1), skip: () => { stopAll(); setSpeak(false); }, leave }} />;
+      nav={{ next: to(next), again: () => setRound(round + 1), skip: () => { stopAll(); setSpeak(false); }, leave: home }} />;
   }
   return <ListenStep key="listen" {...common} step={{ kind: 'listen', unit: unit.id, clip: clip.id, lv: clip.lv, why: WHY }} title={clipName(learn, UNITS[unit.id], clip)} from={from}
-    nav={{ prev: to(prev), next: to(next), speak: canSpeak ? () => { stopAll(); setSpeak(true); } : undefined, leave }} />;
+    nav={{ prev: to(prev), next: to(next), speak: canSpeak ? () => { stopAll(); setSpeak(true); } : undefined, leave: home }} />;
 }

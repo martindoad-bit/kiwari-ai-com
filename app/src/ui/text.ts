@@ -16,10 +16,13 @@ export const plainOf = (ruby: string) => rubyParts(ruby).map((x) => (typeof x ==
 export interface Marked { base: string; read: string; n: number; w: number; start: boolean; end: boolean }
 /** 半角的数字、字母大约半个多字宽 */
 const wide = (s: string) => [...s].reduce((n, c) => n + (/[!-~]/.test(c) ? 0.58 : 1), 0);
-const kanaEnd = /[ぁ-んァ-ヶー]$/, kanaStart = /^[ぁ-んァ-ヶー]/;
+/** 前面能搭：假名；或者标点，标点再往前不是有读音的字（两边的读音不能在一个逗号上碰头） */
+const kanaEnd = /[ぁ-んァ-ヶー]$|[^}][、。！？…]$/;
+/** 后面能搭：假名、标点 */
+const kanaStart = /^[ぁ-んァ-ヶー、。！？…]/;
 /**
  * 按换行点切成几块，每一块里是普通的字和有读音的字。
- * 旁边是假名才搭；旁边是标点、别的有读音的块，都不搭。一句的开头往左边的留白里伸，字才跟下一行的中文对得齐。
+ * 旁边是假名、标点才搭；旁边是别的有读音的块，不搭；隔着一个标点挨着的，只有前一块搭。一句的开头往左边的留白里伸，字才跟下一行的中文对得齐。
  */
 export function chunksOf(ruby: string): (string | Marked)[][] {
   return ruby.split(BREAK).map((chunk, c, all) => {

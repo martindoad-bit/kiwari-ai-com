@@ -31,7 +31,7 @@ export default function TestPage({ id }: { id: string }) {
   const run = (ids: string[]) => setView({ at: 'run', ids, n: Date.now() });
   if (view.at === 'run' && view.ids.some((x) => unit.tests.some((t) => t.id === x))) return (
     <CheckStep key={view.n} free unit={unit} learn={learn} step={{ kind: 'check', unit: id, tests: view.ids, why: '' }}
-      onDone={(r) => { save(r); setView({ at: 'end', result: r }); }} onPartial={save} onClose={() => setView({ at: 'start' })} />
+      onDone={(r) => { save(r); setView({ at: 'end', result: r }); }} onPartial={save} onClose={from && !view.n ? leave : () => setView({ at: 'start' })} />
   );
   if (view.at === 'end') return <Result unit={unit} result={view.result} eased={easedTo(learn, id)} speed={learn.prefs.speed} kana={learn.prefs.kana} onAgain={run} onLeave={leave} />;
 
@@ -72,7 +72,7 @@ function Result({ unit, result, eased, speed, kana, onAgain, onLeave }: { unit: 
       <Btn wide onClick={onLeave}>返回</Btn>
     </> : <MainBtn r={main} onClick={onLeave}>返回</MainBtn>}>
       <h1 className="h1">{rows.length ? `${rows.length} 题，对 ${good.length} 题` : '都看了原文，这次不算'}</h1>
-      {eased && bad.length ? <p className="muted">错得多，听的时候先听几段「{LEVEL_NAME[eased]}」的</p> : null}
+      {eased && bad.length ? <p className="muted">错得多，接下来先听「{LEVEL_NAME[eased]}」的</p> : null}
       {bad.length ? <Group title="没答对的" rows={bad} voice={voice} kana={kana} /> : null}
       {good.length ? <Group title="答对的" rows={good} voice={voice} kana={kana} /> : null}
     </Task>

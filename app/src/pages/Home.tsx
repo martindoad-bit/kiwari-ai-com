@@ -58,7 +58,7 @@ function Going({ head }: { head: UnitHead }) {
             {head.clips.length ? <LevelBar label="听" value={p.listen} tried={p.heard > 0} /> : null}
             {canSpeak(head) ? <LevelBar label="说" value={p.speak} tried={p.tried} /> : null}
           </div>
-          {eased && !half ? <p className="enough"><Zh>{`自测错得多，先听几段「${LEVEL_NAME[eased]}」的`}</Zh></p> : p.done && !half ? <p className="enough">{enough(head.type)}</p> : ran && !half ? <p className="enough"><Zh>这一档都听懂了，接着练，或者换一节</Zh></p> : null}
+          {eased && !half ? <p className="enough"><Zh>{`自测错得多，先听「${LEVEL_NAME[eased]}」的`}</Zh></p> : p.done && !half ? <p className="enough">{enough(head.type)}</p> : ran && !half ? <p className="enough"><Zh>这一档都听懂了，接着练，或者换一节</Zh></p> : null}
           <Start head={head} learn={learn} now={Date.now()} />
         </div>
       </section>
@@ -91,7 +91,7 @@ const Bank = ({ total, right }: { total: number; right: number }) => (
 
 function Switch({ now, onClose }: { now: string; onClose: () => void }) {
   const learn = useLearn();
-  const recent = learn.recent.filter((id) => id !== now && UNITS[id]).slice(0, 5);
+  const recent = learn.recent.filter((id) => id !== now && UNITS[id] && progress(learn, UNITS[id]).started).slice(0, 5);
   const list = recent.length ? recent : START.filter((id) => id !== now);
   return (
     <Sheet title="换一节" onClose={onClose}>

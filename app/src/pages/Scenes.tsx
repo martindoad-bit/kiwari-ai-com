@@ -53,7 +53,7 @@ export default function Scenes() {
 const SHELF_NAME: Record<string, string> = { 基本功: '哪里都用得上' };
 function Catalog() {
   const learn = useLearn();
-  const recent = learn.recent.filter((id) => UNITS[id]).slice(0, 3);
+  const recent = learn.recent.filter((id) => UNITS[id] && progress(learn, UNITS[id]).started).slice(0, 3);
   return (
     <>
       {recent.length ? (

@@ -64,6 +64,9 @@ def shift(ja, q):
     """BudouX 切在一个词中间的：「置いと｜いて」挪到「置いといて｜」；长音、小写假名、标点前面不断"""
     m = re.match(r'(いても|いて|いた)(?![だし])', ja[q:])
     if m and re.search(r'[いえきしちりっんけせてねべめれみび]と$', ja[:q]): q += len(m[0])
+    if re.search(r'もう$', ja[:q]) and re.match(r'[一1]', ja[q:]): return 0     # もう｜一回
+    if re.search(r'[てで]$', ja[:q]) and re.match(r'(た|ない|ます|まし|る)', ja[q:]): return 0   # 残って｜た
+    if re.search(r'[0-9一-鿿](間|日|週間|か月|年|分|時間)$', ja[:q]) and re.match(r'[後前]', ja[q:]): return 0   # 2週間｜後
     if re.match(r'はい[、。…]', ja[q - 1:]): q -= 1   # 「……は｜い、」
     if ja[q:q + 1] == '…' and ja[q - 1] in '、。！？ー': return q
     return q if len(re.sub(r'[、。！？…]', '', ja[q:])) > 2 and not re.match(r'[ーゃゅょぁぃぅぇぉっんャュョァィゥェォッン々、。！？」）…]', ja[q:]) else 0

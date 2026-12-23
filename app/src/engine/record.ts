@@ -111,7 +111,8 @@ export function record(learn: Learn, id: string, r: StepResult, unit: Unit, now:
     const pool = poolOf(id, unit), have = levelsIn(pool), cur = levelAt(learn, id, have), low = down(have, cur);
     const mine = r.answers.filter((a) => (unit.tests.find((t) => t.id === a.test)?.lv ?? a.lv) <= cur);
     const off = (learn.units[id]?.listens ?? 0) > 0 && mine.length >= 2 && mine.filter((a) => a.ok).length * 2 < mine.length;
-    return withUnit({ ...learn, tests }, id, now, unit, !off ? {} : { streak: 0, run: [], ...(low < cur && pool.some((c) => c.lv === low && !solid(learn.clips[c.id])) ? { listen: low, eased: true } : {}) });
+    // 退过一档、还没听的，接着做自测不再退
+    return withUnit({ ...learn, tests }, id, now, unit, !off ? {} : { streak: 0, run: [], ...(low < cur && !learn.units[id]?.eased && pool.some((c) => c.lv === low && !solid(learn.clips[c.id])) ? { listen: low, eased: true } : {}) });
   }
   const bank = { ...learn.bank };
   for (const a of r.answers) {

@@ -83,7 +83,7 @@ describe('小结里的档位', () => {
   it('档位变了才说', () => {
     expect(levelText(1, 1)).toBeNull();
     expect(levelText(1, 2)).toBe('能听「常见」这一档了');
-    expect(levelText(2, 1)).toBe('下次先听几段「基础」的');
+    expect(levelText(2, 1)).toBe('下次先听「基础」的');
   });
 });
 

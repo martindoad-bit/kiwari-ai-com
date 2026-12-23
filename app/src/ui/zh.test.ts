@@ -20,3 +20,9 @@ it('最后不剩一个字，第一块也不是一个字', () => {
   }
 });
 it('搜索用的词', () => { expect(wordsOf('便利店结账')).toEqual(['便利店', '结账']); });
+it('数字和单位不从中间断开', () => {
+  for (const [text, whole] of [['加热要 7 日元。', '7 日元'], ['你打 110，说有人受伤', '打 110'], ['请到第 3 页看一下', '第 3 页'], ['约好 9 点左右来', '9 点']] as const) {
+    expect(chunks(text).join('')).toBe(text);
+    expect(chunks(text).some((c) => c.includes(whole)), chunks(text).join('|')).toBe(true);
+  }
+});

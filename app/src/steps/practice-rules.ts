@@ -103,5 +103,5 @@ export const sumText = (s: Pick<Summary, 'minutes' | 'listened' | 'understood' |
 export function levelText(from: Level, to: Level): string | null {
   const name = `「${LEVEL_NAME[to]}」`;
   if (to === from) return null;
-  return to > from ? `能听${name}这一档了` : `下次先听几段${name}的`;
+  return to > from ? `能听${name}这一档了` : `下次先听${name}的`;
 }

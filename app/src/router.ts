@@ -12,8 +12,8 @@ interface Mark { d?: number; from?: string; layer?: true }
 const mark = () => (history.state && typeof history.state === 'object' ? history.state : {}) as Mark;
 const depth = () => mark().d ?? 0;
 const bare = (): object => { const { layer: _, ...rest } = mark(); return rest; };
-// 开着弹层时刷新了页面：弹层没了，这一条就是普通的一页
-if (typeof history !== 'undefined' && mark().layer) history.replaceState(bare(), '');
+// 开着弹层时刷新了页面：弹层没了，把它垫的那一条也退掉
+if (typeof history !== 'undefined' && mark().layer) history.back();
 
 export const go = (path: string) => {
   const from = get();
@@ -28,6 +28,8 @@ export const go = (path: string) => {
 export const replace = (path: string) => { history.replaceState(bare(), '', '#' + path); dispatchEvent(new HashChangeEvent('hashchange')); };
 /** 返回上一页；直接打开的页面没有上一页，就去 fallback */
 export const back = (fallback = '/') => { if (depth() > 0) history.back(); else replace(fallback); };
+/** 去上面一层：上一页正好是它就返回（滚到原来的地方），不是就换成它 */
+export const up = (path: string) => { if (cameFrom()?.split('?')[0] === path) history.back(); else replace(path); };
 /** 上一页是哪；直接打开的是 null */
 export const cameFrom = () => (depth() > 0 ? mark().from ?? null : null);
 

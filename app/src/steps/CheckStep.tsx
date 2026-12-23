@@ -23,9 +23,14 @@ export default function CheckStep({ step, unit, learn, progress, onDone, onClose
   useEffect(() => { preload(tests.map((t) => t.listen.recording).filter((r): r is string => !!r)); }, [tests]);
 
   // 单独练时从哪里离开都把答完的交出去；一组里的，外面已经存着，回来接着做
-  useLeave(() => { if (answers.length && !sent.current) onPartial?.({ kind: 'check', answers }); });
+  const kept = useRef(answers);
+  useLeave(() => { if (kept.current.length && !sent.current) onPartial?.({ kind: 'check', answers: kept.current }); });
+  // 上次最后一题也选过了：不用再出一屏
+  const over = !!half && half.at >= tests.length && tests.length > 0;
+  useEffect(() => { if (over) finish(answers); }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const frame = { title: free ? '自测' : unit.name, speed: learn.prefs.speed, free, onClose, progress, count: [at, tests.length] as [number, number] };
   const test = tests[at];
+  if (over) return null;
   if (!test) return (
     <Frame {...frame} foot={<MainBtn onClick={() => finish(answers)}>继续</MainBtn>}><p className="qz-intro">这一步没有题，点「继续」就行</p></Frame>
   );
@@ -37,13 +42,15 @@ export default function CheckStep({ step, unit, learn, progress, onDone, onClose
       first={at === 0}
       frame={{ ...frame, sub: `第 ${at + 1} 题，共 ${tests.length} 题` }}
       next={last ? '继续' : '下一题'}
+      // 选了就存：看着答案的时候离开，这一题答得怎么样留着
+      onPicked={(ok) => { kept.current = ok === null ? answers : [...answers, { test: test.id, lv: test.lv, ok }]; onHalf?.({ step, at: at + 1, answers: kept.current }); }}
       onNext={(ok) => { const list = ok === null ? answers : [...answers, { test: test.id, lv: test.lv, ok }]; setAnswers(list); if (last) { finish(list); return; } setAt(at + 1); onHalf?.({ step, at: at + 1, answers: list }); }} />
   );
 }
 
 type FrameArgs = Omit<Parameters<typeof Frame>[0], 'children' | 'foot'>;
 
-function One({ test, speed, kana, why, auto, first, frame, next, onNext }: { test: Test; speed: number; kana: boolean; why: string; auto: boolean; first: boolean; frame: FrameArgs; next: string; /** null：看了原文，不算 */ onNext: (ok: boolean | null) => void }) {
+function One({ test, speed, kana, why, auto, first, frame, next, onNext, onPicked }: { test: Test; speed: number; kana: boolean; why: string; auto: boolean; first: boolean; frame: FrameArgs; next: string; /** null：看了原文，不算 */ onNext: (ok: boolean | null) => void; onPicked: (ok: boolean | null) => void }) {
   const salt = useSalt();
   const opts = useMemo<Opt[]>(() => shuffle([test.correct, ...test.wrong].map((o) => (
     { text: o.ja, ruby: o.ruby, zh: o.zh, recording: o.recording, right: o === test.correct }
@@ -62,7 +69,7 @@ function One({ test, speed, kana, why, auto, first, frame, next, onNext }: { tes
   useEffect(() => { toTop(top.current); if (!first) playBtn.current?.focus({ preventScroll: true }); if (auto) void listen(true); }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   const covered = !heard && !peek;
-  const pick = (i: number) => { if (!covered && picked === null && opts[i]) setPicked(i); };
+  const pick = (i: number) => { if (!covered && picked === null && opts[i]) { setPicked(i); onPicked(peek ? null : opts[i].right); } };
   useKeys({ ' ': () => void listen(), Enter: picked === null && voice.stateOf('q') === 'idle' && (() => void listen()), 1: () => pick(0), 2: () => pick(1), 3: () => pick(2) });
   const ok = picked === null ? null : opts[picked].right;
   return (
@@ -77,7 +84,7 @@ function One({ test, speed, kana, why, auto, first, frame, next, onNext }: { tes
           {ok === true ? '对' : ok === false ? '不对' : covered ? '听完再选' : spoken ? '你怎么答？' : '哪个说得对？'}
         </Prompt>
         <div ref={info} className="qz-more">{picked !== null && test.why ? <p className="card pad qz-note in-view"><Zh>{test.why}</Zh></p> : null}</div>
-        <Choices opts={opts} picked={picked} onPick={setPicked} covered={covered} kana={kana} voice={voice} />
+        <Choices opts={opts} picked={picked} onPick={pick} covered={covered} kana={kana} voice={voice} />
       </div>
     </Frame>
   );

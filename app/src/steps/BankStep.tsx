@@ -38,7 +38,8 @@ export default function BankStep({ step, unit, learn, progress, onDone, onClose,
   useEffect(() => { preload(items.map((b) => b.recording).filter((r): r is string => !!r)); }, [items]);
 
   // 都做完了，看着结果离开，算做完。单独练时做到一半离开，答完的交出去；一组里的，外面已经存着，回来接着做
-  useLeave(() => { if (sent.current || !items.length) return; if (at >= items.length) finish(); else if (answers.length) onPartial?.({ kind: 'bank', answers }); });
+  const kept = useRef(answers);
+  useLeave(() => { if (sent.current || !items.length) return; if (at >= items.length) finish(); else if (kept.current.length) onPartial?.({ kind: 'bank', answers: kept.current }); });
   const frame = { title: unit.name, speed: learn.prefs.speed, free, onClose, progress, count: [at, items.length] as [number, number] };
   const item = items[at];
   if (!item) return <End items={items} answers={answers} peeked={peeked} speed={learn.prefs.speed} frame={{ ...frame, onClose: free ? finish : onClose }} onNext={finish} />;
@@ -47,16 +48,18 @@ export default function BankStep({ step, unit, learn, progress, onDone, onClose,
       auto={!item.show}
       frame={{ ...frame, sub: `第 ${at + 1} 题，共 ${items.length} 题` }}
       first={at === 0} last={at === items.length - 1}
-      onNext={(a) => { const list = a ? [...answers, a] : answers; setAnswers(list); if (!a) setPeeked([...peeked, item.id]); setAt(at + 1); onHalf?.({ step, at: at + 1, answers: list }); }} />
+      // 选了就存：看着答案的时候离开，这一题答得怎么样留着
+      onPicked={(a) => { kept.current = a ? [...answers, a] : answers; onHalf?.({ step, at: at + 1, answers: kept.current }); }}
+      onNext={(a) => { const list = a ? [...answers, a] : answers; kept.current = list; setAnswers(list); if (!a) setPeeked([...peeked, item.id]); setAt(at + 1); onHalf?.({ step, at: at + 1, answers: list }); }} />
   );
 }
 
 type FrameArgs = Omit<Parameters<typeof Frame>[0], 'children' | 'foot'>;
-interface OneProps { item: BankItem; speed: number; why: string; auto: boolean; frame: FrameArgs; first: boolean; last: boolean; onNext: (a: Answer | null) => void }
+interface OneProps { item: BankItem; speed: number; why: string; auto: boolean; frame: FrameArgs; first: boolean; last: boolean; onNext: (a: Answer | null) => void; onPicked: (a: Answer | null) => void }
 const One = (p: OneProps) => (p.item.mode === '说' ? <SayOne {...p} /> : <PickOne {...p} />);
 
 /** 听着选、看着选 */
-function PickOne({ item, speed, why, auto, frame, first, last, onNext }: OneProps) {
+function PickOne({ item, speed, why, auto, frame, first, last, onNext, onPicked }: OneProps) {
   const byEar = item.mode === '听';
   const salt = useSalt();
   const opts = useMemo<Opt[]>(() => {
@@ -85,7 +88,11 @@ function PickOne({ item, speed, why, auto, frame, first, last, onNext }: OneProp
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   const ok = picked ? opts[picked.i].right : null;
-  const pick = (i: number) => { if (!covered && !picked && opts[i]) setPicked({ i, ms: from.current === null ? 0 : clampMs(performance.now() - from.current) }); };
+  const pick = (i: number) => {
+    if (covered || picked || !opts[i]) return;
+    const ms = from.current === null ? 0 : clampMs(performance.now() - from.current);
+    setPicked({ i, ms }); onPicked(peek ? null : { item: item.id, ok: opts[i].right, ms });
+  };
   useKeys({ ' ': (byEar || picked) && item.recording ? () => void listen() : null, Enter: byEar && !picked && voice.stateOf('q') === 'idle' && (() => void listen()), 1: () => pick(0), 2: () => pick(1), 3: () => pick(2) });
   const reading = !byEar && [item.ok, ...item.ng].every(kanaOnly);
   const question = byEar ? (jaOptions(item) || /\d/.test(item.ok) ? '听到的是哪个？' : '是什么意思？') : reading ? '怎么读？' : '是什么意思？';

@@ -118,7 +118,7 @@ const halfOf = (x: Obj): Half | undefined => {
 const talkOf = (x: Obj): Talk | undefined => {
   const s = x.step, m = x.marks;
   if (!isObj(s) || !unitId(s.unit) || typeof s.clip !== 'string' || (s.from !== 'fresh' && s.from !== 'review') || typeof s.why !== 'string') return;
-  if (!Number.isInteger(x.at) || (x.at as number) < 1 || !isObj(m) || !Object.entries(m).every(([k, v]) => /^\d+$/.test(k) && typeof v === 'boolean')) return;
+  if (!Number.isInteger(x.at) || (x.at as number) < 0 || !isObj(m) || !Object.entries(m).every(([k, v]) => /^\d+$/.test(k) && typeof v === 'boolean')) return;
   return { step: s, at: x.at, marks: m, looked: nats(x.looked) } as unknown as Talk;
 };
 /** 选了懂没懂、还没点下一步，或者答题、说一段做到一半。坏的只丢这一项 */

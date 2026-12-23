@@ -79,8 +79,9 @@ export function dueClips(learn: Learn, now: number, unitId?: string): string[] {
     .sort((a, b) => a[1].due! - b[1].due!).map(([id]) => id);
 }
 
-/** 这一节里欠着的，最近的在前。小结里说「明天先听哪段」和第二天真的放哪段，用的是同一个。比现在这一档难的，只还当时听懂了一些的 */
+/** 这一节里欠着的，最近的在前。小结里说「明天先听哪段」和第二天真的放哪段，用的是同一个。比现在这一档难的，只还当时听懂了一些的；刚因为自测退了一档，先听那一档的，不还 */
 export function debts(learn: Learn, unitId: string, now: number, unit?: Unit): string[] {
   const pool = poolOf(unitId, unit), cur = levelAt(learn, unitId, levelsIn(pool));
+  if (learn.units[unitId]?.eased) return [];
   return pool.filter((c) => owed(learn.clips[c.id], now) && (c.lv <= cur || learn.clips[c.id].feel !== 0)).map((c) => c.id).sort((a, b) => learn.clips[b].at - learn.clips[a].at);
 }

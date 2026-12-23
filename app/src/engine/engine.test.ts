@@ -612,11 +612,19 @@ describe('自测错得多', () => {
     for (const n of [5, 6]) l = hear(l, U, n, 2);
     expect(listenLevel(l, U.id)).toBe(2);
   });
-  it('答应过明天先听的，退了档也先听它', () => {
+  it('说了先听哪一档，就先听哪一档：昨天欠的放到第二段', () => {
     const l = hear({ ...empty(), units: { [U.id]: st(2) } }, U, 4, 1), x = bad(l);
     expect(summary(l, startSession(l, U.id, T0), T0).next?.clip).toBe(U.clips[3].id);
-    expect(listenLevel(x, U.id)).toBe(1);
-    expect(firstOf(x, T0 + DAY)).toMatchObject({ clip: U.clips[3].id, why: '昨天大概懂，再听一遍' });
+    // 退了档以后，小结不再说「明天先听这一段」
+    expect(summary(x, startSession(x, U.id, T0), T0).next).toBeNull();
+    expect(preview(x, UNITS[U.id], T0 + DAY)).toBe('听 3 段，从「基础」开始');
+    const s = firstOf(x, T0 + DAY); expect(s).toMatchObject({ lv: 1, why: '自测错得多，先听一段基础的' });
+    const r = applyResult(x, startSession(x, U.id, T0 + DAY), s, reply(s, { feel: 1 }), U, T0 + DAY);
+    expect(nextStep(r.learn, r.session, U, T0 + DAY)).toMatchObject({ clip: U.clips[3].id, why: '昨天大概懂，再听一遍' });
+  });
+  it('接着又做一遍自测，不再退第二档', () => {
+    const l = bad({ ...empty(), units: { [U.id]: st(3) } });
+    expect(listenLevel(l, U.id)).toBe(2); expect(listenLevel(bad(l), U.id)).toBe(2);
   });
 });
 

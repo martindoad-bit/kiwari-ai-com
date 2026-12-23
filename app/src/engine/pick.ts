@@ -1,6 +1,6 @@
 /** 挑下一段、下一组问法、下一组题，并写出为什么。同样的输入永远得到同样的结果。 */
 import { LEVEL_NAME, type BankItem, type Clip, type ClipState, type Learn, type Level, type QuickItem, type Session, type Step, type Unit } from '../types';
-import { DAY, dayNo, debts, dueClips, fit, lack, levelAt, levelsIn, poolOf, shaky, understood, up, type Lack } from './levels';
+import { DAY, dayNo, debts, dueClips, fit, lack, levelAt, levelsIn, poolOf, shaky, solid, understood, up, type Lack } from './levels';
 
 type Of<K extends Step['kind']> = Extract<Step, { kind: K }>;
 const daysAgo = (from: number, now: number) => {
@@ -50,6 +50,11 @@ export function pickListen(learn: Learn, session: Session, unit: Unit, now: numb
   const fresh = (xs: Clip[]) => unheard(xs) ?? oldest(xs.filter((c) => !understood(state(c))));
   const first = <T,>(xs: Level[], f: (lv: Level) => T | undefined) => { for (const lv of xs) { const x = f(lv); if (x) return x; } };
 
+  // 0. 刚因为自测退了一档：说好先听那一档的，就先听。没听过的在前，然后是没有自己听懂的
+  if (!prev && st?.eased) {
+    const back = fresh(at(cur)) ?? oldest(at(cur).filter((c) => !solid(state(c)))) ?? oldest(at(cur));
+    if (back) return go(back, `自测错得多，先听一段${LEVEL_NAME[cur]}的`);
+  }
   // 1. 先还账：最近一次没有自己听懂、隔了一夜的。第一段不是没听懂，第二段再还一段，第三段听新的
   if (!prev || (heard.length === 1 && prev.feel > 0 && !prev.slow)) {
     const id = debts(learn, unit.id, now, unit).find((x) => !used.has(x)), back = all.find((c) => c.id === id);
@@ -87,7 +92,6 @@ export function pickListen(learn: Learn, session: Session, unit: Unit, now: numb
 
   function reason(c: Clip): string {
     const s = state(c), name = LEVEL_NAME[c.lv];
-    if (st?.eased && !prev) return `自测错得多，先听一段${name}的`;
     if (st?.pinned && !last && c.lv === cur) return `按你选的，从${name}开始`;
     if (!st?.listens) return c.lv > have[0] ? `你练过别的，这里从${name}开始` : '从最容易的开始';
     if (s?.heard) {

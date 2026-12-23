@@ -1,6 +1,6 @@
 /** 学习引擎：纯函数，不碰浏览器，时间都由参数传入。规则见 docs/产品设计.md。 */
 import { SCENES, UNITS, UNIT_ORDER, sceneOf, unitOf } from '../content';
-import { type Learn, type Level, type Session, type Step, type StepResult, type Unit, type UnitHead, type UnitState } from '../types';
+import { LEVEL_NAME, type Learn, type Level, type Session, type Step, type StepResult, type Unit, type UnitHead, type UnitState } from '../types';
 import { canSpeakType, dayNo, debts, dueClips, fit, lack, levelAt, levelsIn, morning, poolOf, solid, understood, type Lack } from './levels';
 import { pickBank, pickCheck, pickListen, pickQuick, slower, whyReview, worthSaying } from './pick';
 import { record } from './record';
@@ -161,6 +161,8 @@ export function preview(learn: Learn, head: UnitHead, now: number): string {
   }
   const n = listensIn(head.type, due);
   if (!p.started) return `${first || '先'}听 ${n} 段${canSpeak(head) ? '，听懂的接着自己说' : '，最后答几道题'}`;
+  const eased = easedTo(learn, head.id);
+  if (eased) return `${first}听 ${n} 段，从「${LEVEL_NAME[eased]}」开始`;
   // 昨天没听懂的，说清楚今天第一段就是它
   if (debts(learn, head.id, now).length) return due ? `${first}听上次没全懂的` : '先听上次没全懂的，再听新的';
   const news = pool.filter((c) => c.lv === cur && !learn.clips[c.id]?.heard).length;

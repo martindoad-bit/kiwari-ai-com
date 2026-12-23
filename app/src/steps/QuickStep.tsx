@@ -28,6 +28,8 @@ export default function QuickStep({ step, unit, learn, progress, onDone, onClose
   const sent = useRef(false);
   // 都答过了，只剩「再听一遍」的时候离开：这一步算做完。答到一半的，外面已经存着
   useLeave(() => { if (rows.length && at >= rows.length) finish(answers); });
+  // 上次最后一句也选过了、又没有要再听的：不用再出一屏
+  useEffect(() => { if (rows.length && at >= rows.length && !missed.length) finish(answers); }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const finish = (a: Answer[]) => { if (!sent.current) { sent.current = true; onDone({ kind: 'quick', answers: a }); } };
 
   useEffect(() => { preload(rows.flatMap(({ said }) => [said.recording, said.reply?.recording]).filter((r): r is string => !!r)); }, [rows]);
@@ -42,6 +44,7 @@ export default function QuickStep({ step, unit, learn, progress, onDone, onClose
       </div>
     </Frame>
   );
+  if (at >= rows.length && !missed.length) return null;
   if (at >= rows.length) return (
     <Again rows={missed} speed={learn.prefs.speed} kana={learn.prefs.kana} frame={frame} onNext={() => finish(answers)} />
   );
@@ -49,6 +52,8 @@ export default function QuickStep({ step, unit, learn, progress, onDone, onClose
   return (
     <One key={row.key} row={row} unit={unit} speed={learn.prefs.speed} kana={learn.prefs.kana}
       frame={{ ...frame, sub: `第 ${at + 1} 句，共 ${rows.length} 句` }}
+      // 选了就存：看着答案的时候离开，回来接下一句，这一句答得怎么样留着
+      onPicked={(a) => onHalf?.({ step, at: at + 1, answers: a ? [...answers, a] : answers })}
       next={(miss) => (!last ? '下一句' : missed.length + (miss ? 1 : 0) > 0 ? '再听没听出的' : '继续')}
       onNext={(a) => {
         const list = a ? [...answers, a] : answers; const bad = a?.ok ? missed : [...missed, row];
@@ -61,7 +66,7 @@ export default function QuickStep({ step, unit, learn, progress, onDone, onClose
 
 type FrameArgs = Omit<Parameters<typeof Frame>[0], 'children' | 'foot'>;
 
-function One({ row, unit, speed, kana, frame, next, onNext }: { row: Row; unit: Unit; speed: number; kana: boolean; frame: FrameArgs; next: (miss: boolean) => string; onNext: (a: Answer | null) => void }) {
+function One({ row, unit, speed, kana, frame, next, onNext, onPicked }: { row: Row; unit: Unit; speed: number; kana: boolean; frame: FrameArgs; next: (miss: boolean) => string; onNext: (a: Answer | null) => void; onPicked: (a: Answer | null) => void }) {
   const salt = useSalt();
   const opts = useMemo(() => optionsFor(unit, row.q.ask, row.q.variant, salt + row.key), [unit, row, salt]);
   const voice = useVoice(speed);
@@ -86,8 +91,13 @@ function One({ row, unit, speed, kana, frame, next, onNext }: { row: Row; unit: 
 
   const ok = picked ? opts[picked.i].right : null;
   const covered = !heard && !peek;
-  const pick = (i: number) => { if (!covered && !picked && opts[i]) setPicked({ i, ms: ended.current === null ? 0 : clampMs(performance.now() - ended.current) }); };
-  const go = () => { if (picked) onNext(peek ? null : { ask: row.q.ask, variant: row.q.variant, lv: row.q.lv, ok: !!ok, ms: picked.ms }); };
+  const resultOf = (p: { i: number; ms: number }): Answer | null => (peek ? null : { ask: row.q.ask, variant: row.q.variant, lv: row.q.lv, ok: opts[p.i].right, ms: p.ms });
+  const pick = (i: number) => {
+    if (covered || picked || !opts[i]) return;
+    const p = { i, ms: ended.current === null ? 0 : clampMs(performance.now() - ended.current) };
+    setPicked(p); onPicked(resultOf(p));
+  };
+  const go = () => { if (picked) onNext(resultOf(picked)); };
   const { reply } = row.said, asking = !!reply && !shown;
   /** 「下一句」正好出现在「听示范」的位置，连点的第二下不算 */
   const shownAt = useRef(0);

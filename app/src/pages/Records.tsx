@@ -28,7 +28,7 @@ export default function Records() {
   useKeepScroll();
   const rows = useMemo(() => {
     const now = Date.now();
-    return practised(learn).map(({ head, at }) => ({ head, at, p: progress(learn, head), due: dueCount(learn, now, head.id), bank: bankProgress(learn, head) }));
+    return practised(learn).map(({ head, at }) => ({ head, at, felt: head.clips.some((c) => learn.clips[c.id]?.feel !== undefined), p: progress(learn, head), due: dueCount(learn, now, head.id), bank: bankProgress(learn, head) }));
   }, [learn]);
 
   /** 以前没听懂、后来听懂的，最近的在前 */
@@ -53,8 +53,8 @@ export default function Records() {
           </div>
         </section>
       ) : null}
-      <p className="rc-sum">听过 <b>{sum((r) => r.p.heard)}</b> 段，听懂 <b>{sum((r) => r.p.understood)}</b> 段，隔天还说得出 <b>{sum((r) => r.p.spoken)}</b> 段</p>
-      <ul className="rc-list">{rows.map(({ head, at, p, due, bank }) => (
+      <p className="rc-sum">听过 <b>{sum((r) => r.p.heard)}</b> 段{rows.some((r) => r.felt) ? <>，听懂 <b>{sum((r) => r.p.understood)}</b> 段，隔天还说得出 <b>{sum((r) => r.p.spoken)}</b> 段</> : '。懂没懂，上一版没记'}</p>
+      <ul className="rc-list">{rows.map(({ head, at, p, due, bank, felt }) => (
         <li key={head.id}><Link className="card rc-unit" to={`/unit/${head.id}`}>
           <span className="rc-head">
             <UnitIcon head={head} />
@@ -64,8 +64,7 @@ export default function Records() {
           {head.clips.length ? <>
             <span className="lvs"><LevelBar label="听" value={p.listen} tried={p.heard > 0} />{!canSpeak(head) ? null : <LevelBar label="说" value={p.speak} tried={p.tried} />}</span>
             <span className="rc-nums">
-              <span>听懂 {p.understood} 段</span>
-              {!canSpeak(head) ? null : <span>隔天说得出 {p.spoken} 段</span>}
+              {felt ? <><span>听懂 {p.understood} 段</span>{!canSpeak(head) ? null : <span>隔天说得出 {p.spoken} 段</span>}</> : null}
               <span className="muted">{p.heard > p.understood ? `听过 ${p.heard} 段，` : ''}共 {p.total} 段</span>
               {due ? <span className="rc-due">今天该说 {due} 段</span> : null}
             </span>

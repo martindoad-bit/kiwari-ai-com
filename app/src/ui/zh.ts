@@ -12,6 +12,9 @@ const WHOLE = new RegExp(`
 二十分钟 三十分钟 十五分钟 十分钟 医嘱 就诊卡 怎么办 不明说 洗衣机 热水器 塑料瓶 燃气灶 止痛药 钡餐 退烧 到点 大件 旧衣 京叶线 电费 项目组 十二点 十一点 问法 喝一杯 六七个 五六个 大热天 前阵子 这周 用药手册 吃的药 一边 一上午 一大串 几张 几周 几公里 几件 一个月 在留期限 几天内 联络单 手续费 保证公司 哪一栏 煤气味 救护车 打过去 打过来 下一步 按摩店 健身房 外来词 哪了
 `.trim().split(/\s+/).sort((a, b) => b.length - a.length).join('|'), 'g');
 
+/** 数字跟单位不分开：「7 日元」「第 3 页」「打 110」 */
+const NUMBER = /(?:第|打|拨|约|共|每|前|后|剩|按|选)? ?\d[\d,.:：‑-]* ?(?:万?日元|分钟|小时|个月|号线|号|点半?|分|个|段|句|题|天|年|月|日|周|次|岁|度|页|楼|层|室|人|位|份|杯|盒|件|张|公里|厘米|块)?/g;
+
 /** 不放在一行开头的标点；不留在一行末尾的标点 */
 const CLOSE = /^[，。、；：！？）」』》〉”’…～・·%‰,.;:!?)\]}]/, OPEN = /[（「『《〈“‘([{]$/;
 /** 跟着前面走的字：不放在一行开头 */
@@ -33,7 +36,7 @@ function cut(text: string): string[] {
   if (!s) return [text];
   const inside = new Set<number>();
   // 词典里的词，和引号里短短的一句，都不切开
-  for (const re of [WHOLE, /「[^」]{1,12}」/g]) for (const m of text.matchAll(re)) for (let i = 1; i < m[0].length; i++) inside.add(m.index + i);
+  for (const re of [WHOLE, /「[^」]{1,12}」/g, NUMBER]) for (const m of text.matchAll(re)) for (let i = 1; i < m[0].length; i++) inside.add(m.index + i);
   // 先按词典拼成词，标点跟着前面（开括号跟着后面）；一段标点里的词放在一起
   const parts: string[][] = [[]];
   let open = '';

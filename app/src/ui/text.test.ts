@@ -24,10 +24,13 @@ describe('读音比字宽时，往旁边的假名上搭', () => {
     expect(chunksOf('はい、\u200b{袋|ふくろ}を').map((c) => c.map((x) => (typeof x === 'string' ? x : x.base)).join(''))).toEqual(['はい、', '袋を']);
     expect(chunksOf('')).toEqual([]);
   });
-  it('两边是假名就搭；标点、有读音的块都不搭；一句的开头往留白里伸', () => {
+  it('两边是假名、标点就搭；有读音的块不搭；一句的开头往留白里伸', () => {
     expect(sides('お{願|ねが}いします。')).toEqual(['願←→']);
-    expect(sides('はい、{袋|ふくろ}、これ')).toEqual(['袋']);
-    expect(sides('はい、\u200b{袋|ふくろ}\u200bこれ')).toEqual(['袋']);
+    expect(sides('はい、{袋|ふくろ}、これ')).toEqual(['袋←→']);
+    expect(sides('はい、\u200b{袋|ふくろ}\u200bこれ')).toEqual(['袋←']);
+    // 只隔一个逗号：前一块搭，后一块不搭，两边的读音不碰头
+    expect(sides('お{客様|きゃくさま}、{3番|さんばん}')).toEqual(['客様←→', '3番']);
+    expect(sides('お{客様|きゃくさま}、\u200b{3番|さんばん}へ')).toEqual(['客様←→', '3番→']);
     expect(sides('この{券売機|けんばいき}{横|よこ}の')).toEqual(['券売機←', '横→']);
     expect(sides('これは\u200b{108円|ひゃくはちえん}です')).toEqual(['108円←→']);
     expect(sides('{電車|でんしゃ}\u200b{番号|ばんごう}')).toEqual(['電車←', '番号']);
