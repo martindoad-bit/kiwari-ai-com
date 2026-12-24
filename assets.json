@@ -1,0 +1,1302 @@
+[
+  {
+    "id": "core-map",
+    "label": "地图",
+    "category": "core",
+    "png": "assets/core/map.png",
+    "webp": "assets/core/map.webp",
+    "width": 314,
+    "height": 314
+  },
+  {
+    "id": "core-notebook",
+    "label": "手帐",
+    "category": "core",
+    "png": "assets/core/notebook.png",
+    "webp": "assets/core/notebook.webp",
+    "width": 313,
+    "height": 314
+  },
+  {
+    "id": "core-headphones",
+    "label": "耳机",
+    "category": "core",
+    "png": "assets/core/headphones.png",
+    "webp": "assets/core/headphones.webp",
+    "width": 314,
+    "height": 314
+  },
+  {
+    "id": "core-satchel",
+    "label": "收藏包",
+    "category": "core",
+    "png": "assets/core/satchel.png",
+    "webp": "assets/core/satchel.webp",
+    "width": 313,
+    "height": 314
+  },
+  {
+    "id": "core-huahua",
+    "label": "花酱",
+    "category": "core",
+    "png": "assets/core/huahua.png",
+    "webp": "assets/core/huahua.webp",
+    "width": 314,
+    "height": 313
+  },
+  {
+    "id": "core-qiang",
+    "label": "阿强",
+    "category": "core",
+    "png": "assets/core/qiang.png",
+    "webp": "assets/core/qiang.webp",
+    "width": 314,
+    "height": 313
+  },
+  {
+    "id": "core-caretaker",
+    "label": "龟爷爷",
+    "category": "core",
+    "png": "assets/core/caretaker.png",
+    "webp": "assets/core/caretaker.webp",
+    "width": 313,
+    "height": 313
+  },
+  {
+    "id": "core-store",
+    "label": "便利店",
+    "category": "core",
+    "png": "assets/core/store.png",
+    "webp": "assets/core/store.webp",
+    "width": 314,
+    "height": 314
+  },
+  {
+    "id": "core-diner",
+    "label": "定食屋",
+    "category": "core",
+    "png": "assets/core/diner.png",
+    "webp": "assets/core/diner.webp",
+    "width": 313,
+    "height": 314
+  },
+  {
+    "id": "core-house",
+    "label": "家门口",
+    "category": "core",
+    "png": "assets/core/house.png",
+    "webp": "assets/core/house.webp",
+    "width": 314,
+    "height": 314
+  },
+  {
+    "id": "core-train",
+    "label": "电车",
+    "category": "core",
+    "png": "assets/core/train.png",
+    "webp": "assets/core/train.webp",
+    "width": 313,
+    "height": 314
+  },
+  {
+    "id": "core-water",
+    "label": "矿泉水",
+    "category": "core",
+    "png": "assets/core/water.png",
+    "webp": "assets/core/water.webp",
+    "width": 314,
+    "height": 313
+  },
+  {
+    "id": "core-onigiri",
+    "label": "饭团",
+    "category": "core",
+    "png": "assets/core/onigiri.png",
+    "webp": "assets/core/onigiri.webp",
+    "width": 313,
+    "height": 313
+  },
+  {
+    "id": "core-sandwich",
+    "label": "三明治",
+    "category": "core",
+    "png": "assets/core/sandwich.png",
+    "webp": "assets/core/sandwich.webp",
+    "width": 314,
+    "height": 313
+  },
+  {
+    "id": "core-stamp",
+    "label": "樱花邮票",
+    "category": "core",
+    "png": "assets/core/stamp.png",
+    "webp": "assets/core/stamp.webp",
+    "width": 313,
+    "height": 313
+  },
+  {
+    "id": "neighbors-rabbit",
+    "label": "白兔医生",
+    "category": "neighbors",
+    "png": "assets/neighbors/rabbit.png",
+    "webp": "assets/neighbors/rabbit.webp",
+    "width": 314,
+    "height": 314
+  },
+  {
+    "id": "neighbors-puppy",
+    "label": "小犬快递员",
+    "category": "neighbors",
+    "png": "assets/neighbors/puppy.png",
+    "webp": "assets/neighbors/puppy.webp",
+    "width": 313,
+    "height": 314
+  },
+  {
+    "id": "neighbors-driver",
+    "label": "出租车司机",
+    "category": "neighbors",
+    "png": "assets/neighbors/driver.png",
+    "webp": "assets/neighbors/driver.webp",
+    "width": 314,
+    "height": 314
+  },
+  {
+    "id": "neighbors-station",
+    "label": "车站值班员",
+    "category": "neighbors",
+    "png": "assets/neighbors/station.png",
+    "webp": "assets/neighbors/station.webp",
+    "width": 313,
+    "height": 314
+  },
+  {
+    "id": "neighbors-cat",
+    "label": "橘猫师傅",
+    "category": "neighbors",
+    "png": "assets/neighbors/cat.png",
+    "webp": "assets/neighbors/cat.webp",
+    "width": 314,
+    "height": 313
+  },
+  {
+    "id": "neighbors-crane",
+    "label": "丹顶鹤小雪",
+    "category": "neighbors",
+    "png": "assets/neighbors/crane.png",
+    "webp": "assets/neighbors/crane.webp",
+    "width": 313,
+    "height": 313
+  },
+  {
+    "id": "neighbors-calico",
+    "label": "三花茶娘",
+    "category": "neighbors",
+    "png": "assets/neighbors/calico.png",
+    "webp": "assets/neighbors/calico.webp",
+    "width": 314,
+    "height": 313
+  },
+  {
+    "id": "neighbors-otter",
+    "label": "水獭摄影师",
+    "category": "neighbors",
+    "png": "assets/neighbors/otter.png",
+    "webp": "assets/neighbors/otter.webp",
+    "width": 313,
+    "height": 313
+  },
+  {
+    "id": "neighbors-grocer",
+    "label": "菜店阿姨",
+    "category": "neighbors",
+    "png": "assets/neighbors/grocer.png",
+    "webp": "assets/neighbors/grocer.webp",
+    "width": 314,
+    "height": 314
+  },
+  {
+    "id": "neighbors-firefighter",
+    "label": "小熊猫消防员",
+    "category": "neighbors",
+    "png": "assets/neighbors/firefighter.png",
+    "webp": "assets/neighbors/firefighter.webp",
+    "width": 313,
+    "height": 314
+  },
+  {
+    "id": "neighbors-grandma",
+    "label": "邻居奶奶",
+    "category": "neighbors",
+    "png": "assets/neighbors/grandma.png",
+    "webp": "assets/neighbors/grandma.webp",
+    "width": 314,
+    "height": 314
+  },
+  {
+    "id": "neighbors-sparrow",
+    "label": "麻雀邮差",
+    "category": "neighbors",
+    "png": "assets/neighbors/sparrow.png",
+    "webp": "assets/neighbors/sparrow.webp",
+    "width": 313,
+    "height": 314
+  },
+  {
+    "id": "neighbors-colleague",
+    "label": "公司前辈",
+    "category": "neighbors",
+    "png": "assets/neighbors/colleague.png",
+    "webp": "assets/neighbors/colleague.webp",
+    "width": 314,
+    "height": 313
+  },
+  {
+    "id": "neighbors-friend",
+    "label": "黄衫小秋",
+    "category": "neighbors",
+    "png": "assets/neighbors/friend.png",
+    "webp": "assets/neighbors/friend.webp",
+    "width": 313,
+    "height": 313
+  },
+  {
+    "id": "neighbors-bear",
+    "label": "熊店长",
+    "category": "neighbors",
+    "png": "assets/neighbors/bear.png",
+    "webp": "assets/neighbors/bear.webp",
+    "width": 314,
+    "height": 313
+  },
+  {
+    "id": "neighbors-tanuki",
+    "label": "狸猫修理工",
+    "category": "neighbors",
+    "png": "assets/neighbors/tanuki.png",
+    "webp": "assets/neighbors/tanuki.webp",
+    "width": 313,
+    "height": 313
+  },
+  {
+    "id": "essentials-bag",
+    "label": "购物袋",
+    "category": "essentials",
+    "png": "assets/essentials/bag.png",
+    "webp": "assets/essentials/bag.webp",
+    "width": 314,
+    "height": 314
+  },
+  {
+    "id": "essentials-ic",
+    "label": "交通卡",
+    "category": "essentials",
+    "png": "assets/essentials/ic.png",
+    "webp": "assets/essentials/ic.webp",
+    "width": 313,
+    "height": 314
+  },
+  {
+    "id": "essentials-purse",
+    "label": "零钱包",
+    "category": "essentials",
+    "png": "assets/essentials/purse.png",
+    "webp": "assets/essentials/purse.webp",
+    "width": 314,
+    "height": 314
+  },
+  {
+    "id": "essentials-receipt",
+    "label": "小票",
+    "category": "essentials",
+    "png": "assets/essentials/receipt.png",
+    "webp": "assets/essentials/receipt.webp",
+    "width": 313,
+    "height": 314
+  },
+  {
+    "id": "essentials-phone",
+    "label": "手机",
+    "category": "essentials",
+    "png": "assets/essentials/phone.png",
+    "webp": "assets/essentials/phone.webp",
+    "width": 314,
+    "height": 313
+  },
+  {
+    "id": "essentials-passport",
+    "label": "护照",
+    "category": "essentials",
+    "png": "assets/essentials/passport.png",
+    "webp": "assets/essentials/passport.webp",
+    "width": 313,
+    "height": 313
+  },
+  {
+    "id": "essentials-tickets",
+    "label": "车票",
+    "category": "essentials",
+    "png": "assets/essentials/tickets.png",
+    "webp": "assets/essentials/tickets.webp",
+    "width": 314,
+    "height": 313
+  },
+  {
+    "id": "essentials-suitcase",
+    "label": "行李箱",
+    "category": "essentials",
+    "png": "assets/essentials/suitcase.png",
+    "webp": "assets/essentials/suitcase.webp",
+    "width": 313,
+    "height": 313
+  },
+  {
+    "id": "essentials-medicine",
+    "label": "药袋",
+    "category": "essentials",
+    "png": "assets/essentials/medicine.png",
+    "webp": "assets/essentials/medicine.webp",
+    "width": 314,
+    "height": 314
+  },
+  {
+    "id": "essentials-thermometer",
+    "label": "体温计",
+    "category": "essentials",
+    "png": "assets/essentials/thermometer.png",
+    "webp": "assets/essentials/thermometer.webp",
+    "width": 313,
+    "height": 314
+  },
+  {
+    "id": "essentials-parcel",
+    "label": "快递箱",
+    "category": "essentials",
+    "png": "assets/essentials/parcel.png",
+    "webp": "assets/essentials/parcel.webp",
+    "width": 314,
+    "height": 314
+  },
+  {
+    "id": "essentials-key",
+    "label": "家门钥匙",
+    "category": "essentials",
+    "png": "assets/essentials/key.png",
+    "webp": "assets/essentials/key.webp",
+    "width": 313,
+    "height": 314
+  },
+  {
+    "id": "essentials-umbrella",
+    "label": "雨伞",
+    "category": "essentials",
+    "png": "assets/essentials/umbrella.png",
+    "webp": "assets/essentials/umbrella.webp",
+    "width": 323,
+    "height": 313
+  },
+  {
+    "id": "essentials-tea",
+    "label": "绿茶",
+    "category": "essentials",
+    "png": "assets/essentials/tea.png",
+    "webp": "assets/essentials/tea.webp",
+    "width": 304,
+    "height": 313
+  },
+  {
+    "id": "essentials-bento",
+    "label": "便当",
+    "category": "essentials",
+    "png": "assets/essentials/bento.png",
+    "webp": "assets/essentials/bento.webp",
+    "width": 314,
+    "height": 313
+  },
+  {
+    "id": "essentials-towel",
+    "label": "热毛巾",
+    "category": "essentials",
+    "png": "assets/essentials/towel.png",
+    "webp": "assets/essentials/towel.webp",
+    "width": 313,
+    "height": 313
+  },
+  {
+    "id": "local-tower",
+    "label": "东京塔",
+    "category": "local",
+    "png": "assets/local/tower.png",
+    "webp": "assets/local/tower.webp",
+    "width": 314,
+    "height": 314
+  },
+  {
+    "id": "local-taiyaki",
+    "label": "鲷鱼烧",
+    "category": "local",
+    "png": "assets/local/taiyaki.png",
+    "webp": "assets/local/taiyaki.webp",
+    "width": 313,
+    "height": 314
+  },
+  {
+    "id": "local-milk",
+    "label": "北海道牛奶",
+    "category": "local",
+    "png": "assets/local/milk.png",
+    "webp": "assets/local/milk.webp",
+    "width": 314,
+    "height": 314
+  },
+  {
+    "id": "local-corn",
+    "label": "烤玉米",
+    "category": "local",
+    "png": "assets/local/corn.png",
+    "webp": "assets/local/corn.webp",
+    "width": 313,
+    "height": 314
+  },
+  {
+    "id": "local-takoyaki",
+    "label": "章鱼烧",
+    "category": "local",
+    "png": "assets/local/takoyaki.png",
+    "webp": "assets/local/takoyaki.webp",
+    "width": 318,
+    "height": 313
+  },
+  {
+    "id": "local-octopus",
+    "label": "章鱼挂件",
+    "category": "local",
+    "png": "assets/local/octopus.png",
+    "webp": "assets/local/octopus.webp",
+    "width": 309,
+    "height": 313
+  },
+  {
+    "id": "local-matcha",
+    "label": "抹茶",
+    "category": "local",
+    "png": "assets/local/matcha.png",
+    "webp": "assets/local/matcha.webp",
+    "width": 314,
+    "height": 313
+  },
+  {
+    "id": "local-dango",
+    "label": "三色团子",
+    "category": "local",
+    "png": "assets/local/dango.png",
+    "webp": "assets/local/dango.webp",
+    "width": 313,
+    "height": 313
+  },
+  {
+    "id": "local-ramen",
+    "label": "豚骨拉面",
+    "category": "local",
+    "png": "assets/local/ramen.png",
+    "webp": "assets/local/ramen.webp",
+    "width": 314,
+    "height": 314
+  },
+  {
+    "id": "local-berry",
+    "label": "草莓",
+    "category": "local",
+    "png": "assets/local/berry.png",
+    "webp": "assets/local/berry.webp",
+    "width": 313,
+    "height": 314
+  },
+  {
+    "id": "local-toast",
+    "label": "小仓吐司",
+    "category": "local",
+    "png": "assets/local/toast.png",
+    "webp": "assets/local/toast.webp",
+    "width": 310,
+    "height": 314
+  },
+  {
+    "id": "local-shachi",
+    "label": "金鯱",
+    "category": "local",
+    "png": "assets/local/shachi.png",
+    "webp": "assets/local/shachi.webp",
+    "width": 317,
+    "height": 314
+  },
+  {
+    "id": "local-spring",
+    "label": "春樱",
+    "category": "local",
+    "png": "assets/local/spring.png",
+    "webp": "assets/local/spring.webp",
+    "width": 337,
+    "height": 313
+  },
+  {
+    "id": "local-summer",
+    "label": "风铃",
+    "category": "local",
+    "png": "assets/local/summer.png",
+    "webp": "assets/local/summer.webp",
+    "width": 290,
+    "height": 325
+  },
+  {
+    "id": "local-autumn",
+    "label": "红叶",
+    "category": "local",
+    "png": "assets/local/autumn.png",
+    "webp": "assets/local/autumn.webp",
+    "width": 314,
+    "height": 313
+  },
+  {
+    "id": "local-winter",
+    "label": "雪兔",
+    "category": "local",
+    "png": "assets/local/winter.png",
+    "webp": "assets/local/winter.webp",
+    "width": 313,
+    "height": 313
+  },
+  {
+    "id": "reactions-huahua-listen",
+    "label": "花酱·听",
+    "category": "reactions",
+    "png": "assets/reactions/huahua-listen.png",
+    "webp": "assets/reactions/huahua-listen.webp",
+    "width": 314,
+    "height": 314
+  },
+  {
+    "id": "reactions-huahua-speak",
+    "label": "花酱·说",
+    "category": "reactions",
+    "png": "assets/reactions/huahua-speak.png",
+    "webp": "assets/reactions/huahua-speak.webp",
+    "width": 313,
+    "height": 314
+  },
+  {
+    "id": "reactions-huahua-think",
+    "label": "花酱·想一想",
+    "category": "reactions",
+    "png": "assets/reactions/huahua-think.png",
+    "webp": "assets/reactions/huahua-think.webp",
+    "width": 314,
+    "height": 314
+  },
+  {
+    "id": "reactions-huahua-joy",
+    "label": "花酱·开心",
+    "category": "reactions",
+    "png": "assets/reactions/huahua-joy.png",
+    "webp": "assets/reactions/huahua-joy.webp",
+    "width": 313,
+    "height": 314
+  },
+  {
+    "id": "reactions-qiang-order",
+    "label": "阿强·点单",
+    "category": "reactions",
+    "png": "assets/reactions/qiang-order.png",
+    "webp": "assets/reactions/qiang-order.webp",
+    "width": 314,
+    "height": 314
+  },
+  {
+    "id": "reactions-qiang-serve",
+    "label": "阿强·上菜",
+    "category": "reactions",
+    "png": "assets/reactions/qiang-serve.png",
+    "webp": "assets/reactions/qiang-serve.webp",
+    "width": 313,
+    "height": 314
+  },
+  {
+    "id": "reactions-qiang-menu",
+    "label": "阿强·菜单",
+    "category": "reactions",
+    "png": "assets/reactions/qiang-menu.png",
+    "webp": "assets/reactions/qiang-menu.webp",
+    "width": 314,
+    "height": 314
+  },
+  {
+    "id": "reactions-qiang-wave",
+    "label": "阿强·告别",
+    "category": "reactions",
+    "png": "assets/reactions/qiang-wave.png",
+    "webp": "assets/reactions/qiang-wave.webp",
+    "width": 313,
+    "height": 314
+  },
+  {
+    "id": "reactions-caretaker-sweep",
+    "label": "龟爷爷·扫地",
+    "category": "reactions",
+    "png": "assets/reactions/caretaker-sweep.png",
+    "webp": "assets/reactions/caretaker-sweep.webp",
+    "width": 314,
+    "height": 313
+  },
+  {
+    "id": "reactions-caretaker-wave",
+    "label": "龟爷爷·挥手",
+    "category": "reactions",
+    "png": "assets/reactions/caretaker-wave.png",
+    "webp": "assets/reactions/caretaker-wave.webp",
+    "width": 313,
+    "height": 313
+  },
+  {
+    "id": "reactions-caretaker-news",
+    "label": "龟爷爷·读报",
+    "category": "reactions",
+    "png": "assets/reactions/caretaker-news.png",
+    "webp": "assets/reactions/caretaker-news.webp",
+    "width": 314,
+    "height": 313
+  },
+  {
+    "id": "reactions-caretaker-tea",
+    "label": "龟爷爷·喝茶",
+    "category": "reactions",
+    "png": "assets/reactions/caretaker-tea.png",
+    "webp": "assets/reactions/caretaker-tea.webp",
+    "width": 313,
+    "height": 313
+  },
+  {
+    "id": "locals-meal",
+    "label": "点套餐",
+    "category": "locals",
+    "png": "assets/locals/meal.png",
+    "webp": "assets/locals/meal.webp",
+    "width": 617,
+    "height": 408
+  },
+  {
+    "id": "locals-greeting",
+    "label": "打招呼",
+    "category": "locals",
+    "png": "assets/locals/greeting.png",
+    "webp": "assets/locals/greeting.webp",
+    "width": 617,
+    "height": 408
+  },
+  {
+    "id": "locals-clinic",
+    "label": "看病",
+    "category": "locals",
+    "png": "assets/locals/clinic.png",
+    "webp": "assets/locals/clinic.webp",
+    "width": 617,
+    "height": 408
+  },
+  {
+    "id": "locals-delivery",
+    "label": "签收包裹",
+    "category": "locals",
+    "png": "assets/locals/delivery.png",
+    "webp": "assets/locals/delivery.webp",
+    "width": 617,
+    "height": 408
+  },
+  {
+    "id": "locals-sick",
+    "label": "打电话请假",
+    "category": "locals",
+    "png": "assets/locals/sick.png",
+    "webp": "assets/locals/sick.webp",
+    "width": 617,
+    "height": 408
+  },
+  {
+    "id": "pair-ting",
+    "label": "厅桑",
+    "category": "pair",
+    "png": "assets/pair/ting.png",
+    "webp": "assets/pair/ting.webp",
+    "width": 314,
+    "height": 314,
+    "stage": "character"
+  },
+  {
+    "id": "pair-ting-listen",
+    "label": "厅桑·听",
+    "category": "pair",
+    "png": "assets/pair/ting-listen.png",
+    "webp": "assets/pair/ting-listen.webp",
+    "width": 313,
+    "height": 314,
+    "stage": "character"
+  },
+  {
+    "id": "pair-ting-speak",
+    "label": "厅桑·开口",
+    "category": "pair",
+    "png": "assets/pair/ting-speak.png",
+    "webp": "assets/pair/ting-speak.webp",
+    "width": 314,
+    "height": 314,
+    "stage": "character"
+  },
+  {
+    "id": "pair-ting-think",
+    "label": "厅桑·思考",
+    "category": "pair",
+    "png": "assets/pair/ting-think.png",
+    "webp": "assets/pair/ting-think.webp",
+    "width": 313,
+    "height": 314,
+    "stage": "character"
+  },
+  {
+    "id": "pair-ting-phone",
+    "label": "厅桑·手机",
+    "category": "pair",
+    "png": "assets/pair/ting-phone.png",
+    "webp": "assets/pair/ting-phone.webp",
+    "width": 314,
+    "height": 313,
+    "stage": "character"
+  },
+  {
+    "id": "pair-ting-map",
+    "label": "厅桑·地图",
+    "category": "pair",
+    "png": "assets/pair/ting-map.png",
+    "webp": "assets/pair/ting-map.webp",
+    "width": 313,
+    "height": 313,
+    "stage": "character"
+  },
+  {
+    "id": "pair-ting-bow",
+    "label": "厅桑·致谢",
+    "category": "pair",
+    "png": "assets/pair/ting-bow.png",
+    "webp": "assets/pair/ting-bow.webp",
+    "width": 314,
+    "height": 313,
+    "stage": "character"
+  },
+  {
+    "id": "pair-ting-done",
+    "label": "厅桑·完成",
+    "category": "pair",
+    "png": "assets/pair/ting-done.png",
+    "webp": "assets/pair/ting-done.webp",
+    "width": 313,
+    "height": 313,
+    "stage": "character"
+  },
+  {
+    "id": "pair-wen",
+    "label": "文桑",
+    "category": "pair",
+    "png": "assets/pair/wen.png",
+    "webp": "assets/pair/wen.webp",
+    "width": 314,
+    "height": 314,
+    "stage": "character"
+  },
+  {
+    "id": "pair-wen-hint",
+    "label": "文桑·提示",
+    "category": "pair",
+    "png": "assets/pair/wen-hint.png",
+    "webp": "assets/pair/wen-hint.webp",
+    "width": 313,
+    "height": 314,
+    "stage": "character"
+  },
+  {
+    "id": "pair-wen-listen",
+    "label": "文桑·听",
+    "category": "pair",
+    "png": "assets/pair/wen-listen.png",
+    "webp": "assets/pair/wen-listen.webp",
+    "width": 314,
+    "height": 314,
+    "stage": "character"
+  },
+  {
+    "id": "pair-wen-speak",
+    "label": "文桑·开口",
+    "category": "pair",
+    "png": "assets/pair/wen-speak.png",
+    "webp": "assets/pair/wen-speak.webp",
+    "width": 313,
+    "height": 314,
+    "stage": "character"
+  },
+  {
+    "id": "pair-wen-read",
+    "label": "文桑·读手帐",
+    "category": "pair",
+    "png": "assets/pair/wen-read.png",
+    "webp": "assets/pair/wen-read.webp",
+    "width": 314,
+    "height": 313,
+    "stage": "character"
+  },
+  {
+    "id": "pair-wen-point",
+    "label": "文桑·指路",
+    "category": "pair",
+    "png": "assets/pair/wen-point.png",
+    "webp": "assets/pair/wen-point.webp",
+    "width": 313,
+    "height": 313,
+    "stage": "character"
+  },
+  {
+    "id": "pair-wen-note",
+    "label": "文桑·记笔记",
+    "category": "pair",
+    "png": "assets/pair/wen-note.png",
+    "webp": "assets/pair/wen-note.webp",
+    "width": 314,
+    "height": 313,
+    "stage": "character"
+  },
+  {
+    "id": "pair-wen-done",
+    "label": "文桑·肯定",
+    "category": "pair",
+    "png": "assets/pair/wen-done.png",
+    "webp": "assets/pair/wen-done.webp",
+    "width": 313,
+    "height": 313,
+    "stage": "character"
+  },
+  {
+    "id": "streets-tokyo",
+    "label": "东京·到达",
+    "category": "streets",
+    "png": "assets/streets/tokyo.png",
+    "webp": "assets/streets/tokyo.webp",
+    "width": 615,
+    "height": 406,
+    "stage": "arrival"
+  },
+  {
+    "id": "streets-hokkaido",
+    "label": "北海道·到达",
+    "category": "streets",
+    "png": "assets/streets/hokkaido.png",
+    "webp": "assets/streets/hokkaido.webp",
+    "width": 615,
+    "height": 406,
+    "stage": "arrival"
+  },
+  {
+    "id": "streets-osaka",
+    "label": "大阪·到达",
+    "category": "streets",
+    "png": "assets/streets/osaka.png",
+    "webp": "assets/streets/osaka.webp",
+    "width": 615,
+    "height": 406,
+    "stage": "arrival"
+  },
+  {
+    "id": "streets-kyoto",
+    "label": "京都·到达",
+    "category": "streets",
+    "png": "assets/streets/kyoto.png",
+    "webp": "assets/streets/kyoto.webp",
+    "width": 615,
+    "height": 406,
+    "stage": "arrival"
+  },
+  {
+    "id": "streets-fukuoka",
+    "label": "福冈·到达",
+    "category": "streets",
+    "png": "assets/streets/fukuoka.png",
+    "webp": "assets/streets/fukuoka.webp",
+    "width": 615,
+    "height": 406,
+    "stage": "arrival"
+  },
+  {
+    "id": "streets-nagoya",
+    "label": "名古屋·到达",
+    "category": "streets",
+    "png": "assets/streets/nagoya.png",
+    "webp": "assets/streets/nagoya.webp",
+    "width": 615,
+    "height": 406,
+    "stage": "arrival"
+  },
+  {
+    "id": "postcards-tokyo",
+    "label": "东京·纪念卡",
+    "category": "postcards",
+    "png": "assets/postcards/tokyo.png",
+    "webp": "assets/postcards/tokyo.webp",
+    "width": 615,
+    "height": 406,
+    "stage": "after"
+  },
+  {
+    "id": "postcards-hokkaido",
+    "label": "北海道·纪念卡",
+    "category": "postcards",
+    "png": "assets/postcards/hokkaido.png",
+    "webp": "assets/postcards/hokkaido.webp",
+    "width": 615,
+    "height": 406,
+    "stage": "after"
+  },
+  {
+    "id": "postcards-osaka",
+    "label": "大阪·纪念卡",
+    "category": "postcards",
+    "png": "assets/postcards/osaka.png",
+    "webp": "assets/postcards/osaka.webp",
+    "width": 615,
+    "height": 406,
+    "stage": "after"
+  },
+  {
+    "id": "postcards-kyoto",
+    "label": "京都·纪念卡",
+    "category": "postcards",
+    "png": "assets/postcards/kyoto.png",
+    "webp": "assets/postcards/kyoto.webp",
+    "width": 615,
+    "height": 406,
+    "stage": "after"
+  },
+  {
+    "id": "postcards-fukuoka",
+    "label": "福冈·纪念卡",
+    "category": "postcards",
+    "png": "assets/postcards/fukuoka.png",
+    "webp": "assets/postcards/fukuoka.webp",
+    "width": 615,
+    "height": 406,
+    "stage": "after"
+  },
+  {
+    "id": "postcards-nagoya",
+    "label": "名古屋·纪念卡",
+    "category": "postcards",
+    "png": "assets/postcards/nagoya.png",
+    "webp": "assets/postcards/nagoya.webp",
+    "width": 615,
+    "height": 406,
+    "stage": "after"
+  },
+  {
+    "id": "first-tokyo",
+    "label": "东京·相遇",
+    "category": "first",
+    "png": "assets/first/tokyo.png",
+    "webp": "assets/first/tokyo.webp",
+    "width": 615,
+    "height": 406,
+    "stage": "dialogue"
+  },
+  {
+    "id": "first-hokkaido",
+    "label": "北海道·相遇",
+    "category": "first",
+    "png": "assets/first/hokkaido.png",
+    "webp": "assets/first/hokkaido.webp",
+    "width": 615,
+    "height": 406,
+    "stage": "dialogue"
+  },
+  {
+    "id": "first-osaka",
+    "label": "大阪·相遇",
+    "category": "first",
+    "png": "assets/first/osaka.png",
+    "webp": "assets/first/osaka.webp",
+    "width": 615,
+    "height": 406,
+    "stage": "dialogue"
+  },
+  {
+    "id": "first-kyoto",
+    "label": "京都·相遇",
+    "category": "first",
+    "png": "assets/first/kyoto.png",
+    "webp": "assets/first/kyoto.webp",
+    "width": 615,
+    "height": 406,
+    "stage": "dialogue"
+  },
+  {
+    "id": "first-fukuoka",
+    "label": "福冈·相遇",
+    "category": "first",
+    "png": "assets/first/fukuoka.png",
+    "webp": "assets/first/fukuoka.webp",
+    "width": 615,
+    "height": 406,
+    "stage": "dialogue"
+  },
+  {
+    "id": "first-nagoya",
+    "label": "名古屋·相遇",
+    "category": "first",
+    "png": "assets/first/nagoya.png",
+    "webp": "assets/first/nagoya.webp",
+    "width": 615,
+    "height": 406,
+    "stage": "dialogue"
+  },
+  {
+    "id": "everyday-diner",
+    "label": "定食屋",
+    "category": "everyday",
+    "png": "assets/everyday/diner.png",
+    "webp": "assets/everyday/diner.webp",
+    "width": 615,
+    "height": 406,
+    "stage": "background"
+  },
+  {
+    "id": "everyday-clinic",
+    "label": "诊所前台",
+    "category": "everyday",
+    "png": "assets/everyday/clinic.png",
+    "webp": "assets/everyday/clinic.webp",
+    "width": 615,
+    "height": 406,
+    "stage": "background"
+  },
+  {
+    "id": "everyday-train",
+    "label": "电车车厢",
+    "category": "everyday",
+    "png": "assets/everyday/train.png",
+    "webp": "assets/everyday/train.webp",
+    "width": 615,
+    "height": 406,
+    "stage": "background"
+  },
+  {
+    "id": "everyday-entry",
+    "label": "公寓门厅",
+    "category": "everyday",
+    "png": "assets/everyday/entry.png",
+    "webp": "assets/everyday/entry.webp",
+    "width": 615,
+    "height": 406,
+    "stage": "background"
+  },
+  {
+    "id": "everyday-office",
+    "label": "办事窗口",
+    "category": "everyday",
+    "png": "assets/everyday/office.png",
+    "webp": "assets/everyday/office.webp",
+    "width": 615,
+    "height": 406,
+    "stage": "background"
+  },
+  {
+    "id": "everyday-work",
+    "label": "办公区",
+    "category": "everyday",
+    "png": "assets/everyday/work.png",
+    "webp": "assets/everyday/work.webp",
+    "width": 615,
+    "height": 406,
+    "stage": "background"
+  },
+  {
+    "id": "extras-call",
+    "label": "家中接电话",
+    "category": "extras",
+    "png": "assets/extras/call.png",
+    "webp": "assets/extras/call.webp",
+    "width": 615,
+    "height": 406,
+    "stage": "background"
+  },
+  {
+    "id": "extras-rent",
+    "label": "看房",
+    "category": "extras",
+    "png": "assets/extras/rent.png",
+    "webp": "assets/extras/rent.webp",
+    "width": 615,
+    "height": 406,
+    "stage": "background"
+  },
+  {
+    "id": "extras-police",
+    "label": "街角交番",
+    "category": "extras",
+    "png": "assets/extras/police.png",
+    "webp": "assets/extras/police.webp",
+    "width": 615,
+    "height": 406,
+    "stage": "background"
+  },
+  {
+    "id": "extras-hair",
+    "label": "理发店",
+    "category": "extras",
+    "png": "assets/extras/hair.png",
+    "webp": "assets/extras/hair.webp",
+    "width": 615,
+    "height": 406,
+    "stage": "background"
+  },
+  {
+    "id": "extras-izakaya",
+    "label": "聚餐",
+    "category": "extras",
+    "png": "assets/extras/izakaya.png",
+    "webp": "assets/extras/izakaya.webp",
+    "width": 615,
+    "height": 406,
+    "stage": "background"
+  },
+  {
+    "id": "extras-meeting",
+    "label": "会议室",
+    "category": "extras",
+    "png": "assets/extras/meeting.png",
+    "webp": "assets/extras/meeting.webp",
+    "width": 615,
+    "height": 406,
+    "stage": "background"
+  },
+  {
+    "id": "bakery-home",
+    "label": "面包店门前",
+    "category": "bakery",
+    "png": "assets/bakery/home.png",
+    "webp": "assets/bakery/home.webp",
+    "width": 615,
+    "height": 406,
+    "stage": "story"
+  },
+  {
+    "id": "bakery-welcome",
+    "label": "花酱迎客",
+    "category": "bakery",
+    "png": "assets/bakery/welcome.png",
+    "webp": "assets/bakery/welcome.webp",
+    "width": 615,
+    "height": 406,
+    "stage": "story"
+  },
+  {
+    "id": "bakery-choose",
+    "label": "厅桑挑面包",
+    "category": "bakery",
+    "png": "assets/bakery/choose.png",
+    "webp": "assets/bakery/choose.webp",
+    "width": 615,
+    "height": 406,
+    "stage": "story"
+  },
+  {
+    "id": "bakery-hint",
+    "label": "文桑提示",
+    "category": "bakery",
+    "png": "assets/bakery/hint.png",
+    "webp": "assets/bakery/hint.webp",
+    "width": 615,
+    "height": 406,
+    "stage": "story"
+  },
+  {
+    "id": "bakery-buy",
+    "label": "说出想法",
+    "category": "bakery",
+    "png": "assets/bakery/buy.png",
+    "webp": "assets/bakery/buy.webp",
+    "width": 615,
+    "height": 406,
+    "stage": "story"
+  },
+  {
+    "id": "bakery-together",
+    "label": "一起吃面包",
+    "category": "bakery",
+    "png": "assets/bakery/together.png",
+    "webp": "assets/bakery/together.webp",
+    "width": 615,
+    "height": 406,
+    "stage": "story"
+  },
+  {
+    "id": "second-tokyo",
+    "label": "东京·重逢",
+    "category": "second",
+    "png": "assets/second/tokyo.png",
+    "webp": "assets/second/tokyo.webp",
+    "width": 615,
+    "height": 406,
+    "stage": "revisit"
+  },
+  {
+    "id": "second-hokkaido",
+    "label": "北海道·重逢",
+    "category": "second",
+    "png": "assets/second/hokkaido.png",
+    "webp": "assets/second/hokkaido.webp",
+    "width": 615,
+    "height": 406,
+    "stage": "revisit"
+  },
+  {
+    "id": "second-osaka",
+    "label": "大阪·重逢",
+    "category": "second",
+    "png": "assets/second/osaka.png",
+    "webp": "assets/second/osaka.webp",
+    "width": 615,
+    "height": 406,
+    "stage": "revisit"
+  },
+  {
+    "id": "second-kyoto",
+    "label": "京都·重逢",
+    "category": "second",
+    "png": "assets/second/kyoto.png",
+    "webp": "assets/second/kyoto.webp",
+    "width": 615,
+    "height": 406,
+    "stage": "revisit"
+  },
+  {
+    "id": "second-fukuoka",
+    "label": "福冈·重逢",
+    "category": "second",
+    "png": "assets/second/fukuoka.png",
+    "webp": "assets/second/fukuoka.webp",
+    "width": 615,
+    "height": 406,
+    "stage": "revisit"
+  },
+  {
+    "id": "second-nagoya",
+    "label": "名古屋·重逢",
+    "category": "second",
+    "png": "assets/second/nagoya.png",
+    "webp": "assets/second/nagoya.webp",
+    "width": 615,
+    "height": 406,
+    "stage": "revisit"
+  }
+]

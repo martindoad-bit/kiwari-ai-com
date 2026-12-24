@@ -1,0 +1,68 @@
+[
+  {
+    "region": "tokyo",
+    "setting": "便利店",
+    "lead": "ting",
+    "art": {
+      "streets": "streets-tokyo",
+      "first": "first-tokyo",
+      "second": "second-tokyo",
+      "postcards": "postcards-tokyo"
+    }
+  },
+  {
+    "region": "hokkaido",
+    "setting": "车站",
+    "lead": "wen",
+    "art": {
+      "streets": "streets-hokkaido",
+      "first": "first-hokkaido",
+      "second": "second-hokkaido",
+      "postcards": "postcards-hokkaido"
+    }
+  },
+  {
+    "region": "osaka",
+    "setting": "章鱼烧摊",
+    "lead": "ting",
+    "art": {
+      "streets": "streets-osaka",
+      "first": "first-osaka",
+      "second": "second-osaka",
+      "postcards": "postcards-osaka"
+    }
+  },
+  {
+    "region": "kyoto",
+    "setting": "茶屋",
+    "lead": "wen",
+    "art": {
+      "streets": "streets-kyoto",
+      "first": "first-kyoto",
+      "second": "second-kyoto",
+      "postcards": "postcards-kyoto"
+    }
+  },
+  {
+    "region": "fukuoka",
+    "setting": "屋台",
+    "lead": "ting",
+    "art": {
+      "streets": "streets-fukuoka",
+      "first": "first-fukuoka",
+      "second": "second-fukuoka",
+      "postcards": "postcards-fukuoka"
+    }
+  },
+  {
+    "region": "nagoya",
+    "setting": "喫茶店",
+    "lead": "wen",
+    "art": {
+      "streets": "streets-nagoya",
+      "first": "first-nagoya",
+      "second": "second-nagoya",
+      "postcards": "postcards-nagoya"
+    }
+  }
+]

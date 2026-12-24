@@ -1,0 +1,6 @@
+[data-region="tokyo"]{--region-base:#38774e;--region-tint:#d9edbd;--region-accent:#f8d4d0;--region-map:url("../maps/tokyo.webp")}
+[data-region="hokkaido"]{--region-base:#395e92;--region-tint:#d9e8fd;--region-accent:#b3d9ff;--region-map:url("../maps/hokkaido.webp")}
+[data-region="osaka"]{--region-base:#a33d37;--region-tint:#ffd7b3;--region-accent:#ff9269;--region-map:url("../maps/osaka.webp")}
+[data-region="kyoto"]{--region-base:#8e492b;--region-tint:#f3da99;--region-accent:#df8942;--region-map:url("../maps/kyoto.webp")}
+[data-region="fukuoka"]{--region-base:#196a78;--region-tint:#bfe4e1;--region-accent:#ffa480;--region-map:url("../maps/fukuoka.webp")}
+[data-region="nagoya"]{--region-base:#256961;--region-tint:#d3e9c5;--region-accent:#f0bf50;--region-map:url("../maps/nagoya.webp")}

@@ -1,0 +1,416 @@
+[
+  {
+    "id": "tokyo",
+    "name": "东京",
+    "ja": "東京",
+    "scene": "樱花街区",
+    "desc": "晴空塔下，穿过小巷去便利店。",
+    "palette": {
+      "base": "#38774e",
+      "tint": "#d9edbd",
+      "accent": "#f8d4d0"
+    },
+    "host": "pair-ting",
+    "souvenirs": [
+      "local-tower",
+      "local-taiyaki"
+    ],
+    "map": "maps/tokyo.webp",
+    "focus": 2,
+    "locations": [
+      {
+        "place": "寺庙前",
+        "x": 23,
+        "y": 15,
+        "sample": "找车站",
+        "intent": "ask-directions",
+        "candidateClip": "4.1-01"
+      },
+      {
+        "place": "车站",
+        "x": 69,
+        "y": 28,
+        "sample": "确认站台",
+        "intent": "platform",
+        "candidateClip": "4.2-01"
+      },
+      {
+        "place": "便利店",
+        "x": 28,
+        "y": 42,
+        "sample": "早上买一瓶水",
+        "intent": "water",
+        "candidateClip": "1.1-01"
+      },
+      {
+        "place": "定食屋",
+        "x": 78,
+        "y": 49,
+        "sample": "点一份每日套餐",
+        "intent": "meal",
+        "candidateClip": "2.2-01"
+      },
+      {
+        "place": "家门口",
+        "x": 21,
+        "y": 71,
+        "sample": "跟管理员打招呼",
+        "intent": "greeting",
+        "candidateClip": "3.1-01"
+      },
+      {
+        "place": "诊所",
+        "x": 75,
+        "y": 73,
+        "sample": "告诉医生哪里不舒服",
+        "intent": "clinic",
+        "candidateClip": "5.3-01"
+      }
+    ]
+  },
+  {
+    "id": "hokkaido",
+    "name": "北海道",
+    "ja": "北海道",
+    "scene": "雪夜运河",
+    "desc": "沿着运河，找一家亮灯的拉面店。",
+    "palette": {
+      "base": "#395e92",
+      "tint": "#d9e8fd",
+      "accent": "#b3d9ff"
+    },
+    "host": "neighbors-crane",
+    "souvenirs": [
+      "local-milk",
+      "local-corn"
+    ],
+    "map": "maps/hokkaido.webp",
+    "focus": 3,
+    "locations": [
+      {
+        "place": "钟楼",
+        "x": 23,
+        "y": 18,
+        "sample": "问几点关门",
+        "intent": "opening-hours",
+        "candidateClip": null
+      },
+      {
+        "place": "车站",
+        "x": 71,
+        "y": 26,
+        "sample": "确认站台",
+        "intent": "platform",
+        "candidateClip": "4.2-01"
+      },
+      {
+        "place": "便利店",
+        "x": 25,
+        "y": 44,
+        "sample": "在屏幕上选付款方式",
+        "intent": "payment",
+        "candidateClip": "1.1-03"
+      },
+      {
+        "place": "拉面店",
+        "x": 75,
+        "y": 50,
+        "sample": "点一碗味噌拉面",
+        "intent": "miso",
+        "candidateClip": null
+      },
+      {
+        "place": "家门口",
+        "x": 23,
+        "y": 71,
+        "sample": "跟管理员打招呼",
+        "intent": "greeting",
+        "candidateClip": "3.1-01"
+      },
+      {
+        "place": "诊所",
+        "x": 75,
+        "y": 74,
+        "sample": "告诉医生哪里不舒服",
+        "intent": "clinic",
+        "candidateClip": "5.3-01"
+      }
+    ]
+  },
+  {
+    "id": "osaka",
+    "name": "大阪",
+    "ja": "大阪",
+    "scene": "道顿堀夜市",
+    "desc": "过桥去买刚出炉的章鱼烧。",
+    "palette": {
+      "base": "#a33d37",
+      "tint": "#ffd7b3",
+      "accent": "#ff9269"
+    },
+    "host": "neighbors-cat",
+    "souvenirs": [
+      "local-takoyaki",
+      "local-octopus"
+    ],
+    "map": "maps/osaka.webp",
+    "focus": 3,
+    "locations": [
+      {
+        "place": "商店街",
+        "x": 23,
+        "y": 16,
+        "sample": "找车站",
+        "intent": "ask-directions",
+        "candidateClip": "4.1-01"
+      },
+      {
+        "place": "串炸店",
+        "x": 59,
+        "y": 22,
+        "sample": "问有没有两个人的位子",
+        "intent": "seat",
+        "candidateClip": null
+      },
+      {
+        "place": "便利店",
+        "x": 26,
+        "y": 43,
+        "sample": "在屏幕上选付款方式",
+        "intent": "payment",
+        "candidateClip": "1.1-03"
+      },
+      {
+        "place": "章鱼烧摊",
+        "x": 76,
+        "y": 40,
+        "sample": "打包一份章鱼烧",
+        "intent": "takeout",
+        "candidateClip": null
+      },
+      {
+        "place": "蟹料理店",
+        "x": 23,
+        "y": 71,
+        "sample": "预约两个人的位置",
+        "intent": "reservation",
+        "candidateClip": null
+      },
+      {
+        "place": "诊所",
+        "x": 75,
+        "y": 74,
+        "sample": "告诉医生哪里不舒服",
+        "intent": "clinic",
+        "candidateClip": "5.3-01"
+      }
+    ]
+  },
+  {
+    "id": "kyoto",
+    "name": "京都",
+    "ja": "京都",
+    "scene": "红叶小路",
+    "desc": "走下石阶，在町屋里歇一会儿。",
+    "palette": {
+      "base": "#8e492b",
+      "tint": "#f3da99",
+      "accent": "#df8942"
+    },
+    "host": "neighbors-calico",
+    "souvenirs": [
+      "local-matcha",
+      "local-dango"
+    ],
+    "map": "maps/kyoto.webp",
+    "focus": 2,
+    "locations": [
+      {
+        "place": "五重塔",
+        "x": 22,
+        "y": 16,
+        "sample": "找车站",
+        "intent": "ask-directions",
+        "candidateClip": "4.1-01"
+      },
+      {
+        "place": "电车站",
+        "x": 74,
+        "y": 28,
+        "sample": "确认站台",
+        "intent": "platform",
+        "candidateClip": "4.2-01"
+      },
+      {
+        "place": "茶屋",
+        "x": 25,
+        "y": 42,
+        "sample": "点一杯热抹茶",
+        "intent": "matcha",
+        "candidateClip": null
+      },
+      {
+        "place": "和菓子店",
+        "x": 75,
+        "y": 49,
+        "sample": "问团子能放几天",
+        "intent": "expiry",
+        "candidateClip": null
+      },
+      {
+        "place": "旅馆",
+        "x": 21,
+        "y": 71,
+        "sample": "寄存行李",
+        "intent": "luggage",
+        "candidateClip": null
+      },
+      {
+        "place": "鸟居",
+        "x": 73,
+        "y": 71,
+        "sample": "问怎么去神社",
+        "intent": "shrine",
+        "candidateClip": null
+      }
+    ]
+  },
+  {
+    "id": "fukuoka",
+    "name": "福冈",
+    "ja": "福岡",
+    "scene": "河畔屋台",
+    "desc": "天刚黑，河边的屋台开始营业了。",
+    "palette": {
+      "base": "#196a78",
+      "tint": "#bfe4e1",
+      "accent": "#ffa480"
+    },
+    "host": "neighbors-otter",
+    "souvenirs": [
+      "local-ramen",
+      "local-berry"
+    ],
+    "map": "maps/fukuoka.webp",
+    "focus": 3,
+    "locations": [
+      {
+        "place": "神社",
+        "x": 23,
+        "y": 17,
+        "sample": "找车站",
+        "intent": "ask-directions",
+        "candidateClip": "4.1-01"
+      },
+      {
+        "place": "车站",
+        "x": 71,
+        "y": 26,
+        "sample": "确认站台",
+        "intent": "platform",
+        "candidateClip": "4.2-01"
+      },
+      {
+        "place": "便利店",
+        "x": 25,
+        "y": 44,
+        "sample": "在屏幕上选付款方式",
+        "intent": "payment",
+        "candidateClip": "1.1-03"
+      },
+      {
+        "place": "屋台",
+        "x": 75,
+        "y": 50,
+        "sample": "问还有没有空位",
+        "intent": "seat",
+        "candidateClip": null
+      },
+      {
+        "place": "鱼市场",
+        "x": 23,
+        "y": 71,
+        "sample": "问今天推荐什么鱼",
+        "intent": "fish",
+        "candidateClip": null
+      },
+      {
+        "place": "巴士站",
+        "x": 75,
+        "y": 73,
+        "sample": "确认去机场的巴士",
+        "intent": "bus",
+        "candidateClip": null
+      }
+    ]
+  },
+  {
+    "id": "nagoya",
+    "name": "名古屋",
+    "ja": "名古屋",
+    "scene": "喫茶店的早晨",
+    "desc": "穿过林荫大道，去吃一份小仓吐司。",
+    "palette": {
+      "base": "#256961",
+      "tint": "#d3e9c5",
+      "accent": "#f0bf50"
+    },
+    "host": "neighbors-bear",
+    "souvenirs": [
+      "local-toast",
+      "local-shachi"
+    ],
+    "map": "maps/nagoya.webp",
+    "focus": 2,
+    "locations": [
+      {
+        "place": "名古屋城",
+        "x": 23,
+        "y": 16,
+        "sample": "问售票处在哪里",
+        "intent": "ticket-office",
+        "candidateClip": null
+      },
+      {
+        "place": "车站",
+        "x": 71,
+        "y": 26,
+        "sample": "确认站台",
+        "intent": "platform",
+        "candidateClip": "4.2-01"
+      },
+      {
+        "place": "喫茶店",
+        "x": 25,
+        "y": 44,
+        "sample": "问点咖啡送不送早餐",
+        "intent": "toast",
+        "candidateClip": null
+      },
+      {
+        "place": "商店街",
+        "x": 75,
+        "y": 50,
+        "sample": "问哪里能买到伴手礼",
+        "intent": "souvenir",
+        "candidateClip": null
+      },
+      {
+        "place": "家门口",
+        "x": 23,
+        "y": 71,
+        "sample": "跟管理员打招呼",
+        "intent": "greeting",
+        "candidateClip": "3.1-01"
+      },
+      {
+        "place": "科学馆",
+        "x": 75,
+        "y": 74,
+        "sample": "确认下场放映时间",
+        "intent": "showtime",
+        "candidateClip": null
+      }
+    ]
+  }
+]
