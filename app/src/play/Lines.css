@@ -1,0 +1,90 @@
+/* 对话气泡和一句的工具。字的大小跟着 --fz 走 */
+.ln{--fs:calc(18px*var(--fz));--zh:calc(15px*var(--fz));display:flex;flex-direction:column;gap:14px;min-width:0;overflow-anchor:none}
+/* 矮屏上中间只剩三百多像素：名字小一点、句子挨紧一点；「你」在右边、橙色，不用再写名字。盖着的气泡 44 高，不能再矮 */
+.ln-list{display:flex;flex-direction:column;gap:5px;min-width:0}
+.ln-line{position:relative;display:grid;grid-template-columns:auto minmax(0,1fr);column-gap:8px;touch-action:manipulation} .ln-line.head:not(:first-child){margin-top:3px}
+.ln-line.me{grid-template-columns:minmax(0,1fr) auto} .ln-line.me>.ln-face{order:2}
+.ln-face{width:38px;padding-top:2px} .me>.ln-face{padding-top:3px}
+.ln-line:not(:has(>.ln-face)){grid-template-columns:minmax(0,1fr)}
+.ln-say{min-width:0;display:flex;flex-direction:column;align-items:flex-start} .me>.ln-say{align-items:flex-end}
+.ln-who{font-size:calc(13px*var(--fz));line-height:17px;margin:0 4px 1px;color:var(--muted)}
+.ln-hold{display:flex;align-items:center;gap:2px;width:100%} .me .ln-hold{flex-direction:row-reverse}
+.ln-line.out{opacity:.45} .ln-line.from .ln-bub{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent)}
+
+/* 气泡：对方白的，你浅橙，跟句子条一个颜色；正在放的那句描一圈绿 */
+.ln-bub{--bub:var(--card);--rimc:var(--edge);position:relative;display:flex;min-width:0;max-width:calc(100% - 22px);border:1.5px solid var(--rimc);border-radius:6px 18px 18px 18px;background:var(--bub);cursor:pointer;-webkit-tap-highlight-color:transparent;transition:border-color .15s,box-shadow .15s}
+.me .ln-bub{--bub:var(--me-soft);--rimc:var(--me-edge);border-radius:18px 6px 18px 18px;flex-direction:row-reverse}
+.ln-line:not(.head) .ln-bub{border-radius:18px}
+.here .ln-bub{--rimc:var(--accent);box-shadow:0 0 0 1.5px var(--accent)} .open .ln-bub{--rimc:var(--accent)}
+.ln-spk{flex:none;display:grid;justify-items:center;align-content:start;width:42px;min-height:44px;padding-top:5px;color:var(--mid)} .ln-spk span{display:grid;place-items:center;width:30px;height:30px;border-radius:50%;transition:background .15s} .ln-spk.on span{background:var(--accent);color:#fff}
+.ln-bub .ln-spk{align-self:stretch}
+.ln-spin{animation:ln-spin 1s linear infinite} @keyframes ln-spin{to{transform:rotate(1turn)}}
+.ln-tx{min-width:0;padding:6px 14px 7px 0;user-select:text;-webkit-user-select:text} .me .ln-tx{padding:6px 0 7px 14px}
+.ln-tx .ja{display:block;font-size:var(--fs);line-height:1.55;font-weight:500} .ln-tx .ja.rb{line-height:1.8}
+.ln-zh{margin-top:1px;font-size:var(--zh);line-height:1.5;color:var(--muted)} .ln-zh.only{margin:2px 0;font-size:calc(var(--zh) + 2px);color:var(--ink)}
+/* 词的底色：浅橙的气泡上用白的 */
+.me .tap.lit .tap-w:not(.on){--fill:var(--card)} .me .tap .kept{box-shadow:inset 0 -.42em 0 #d3e3b0}
+.ln-acts{display:flex;flex-wrap:wrap;gap:0 14px;margin-bottom:-9px} .ln-acts button{display:inline-flex;align-items:center;gap:5px;min-height:44px;font-size:14px;font-weight:600;color:var(--accent)}
+
+/* 盖着的：灰气泡里几根竖条，照着字数长短 */
+.ln-bub.veil{--bub:var(--soft);--rimc:transparent;align-items:center;min-height:44px;max-width:calc(100% - 78px);padding:0 14px} .me .ln-bub.veil{--bub:var(--me-soft)} .here .ln-bub.veil,.open .ln-bub.veil{--rimc:var(--accent)}
+.ln-waves{display:flex;align-items:center;gap:3px;height:20px;min-width:0;overflow:hidden} .ln-waves i{flex:none;width:3px;border-radius:2px;background:#cbb48e} .me .ln-waves i{background:#dcae80} .open .ln-waves i,.here .ln-waves i{background:var(--mid)}
+.loud .ln-waves i{background:var(--accent);animation:ln-wave .9s ease-in-out infinite alternate} @keyframes ln-wave{from{transform:scaleY(.45)}to{transform:scaleY(1.25)}}
+.ln-turn{display:flex;align-items:center;gap:5px;font-size:14px;font-weight:600;color:var(--me-ink)} .turn .ln-bub{--rimc:var(--me);border-style:dashed;box-shadow:none}
+.ln-hold:has(>.ln-peel) .ln-bub:not(.veil){max-width:calc(100% - 78px)}
+.ln-peel{flex:none;display:flex;align-items:center;gap:5px;min-height:44px;padding:0 8px;font-size:14px;font-weight:600;color:var(--accent);animation:fade .14s}
+.ln-bad{font-size:calc(14px*var(--fz));color:var(--warm)}
+.ln-gap{margin:8px 0 3px} .ln-gap button{width:100%;min-height:44px;padding:9px 14px;border-radius:12px;background:var(--soft);font-size:calc(14px*var(--fz));line-height:1.5;text-align:center;color:var(--muted)}
+/* 正在放的那句旁边的「⋯」：贴在气泡外面的下角，出不出来都不挪字。盖着的排在「掀开」后面 */
+.ln-dots{position:relative;flex:none;display:grid;place-items:center;width:28px;height:28px;border-radius:50%;background:var(--card);border:1.5px solid var(--edge);color:var(--accent);animation:fade .14s} .ln-dots::after{content:'';position:absolute;inset:-8px}
+.ln-bub>.ln-dots{position:absolute;right:-14px;bottom:-12px;z-index:1} .me .ln-bub>.ln-dots{right:auto;left:-14px}
+
+/* 一句的工具：气泡底下，两排 */
+.ln-under{grid-column:1/-1;order:3;min-width:0;margin-top:8px;animation:fade .14s}
+.ln-tools{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border:1.5px solid var(--edge);border-radius:16px;background:var(--card);padding:3px} .ln-tools.five{grid-template-columns:repeat(5,minmax(0,1fr))} .ln-tools.two{grid-template-columns:repeat(2,64px)}
+.ln-more{grid-column:1/-1;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border-top:1px solid var(--line);margin-top:2px;padding-top:2px}
+.ln-tool{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-width:0;min-height:52px;border-radius:12px;font-size:13px;line-height:1.3;white-space:nowrap;color:var(--ink)}
+.ln-tool[aria-pressed=true],.ln-tool[aria-expanded=true]{background:var(--light);color:var(--accent);font-weight:600} .ln-tool:active{background:var(--soft)} .ln-tool:disabled{color:var(--edge)}
+.ln-tool.main{color:var(--accent);font-weight:600} .ln-tool.main[aria-pressed=true]{background:var(--accent);color:#fff}
+.ln-ic{position:relative;display:grid} .ln-ic i{position:absolute;left:calc(100% - 7px);top:-5px;padding:0 3px;border-radius:5px;background:var(--accent);color:#fff;font-style:normal;font-size:9px;line-height:13px;font-weight:700}
+.ln-go{display:flex;align-items:center;gap:4px;width:100%;min-height:44px;padding:0 6px;font-size:calc(14px*var(--fz));font-weight:600;color:var(--accent);text-align:left} .ln-go span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+.ln-more.four{grid-template-columns:repeat(4,minmax(0,1fr))} .ln-more.one{grid-template-columns:1fr} .ln-cutin{display:flex;align-items:center;justify-content:center;gap:6px;min-height:44px;font-size:14px;font-weight:600;color:var(--accent)}
+/* 只练一截：句子一小块一小块地点，选中的连成一条 */
+.ln-cuts{font-size:var(--fs);font-weight:500;line-height:2;word-break:keep-all;overflow-wrap:anywhere} .ln-cuts .ja{display:inline;font-size:inherit;line-height:inherit}
+.ln-cutb{display:inline-block;padding:0 2px;margin:0 1px;border-bottom:2.5px solid var(--edge);cursor:pointer;-webkit-tap-highlight-color:transparent} .ln-cutb.on{border-color:var(--accent);background:linear-gradient(var(--light),var(--light)) no-repeat 0 100%/100% 72%}
+.ln-cutbar{display:flex;align-items:center;gap:10px;min-height:46px;margin-bottom:8px;padding:0 2px 0 14px;border-radius:14px;background:var(--light);color:var(--accent)} .ln-cutbar p{flex:1;min-width:0;display:flex;gap:8px;font-size:15px;font-weight:600;white-space:nowrap} .ln-cutbar b{min-width:0;overflow:hidden;text-overflow:ellipsis;color:var(--ink)} .ln-cutbar svg{flex:none} .ln-cutbar .iconbtn{color:var(--accent)}
+.ln-cutgo{position:relative;flex:none;display:grid;place-items:center;width:32px;height:32px;margin-left:-6px;border-radius:50%;background:var(--accent);color:#fff} .ln-cutgo::after{content:'';position:absolute;inset:-6px}
+
+/* 展开的：录音对比、听写、换个说法 */
+.ln-panel{border:1.5px solid var(--edge);border-radius:16px;background:var(--card);padding:0 12px 12px;display:flex;flex-direction:column;gap:8px;min-width:0}
+.ln-panel>header{display:flex;align-items:center;justify-content:space-between;margin:0 -8px -6px 0;min-height:44px} .ln-panel h3{font-size:calc(15px*var(--fz));font-weight:600}
+.ln-panel .ln-tools{border-color:var(--line);border-radius:14px;padding:2px}
+.ln-note{font-size:calc(14px*var(--fz));line-height:1.5;color:var(--muted)} .ln-note:empty{display:none}
+.ln-phone{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;border-top:1px solid var(--line);padding-top:10px} .ln-phone .btn{padding:0 14px} .ln-phone small{flex:1 1 150px;font-size:calc(13px*var(--fz));line-height:1.4;color:var(--muted)} .ln-phone>div{flex-basis:100%;font-size:calc(16px*var(--fz))} .ln-phone>div:empty{display:none}
+.ln-dict{display:flex;flex-direction:column;gap:6px;font-size:calc(14px*var(--fz));color:var(--muted)}
+.ln-dict textarea{display:block;width:100%;min-height:50px;max-height:150px;padding:10px 12px;border:1.5px solid var(--pen);border-radius:12px;background:#fff;font-family:inherit;font-size:max(18px,var(--fs,18px));line-height:1.5;font-weight:500;color:var(--ink);resize:none;overflow:auto} .ln-dict textarea:focus{outline:2px solid var(--accent);outline-offset:0}
+.ln-foot{display:flex;align-items:center;gap:8px} .ln-foot .ln-tools{flex:none;border:0;padding:0;margin-left:-6px} .ln-foot .btn{flex:1;padding:0 8px;white-space:nowrap}
+.ln-result{display:flex;flex-direction:column;gap:4px;font-size:calc(15px*var(--fz))} .ln-result p>b{font-size:calc(17px*var(--fz));font-weight:600;color:var(--warm)} .ln-result p>b.ln-ok{color:var(--accent)} .ln-right{font-weight:600;color:var(--accent)}
+.ln-answer{font-size:var(--fs,calc(18px*var(--fz)));line-height:1.9;font-weight:500;overflow-wrap:anywhere;word-break:keep-all;line-break:strict} .ln-answer mark{color:inherit;background:linear-gradient(transparent 62%,#f4c3a8 62%);border-radius:2px} .ln-answer mark rt{color:var(--warm);font-weight:600} .ln-answer ruby{--lap:0;ruby-overhang:auto}
+.ln-typed{color:var(--muted);overflow-wrap:anywhere} .ln s{text-decoration:line-through;text-decoration-color:var(--warm);text-decoration-thickness:1.5px;color:var(--warm)} .ln s.odd{text-decoration:underline dotted var(--muted);color:inherit}
+.ln-none{font-size:calc(15px*var(--fz));color:var(--muted)}
+
+/* 一行一句，左边喇叭、右边记下来 */
+.ln-many{display:flex;flex-direction:column;gap:4px} .ln-many+.ln-many{border-top:1px solid var(--line);padding-top:10px} .ln-many h4,.ln-box h3{margin:0;font-size:calc(14px*var(--fz));font-weight:600;color:var(--muted)} .ln-many h4 small{margin-left:8px;font-size:calc(14px*var(--fz));font-weight:400}
+.ln-many li,.ln-box li:not(:has(>.ln-ask)){display:grid;grid-template-columns:42px minmax(0,1fr) 44px;align-items:start;padding:4px 0;cursor:pointer} .ln-many li+li,.ln-box li+li{border-top:1px solid var(--line)}
+.ln-many ul{margin:0 -8px 0 -8px} .ln-many li>div,.ln-box li>div{min-width:0;padding:5px 0 4px} .ln-many .ja,.ln-box .ja{display:block;font-size:calc(17px*var(--fz));line-height:1.5} .ln-many .ja.rb,.ln-box .ja.rb{line-height:1.75} .ln-sub{display:flex;flex-wrap:wrap;align-items:center;gap:0 12px;font-size:calc(15px*var(--fz))} .ln-sub b{font-size:calc(14px*var(--fz));font-weight:400;color:var(--ink)} .ln-sub b.no{font-weight:600;color:var(--warm)} .ln-sub .lv{font-weight:400;font-size:calc(13px*var(--fz))}
+.ln-many .iconbtn,.ln-box .iconbtn{color:var(--muted)} .ln-many .iconbtn[aria-pressed=true],.ln-box .iconbtn[aria-pressed=true]{color:var(--accent)}
+.ln-many .ln-go{padding:0} .ln-many .ln-go span{font-weight:400;color:var(--muted)}
+
+/* 原文最后 */
+.ln-tail{display:flex;flex-direction:column;gap:12px;border-top:1.5px dashed var(--edge);padding-top:16px;margin-top:4px}
+.ln-box{border:1.5px solid var(--edge);border-radius:16px;background:var(--card);padding:10px 8px 2px} .ln-box h3{padding:0 8px 2px}
+.ln-mean{font-size:calc(15px*var(--fz))} .ln-box .muted{font-size:calc(14px*var(--fz));line-height:1.5} .ln-box .muted b{margin-right:8px;color:var(--ink);font-weight:600}
+.ln-todo{padding:12px 16px;border-radius:14px;background:var(--light);font-size:calc(16px*var(--fz))} .ln-todo b{display:block;font-size:calc(14px*var(--fz));color:var(--accent)}
+.ln-ask{display:flex;align-items:center;gap:8px;width:100%;min-height:48px;padding:4px 8px;text-align:left;font-size:calc(16px*var(--fz))} .ln-ask .cn{flex:1;min-width:0} .ln-ask small{flex:none;font-size:calc(14px*var(--fz));color:var(--muted)} .ln-ask svg{flex:none;color:var(--muted)}
+.ln-pair{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:10px} .ln-pair .btn{padding:0 10px}
+.ln-back{align-self:flex-start;display:inline-flex;align-items:center;gap:6px;min-height:44px;font-size:15px;font-weight:600;color:var(--accent)}
+.ln-hint{position:sticky;bottom:10px;z-index:3;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:2px 4px 2px 16px;border-radius:14px;background:var(--ink);color:#fff;font-size:15px;box-shadow:var(--float)} .ln-hint .iconbtn{color:inherit;background:none}
+@media(hover:hover){.ln-bub:hover{--rimc:var(--accent)}.ln-tool:not(:disabled):not([aria-pressed=true]):hover,.ln-many li:hover,.ln-box li:hover{background:var(--soft)}}
+@media(max-width:374px){.ln-face{width:32px} .ln-face>*{width:32px!important;height:32px!important} .ln-line{column-gap:6px} .ln-tool{font-size:12.5px} .ln-bub{max-width:calc(100% - 10px)} .ln-foot{gap:6px} .ln-tools.two{grid-template-columns:repeat(2,58px)}}

@@ -25,6 +25,7 @@ fs.mkdirSync(path.join(OUT, 'content'), { recursive: true });
 const cat = JSON.parse(fs.readFileSync(path.join(ROOT, 'src/data/catalog.json'), 'utf8'));
 const art = new Set([...cat.scenes.map((s) => s.art), ...UNITS.map((u) => cat.units[u].art)].filter((a) => a && !a.startsWith('i:')));
 for (const a of art) cp(`art/${a}.webp`);
+for (const f of fs.readdirSync(path.join(SITE, 'art'))) if (/^(town|p-|f-)/.test(f)) cp(`art/${f}`); // 街区地图、各处的画、头像
 cp('mark.svg'); cp('pwa-512.png');
 const rows = JSON.parse(fs.readFileSync(path.join(SITE, 'content/search.json'), 'utf8'));
 fs.writeFileSync(path.join(OUT, 'content/search.json'), JSON.stringify(rows.filter((r) => UNITS.includes(unitOf(r[0])))));

@@ -1,0 +1,5 @@
+.sp{position:relative;display:grid;place-items:center;overflow:hidden;background:var(--light);color:var(--pen)}
+.sp img{position:absolute;inset:0;width:100%;height:100%;max-width:none;object-fit:cover}
+/* 没有画的：天蓝、砖红，跟地图上的天和桥一个颜色 */
+.sp.n10{background:linear-gradient(#cfe3ee,#e6efe0)} .sp.n14{background:linear-gradient(#f3ddcb,#f8ead2)}
+.sp svg{width:38%;height:auto;max-width:72px}

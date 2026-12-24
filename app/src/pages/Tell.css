@@ -1,0 +1,21 @@
+.tl-about{font-size:calc(17px*var(--fz));line-height:1.6;font-weight:600}
+/* 场合和几个词 */
+.tl-words{display:flex;flex-direction:column;gap:12px;padding:14px 16px 4px} .tl-words p{font-size:calc(15px*var(--fz));line-height:1.65} .tl-words p span{display:inline}
+.tl-words ul{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px} .tl-words ul:empty{display:none}
+.tl-words li button{min-height:44px;padding:0 14px;border-radius:12px;background:var(--light);color:var(--accent);font-size:calc(17px*var(--fz));font-weight:600;line-height:1.3} .tl-words li:has(rt) button{padding-top:4px} .tl-words rt{color:var(--accent)}
+.tl-row{display:flex;flex-wrap:wrap;justify-content:space-between;margin:0 -10px}
+/* 你讲的 */
+.tl-write{display:flex;flex-direction:column;gap:8px} .tl-write label{font-size:calc(15px*var(--fz));font-weight:600}
+/* 小于 16px 的框，iPhone 一点就把整页放大 */
+.tl-write textarea{display:block;width:100%;min-height:120px;resize:none;overflow:hidden;padding:12px 14px;border:1.5px solid var(--edge);border-radius:16px;background:var(--card);color:var(--ink);font:inherit;font-size:calc(17px*var(--fz));line-height:1.75} .tl-write textarea.on{border-color:var(--accent);background:var(--light)} .tl-write textarea:focus{outline:0;border-color:var(--accent)}
+.tl-note{font-size:calc(14px*var(--fz));line-height:1.5;color:var(--muted)} .tl-note.bad{color:var(--warm)}
+.tl-tools{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);border:1.5px solid var(--edge);border-radius:14px;background:var(--card)} .tl-tools:empty{display:none}
+.tl-tools button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:56px;border-radius:12px;font-size:14px;line-height:1.3;white-space:nowrap;font-variant-numeric:tabular-nums} .tl-tools [aria-pressed=true]{background:var(--light);color:var(--accent);font-weight:600} .tl-tools button:active{background:var(--soft)}
+@media(hover:hover){.tl-tools button:hover{background:var(--soft)}}
+/* 文桑看过以后 */
+.tl-ai{display:flex;flex-direction:column;gap:10px;scroll-margin-top:12px} .tl-ai h3,.tl-last h3{font-size:calc(15px*var(--fz));font-weight:600;color:var(--muted);margin-top:6px}
+.tl-older{padding:8px 14px;border-radius:12px;background:var(--soft);font-size:calc(15px*var(--fz))}
+.tl-head{display:flex;align-items:flex-start;gap:14px} .tl-head>div{flex:1;min-width:0} .tl-head p{margin-top:4px;font-size:calc(17px*var(--fz));line-height:1.6} .tl-head small{display:block;font-size:calc(14px*var(--fz));line-height:1.5;color:var(--muted)}
+.tl-whole{padding:12px 14px 6px} .tl-whole .wen-line .ja,.tl-last .wen-line .ja{font-size:calc(17px*var(--fz));line-height:1.75} .tl-whole .btn{margin-left:-10px}
+/* 上次讲的 */
+.tl-last>button{display:flex;align-items:center;gap:6px;min-height:44px;font-size:15px;font-weight:600;color:var(--accent)} .tl-last [aria-expanded=true] svg{transform:rotate(180deg)} .tl-last .card{display:flex;flex-direction:column;gap:8px;padding:14px 16px} .tl-last .card>p{font-size:calc(17px*var(--fz));line-height:1.75;white-space:pre-line;overflow-wrap:anywhere}

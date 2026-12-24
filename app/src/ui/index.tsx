@@ -1,12 +1,13 @@
 /** 公共界面零件。新零件先看这里有没有，没有再加在自己的文件里。 */
-import { Fragment, useEffect, useLayoutEffect, useRef, useState, type AnchorHTMLAttributes, type ButtonHTMLAttributes, type CSSProperties, type ReactNode } from 'react';
+import { Fragment, useEffect, useLayoutEffect, useRef, useState, type AnchorHTMLAttributes, type ButtonHTMLAttributes, type ReactNode } from 'react';
 import { ArrowLeft, X, type LucideIcon } from 'lucide-react';
 import { common } from '../copy';
 import * as icons from '../data/icons';
 import { go, layer } from '../router';
 import { useKeys } from './keys';
 import { LEVEL_NAME, LEVELS, type Level, type Line, type Phrase, type UnitHead } from '../types';
-import { BREAK, chunksOf, plainOf, readingStyle, type Marked } from './text';
+import { BREAK, chunksOf, loose, readingStyle, seams, splitParts, type Marked } from './text';
+import { Chunk, Read, rubyLook } from './Ruby';
 import { chunks } from './zh';
 
 const ICONS = icons as Record<string, LucideIcon | undefined>;
@@ -65,12 +66,14 @@ const doneOf = ({ at, of, part = 0 }: Along) => Math.min(1, Math.max(0, (at - 1 
 type Text = Pick<Phrase, 'ja' | 'ruby'> & { kana?: string };
 /** 特别长的（电话号码）后面可以换行，免得把「です」拆开 */
 const Mark = ({ m }: { m: Marked }) => (
-  <><ruby className={cx(m.start && 'ls', m.end && 'le', m.n > 12 && 'long') || undefined} style={{ '--n': m.n, '--w': m.w } as CSSProperties}>{m.base}<rt aria-hidden="true">{m.read}</rt></ruby>{m.n > 12 ? <wbr /> : null}</>
+  <><ruby {...rubyLook(m)}>{m.base}<rt aria-hidden="true"><Read m={m} /></rt></ruby>{m.n > 12 ? <wbr /> : null}</>
 );
 /** 换行只在文节之间。有读音的文节包成一块：不然新的 Chrome 会在汉字和后面的假名中间断开 */
-const Marks = ({ ruby }: { ruby: string }) => <>{chunksOf(ruby).map((c, i) => (
-  <span key={i}>{i ? BREAK : null}{c.every((x) => typeof x === 'string') ? c.join('') : <span className="wd">{c.map((x, k) => (typeof x === 'string' ? x : <Mark key={k} m={x} />))}</span>}</span>
-))}</>;
+const Marks = ({ ruby, kana }: { ruby: string; kana: boolean }) => <>{chunksOf(ruby).map((c, i) => {
+  const pieces = splitParts(c, seams(c)).map((x) => x.map((p, k) => (typeof p === 'string' ? p : kana ? <Mark key={k} m={p} /> : p.base)));
+  // 没有读音、也不用再断的一块，就是平常的字
+  return <span key={i}>{i ? BREAK : null}{pieces.length < 2 && (!kana || c.every((x) => typeof x === 'string')) ? pieces[0] : <Chunk pieces={pieces} loose={loose(c)} />}</span>;
+})}</>;
 /** 只要日文这一行。kana：标读音；'line'：整句假名放在上面（题库） */
 export const Ja = ({ p, kana }: { p: Text; kana?: boolean | 'line' }) => {
   const style = readingStyle(p, kana);
@@ -78,7 +81,7 @@ export const Ja = ({ p, kana }: { p: Text; kana?: boolean | 'line' }) => {
     <>
       {style === 'line' ? <span className="kana" lang="ja">{p.kana}</span> : null}
       <span className={cx('ja', style === 'mark' && 'rb', !p.ruby && p.ja.length > 8 && 'any')} lang="ja">
-        {style === 'mark' ? <Marks ruby={p.ruby!} /> : p.ruby ? plainOf(p.ruby) : p.ja}
+        {p.ruby ? <Marks ruby={p.ruby} kana={style === 'mark'} /> : p.ja}
       </span>
     </>
   );
@@ -166,6 +169,7 @@ export const Toaster = () => {
 };
 
 export const Loading = ({ text = common.loading }: { text?: string }) => <p className="muted" role="status" style={{ padding: '48px 0', textAlign: 'center' }}>{text}</p>;
-export const Failed = ({ retry }: { retry: () => void }) => (
-  <div style={{ padding: '48px 0', textAlign: 'center' }} role="alert"><p style={{ marginBottom: 14 }}>{common.failed}</p><Btn onClick={retry}>{common.retry}</Btn></div>
+/** text：知道是为什么的时候，换成那一句 */
+export const Failed = ({ retry, text = common.failed }: { retry: () => void; text?: string }) => (
+  <div style={{ padding: '48px 0', textAlign: 'center' }} role="alert"><p style={{ marginBottom: 14 }}>{text}</p><Btn onClick={retry}>{common.retry}</Btn></div>
 );

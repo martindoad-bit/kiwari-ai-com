@@ -1,0 +1,11 @@
+/** 晚读的第二包：地方里的几样工具，和一句话的几样工具。为什么合成一包，见 more-tabs.ts */
+export { default as Bank } from './BankPage';
+export { default as Phrases } from './Phrases';
+export { default as Quick } from './QuickPage';
+export { default as Talk } from './Talk';
+export { default as Tell } from './Tell';
+export { default as Test } from './TestPage';
+export { default as AskSheet } from '../study/AskSheet';
+export { default as Dictate } from '../play/line/Dictate';
+export { default as Others } from '../play/line/Others';
+export { default as Record } from '../play/line/Record';

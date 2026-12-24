@@ -1,8 +1,9 @@
 /** 录自己的声音，只在本机回放，离开就删 */
 import { useEffect, useState } from 'react';
 import { common } from '../copy';
-import { forget, rest, start as sound, stopAll, type Job } from './engine';
+import { forget, recording, rest, start as sound, stopAll, type Job } from './engine';
 import { micMessage, pickMime } from './timing';
+import { hush } from './voice';
 
 export interface Recorder { supported: boolean; state: 'idle' | 'asking' | 'recording' | 'ready' | 'playing' | 'error'; error: string | null; seconds: number; start(): void; stop(): void; play(): void; clear(): void }
 type View = Pick<Recorder, 'state' | 'error' | 'seconds'>;
@@ -28,12 +29,13 @@ class Mic implements Job {
   private rec: MediaRecorder | null = null;
   private clock = 0;
   private src = '';
+  private off = () => {};
 
   constructor(private longest = LONGEST) { this.view = { state: 'idle', error: this.blocked, seconds: 0 }; }
   private set(v: Partial<View>) { this.view = { ...this.view, ...v }; this.draw(this.view); }
   /** 放开麦克风：浏览器上的录音标志会灭，iPhone 的声音也会回到扬声器 */
   private hangUp() {
-    clearInterval(this.clock);
+    clearInterval(this.clock); this.off();
     this.stream?.getTracks().forEach((t) => { t.onended = null; t.stop(); });
     this.stream = null; this.rec = null;
   }
@@ -49,10 +51,11 @@ class Mic implements Job {
 
   start = () => {
     if (this.view.state === 'asking' || this.view.state === 'recording') return;
-    stopAll();
+    stopAll(); hush();
     this.drop();
     if (this.blocked) { this.set({ state: 'error', error: this.blocked, seconds: 0 }); return; }
     const turn = this.turn;
+    this.off = recording(() => this.stop());
     const lost = (e: unknown) => {
       if (turn !== this.turn) return;
       this.drop();

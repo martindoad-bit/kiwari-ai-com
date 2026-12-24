@@ -2,6 +2,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { getClip, getHas, getRefs, getSays, getUnit, getWords, unitOf } from './content';
 import type { Has } from './engine';
+import { calm } from './quiet';
 import type { Clip, Say, Word } from './types';
 
 /** 读一段对话：{clip, failed, missing, retry} */
@@ -23,8 +24,8 @@ function useOnce<T>(get: () => Promise<T>, or: T): T {
   useEffect(() => { let on = true; get().then((v) => on && set(() => v), () => {}); return () => { on = false; }; }, []); // eslint-disable-line react-hooks/exhaustive-deps
   return x;
 }
-/** 读到之前是 null */
-export const useWords = () => useOnce<Record<string, Word> | null>(getWords, null);
+/** 读到之前是 null。now：这一页马上要用；不写就等第一段录音出了声再读，点词时词卡自己会马上读 */
+export const useWords = (now?: true) => useOnce<Record<string, Word> | null>(() => (now ? getWords() : calm(getWords)), null);
 export const useSays = () => useOnce<Record<string, Say> | null>(getSays, null);
 export const useRefs = () => useOnce<Record<string, string[]> | null>(getRefs, null);
 const NONE: Has = () => new Set();

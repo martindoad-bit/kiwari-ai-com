@@ -4,6 +4,7 @@
  * start() 里的 play() 是同步调用的，点击处理函数直接调用它就算用户触发。
  */
 import { common } from '../copy';
+import { asking, sounded, unheard } from '../quiet';
 
 export const BLOCKED = common.sound.blocked;
 export const BROKEN = common.sound.cut;
@@ -26,6 +27,8 @@ export interface Job {
   tick?(t: number): void;
   /** 下一个不能错过的时间点 */
   edge?(t: number): number | null;
+  /** 播放页的对话：换页面时不停 */
+  stays?: true;
 }
 
 let el: HTMLAudioElement | null = null;
@@ -37,6 +40,8 @@ let serial = 0;
 let seeking: number | null = null, tries = 0;
 let raf = 0, edgeTimer = 0, patience = 0, quick = 0;
 
+/** 对话、句子的录音。留空用的无声、自己录的不算 */
+const REAL = /\/audio\//;
 export const absolute = (path: string) => new URL(path, document.baseURI).href;
 
 function audio(): HTMLAudioElement {
@@ -47,7 +52,7 @@ function audio(): HTMLAudioElement {
   const p = el as HTMLAudioElement & { webkitPreservesPitch?: boolean; mozPreservesPitch?: boolean };
   p.preservesPitch = true; p.webkitPreservesPitch = true; p.mozPreservesPitch = true;
   for (const e of ['loadedmetadata', 'canplay', 'seeked']) el.addEventListener(e, settle);
-  el.addEventListener('playing', () => { settle(); clearTimeout(patience); sounding(); });
+  el.addEventListener('playing', () => { settle(); clearTimeout(patience); sounding(); if (REAL.test(url)) sounded(); });
   el.addEventListener('waiting', wait);
   el.addEventListener('timeupdate', () => { settle(); tick(); arm(); if (!el!.paused && !el!.seeking && el!.readyState > 2) sounding(); });
   el.addEventListener('ended', () => { if (job && el!.ended) release()?.ended(); });
@@ -62,6 +67,7 @@ function release(): Job | null {
   const old = job;
   job = null; serial++; seeking = null;
   cancelAnimationFrame(raf); clearTimeout(edgeTimer); clearTimeout(patience); clearTimeout(quick);
+  unheard();
   return old;
 }
 const now = () => seeking ?? el?.currentTime ?? 0;
@@ -97,7 +103,7 @@ function arm() {
 }
 
 /** 一小段无声 */
-const HUSH = 'data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAIA+AAACABAAZGF0YQAAAAA=';
+export const HUSH = 'data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAIA+AAACABAAZGF0YQAAAAA=';
 /** 页面上的第一次点按里放一下无声：iPhone 从此允许这个 <audio> 自己接着放。main.tsx 里挂一次 */
 export function wake() {
   if (el || job) return;
@@ -106,11 +112,19 @@ export function wake() {
   a.play()?.catch(() => {});
 }
 
+/** 正在录音、正在听他说话的登记在这里：别的声音一响，先把它停下，不然录进去的是两个声音 */
+let mic: (() => void) | null = null;
+/** 返回的函数用来撤掉登记：录完了、离开了叫一次 */
+export const recording = (stop: () => void) => { mic = stop; return () => { if (mic === stop) mic = null; }; };
+export const stopMic = () => { const f = mic; mic = null; f?.(); };
+
 /** 开始放。上一个声音会先停。必须在点击处理函数里直接调用 */
 export function start(next: Job, src: string, from: number, rate: number) {
+  stopMic();
   const a = audio();
   if (job && job !== next) halt()?.stopped(lastAt);
   else release();
+  if (REAL.test(src)) asking();
   const me = ++serial;
   job = next;
   if (url !== src || a.error) { a.src = src; url = src; }
@@ -151,6 +165,8 @@ export function rest(me: Job): number | null {
 export const idle = () => job === null;
 /** 停掉所有声音 */
 export function stopAll() { halt()?.stopped(lastAt); }
+/** 换页面时：停掉单句、示范、自己的录音；播放页的对话接着放 */
+export function stopOthers() { if (job && !job.stays) stopAll(); }
 /** 放的过程中改倍速 */
 export function setRate(me: Job, rate: number) {
   if (job !== me || !el) return;

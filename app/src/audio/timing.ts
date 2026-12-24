@@ -23,6 +23,11 @@ export const rateOf = (clip: Pick<Clip, 'pace' | 'lv'>, isMe: boolean, speed: nu
   return (slow && !isMe ? Math.max(0.68, pace * 0.85) : pace) * speed;
 };
 
+/** 一句的「放慢」：再慢两成，到 0.72 为止；本来就慢的，也至少再慢一点。听着最合适的是每秒五六拍，「常见」乘 0.8 正好 */
+export const slower = (rate: number) => Math.max(FLOOR, Math.min(rate * 0.88, Math.max(0.72, rate * 0.8)));
+/** 倍速、放慢、本来就慢，几样乘在一起也不低于这个：再慢，促音和长音就糊了 */
+export const FLOOR = 0.6;
+
 /** 放到第 t 秒时是第几句 */
 export function lineAt(starts: number[], t: number): number {
   let i = 0;

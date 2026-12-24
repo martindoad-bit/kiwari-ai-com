@@ -1,16 +1,22 @@
 :root{
-  /* 奶油纸、深棕笔、草绿：照着街区那几张画配的。以后换皮只改这里 */
-  --ink:#402b22; --muted:#75594a; --accent:#2f7848; --accent-press:#266339; --mid:#5f9a68; --paper:#fef3d9; --card:#fffaf0;
+  /* 奶油纸、深棕笔、草绿：照着街区那几张画配的。以后换皮只改这里。
+     绿字、灰字在每一种浅底（light、soft、me-soft、warm-soft）上都要够 4.5:1，再淡就看不清了 */
+  --ink:#402b22; --muted:#6f5445; --accent:#2b7142; --accent-press:#235c35; --mid:#5f9a68; --paper:#fef3d9; --card:#fffaf0;
   --line:#efe0bf; --edge:#cbb08c; --light:#e2edc8; --soft:#f6e8c9; --warm:#a8391b; --warm-soft:#fbe3d3;
   /* 顶栏和底栏的底色；描边的深棕；按钮的厚度（绿的、白的） */
   --bar:#fff6e0; --pen:#7a5b43; --thick:#1f5030; --rim:#d9b57c;
   /* 句子条：对方是绿的，你是橙的 */
   --them:#69a271; --me:#db9453;
+  /* 你说的那一边：气泡的底、描边、字。跟句子条里的橙是一个颜色 */
+  --me-soft:#fbe6d2; --me-edge:#e6bd97; --me-ink:#8f4a14;
   --float:0 6px 20px #4a2c1430; --radius:20px; color-scheme:only light;
+  /* 字的大小（设置里的「平常／大／更大」）：要跟着变的字写 calc(17px*var(--fz))。--rt 是汉字上面的读音 */
+  --fz:1; --rt:calc(11px*var(--fz));
   color:var(--ink); background:var(--paper);
-  font:15px/1.6 -apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans","Noto Sans CJK SC","Microsoft Yahei",sans-serif;
+  font:calc(15px*var(--fz))/1.6 -apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans","Noto Sans CJK SC","Microsoft Yahei",sans-serif;
   -webkit-font-smoothing:antialiased; font-synthesis:none; -webkit-text-size-adjust:100%;
 }
+html[data-size='1']{--fz:1.16} html[data-size='2']{--fz:1.36}
 *,*::before,*::after{box-sizing:border-box}
 body{margin:0;min-height:100dvh;background:var(--paper);overscroll-behavior-y:none}
 h1,h2,h3,p,ul,ol,figure{margin:0;padding:0} p{text-wrap:pretty} b,strong{font-weight:600} ul,ol{list-style:none}
@@ -25,6 +31,8 @@ a{color:inherit;text-decoration:none;touch-action:manipulation;-webkit-tap-highl
 
 /* 按钮 */
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:52px;padding:0 22px;border-radius:16px;font-weight:600;font-size:17px;line-height:1.3;text-align:center;transition:background .15s,transform .1s}
+/* 窄了先挤字和空白，不挤图标 */
+.btn>svg{flex:none}
 .btn:active{transform:scale(.985)} .btn.wide{width:100%}
 .btn.primary{background:var(--accent);color:#fff;border:1.5px solid var(--thick);box-shadow:0 3px 0 var(--thick)}
 .btn.secondary{background:var(--card);border:1.5px solid var(--pen);color:var(--ink);box-shadow:0 3px 0 var(--rim)}
@@ -43,7 +51,9 @@ a{color:inherit;text-decoration:none;touch-action:manipulation;-webkit-tap-highl
 .mast>div{width:min(100% - 32px,1020px);margin:0 auto;height:58px;display:flex;align-items:center;gap:8px}
 .mast .brand{display:flex;align-items:center;gap:8px;font-weight:700;font-size:19px;letter-spacing:-.4px;min-height:44px} .mast .brand img{width:28px;height:28px}
 .mast nav{display:none} .mast .grow{flex:1}
-.tabbar{position:sticky;bottom:0;z-index:20;margin-top:auto;background:var(--bar);border-top:1.5px solid var(--pen);display:grid;grid-template-columns:repeat(3,1fr);gap:8px;padding:6px 12px calc(6px + env(safe-area-inset-bottom))}
+/* 底下一起粘住：小播放条（有才出）、标签 */
+.bottom{position:sticky;bottom:0;z-index:20;margin-top:auto}
+.tabbar{background:var(--bar);border-top:1.5px solid var(--pen);display:grid;grid-template-columns:repeat(3,1fr);gap:8px;padding:6px 12px calc(6px + env(safe-area-inset-bottom))}
 .tabbar a{min-height:52px;border:1.5px solid transparent;border-radius:14px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:14px;color:var(--muted)} .tabbar a[aria-current=page]{color:var(--accent);font-weight:600;background:var(--light);border-color:#b9cf93}
 .page{width:min(100% - 32px,680px);margin:0 auto;padding:18px 0 40px;flex:1 0 auto;position:relative} .page.wide{width:min(100% - 32px,1020px)}
 @media(min-width:781px){.tabbar{display:none}.mast>div{height:70px}.mast nav{display:flex;gap:6px;margin:0 auto}.mast nav a{display:flex;align-items:center;gap:8px;min-height:44px;padding:0 18px;border-radius:16px;color:var(--muted);font-weight:600}.mast nav a[aria-current=page]{background:var(--light);color:var(--accent)}.mast .grow{display:none}.page{padding-top:28px}}
@@ -72,31 +82,33 @@ kbd{display:none}
 
 /* 卡片、标签、文字 */
 .card{background:var(--card);border:1.5px solid var(--edge);border-radius:var(--radius)} .card.pad{padding:18px}
-.muted{color:var(--muted)} .small{font-size:14px} .tiny{font-size:14px} .h1{font-size:26px;line-height:1.3;font-weight:600;letter-spacing:-.4px} .h2{font-size:19px;line-height:1.4;font-weight:600} .h3{font-size:17px;font-weight:600}
+.muted{color:var(--muted)} .small{font-size:calc(14px*var(--fz))} .tiny{font-size:calc(14px*var(--fz))} .h1{font-size:calc(26px*min(var(--fz),1.16));line-height:1.3;font-weight:600;letter-spacing:-.4px} .h2{font-size:calc(19px*min(var(--fz),1.16));line-height:1.4;font-weight:600} .h3{font-size:calc(17px*var(--fz));font-weight:600}
 .row{display:flex;align-items:center;gap:10px} .between{justify-content:space-between} .stack{display:flex;flex-direction:column;gap:12px}
-.lv{display:inline-flex;align-items:center;gap:5px;font-size:14px;font-weight:600;color:var(--muted);white-space:nowrap}
+.lv{display:inline-flex;align-items:center;gap:5px;font-size:calc(14px*var(--fz));font-weight:600;color:var(--muted);white-space:nowrap}
 .steps{flex:none;display:inline-flex;align-items:flex-end;gap:.12em;height:.85em} .steps i{width:.18em;height:100%;border-radius:1px;background:var(--edge)} .steps i:nth-child(1){height:34%} .steps i:nth-child(2){height:56%} .steps i:nth-child(3){height:78%} .steps i.on{background:var(--accent)}
 .cover{position:relative;overflow:hidden;background:var(--light);display:grid;place-items:center;color:var(--accent)} .cover img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 .uicon{flex:none;width:48px;height:48px;border-radius:12px}
 
 /* 台词 */
-.line{display:flex;gap:10px;align-items:flex-start;text-align:left;width:100%} .line .who{font-size:14px;font-weight:600;color:var(--muted)}
-.line .kana{display:block;font-size:14px;color:var(--muted);line-height:1.5} .line .ja{display:block;font-size:19px;line-height:1.55;font-weight:500} .line .zh{display:block;font-size:15px;color:var(--muted)} .line .tx{flex:1;min-width:0;overflow-wrap:anywhere}
+.line{display:flex;gap:10px;align-items:flex-start;text-align:left;width:100%} .line .who{font-size:calc(14px*var(--fz));font-weight:600;color:var(--muted)}
+.line .kana{display:block;font-size:calc(14px*var(--fz));color:var(--muted);line-height:1.5} .line .ja{display:block;font-size:calc(19px*var(--fz));line-height:1.55;font-weight:500} .line .zh{display:block;font-size:calc(15px*var(--fz));color:var(--muted)} .line .tx{flex:1;min-width:0;overflow-wrap:anywhere}
 
 /* 标在汉字上的读音。nowrap：不然新的 Chrome 会把读音从中间断到下一行；特别长的（电话号码）窄屏幕上只好断开。
    ls、le：读音比字宽时往旁边的假名上搭，最多半个字。--n 是读音几个假名，--w 是字有几个字宽（ui/text.ts 的 chunksOf），浏览器自己的搭法关掉 */
-ruby{ruby-align:center;ruby-overhang:none;white-space:nowrap;--lap:calc(-1*min(.5em,max(0px,(var(--n,0)*11px + 2px - var(--w,99)*1em)/2)))} ruby.ls{margin-inline-start:var(--lap)} ruby.le{margin-inline-end:var(--lap)} ruby.long{white-space:normal}
-rt{padding:0 1px;font-size:11px;line-height:1.15;font-weight:400;letter-spacing:0;color:var(--muted);user-select:none;-webkit-user-select:none}
+ruby{ruby-align:center;ruby-overhang:none;white-space:nowrap;--lap:calc(-1*min(.5em,max(0px,(var(--n,0)*var(--rt) + 2px - var(--w,99)*1em)/2)))} ruby.ls{margin-inline-start:var(--lap)} ruby.le{margin-inline-end:var(--lap)} ruby.long{white-space:normal}
+/* 读音比字长太多的（3690円）：写成两行，字不用撑开那么大 */
+rt .two{display:inline-block;font-size:.86em;line-height:1.1;text-align:center}
+rt{padding:0 1px;font-size:var(--rt);line-height:1.15;font-weight:400;letter-spacing:0;color:var(--muted);user-select:none;-webkit-user-select:none}
 /* 带读音的句子行距大一点。写成 span.ja 是为了压过各页面自己的行高 */
-span.ja.rb{line-height:1.85} .ja .wd{display:inline-block;max-width:100%}
-/* 日文只在文节之间换行（数据里切好的零宽空格）；一个文节比一行还长才从中间断。没有切好的长句子照平常换行 */
+span.ja.rb{line-height:1.85} .ja :is(.wd,.wg){display:inline-block;max-width:100%}
+/* 日文只在文节之间换行（数据里切好的零宽空格）；一个文节比一行还长，在 ui/text.ts 的 seams 给的地方断，再不行才随便断。没有切好的长句子照平常换行 */
 .kana{word-break:keep-all;overflow-wrap:anywhere} .ja{word-break:keep-all;overflow-wrap:anywhere;line-break:strict} .ja.any{word-break:normal}
 
 /* 弹层 */
 .scrim{position:fixed;inset:0;z-index:40;background:#2b1a1066;display:grid;place-items:end center;animation:fade .16s} .sheet{width:min(100%,560px);max-height:86dvh;overflow-y:auto;background:var(--card);border-radius:20px 20px 0 0;padding:10px 20px calc(24px + env(safe-area-inset-bottom));animation:rise .18s} .sheet header{position:sticky;top:-10px;background:var(--card);display:flex;align-items:center;justify-content:space-between;min-height:54px;z-index:1}
 @media(min-width:781px){.scrim{place-items:center}.sheet{border-radius:20px;padding-bottom:24px}}
-.toast{position:fixed;left:16px;right:16px;width:max-content;margin:0 auto;bottom:calc(84px + env(safe-area-inset-bottom));z-index:60;background:var(--ink);color:#fff;box-shadow:var(--float);border-radius:16px;padding:11px 18px;font-size:15px;max-width:calc(100% - 32px);animation:fade .16s}
-body:has(.taskfoot) .toast{bottom:calc(92px + env(safe-area-inset-bottom))} body:has(.pr-dock) .toast{bottom:calc(226px + env(safe-area-inset-bottom))}
+.toast{position:fixed;left:16px;right:16px;width:max-content;margin:0 auto;bottom:calc(84px + env(safe-area-inset-bottom));z-index:60;background:var(--ink);color:#fff;box-shadow:var(--float);border-radius:16px;padding:11px 18px;font-size:calc(15px*var(--fz));max-width:calc(100% - 32px);animation:fade .16s}
+body:has(.taskfoot) .toast{bottom:calc(92px + env(safe-area-inset-bottom))} body:has(.pr-dock) .toast{bottom:calc(226px + env(safe-area-inset-bottom))} body:has(.pl-dock) .toast{bottom:calc(196px + env(safe-area-inset-bottom))} body:has(.mb) .toast{bottom:calc(142px + env(safe-area-inset-bottom))}
 .in-view{animation:rise .2s}
 @keyframes fade{from{opacity:0}} @keyframes rise{from{opacity:0;transform:translateY(10px)}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}

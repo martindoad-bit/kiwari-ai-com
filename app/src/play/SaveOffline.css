@@ -1,0 +1,7 @@
+.so{padding:12px 14px;border:1.5px solid var(--edge);border-radius:var(--radius);background:var(--card)}
+.so-row{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:48px} .so-row .btn{flex:none} .so-row .btn.text{margin-right:-8px}
+.so-text{flex:1;min-width:0} .so-text strong{display:flex;align-items:center;gap:5px;font-size:calc(17px*var(--fz));line-height:1.4} .so-text .ok{color:var(--accent)} .so-text small{display:block;font-size:calc(14px*var(--fz));color:var(--muted)}
+.so-bar{display:block;height:6px;margin:8px 0 4px;border-radius:3px;overflow:hidden;background:var(--line)} .so-bar i{display:block;height:100%;border-radius:3px;background:var(--accent);transition:width .3s}
+.so-why{margin-top:6px;font-size:calc(15px*var(--fz));color:var(--warm)} .so-drop{margin:2px 0 -6px -10px}
+/* 两个可以挑：只存这几段，或者整处都存 */
+.so h3{font-size:calc(17px*var(--fz));line-height:1.4;font-weight:600} .so-one+.so-one{margin-top:8px;padding-top:8px;border-top:1px solid var(--line)} .so h3~.so-one .so-text strong:not(.ok){font-weight:500;font-size:calc(16px*var(--fz))}

@@ -4,18 +4,20 @@ import { common } from './common';
 const { names } = common;
 
 export const title = {
-  home: 'Kiwari · 生活日语',
-  page: (name: string) => `${name} · Kiwari`,
-  search: (q: string) => `搜索「${q}」`,
-  /** 按选好的场景一段接一段听：不写是哪一段 */
-  listen: common.tabs.listen,
-  stream: names.stream,
-  scenes: names.scenes,
+  home: common.app,
+  /** 标签页窄，写短名 */
+  page: (name: string) => `${name} · 波波岛`,
+  search: (q: string) => `${common.tabs.find}「${q}」`,
+  /** 播放页：不写是哪一段 */
+  play: names.play,
+  find: common.tabs.find,
   book: names.book,
   records: names.records,
   settings: names.settings,
   phrases: (place: string) => `${names.phrases}：${place}`,
+  mine: (place: string) => `${names.mine}：${place}`,
   quick: (place: string) => `${names.quick}：${place}`,
   quiz: (place: string) => `${names.quiz}：${place}`,
-  retell: (place: string) => `${names.retell}：${place}`,
+  tell: (place: string) => `${names.tell}：${place}`,
+  talk: (place: string) => `${names.talkWen}：${place}`,
 };

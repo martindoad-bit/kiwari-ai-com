@@ -1,26 +1,28 @@
 /* 弹层里自己分两截：上面滚，下面的输入框一直在 */
-.sheet:has(>.ask){display:flex;flex-direction:column;overflow:hidden;max-height:min(86dvh,640px);padding-bottom:calc(12px + env(safe-area-inset-bottom))}
-.sheet:has(>.ask)>header{flex:none}
-.scrim.kb{bottom:auto} .scrim.kb .sheet{max-height:100%;border-radius:0;padding:0 16px 8px} .scrim.kb .sheet header{min-height:46px}
-.ask{flex:1;min-height:0;display:flex;flex-direction:column;gap:12px}
+.sheet:has(>.ask){display:flex;flex-direction:column;overflow:hidden;max-height:min(88dvh,680px);padding-bottom:calc(12px + env(safe-area-inset-bottom))}
+/* 名字、小牌自己写在里面，弹层的标题只留给读屏，叉浮在右上角 */
+.sheet:has(>.ask)>header{flex:none;height:0;min-height:0;top:0;align-items:flex-start;justify-content:flex-end;z-index:2} .sheet:has(>.ask)>header h2{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)} .sheet:has(>.ask)>header .iconbtn{margin-right:-8px}
+.scrim.kb{bottom:auto} .scrim.kb .sheet{max-height:100%;border-radius:0;padding:0 16px 8px} .scrim.kb .ask-head{display:none}
+.ask{flex:1;min-height:0;display:flex;flex-direction:column;gap:10px}
+.ask-head{flex:none;display:flex;align-items:center;gap:8px;min-height:44px;padding-right:44px} .ask-head b{font-size:19px}
 .ask-log{position:relative;flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;margin:0 -20px;padding:0 20px 2px}
-.ask-of{padding:10px 14px;border-radius:12px;border:1px solid var(--line);font-size:15px;line-height:1.6} .ask-of .ja{line-height:1.6}
+/* 问的是哪一句 */
+.ask-of{display:flex;align-items:center;gap:4px;padding:6px 14px 6px 6px;border-radius:16px;background:var(--soft);font-size:calc(17px*var(--fz));line-height:1.55} .ask-of>div:last-child{flex:1;min-width:0;padding:4px 0} .ask-of>div:first-child{padding-left:8px} .ask-of small{display:block;font-size:calc(14px*var(--fz));line-height:1.4;color:var(--muted)} .ask-of .ja{line-height:1.55} .ask-of .wen-say span{background:var(--card)} .ask-of .wen-say.on span{background:var(--accent)}
 /* 只给看的一句，点不开，不画虚线 */
 .ask-of .say,.ws-else .say{background-image:none}
 .ask-turns section{padding-top:14px}
-.ask-q{display:flex;justify-content:flex-end} .ask-q span{max-width:85%;padding:9px 14px;border-radius:16px 16px 4px 16px;background:var(--light);font-size:15px;line-height:1.5;overflow-wrap:anywhere}
-.ask-a{margin-top:12px;font-size:17px;line-height:1.7;white-space:pre-line;overflow-wrap:anywhere;user-select:text;-webkit-user-select:text}
-.ask-foot{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:8px} .ask-foot small{font-size:14px;color:var(--muted)} .ask-foot .btn.text{padding:0}
-.ask-wait{display:flex;align-items:center;gap:10px;min-height:60px;color:var(--muted)} .ask-wait .btn{margin-left:auto}
-.ask-wait span{display:flex;gap:4px} .ask-wait i{width:6px;height:6px;border-radius:50%;background:var(--mid);animation:ask 1s infinite alternate} .ask-wait i:nth-child(2){animation-delay:.25s} .ask-wait i:nth-child(3){animation-delay:.5s}
-@keyframes ask{from{opacity:.25}}
-.ask-bad{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:12px;padding:10px 10px 10px 14px;border-radius:16px;background:var(--warm-soft);font-size:15px} .ask-bad .btn{flex:none}
-.ask-qs{display:grid;gap:8px;margin-top:12px} .ask-qs button{min-height:52px;padding:10px 16px;border-radius:16px;border:1px solid var(--edge);background:var(--card);font-size:17px;line-height:1.4;text-align:left}
-.ask-qs.more button{min-height:44px;padding:8px 14px;font-size:15px}
+.ask-q{display:flex;justify-content:flex-end} .ask-q span{max-width:85%;padding:9px 14px;border-radius:16px 16px 4px 16px;background:var(--light);font-size:calc(15px*var(--fz));line-height:1.5;overflow-wrap:anywhere}
+.ask-a{display:grid;gap:10px;margin-top:12px} .ask-turns .wen-wait,.ask-turns .wen-bad{margin-top:10px}
+.ask-whole{font-size:calc(17px*var(--fz));line-height:1.6} .ask-whole small{display:block;font-size:calc(14px*var(--fz));color:var(--muted)}
+.ask-egs li{display:flex;align-items:flex-start;gap:4px;padding:10px 0} .ask-egs li+li{border-top:1px solid var(--line)} .ask-egs .wen-line{flex:1;min-width:0} .ask-egs .wen-line .ja{font-size:calc(17px*var(--fz))} .ask-egs .btn{flex:none;margin:-8px -8px 0 0;padding:0 8px;font-size:14px;gap:5px}
+.ask-foot{display:flex;align-items:center;justify-content:space-between;gap:10px} .ask-foot .btn.text{padding:0}
+.ask-qs{display:grid;gap:8px;margin-top:12px} .ask-qs button{min-height:50px;padding:10px 16px;border-radius:16px;border:1.5px solid var(--edge);background:var(--card);font-size:calc(17px*var(--fz));line-height:1.4;text-align:left}
+.ask-qs.more{display:flex;flex-wrap:wrap;margin-top:18px;padding-top:14px;border-top:1px solid var(--line)} .ask-qs.more button{min-height:44px;padding:8px 14px;font-size:calc(15px*var(--fz))}
 @media(hover:hover){.ask-qs button:hover{background:var(--soft)}}
-.ask-ok{display:grid;gap:8px;margin-top:14px;font-size:15px} .ask-ok .pair{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:8px}
-.ask-in{flex:none;display:flex;gap:8px;align-items:center;padding:4px;border:1px solid var(--edge);border-radius:20px;background:var(--card)} .ask-in:focus-within{border-color:var(--accent)}
+.ask-wipe{margin:6px 0 0 -10px;color:var(--muted)}
+.ask-want{margin-top:14px}
+.ask-in{flex:none} .ask-in label{display:block;margin-bottom:6px;font-size:calc(14px*var(--fz));color:var(--muted)} .ask-in>div{display:flex;gap:8px;align-items:center;padding:4px;border:1.5px solid var(--edge);border-radius:20px;background:var(--card)} .ask-in>div:focus-within{border-color:var(--accent)}
 /* 17px：小于 16px 时 iPhone 会把整页放大 */
-.ask-in input{flex:1;min-width:0;height:44px;padding:0 4px 0 12px;border:0;outline:0;background:none;font-size:17px}
-.ask-in input::placeholder{color:var(--muted);opacity:1}
-.ask-in button{flex:none;display:grid;place-items:center;width:44px;height:44px;border-radius:16px;background:var(--accent);color:#fff} .ask-in button:disabled{background:var(--soft);color:var(--muted)}
+.ask-in input{flex:1;min-width:0;height:44px;padding:0 4px 0 12px;border:0;outline:0;background:none;font-size:calc(17px*var(--fz))}
+.ask-in .iconbtn{flex:none;width:44px;background:var(--accent);color:#fff} .ask-in .iconbtn:disabled{background:var(--soft);color:var(--muted)}
+@media(max-height:680px){.ask-qs button{min-height:44px;padding-block:6px}}

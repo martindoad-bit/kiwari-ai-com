@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Clip } from '../types';
-import { cut, noteOf, picksAt } from './cut';
+import { cut, noteOf, picksAt, wordsIn } from './cut';
 
 const B = '\u200b';
 describe('切出一截', () => {
@@ -22,3 +22,10 @@ describe('切出一截', () => {
     const clip = { id: '8.6-02', lines: [{ ja: 'かばんは変わってません。', zh: '', ruby: 'かばんは{変|か}わってません。', recording: 'x' }], picks: [{ line: 0, ja: '変わってません', base: '変わる', zh: '没变', why: '', s: 4, w: '変わる' }] } as unknown as Clip;
     expect(noteOf(clip, clip.picks![0])).toMatchObject({ id: 'w:変わる', kind: 'word', ja: '変わってません', base: '変わる', read: 'かわってません', ruby: '{変|か}わってません', zh: '没变' });
   });});
+describe('没有切好词的句子，从词典里找', () => {
+  const w = (read: string) => ({ read, zh: '' }), dict = { 袋: w('ふくろ'), 利用: w('りよう'), 付ける: w('つける'), 付く: w('つく'), 願う: w('ねがう'), レジ: w('れじ'), カード: w('かーど'), 開く: w('ひらく'), 開ける: w('あける'), はい: w('はい'), 番: w('ばん') };
+  const go = (l: { ja: string; ruby?: string }) => wordsIn(l, dict).map(([s, e, k]) => [l.ja.slice(s, e), k]);
+  it('名词、变了形的动词', () => { expect(go({ ja: '袋、お付けしますか？', ruby: `{袋|ふくろ}、${B}お{付|つ}けしますか？` })).toEqual([['袋', '袋'], ['付け', '付ける']]); expect(go({ ja: 'お願いします', ruby: 'お{願|ねが}いします' })).toEqual([['願', '願う']]); });
+  it('读音对不上的不给', () => { expect(go({ ja: 'レジ袋', ruby: 'レジ{袋|ぶくろ}' })).toEqual([['レジ', 'レジ']]); expect(go({ ja: '開きます', ruby: '{開|あ}きます' })).toEqual([]); });
+  it('只是一个长词的头，不给；平假名不猜', () => { expect(go({ ja: 'レジスターと番号', ruby: 'レジスターと{番号|ばんごう}' })).toEqual([]); expect(go({ ja: 'はい、カードで' })).toEqual([['カード', 'カード']]); });
+});

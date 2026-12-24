@@ -1,0 +1,15 @@
+/* 第一行：现在问的是哪些，点开能挑 */
+.qa-pick{display:flex;align-items:center;gap:8px;min-height:44px;margin:-8px 0 -6px;padding:0 4px;font-size:calc(15px*var(--fz));text-align:left} .qa-pick svg{flex:none;color:var(--accent)} .qa-pick span{flex:1;min-width:0;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis} .qa-pick small{flex:none;font-size:calc(14px*var(--fz));color:var(--muted)}
+/* 你说的那一边：淡淡的粉橙色，跟对方分开 */
+.qa-you{display:flex;flex-direction:column;gap:9px;padding:12px;background:var(--me-soft);border-color:var(--me-edge)} .qa-you>p{font-size:calc(15px*var(--fz));font-weight:600} .qa-answers{padding:0 6px 0 12px;border:1.5px solid var(--me-edge);border-radius:16px;background:var(--card)} .qa-answers .sl.bare .sl-say{padding-left:0}
+.qa-mark{display:inline-flex;align-items:center;gap:4px;font-size:calc(14px*var(--fz));color:var(--accent)} .qa-mark[data-ok=false]{color:var(--warm)}
+.qa-dry{display:flex;flex-direction:column;align-items:center;gap:16px;padding:18vh 0} .qa-dry p{color:var(--muted)}
+
+/* 挑哪几件事 */
+.qa-sheet{display:flex;flex-direction:column;gap:16px} .qa-sheet h3{margin-bottom:8px;font-size:calc(14px*var(--fz));font-weight:600}
+.qa-sheet h4{flex-basis:100%;margin:6px 0 -2px;font-size:calc(14px*var(--fz));font-weight:400;color:var(--muted)}
+.qa-none{font-size:calc(15px*var(--fz));color:var(--muted);text-align:center}
+/* 「怎么答」打开时，它紧跟着那排按钮；「录下来的不会传出去」排到它后面，不占中间一行 */
+.qa-you.open .cmp{display:contents} .qa-you.open .cmp-note:not([role]){order:1}
+@media(max-height:680px){.qa{gap:9px} .qa-you{padding:10px;gap:7px}}
+@media(hover:hover){.qa-pick:hover span{color:var(--accent-press)}}

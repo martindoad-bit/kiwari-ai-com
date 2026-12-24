@@ -1,0 +1,18 @@
+/* 上面的「几段、挑对话」不动，下面自己滚：在第一千段时也能马上换挑的 */
+.pq{display:flex;flex-direction:column;max-height:calc(86dvh - 88px - env(safe-area-inset-bottom));margin:0 -20px -10px}
+.pq-tools{flex:none;padding:0 20px 10px} .pq-tools .pf-seg button{padding:0 4px}
+.pq-head{flex:none;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:0 20px 12px} .pq-head .btn{flex:none;box-shadow:0 2px 0 var(--rim);gap:4px;padding:0 12px 0 16px;white-space:nowrap} .pq-head svg{transition:transform .15s} .pq-head .up{transform:rotate(180deg)} .pq-count{flex:none;min-width:0;font-size:calc(15px*var(--fz));line-height:1.4;color:var(--muted);font-variant-numeric:tabular-nums}
+.pq>.pq-count{margin-top:-8px;padding:0 20px 8px}
+.pq-quick{flex:none;display:flex;flex-direction:column;gap:8px;padding-bottom:10px} .pq-quick .slide{display:flex;gap:8px;overflow-x:auto;overscroll-behavior-x:contain;padding:0 20px;scrollbar-width:none} .pq-quick .slide::-webkit-scrollbar{display:none} .pq-quick .fl-chip{flex:none}
+.pq-quick .levels{display:grid;grid-template-columns:repeat(4,1fr) 1.3fr;gap:6px;padding:0 20px} .pq-quick .levels .fl-chip{justify-content:center;padding:0 2px} .pq-quick .fl-chip:disabled{border-style:dashed;color:var(--muted)}
+.pq-foot{flex:none;padding:10px 20px 12px;border-top:1.5px solid var(--line)}
+.pq-box{position:relative;flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;border-top:1.5px solid var(--line)}
+.pq-top{padding:10px 20px;--fl-pad:20px} .pq-top:empty{display:none} .pq-none{margin-top:12px;font-size:calc(15px*var(--fz));color:var(--muted)}
+.pq-rows{position:relative;min-height:66px}
+.pq-row{position:absolute;left:0;right:0;height:66px;display:flex;align-items:center;gap:2px;padding-right:8px;border-top:1px solid var(--line)}
+.pq-row>button:first-child{flex:1;min-width:0;height:100%;display:flex;flex-direction:column;justify-content:center;gap:2px;padding-left:20px;text-align:left}
+.pq-row strong{display:flex;align-items:center;gap:6px;font-size:calc(16px*var(--fz));line-height:1.45;font-weight:500} .pq-row strong>svg{flex:none;color:var(--accent)} .pq-row strong>span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap} .pq-row strong .ja{white-space:nowrap}
+.pq-row small{display:flex;align-items:center;gap:0 12px;font-size:calc(14px*var(--fz));line-height:1.4;color:var(--muted);font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden} .pq-row small>span:not(.lv){flex:none} .pq-row small>.s{flex:0 1 auto!important;min-width:0;overflow:hidden;text-overflow:ellipsis} .pq-row small b{color:var(--accent);font-weight:600} .pq-row small>span:only-child{flex:0 1 auto;overflow:hidden;text-overflow:ellipsis} .pq-row small .lv{font-weight:400} .pq-row small svg{flex:none;color:var(--accent)}
+.pq-row.now{background:var(--light)} .pq-row.now strong{font-weight:600;color:var(--accent-press)} .pq-row .iconbtn{flex:none;color:var(--muted)}
+.pq-undo{flex:none;display:flex;align-items:center;justify-content:space-between;padding:2px 12px 2px 20px;border-top:1.5px solid var(--line);font-size:15px}
+@media(hover:hover){.pq-row:not(.now)>button:first-child:hover{background:var(--soft)}}

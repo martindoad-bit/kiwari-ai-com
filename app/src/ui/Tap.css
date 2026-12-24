@@ -1,14 +1,12 @@
-/* 能点的词：平时看着就是一句话，说法底下一条虚线，编辑挑的那几截深一点；点中的那截套一圈绿 */
-.tap .tw{cursor:pointer;border-radius:6px;-webkit-tap-highlight-color:transparent;-webkit-box-decoration-break:clone;box-decoration-break:clone;transition:background-color .12s}
-.tap .say{--dash:var(--edge);background-image:linear-gradient(to right,var(--dash) 50%,transparent 50%);background-size:6px 1.5px;background-repeat:repeat-x;background-position:left bottom}
-.tap .top{--dash:var(--accent)}
+/* 能点的词：平时看着就是一句话，说法底下一条虚线，编辑挑的那几截深一点；点中的那截套一圈绿。
+   底色画在下面八成多：上面是读音，不能盖住 */
+.tap .tap-w,.tap .say,.tap .on{--dash:transparent;--fill:transparent;border-radius:6px;-webkit-box-decoration-break:clone;box-decoration-break:clone;background-image:linear-gradient(to right,var(--dash) 50%,transparent 50%),linear-gradient(var(--fill),var(--fill));background-size:6px 1.5px,100% var(--h,100%);background-repeat:repeat-x,no-repeat;background-position:left bottom}
+.tap.rb{--h:84%}
+/* 两边各留 1px，挨着的两个词才分得开。边框一直占着位置，亮不亮都不挪字 */
+.tap .tap-w{cursor:pointer;border-inline:1px solid transparent;background-clip:padding-box;-webkit-tap-highlight-color:transparent}
+.tap .say{--dash:var(--edge)} .tap .top{--dash:var(--accent)}
 .tap .kept{box-shadow:inset 0 -.42em 0 var(--light)}
-.tap .on{background-color:var(--light)}
-.tap .tw:focus-visible{outline-offset:0;border-radius:6px}
-/* 垫底色：两边各留 1px，挨着的两个词才分得开。边框一直占着位置，亮不亮都不挪字 */
-.tap .tw{border-inline:1px solid transparent;background-clip:padding-box}
-.tap.lit .tw{background-color:var(--soft)}
-.tap.lit .kept{box-shadow:inset 0 -.42em 0 #d3e3b0}
-.tap .tw.on,.tap.lit .tw.on{background-color:var(--light);box-shadow:0 0 0 2px var(--accent)}
-.tap .tw:active{background-color:var(--light)}
-@media(hover:hover){.tap .tw:hover,.tap.lit .tw:hover{background-color:var(--light)}}
+.tap.lit .tap-w{--fill:var(--soft)} .tap.lit .kept{box-shadow:inset 0 -.42em 0 #d3e3b0}
+.tap .on,.tap.lit .on,.tap .tap-w:active{--fill:var(--light)} .tap .tap-w.on{box-shadow:0 0 0 2px var(--accent)}
+.tap .tap-w:focus-visible{outline-offset:0;border-radius:6px}
+@media(hover:hover){.tap .tap-w:hover,.tap.lit .tap-w:hover{--fill:var(--light)}}

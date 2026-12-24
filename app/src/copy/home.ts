@@ -1,54 +1,35 @@
-/** 首页，第一次打开，换场景、换难度 */
+/** 岛上：接着听、街区地图、别的地方 */
 import { common } from './common';
 
 const { names } = common;
 
 export const home = {
-  /** 第一次打开：六张图 */
-  first: {
-    title: '最近会遇到哪件事？',
-    about: '选一件，听听那种时候的日语对话',
-    others: '看别的场景',
-  },
-  /** 选了事情以后。每行的名字和说明在 common.levels，跟「换难度」的弹层一样 */
-  firstLevel: {
-    title: '想听哪种？',
-    /** 选完就出声，在电车上要先知道 */
-    about: '选了就开始放，随时能换',
-  },
+  /** 只有第一次打开才有这一句 */
+  first: '点一处，听听那里的人在说什么',
 
-  start: '开始听',
-  stream: names.stream,
-  streamAbout: '一段接一段放，锁屏也不停',
+  resume: names.resume,
+  /** 停在哪：「诊所，停在第 8 句」。还没放过一句的只写名牌 */
+  at: (sign: string, line: number) => (line > 1 ? `${sign}，停在第 ${line} 句` : sign),
+  /** 上次放完了停下的，点了从头放 */
+  ended: (sign: string, book: boolean) => (book ? `${sign}，从头放` : `${sign}，这段再听一遍`),
+  /** 不是对话，是一件事的各种问法：「定食屋，对方会怎么说」 */
+  made: (sign: string, what: string) => `${sign}，${what}`,
 
-  /** 大卡片上的两个字能点（读屏） */
-  changePlace: (name: string) => `换场景，现在是「${name}」`,
-  changeLevel: (name: string) => `换难度，现在是「${name}」`,
-  /** 这个范围里有几段 */
-  count: (all: number, heard: number) => (!heard ? `${all} 段` : heard >= all ? `${all} 段，都听过了` : `${all} 段，听过 ${heard} 段`),
+  /** 读屏：地图、名牌（「诊所，看病」） */
+  map: '街区地图',
+  spot: (sign: string, name: string) => `${sign}，${name}`,
+  others: '别的地方',
 
-  /** 下面最多两行，有才出。when 是「昨天」「前天」「3 天前」「前几天」 */
+  /** 卡片下面一排：没听完的，和常听的几组。点一组就放 */
+  half: (n: number) => `没听完的 ${n} 段`,
+  strip: names.often,
+  playGroup: (name: string) => `${names.playThese}：${name}`,
+  /** 读屏：存在手机里的 */
+  saved: '没网也能听',
+
+  /** 一行小字入口，有才出 */
+  mine: '你听过、记过的',
+  heard: (n: number) => `${names.heard} ${n} 段`,
   later: (n: number) => `${names.later}的 ${n} 段`,
-  /** 点了去泛听，放完一轮从头再来，所以不说「听一遍」 */
-  notes: (when: string, n: number) => `听${/^\d/.test(when) ? ' ' : ''}${when}记的 ${n} 条`,
-  sayAgain: (when: string, n: number) => `${when}${names.retell}过的 ${n} 段，再说一遍`,
-
-  placeSheet: {
-    title: '换场景',
-    recent: '最近听的',
-    all: '全部场景',
-    /** 点开一个场景以后：整个都要，还是只要里面一种 */
-    whole: (name: string) => `整个「${name}」`,
-    only: '或者只听一种',
-    /** 价格、片假名这些没有对话 */
-    noClips: '只有题，没有对话',
-  },
-  levelSheet: {
-    title: '换难度',
-    /** 听一小段这个难度的（读屏） */
-    sample: (name: string) => `听一句「${name}」的`,
-    none: '这里没有',
-  },
-  /** 换了场景，原来的难度那里没有 */
-  levelMoved: (want: string, now: string) => `这里没有「${want}」，换成了「${now}」`,
+  book: (n: number) => `${names.book}里的 ${n} 条`,
 };

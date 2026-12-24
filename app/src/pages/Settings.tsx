@@ -1,50 +1,39 @@
-/** 设置 /settings：原文、声音、问 AI、记录 */
+/** 设置 /settings：字、声音、备份、文桑、关于。跟播放页是同一个开关的，这里只摆出来，不再解释 */
 import { useRef, useState } from 'react';
 import { Download, Trash2, Upload } from 'lucide-react';
-import { forgetAnswers } from '../ai/client';
-import { settings, study } from '../copy';
+import { agreed, forgetAnswers, hasAnswers, unagree } from '../ai';
+import { Badge } from '../ai/parts';
+import { common, settings } from '../copy';
 import { dayNo } from '../engine';
 import { BackupError, clearAll, exportBackup, heardCount, readBackup, restoreBackup, setPrefs, useLearn, useLost } from '../store';
-import type { Show } from '../types';
-import { Btn, Sheet, toast, Zh } from '../ui';
+import { deck } from '../play/deck';
+import { Seg, Speeds } from '../play/FineSheet';
+import { Btn, Ja, Sheet, toast, Zh } from '../ui';
 import { InstallHelp } from '../ui/InstallHint';
 import { dayLabel } from './book-kit';
+import { saveAs } from './save-as';
 import './Settings.css';
 
-const SPEEDS = [0.8, 0.9, 1, 1.1, 1.25], SHOWS: Show[] = ['none', 'ja', 'zh'];
 type Backup = Awaited<ReturnType<typeof readBackup>>;
 
 function saveFile() {
   const d = new Date(), two = (n: number) => String(n).padStart(2, '0');
-  const url = URL.createObjectURL(exportBackup());
-  const a = document.createElement('a');
-  a.href = url; a.download = settings.records.fileName(d.getFullYear(), two(d.getMonth() + 1), two(d.getDate()));
-  document.body.append(a); a.click(); a.remove();
-  // 手机上另存要等一会儿，晚一点再释放
-  setTimeout(() => URL.revokeObjectURL(url), 60000);
+  saveAs(exportBackup(), settings.records.fileName(d.getFullYear(), two(d.getMonth() + 1), two(d.getDate())));
   toast(settings.records.saved);
 }
-/** 问过 AI、答案还存着 */
-const answered = () => { try { return Object.keys(JSON.parse(localStorage.getItem('kiwari.ai') ?? '{}')).length > 0; } catch { return false; } };
-
 const Toggle = ({ on, onChange, title, children }: { on: boolean; onChange: (v: boolean) => void; title: string; children?: string }) => (
   <button type="button" role="switch" aria-checked={on} className="st-row" onClick={() => onChange(!on)}>
     <span className="st-tx"><b>{title}</b>{children ? <small><Zh>{children}</Zh></small> : null}</span>
     <span className="st-state" aria-hidden="true">{on ? settings.on : settings.off}</span><span className="st-switch" aria-hidden="true"><i /></span>
   </button>
 );
-/** 几个里选一个 */
-const Pick = <T extends string | number>({ name, title, about, all, now, label, onPick }: { name: string; title: string; about?: string; all: T[]; now: T; label: (x: T) => string; onPick: (x: T) => void }) => (
-  <fieldset className="st-pick">
-    <legend><b>{title}</b>{about ? <small>{about}</small> : null}</legend>
-    <div style={{ gridTemplateColumns: `repeat(${all.length},1fr)` }}>{all.map((x) => <label key={x}><input type="radio" name={name} checked={now === x} onChange={() => onPick(x)} /><span>{label(x)}</span></label>)}</div>
-  </fieldset>
-);
+/** 一问一答、做题里挑过的，也一起清 */
+const forgetPicks = () => { for (const k of ['kiwari.quick', 'kiwari.quick.stay', 'kiwari.quiz']) try { localStorage.removeItem(k); } catch { /* 本来就没有 */ } };
 
 export default function Settings() {
-  const learn = useLearn(), lost = useLost(), p = learn.prefs, { text, sound, ai, records, restoreSheet, clearSheet } = settings;
+  const learn = useLearn(), lost = useLost(), p = learn.prefs, { text, sound, wen, records, about, restoreSheet, clearSheet } = settings;
   const file = useRef<HTMLInputElement>(null);
-  const [backup, setBackup] = useState<Backup | null>(null), [error, setError] = useState(''), [clearing, setClearing] = useState(false), [asked, setAsked] = useState(answered);
+  const [backup, setBackup] = useState<Backup | null>(null), [error, setError] = useState(''), [clearing, setClearing] = useState(false), [asked, setAsked] = useState(hasAnswers), [ok, setOk] = useState(agreed);
 
   const choose = async (f: File | undefined) => {
     if (!f) return;
@@ -59,17 +48,20 @@ export default function Settings() {
       <section>
         <h2 className="h3">{text.title}</h2>
         <div className="card st-card">
-          <Pick name="show" title={text.show} all={SHOWS} now={p.show} label={(x) => study.show[x]} onPick={(show) => setPrefs({ show })} />
-          <Toggle on={p.kana} onChange={(kana) => setPrefs({ kana })} title={text.kana}>{text.kanaAbout}</Toggle>
-          <Toggle on={p.zh} onChange={(zh) => setPrefs({ zh })} title={text.zh}>{text.zhAbout}</Toggle>
+          <div className="st-pick">
+            <h3 id="st-size">{text.size}</h3>
+            <Seg by="st-size" on={p.size} items={([0, 1, 2] as const).map((k) => ({ key: k, name: text.sizes[k] }))} onPick={(size) => setPrefs({ size })} />
+            <p className="st-sample"><Ja p={text.sample} kana={p.kana} /><span>{text.sample.zh}</span></p>
+          </div>
+          <Toggle on={p.kana} onChange={(kana) => setPrefs({ kana })} title={text.kana} />
         </div>
       </section>
 
       <section>
         <h2 className="h3">{sound.title}</h2>
         <div className="card st-card">
-          <Pick name="speed" title={sound.speed} about={sound.speedAbout} all={SPEEDS} now={p.speed} label={(x) => `${x}×`} onPick={(speed) => setPrefs({ speed })} />
-          <Toggle on={p.noise} onChange={(noise) => setPrefs({ noise })} title={sound.noise}>{sound.noiseAbout}</Toggle>
+          <div className="st-pick"><h3 id="st-speed">{sound.speed}</h3><Speeds by="st-speed" speed={p.speed} /></div>
+          <Toggle on={p.noise} onChange={(noise) => setPrefs({ noise })} title={sound.noise} />
         </div>
       </section>
 
@@ -90,12 +82,22 @@ export default function Settings() {
       </section>
 
       <section>
-        <h2 className="h3">{ai.title}</h2>
+        <h2 className="h3">{wen.title}<Badge /></h2>
         <div className="card st-card st-data">
-          <p><Zh>{ai.about}</Zh></p>
-          <p className="muted"><Zh>{ai.dictate}</Zh></p>
-          {asked ? <Btn kind="text" className="st-forget" onClick={() => { forgetAnswers(); setAsked(false); toast(ai.forgot); }}>{ai.forget}</Btn> : null}
+          <p><Zh>{wen.about}</Zh></p>
+          <p className="muted"><Zh>{wen.dictate}</Zh></p>
+          {ok || asked ? (
+            <div className="st-texts">
+              {ok ? <Btn kind="text" onClick={() => { unagree(); setOk(false); toast(wen.askedAgain); }}>{wen.askAgain}</Btn> : null}
+              {asked ? <Btn kind="text" onClick={() => { forgetAnswers(); setAsked(false); toast(wen.forgot); }}>{wen.forget}</Btn> : null}
+            </div>
+          ) : null}
         </div>
+      </section>
+
+      <section>
+        <h2 className="h3">{about.title}</h2>
+        <div className="card st-card st-data"><p><b>{common.app}</b></p>{about.lines.map((x) => <p key={x} className="muted"><Zh>{x}</Zh></p>)}</div>
       </section>
 
       {backup ? (
@@ -120,10 +122,10 @@ export default function Settings() {
         <Sheet title={clearSheet.title} onClose={() => setClearing(false)}>
           <div className="st-sheet">
             <p>{clearSheet.about}</p>
-            <ul className="st-what">{clearSheet.items(heard, notes).map((x) => <li key={x}>{x}</li>)}</ul>
+            <ul className="st-what">{clearSheet.items(heard, notes, learn.groups.length).map((x) => <li key={x}>{x}</li>)}</ul>
             <p>{clearSheet.warn}</p>
             <Btn wide onClick={saveFile}><Download size={20} />{clearSheet.saveFirst}</Btn>
-            <Btn wide className="st-danger" onClick={() => { clearAll(); forgetAnswers(); setAsked(false); setClearing(false); toast(clearSheet.done); }}>{clearSheet.ok}</Btn>
+            <Btn wide className="st-danger" onClick={() => { deck.clear(); clearAll(); forgetAnswers(); forgetPicks(); setAsked(false); setClearing(false); toast(clearSheet.done); }}>{clearSheet.ok}</Btn>
             <Btn wide kind="text" onClick={() => setClearing(false)}>{clearSheet.no}</Btn>
           </div>
         </Sheet>

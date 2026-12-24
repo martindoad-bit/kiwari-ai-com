@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { chunksOf, segsOf, lapOf, plainOf, readingOf, readingStyle, rubyParts, type Marked } from './text';
+import { chunksOf, segsOf, lapOf, loose, plainOf, readingOf, readingStyle, rubyParts, seams, splitParts, splitSegs, type Marked, splitRead } from './text';
 
 describe('标在汉字上的读音', () => {
   it('拆成汉字和读音，别的字原样留着', () => {
@@ -79,4 +79,32 @@ describe('一句切成一个个能点的词', () => {
     expect(show({ ja: '中央線です', ruby: '{中央線|ちゅうおうせん}です', w: [[0, 2, '中央'], [2, 3, '線']] })).toEqual(['中央線<中央>|です']);
   });
   it('没有读音、没有词的也不出错', () => { expect(show({ ja: 'はい。' })).toEqual(['はい。']); });
+});
+describe('读音特别长的分两行', () => {
+  const of = (base: string, read: string) => splitRead({ read, n: [...read].length, w: [...base].reduce((n, c) => n + (/[!-~]/.test(c) ? 0.58 : 1), 0) });
+  it('价钱、电话号码：在数字前面断', () => { expect(of('3690円', 'さんぜんろっぴゃくきゅうじゅうえん')).toEqual(['さんぜんろっぴゃく', 'きゅうじゅうえん']); expect(of('090-0482-3965', 'ぜろきゅうぜろぜろよんはちにさんきゅうろくご')).toEqual(['ぜろきゅうぜろぜろよん', 'はちにさんきゅうろくご']); });
+  it('平常的词不分', () => { expect(of('救急車', 'きゅうきゅうしゃ')).toBeNull(); expect(of('108円', 'ひゃくはちえん')).toBeNull(); expect(of('大丈夫', 'だいじょうぶ')).toBeNull(); });
+});
+describe('太长的一块，从意思上能断的地方断', () => {
+  const of = (ruby: string) => { const [c] = chunksOf(ruby); return splitParts(c, seams(c)).map((x) => x.map((p) => (typeof p === 'string' ? p : p.base)).join('')).join('｜'); };
+  it('不断在词中间', () => {
+    expect(of('お{待|ま}ちいただくかもしれません。')).toBe('お待ち｜いただく｜かもしれ｜ません。');
+    expect(of('{確認|かくにん}していただけますか？')).toBe('確認して｜いただけ｜ますか？');
+    expect(of('{読|よ}み{取|と}ってください。')).toBe('読み取って｜ください。');
+    expect(of('お{一人様|ひとりさま}{1点|いってん}{限|かぎ}りです')).toBe('お一人様｜1点限り｜です');
+    expect(of('{安|やす}くできますけどね')).toBe('安くでき｜ますけどね');
+    expect(of('プレゼント{用|よう}ですか？')).toBe('プレゼント用｜ですか？');
+    // 「いただけ」里的「だけ」、「おいしかった」里的「しか」不是那个词
+    expect(of('お{気|き}に{召|め}していただけたら')).not.toContain('いた｜だけ'); expect(of('とてもおいしかったですね')).toBe('とてもおいしかった｜ですね');
+    expect(of('パクチーですか？……')).toBe('パクチー｜ですか？……');
+  });
+  it('放得下的不动；切不开的长词原样留着', () => { expect(of('お{願|ねが}いします。')).toBe('お願いします。'); expect(of('インフォメーション')).toBe('インフォメーション'); expect(of('{090-0482-3965|ぜろきゅうぜろ}')).toBe('090-0482-3965'); });
+  it('断开的地方，读音不再往右搭；词跨在两截上的，两半都还是它', () => {
+    const [c] = chunksOf('ご{注文|ちゅうもん}お{決|き}まりでしょうか'), ps = splitParts(c, seams(c));
+    expect(ps.length).toBeGreaterThan(1); for (const p of ps.slice(0, -1)) { const x = p.at(-1)!; expect(typeof x === 'string' || !x.end).toBe(true); }
+    const l = { ja: 'お待ちいただくかもしれません。', ruby: 'お{待|ま}ちいただくかもしれません。', w: [[0, 7, '待つ']] as [number, number, string][] }, out = splitSegs(segsOf(l)[0]);
+    expect(out.map((x) => x.map((y) => y.ja).join(''))).toEqual(['お待ち', 'いただく', 'かもしれ', 'ません。']);
+    expect(out.flat().every((x) => l.ja.slice(x.s, x.e) === x.ja)).toBe(true); expect(out[1][0].w).toBe('待つ');
+  });
+  it('短的几截包在一起，长的各走各的', () => { expect(loose(chunksOf('お{待|ま}ちください。')[0])).toBe(false); expect(loose(chunksOf('お{待|ま}ちいただくかもしれません。')[0])).toBe(true); });
 });

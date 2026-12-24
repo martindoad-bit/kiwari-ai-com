@@ -1,0 +1,39 @@
+/* 小牌：AI */
+.wen-ai{flex:none;display:inline-block;padding:0 5px;border-radius:6px;background:var(--pen);color:#fff;font-size:11px;font-weight:700;font-style:normal;line-height:17px;letter-spacing:.3px}
+.btn.primary .wen-ai{background:#fff;color:var(--accent-press)} .btn:disabled .wen-ai{opacity:.6}
+/* 头像 */
+.wen-face{position:relative;flex:none;display:grid;place-items:center;width:44px;height:44px;border-radius:50%;border:1.5px solid var(--pen);background:var(--light)}
+.wen-face img{width:36px;height:36px;object-fit:contain;transform:translateY(2px)} .wen-face b{font-size:17px;color:var(--pen)}
+.wen-face .wen-ai{position:absolute;right:-7px;bottom:-4px;border:1.5px solid var(--card);line-height:15px}
+.wen-face.big{width:64px;height:64px} .wen-face.big img{width:54px;height:54px} .wen-face.big b{font-size:26px}
+
+/* 喇叭：手机念 */
+.wen-say{flex:none;display:grid;place-items:center;width:44px;height:44px;border-radius:50%} .wen-say span{display:grid;place-items:center;width:34px;height:34px;border-radius:50%;background:var(--light);color:var(--accent)} .wen-say.on span{background:var(--accent);color:#fff}
+.wen-by{font-size:calc(14px*var(--fz));color:var(--muted)}
+
+/* 一句日文 */
+.wen-line{display:flex;align-items:flex-start;gap:4px} .wen-line>.wen-say{margin:-6px 0 0 -8px} .wen-line>div{flex:1;min-width:0}
+.wen-line .ja{font-size:calc(19px*var(--fz));line-height:1.55;font-weight:500} .wen-line .zh{font-size:calc(15px*var(--fz));line-height:1.6;color:var(--muted)}
+
+/* 值得改的几处 */
+.wen-fixes li{padding:12px 14px 6px} .wen-fixes li+li{border-top:1px solid var(--line)} .wen-fixes .was{display:flex;align-items:baseline;gap:8px;margin-bottom:6px;font-size:calc(15px*var(--fz));color:var(--muted);overflow-wrap:anywhere} .wen-fixes .was small{flex:none;font-size:calc(14px*var(--fz))} .wen-fixes .why{margin-top:4px;font-size:calc(15px*var(--fz));line-height:1.6} .wen-fixes .btn{margin-left:-10px}
+
+/* 回答：中文里夹着能点的日文 */
+.wen-prose{font-size:calc(17px*var(--fz));line-height:1.75;overflow-wrap:anywhere;user-select:text;-webkit-user-select:text} .wen-prose p+p{margin-top:4px}
+.wen-prose .dot{position:relative;padding-left:1em} .wen-prose .dot::before{content:'・';position:absolute;left:-.1em}
+.wen-word{display:inline;font:inherit;line-height:inherit;text-align:inherit;border-radius:6px;background-image:linear-gradient(to right,var(--mid) 50%,transparent 50%);background-size:6px 1.5px;background-repeat:repeat-x;background-position:left bottom;user-select:text;-webkit-user-select:text} .wen-word.on{background-color:var(--light)}
+/* 「」里的短短一截：跟着中文走，不单独成块 */
+.wen-prose .ja,.wen-prose .ja :is(.wd,.wg){display:inline} .wen-prose span.ja.rb{line-height:inherit} .wen-prose:has(rt) p{line-height:2.05}
+@media(hover:hover){.wen-word:hover{background-color:var(--light)}}
+
+/* 发出去之前 */
+.wen-ok{display:grid;gap:10px;font-size:calc(15px*var(--fz));line-height:1.65} .wen-ok .pair{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:6px}
+
+/* 在等 */
+.wen-wait{display:flex;align-items:center;gap:10px;min-height:52px;color:var(--muted)} .wen-wait .btn{margin-left:auto}
+.wen-wait span{display:flex;gap:4px} .wen-wait i{width:6px;height:6px;border-radius:50%;background:var(--mid);animation:wen 1s infinite alternate} .wen-wait i:nth-child(2){animation-delay:.25s} .wen-wait i:nth-child(3){animation-delay:.5s}
+@keyframes wen{from{opacity:.25}}
+.wen-bad{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 10px 10px 14px;border-radius:16px;background:var(--warm-soft);font-size:calc(15px*var(--fz));line-height:1.5} .wen-bad .btn{flex:none}
+
+/* 键盘弹出来的时候 */
+.task.kb{position:fixed;left:0;right:0} .task.kb .taskbar{display:none}

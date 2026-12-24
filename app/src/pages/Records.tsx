@@ -1,61 +1,74 @@
-/** 练习记录 /records：每天听了几段、多久、记了几条；各个场景里听过多少。只摆数，不评价 */
-import { useMemo } from 'react';
-import { SCENES } from '../content';
+/** 听过的 /records：没听完的、按日子列的；?show=later 回头再听，?show=sure 会了的。点了再听。不数连续几天，不比多少 */
+import { useMemo, useState } from 'react';
+import { Headphones } from 'lucide-react';
 import { common, records } from '../copy';
-import { dayNo, headOf } from '../engine';
-import { sceneNoOf } from '../queue';
-import { useLearn } from '../store';
-import type { Day, Learn } from '../types';
-import { Btn, Link, Zh } from '../ui';
-import { dayLabel } from './book-kit';
-import { Empty, useKeepScroll, useKept } from './ca-kit';
+import { dayNo, halfClips, headOf, heardClips, laterClips, sceneNoOf, setSure, stopAt, sureClips, unstop } from '../engine';
+import { playAll } from '../play/open';
+import { replace, usePath } from '../router';
+import { getLearn, update, useLearn } from '../store';
+import type { Learn } from '../types';
+import { Btn } from '../ui';
+import { signOf } from '../world';
+import { dayLabel } from './day';
+import { ClipRow, Empty, useKeepScroll, useKept } from './ca-kit';
 import './Records.css';
 
-/** 做了点什么的日子，新的在前。空着的日子不列 */
-export const daysOf = (l: Learn): (Day & { day: number })[] => Object.entries(l.days).map(([k, d]) => ({ day: Number(k), ...d })).filter((d) => d.clips || d.notes).sort((a, b) => b.day - a.day);
-/** 上一版听过的，没有按天记下来 */
-export function beforeOf(l: Learn): number {
-  const first = Math.min(...daysOf(l).map((d) => d.day));
-  return Object.values(l.clips).filter((c) => c.heard && (!c.at || dayNo(c.at) < first)).length;
-}
-/** 每个场景里听过几段，多的在前 */
-export function heardByScene(l: Learn): { no: number; name: string; n: number }[] {
-  const m = new Map<number, number>();
-  for (const [id, c] of Object.entries(l.clips)) { if (c.heard && headOf(id)) { const no = sceneNoOf(id); m.set(no, (m.get(no) ?? 0) + 1); } }
-  return SCENES.filter((s) => m.has(s.no)).map((s) => ({ no: s.no, name: s.name, n: m.get(s.no)! })).sort((a, b) => b.n - a.n);
+export interface HeardDay { /** 第几天。0 = 没留下日子 */ day: number; ids: string[] }
+/** 一段只列在最近一次听的那天。没留下日子的（很早以前的记录）放最后 */
+export function byDay(l: Pick<Learn, 'clips'>, ids: string[]): HeardDay[] {
+  const out: HeardDay[] = [];
+  for (const id of ids) { const at = l.clips[id]?.at ?? 0, day = at > 0 ? dayNo(at) : 0; if (out.at(-1)?.day === day) out.at(-1)!.ids.push(id); else out.push({ day, ids: [id] }); }
+  return out;
 }
 
-/** 横条：跟这一栏里最长的比 */
-const Bar = ({ of }: { of: number }) => <i className="rc-bar" aria-hidden="true">{of > 0 ? <i style={{ width: `${Math.max(1.5, of * 100)}%` }} /> : null}</i>;
-const FEW = 14;
+type Show = 'all' | 'later' | 'sure';
+/** 一次列多少；没听完的先列几段 */
+const FEW = 40, HALF = 3;
+/** 打开时在里面的，取消了也先留在眼前，点错了能点回来 */
+const useStay = (get: (l: Learn) => string[]) => { const [was] = useState(() => get(getLearn())), now = get(useLearn()); return [...now.filter((x) => !was.includes(x)), ...was]; };
+
+/** 没听完的。点了「去掉」的先留在原地，写「放回来」；停在哪句、哪天停的，记着原来的 */
+function useHalf(learn: Learn) {
+  const [was] = useState(() => halfClips(getLearn()).map((id) => ({ id, stop: getLearn().clips[id].stop!, at: getLearn().clips[id].stopAt ?? 0 })));
+  return useMemo(() => { const old = new Set(was.map((x) => x.id)); return [...halfClips(learn).filter((id) => !old.has(id)).map((id) => ({ id, stop: learn.clips[id].stop!, at: learn.clips[id].stopAt ?? 0 })), ...was.filter((x) => !learn.clips[x.id]?.sure)]; }, [learn, was]);
+}
+
 export default function Records() {
-  const learn = useLearn(), [more, setMore] = useKept('rcMore', FEW);
+  const learn = useLearn(), want = new URLSearchParams(usePath().split('?')[1] ?? '').get('show'), [more, setMore] = useKept('rcMore', FEW), [allHalf, setAllHalf] = useKept('rcHalf', false);
   useKeepScroll();
-  const { days, before, scenes } = useMemo(() => ({ days: daysOf(learn), before: beforeOf(learn), scenes: heardByScene(learn) }), [learn]);
-  const today = dayNo(Date.now()), long = Math.max(1, ...days.map((d) => d.secs)), most = Math.max(1, ...scenes.map((s) => s.n)), sum = (k: 'clips' | 'secs') => days.reduce((n, d) => n + d[k], 0);
+  const later = useStay(laterClips), sure = useStay(sureClips), heard = useMemo(() => heardClips(learn), [learn]), half = useHalf(learn);
+  const lists: Record<Show, string[]> = { all: heard, later, sure }, tabs = (['all', 'later', 'sure'] as const).filter((k) => k === 'all' || lists[k].length);
+  const now = tabs.find((k) => k === want) ?? 'all', ids = lists[now], by = { by: now === 'later' ? 'later' : 'heard' } as const, days = useMemo(() => byDay(learn, heard.slice(0, more)), [learn, heard, more]);
+  const today = dayNo(Date.now()), secs = learn.days[String(today)]?.secs ?? 0, n = heard.filter((id) => learn.clips[id].at > 0 && dayNo(learn.clips[id].at) === today).length;
+  const row = (id: string) => {
+    const c = headOf(id), on = !!learn.clips[id]?.sure; if (!c) return null;
+    return <ClipRow key={id} c={c} ids={ids} by={by} place={signOf(sceneNoOf(id))} seen={now !== 'all'} right={now === 'sure' ? <Btn kind="text" onClick={() => update((l) => setSure(l, id, Date.now(), !on))}>{on ? records.putBack : records.sure}</Btn> : undefined} />;
+  };
 
-  if (!days.length && !before) return <main className="page"><h1 className="h1">{records.title}</h1><Empty to={learn.range ? '/listen' : '/'} label={records.toListen}>{records.empty}</Empty></main>;
+  if (!heard.length && !later.length && !half.length && !sure.length) return <main className="page"><h1 className="h1">{records.title}</h1><Empty to="/" label={records.toHome}>{records.empty}</Empty></main>;
   return (
     <main className="page rc">
-      <h1 className="h1">{records.title}</h1>
-      <div className="rc-sum">
-        {sum('clips') ? <p>{records.total(sum('clips'), sum('secs'))}</p> : null}
-        {before ? <p className={sum('clips') ? 'muted' : undefined}>{records.before(before)}</p> : null}
-        {days.length ? null : <p className="muted"><Zh>{records.fromNow}</Zh></p>}
-      </div>
-      {days.length ? (
+      <div className="rc-head"><h1 className="h1">{records.title}</h1>{ids.length > 1 && now !== 'sure' ? <Btn kind="text" onClick={() => { const xs = ids.filter((id) => !learn.clips[id]?.sure); playAll(by, xs.length ? xs : ids); }}><Headphones size={18} aria-hidden="true" />{records.play}</Btn> : null}</div>
+      {n || secs >= 30 ? <p className="rc-today">{records.today(n, secs)}</p> : null}
+      {tabs.length > 1 ? (
+        <div className="rc-tabs" role="group" aria-label={records.tabs.label}>
+          {tabs.map((k) => <button key={k} type="button" aria-pressed={now === k} onClick={() => { replace(k === 'all' ? '/records' : `/records?show=${k}`); setMore(FEW); }}>{records.tabs[k]}{k === 'all' ? null : <> <small>{lists[k].length}</small></>}</button>)}
+        </div>
+      ) : null}
+      {now === 'all' && half.length ? (
         <section>
-          <h2 className="ca-h2">{records.byDay}</h2>
-          <ul className="card rc-list">{days.slice(0, more).map((d) => <li key={d.day}><b>{dayLabel(d.day, today)}</b><div><Bar of={d.secs / long} /><span><Zh>{records.day(d)}</Zh></span></div></li>)}</ul>
-          {days.length > more ? <Btn kind="text" wide onClick={() => setMore(more + 30)}>{common.showMore}</Btn> : null}
+          <h2 className="ca-h2">{records.half}</h2>
+          <div className="ca-list">{half.slice(0, allHalf ? undefined : HALF).map(({ id, stop, at }) => {
+            const c = headOf(id)!, on = learn.clips[id]?.stop !== undefined;
+            return <ClipRow key={id} c={c} ids={half.map((x) => x.id)} by={{ by: 'heard' }} place={signOf(sceneNoOf(id))} seen={false} stop={learn.clips[id]?.stop ?? stop} right={<Btn kind="text" className="rc-off" aria-label={on ? records.takeFor(c.s ?? c.title) : undefined} onClick={() => update((l) => (on ? unstop(l, id) : stopAt(l, id, stop, at)))}>{on ? records.take : records.putBack}</Btn>} />;
+          })}</div>
+          {!allHalf && half.length > HALF ? <Btn kind="text" wide onClick={() => setAllHalf(true)}>{common.moreClips(half.length - HALF)}</Btn> : null}
         </section>
       ) : null}
-      {scenes.length ? (
-        <section>
-          <h2 className="ca-h2">{records.byScene}</h2>
-          <ul className="card rc-list by">{scenes.map((s) => <li key={s.no}><Link to={`/scene/${s.no}`}><b>{s.name}</b><Bar of={s.n / most} /><span>{records.clips(s.n)}</span></Link></li>)}</ul>
-        </section>
-      ) : null}
+      {now !== 'all' ? <div className="ca-list rc-list">{ids.slice(0, more).map(row)}</div> : days.map((d) => (
+        <section key={d.day}><h2 className="ca-h2">{d.day ? dayLabel(d.day, today) : records.before}</h2><div className="ca-list rc-list">{d.ids.map(row)}</div></section>
+      ))}
+      {ids.length > more ? <Btn kind="text" wide onClick={() => setMore(more + FEW)}>{common.showMore}</Btn> : null}
     </main>
   );
 }

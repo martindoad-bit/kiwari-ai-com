@@ -1,0 +1,257 @@
+/**
+ * 存到手机：一个地方的录音、内容、画整个存进浏览器的缓存仓库，没网也能放。
+ * 仓库单独一个（SAVED），平时听过的录音放在另一个、满 800 条会挤掉旧的，这个不会。取的时候在 tools/sw.template.js 的 media()。
+ * 存了哪些写在仓库自己里面（清单），仓库被清掉时清单也一起没了，不会对不上。
+ * 清单有两种：整个地方的（saved/5.json、saved/5.3.json），和挑着存的几段（saved/pick.json）。
+ */
+import { useEffect, useSyncExternalStore } from 'react';
+import { crowdFor } from './audio/crowd';
+import { getClip, getUnit, SCENES, UNITS, unitOf, V } from './content';
+import sizes from './data/sizes.json';
+import { headOf, isLong, poolOf } from './engine';
+import { keep } from './store';
+import type { Clip, Learn, Unit } from './types';
+import { clipArt, sceneArt } from './world';
+import { faceOf } from './world/cast';
+
+/** 跟 tools/sw.template.js 里的一样，改名要一起改 */
+export const SAVED = 'k16-saved';
+/** 带着它去取，service worker 不插手，不会在平时的仓库里再存一份 */
+const DIRECT = { headers: { 'X-Save': '1' } };
+
+/** 大场景的号变成它里面的小节 */
+const unitsIn = (place: string) => (UNITS[place] ? [place] : SCENES.find((s) => String(s.no) === place)?.units ?? []);
+/** 列表里会出现哪几段，跟挑对话是同一条规则：长对话里有一截在这儿的也算 */
+const clipsIn = (places: string[]) => poolOf({ clips: {} } as Learn, { places, levels: [], fresh: false });
+/** 一个地方都没挑 = 全部 */
+const placesOf = (places: string[]) => (places.length ? [...new Set(places)] : SCENES.map((s) => String(s.no)));
+/** 一段对话的录音大约一秒 11.7 KB（整段的一份，一句一句的一份）。随便挑 22 段，跟真的差不到一成 */
+const RATE = 11.7;
+/** 一共几段，大约多大（KB）。ids：只要这几段 */
+export function sizeOf(places: string[], ids?: string[]): { clips: number; kb: number } {
+  if (ids) return { clips: ids.length, kb: ids.reduce((n, id) => n + (headOf(id)?.sec ?? 60) * RATE, sizes.all) };
+  const ps = placesOf(places);
+  return { clips: clipsIn(places).length, kb: ps.reduce((n, p) => n + ((sizes as Record<string, number>)[p] ?? 0), sizes.all) };
+}
+/** 内容里所有的录音。跟 tools/offline-size.mjs 是同一条规则 */
+export function soundsIn(x: unknown, out = new Set<string>()): Set<string> {
+  if (Array.isArray(x)) for (const y of x) soundsIn(y, out);
+  else if (x && typeof x === 'object') for (const [k, v] of Object.entries(x)) if ((k === 'recording' || k === 'path') && typeof v === 'string') { if (v) out.add(v); } else soundsIn(v, out);
+  return out;
+}
+
+/** 哪儿都用得上的图：地图、文桑、花酱。没有它们，断网打开首页是一片空地。tools/offline-size.mjs 里也有一份 */
+const PICTURES = ['town.avif', 'town.webp', 'wen-face.webp', 'f-wen.webp', 'f-huahua.webp'];
+const audio = (x: unknown) => [...soundsIn(x)].map((f) => `./audio/${f}`), json = (n: string) => `./content/${n}.json?v=${V}`;
+/** 放这几段要用的画、头像、背景人声 */
+const extras = (clips: Clip[]) => [...clips.map((c) => clipArt(c)), ...new Set(clips.flatMap((c) => c.lines.map((l) => faceOf(c, l))).map((f) => f && `./art/f-${f}.webp`)), ...new Set(clips.filter((c) => c.noise === 1).map((c) => crowdFor(c.lv)))].filter((x): x is string => !!x);
+/** 存哪儿都要带上的：词典、目录、地图 */
+const BASE = [...['words', 'grammar', 'index', 'asks'].map(json), ...PICTURES.map((x) => `./art/${x}`)];
+/** 只存一段要哪些。内容放第一个，看它就知道是哪一版的 */
+const filesOf = (c: Clip) => [...new Set([json(isLong(c.id) ? 'long' : unitOf(c.id)), ...audio(c), ...extras([c])])];
+/** 要存的一组：一段对话（clip）的录音，或者内容、问法、题、画。有 clip 的才算进「存了几段」 */
+interface Batch { files: string[]; clip?: string }
+async function batchesOf(place: string): Promise<Batch[]> {
+  const us = unitsIn(place), units: Unit[] = [], longs: Clip[] = [];
+  for (const u of us) units.push(await getUnit(u));
+  for (const l of clipsIn([place]).filter((c) => isLong(c.id))) { const c = await getClip(l.id); if (c) longs.push(c); }
+  const clips = [...units.flatMap((u) => u.clips), ...longs], art = us.map((u) => sceneArt(UNITS[u].scene)).filter((x): x is string => !!x);
+  // 内容先存：哪怕只存了一半，存好的那几段也放得出来
+  return [
+    { files: [...us.map(json), ...(longs.length ? [json('long')] : []), ...BASE] },
+    ...clips.map((c) => ({ clip: c.id, files: audio(c) })),
+    { files: [...new Set([...audio(units.map((u) => [u.asks, u.say, u.keywords, u.tests, u.bank])), ...art, ...extras(clips)])] },
+  ];
+}
+
+/* ---------- 现在怎么样 ---------- */
+export interface Saved {
+  /** look 还在看存了没有；none 没存；some 存了一部分；busy 正在存；done 都存好了 */
+  at: 'look' | 'none' | 'some' | 'busy' | 'done';
+  clips: number; all: number;
+  /** 为什么停下的：没网；放不下，还差几 KB */
+  why?: 'offline' | 'full'; need?: number;
+  /** 是连着这几个地方一起存的，不能单独删 */
+  inside?: string[];
+  /** 有自己的清单，删得掉。没有的：这里有几段是单独挑着存的 */
+  own?: true;
+}
+/** ids：存齐了的几段 */
+interface List { v: string; done: boolean; clips: number; all: number; files: string[]; ids?: string[] }
+/** 挑着存的：每一段要哪些文件（开始存的时候就写上，删的时候才不会漏），存齐了的是哪几段 */
+interface Picks { base: string[]; of: Record<string, string[]>; got: string[] }
+const states = new Map<string, Saved>(), subs = new Set<() => void>(), jobs = new Map<string, AbortController>();
+const set = (key: string, s: Saved) => { states.set(key, s); subs.forEach((f) => f()); };
+const keyOf = (places: string[], ids?: string[]) => (ids ? `|${[...ids].sort().join()}` : placesOf(places).join());
+/** 正在存的那一批里包着这几段：一边存一边听，「没听过的」会越来越少，进度不能因此不见 */
+const inJob = (key: string): string | undefined => { if (jobs.has(key)) return key; if (key[0] !== '|') return undefined; const ids = key.slice(1).split(','); return [...jobs.keys()].find((k) => { if (k[0] !== '|') return false; const all = new Set(k.slice(1).split(',')); return ids.every((x) => all.has(x)); }); };
+/** 没网时从仓库里取录音的是 service worker。它没装好，存了也放不出来，就不能写「没网也能听」 */
+let works = false;
+export const canSave = () => works;
+if (typeof caches !== 'undefined' && typeof navigator !== 'undefined' && 'serviceWorker' in navigator) void navigator.serviceWorker.ready.then(() => { works = true; void lookAgain(); });
+/** 整个存好了的几处；存着的每一段，不管是跟着地方存的还是挑着存的 */
+let kept: string[] = [], have: ReadonlySet<string> = new Set();
+const idsIn = (p: string) => clipsIn([p]).map((c) => c.id);
+
+const listUrl = (name: string) => new URL(`./saved/${name}.json`, document.baseURI).href, full = (f: string) => new URL(f, document.baseURI).href;
+const readJson = async <T>(c: Cache, name: string): Promise<T | null> => { try { const r = await c.match(listUrl(name)); return r ? await r.json() as T : null; } catch { return null; } };
+const writeJson = (c: Cache, name: string, x: List | Picks) => c.put(listUrl(name), new Response(JSON.stringify(x), { headers: { 'Content-Type': 'application/json' } }));
+/** 抽几个看看录音真的在不在：浏览器自己会清东西 */
+const there = async (c: Cache, files: string[]) => { const n = files.length; for (const i of [0, n >> 1, n - 1]) if (files[i] && !(await c.match(files[i]))) return false; return true; };
+/** 一个地方的清单 */
+const readList = async (c: Cache, place: string): Promise<List | null> => { const l = await readJson<List>(c, place); return l?.done && !(await there(c, l.files)) ? { ...l, done: false, ids: [] } : l; };
+const readPicks = async (c: Cache): Promise<Picks | null> => { const p = await readJson<Picks>(c, 'pick'); return p && p.got.length && !(await there(c, [p.of[p.got[0]]?.[1], p.of[p.got.at(-1)!]?.at(-1)].filter((x): x is string => !!x))) ? { ...p, got: [] } : p; };
+/** 仓库里所有的清单 */
+interface All { lists: Map<string, List>; picks: Picks | null }
+async function readAll(c: Cache): Promise<All> {
+  const lists = new Map<string, List>();
+  for (const r of await c.keys()) { const p = /\/saved\/([\d.]+)\.json$/.exec(new URL(r.url).pathname)?.[1], l = p && await readList(c, p); if (p && l) lists.set(p, l); }
+  return { lists, picks: await readPicks(c) };
+}
+const open = async () => (works && (await caches.has(SAVED).catch(() => false)) ? caches.open(SAVED) : null);
+async function lookAgain(but?: string) {
+  const c = await open(), found: All = c ? await readAll(c) : { lists: new Map(), picks: null }, { lists, picks } = found;
+  const now = [...lists].filter(([, l]) => l.done).map(([p]) => p), ids = new Set([...lists].flatMap(([p, l]) => (l.done ? idsIn(p) : l.ids ?? [])).concat(picks?.got ?? []));
+  if (now.join() !== kept.join() || ids.size !== have.size || [...ids].some((x) => !have.has(x))) { kept = now; have = ids; subs.forEach((f) => f()); }
+  for (const k of [...states.keys()]) if (k !== but) { const [ps, only] = k.split('|'); void look(ps ? ps.split(',') : [], only?.split(','), found); }
+}
+
+/** 看看存了没有。正在存的不动 */
+export async function look(places: string[], ids?: string[], found?: All) {
+  const key = keyOf(places, ids), want = ids ?? clipsIn(places).map((c) => c.id), all = want.length;
+  if (jobs.has(key)) return;
+  const c = await open(); if (!c) { set(key, { at: 'none', clips: 0, all }); return; }
+  const { lists, picks } = found ?? await readAll(c), whole = [...lists].filter(([, l]) => l.done && l.v === V).map(([p]) => [p, new Set(idsIn(p))] as const);
+  const got = new Set([...[...lists.values()].flatMap((l) => l.ids ?? []), ...[...lists].flatMap(([p, l]) => (l.done ? idsIn(p) : [])), ...picks?.got ?? []]), clips = want.filter((x) => got.has(x)).length;
+  let done: boolean, own: boolean, inside: string[] | undefined;
+  if (ids) {
+    // 内容换过一版的，录音可能多了，要再对一遍
+    const mine = new Set(picks?.got.filter((x) => picks.of[x]?.[0]?.endsWith(`v=${V}`))), left = ids.filter((x) => !mine.has(x));
+    done = all > 0 && left.every((x) => whole.some(([, s]) => s.has(x))); own = ids.some((x) => picks?.of[x]);
+    if (done && !own) inside = whole.filter(([, s]) => ids.some((x) => s.has(x))).map(([p]) => p);
+  } else {
+    const ps = placesOf(places), by = ps.map((p) => (whole.some(([x]) => x === p) ? p : UNITS[p] && whole.some(([x]) => x === String(UNITS[p].scene)) ? String(UNITS[p].scene) : null));
+    done = by.every((x) => x !== null); own = ps.some((p) => lists.has(p));
+    if (done && !own) inside = [...new Set(by as string[])];
+  }
+  // 整个大场景都存了，里面一件事就只写它：不把别的地方也列出来
+  if (inside && inside.length > 1) inside = inside.filter((p) => !UNITS[p] || !inside!.includes(String(UNITS[p].scene)));
+  if (!jobs.has(key)) set(key, { at: done ? 'done' : clips || own ? 'some' : 'none', clips, all, ...(inside ? { inside } : {}), ...(own ? { own } : {}) });
+}
+const watch = (f: () => void) => { subs.add(f); return () => { subs.delete(f); }; };
+/** 不写地方：整个存好了的有哪几处（「5」「5.3」）；写了：这几处存得怎么样了；再写 ids：只看这几段 */
+export function useSaved(): string[];
+export function useSaved(places: string[], ids?: string[]): Saved;
+export function useSaved(places?: string[], ids?: string[]): Saved | string[] {
+  const key = places ? keyOf(places, ids) : '';
+  // 挑法换来换去，用过的不留着：每次再看都要跟着看一遍
+  useEffect(() => { if (!places) return; void look(places, ids); return () => { if (ids && !jobs.has(key)) states.delete(key); }; }, [key]); // eslint-disable-line react-hooks/exhaustive-deps
+  return useSyncExternalStore<Saved | string[]>(watch, () => (places ? states.get(inJob(key) ?? key) ?? LOOK : kept));
+}
+const LOOK: Saved = { at: 'look', clips: 0, all: 0 };
+/** 存着的每一段：跟着地方存的、存了一半的、挑着存的，都算 */
+export const useSavedClips = (): ReadonlySet<string> => useSyncExternalStore(watch, () => have);
+/** 这一段存着，没网也放得出来 */
+export const isStored = (id: string) => have.has(id);
+/** 没网时，这张列表里存着的几段。有网，或者一段都没存：原样还回去 */
+export const stored = (ids: string[], online = navigator.onLine): string[] => { if (online || !have.size) return ids; const x = ids.filter((id) => have.has(id)); return x.length ? x : ids; };
+
+/* ---------- 存 ---------- */
+/** 同时取几个；一个等多久、试几次 */
+const LANES = 4, WAIT = 30_000, TRIES = 3;
+class Stop extends Error { constructor(public why: 'offline' | 'full') { super(why); } }
+const pause = (ms: number) => new Promise((ok) => setTimeout(ok, ms));
+/** 网上没有这个文件时返回 false，不算在清单里 */
+async function fetchOne(c: Cache, url: string, signal: AbortSignal): Promise<boolean> {
+  if (await c.match(url)) return true;
+  // 平时听过、已经在手机里的，抄一份就行
+  const had = await caches.match(url);
+  let r = had;
+  for (let i = 1; !r; i++) {
+    if (signal.aborted) return true;
+    const one = new AbortController(), end = () => one.abort(), t = setTimeout(end, WAIT); signal.addEventListener('abort', end);
+    try { const x = await fetch(url, { ...DIRECT, signal: one.signal }); if (x.status === 404) return false; if (x.status !== 200) throw new Error(String(x.status)); r = new Response(await x.blob(), { headers: { 'Content-Type': x.headers.get('Content-Type') ?? 'audio/mpeg' } }); }
+    catch { if (signal.aborted) return true; if (i >= TRIES || !navigator.onLine) throw new Stop('offline'); await pause(800 * i); }
+    finally { clearTimeout(t); signal.removeEventListener('abort', end); }
+  }
+  try { await c.put(url, r); } catch { throw new Stop('full'); }
+  return true;
+}
+/** 还剩多少地方（KB）。问不出来就当够 */
+async function room(): Promise<number> { try { const e = await navigator.storage.estimate(); return e.quota ? (e.quota - (e.usage ?? 0)) / 1024 : Infinity; } catch { return Infinity; } }
+
+/** 挑着存的清单：几件事同时在改时，一个一个来 */
+let turn: Promise<unknown> = Promise.resolve();
+const editPicks = (c: Cache, f: (p: Picks) => void): Promise<void> => {
+  const go = async () => { const p = await readJson<Picks>(c, 'pick') ?? { base: [], of: {}, got: [] }; f(p); if (Object.keys(p.of).length) await writeJson(c, 'pick', p); else await c.delete(listUrl('pick')); }, x = turn.then(go);
+  turn = x.catch(() => {}); return x;
+};
+/** 开始存，或者接着存。存过的跳过去。ids：只存这几段 */
+export async function save(places: string[], ids?: string[]) {
+  const key = keyOf(places, ids), { clips: all, kb } = sizeOf(places, ids);
+  if (jobs.has(key)) return;
+  const ctl = new AbortController(), { signal } = ctl; jobs.set(key, ctl); keep();
+  const was = states.get(key), base = was?.at === 'some' ? was.clips : 0;
+  // 接着存的时候，先把存过的过一遍，数字不往回跳
+  let clips = 0; const busy = () => { if (!signal.aborted) set(key, { at: 'busy', clips: Math.max(base, clips), all }); };
+  busy();
+  let stop: Stop | null = null; const seen = new Set<string>();
+  /** 一组文件，同时取几个。返回网上没有的 */
+  const take = async (c: Cache, files: string[]) => { const queue = [...files], lost: string[] = []; await Promise.all(Array.from({ length: LANES }, async () => { for (let u = queue.shift(); u && !signal.aborted; u = queue.shift()) if (!(await fetchOne(c, u, signal))) lost.push(u); })); return lost; };
+  const tooBig = () => { throw new Stop('full'); }, offline = () => { throw new Stop('offline'); };
+  try {
+    const c = await caches.open(SAVED), left = kb * (1 - base / Math.max(1, all)), free = await room();
+    if (free < left * 1.05) throw new Stop('full');
+    if (ids) await savePicks(c); else for (const p of placesOf(places)) { await savePlace(c, p); if (signal.aborted) break; }
+  } catch (e) { stop = e instanceof Stop ? e : new Stop(navigator.onLine ? 'full' : 'offline'); ctl.abort(); }
+  jobs.delete(key); clips = Math.max(base, clips);
+  if (stop) set(key, { at: clips ? 'some' : 'none', clips, all, own: true, ...(stop.why === 'offline' ? { why: 'offline' } : { why: 'full', need: Math.ceil(kb * (1 - clips / Math.max(1, all))) }) });
+  else await look(places, ids);
+  await lookAgain(key);
+
+  async function savePlace(c: Cache, p: string) {
+    const batches = await batchesOf(p).catch(offline), files = [...new Set(batches.flatMap((b) => b.files))].map(full), total = batches.filter((b) => b.clip).length, old = await readList(c, p);
+    const lost = new Set<string>(), mine: string[] = [];
+    const write = (done: boolean) => writeJson(c, p, { v: V, done, clips: mine.length, all: total, ids: [...new Set([...mine, ...(done ? [] : old?.ids ?? [])])], files: [...new Set([...files, ...(done ? [] : old?.files ?? [])])].filter((u) => !lost.has(u)) }).catch(tooBig);
+    await write(false);
+    for (const b of batches) {
+      for (const u of await take(c, b.files.map(full))) lost.add(u);
+      if (signal.aborted) break;
+      if (b.clip) { mine.push(b.clip); seen.add(b.clip); clips = seen.size; busy(); if (mine.length % 5 === 0) await write(false); }
+    }
+    await write(!signal.aborted);
+    if (signal.aborted) return;
+    // 上一版的内容、换掉了的录音，新的存齐了再丢
+    const now = new Set(files); await sweep(c, (old?.files ?? []).filter((u) => !now.has(u)));
+  }
+  async function savePicks(c: Cache) {
+    const list = (await Promise.all(ids!.map((id) => getClip(id))).catch(offline)).filter((x): x is Clip => !!x), of = Object.fromEntries(list.map((x) => [x.id, filesOf(x).map(full)])), had = Object.values((await readPicks(c))?.of ?? {}).flat();
+    await editPicks(c, (p) => { p.base = BASE.map(full); for (const id in of) p.of[id] = [...new Set([...of[id], ...p.of[id] ?? []])]; }).catch(tooBig);
+    await take(c, BASE.map(full));
+    let fresh: string[] = []; const write = () => { const now = fresh; fresh = []; return editPicks(c, (p) => { for (const id of now) { p.of[id] = of[id]; p.got = [...new Set([...p.got, id])]; } }).catch(tooBig); };
+    for (const { id } of list) {
+      if (signal.aborted) break;
+      const lost = await take(c, of[id]); if (signal.aborted) break;
+      of[id] = of[id].filter((u) => !lost.includes(u)); fresh.push(id); seen.add(id); clips = seen.size; busy(); if (fresh.length === 5) await write();
+    }
+    await write(); if (!signal.aborted) await sweep(c, had);
+  }
+}
+/** 停下。存好的留着，下次接着 */
+export const pauseSave = (places: string[], ids?: string[]) => { jobs.get(inJob(keyOf(places, ids)) ?? '')?.abort(); };
+/** 丢掉这些文件，清单上还有的留着 */
+async function sweep(c: Cache, files: Iterable<string>) {
+  const gone = new Set(files); if (!gone.size) return;
+  const { lists, picks } = await readAll(c), stay = new Set([...[...lists.values()].flatMap((l) => l.files), ...picks ? [...picks.base, ...Object.values(picks.of).flat()] : []]);
+  await Promise.all([...gone].filter((f) => !stay.has(f)).map((f) => c.delete(f)));
+}
+/** 从手机里删掉，别的地方也要用的录音留着。删整个地方的时候，这里挑着存的几段也一起；写了 ids：只删挑着存的这几段 */
+export async function drop(places: string[], ids?: string[]) {
+  const key = keyOf(places, ids), ps = ids ? [] : placesOf(places), out = new Set(ids ?? clipsIn(places).map((c) => c.id)); jobs.get(key)?.abort();
+  const c = await caches.open(SAVED), gone: string[] = [];
+  for (const p of ps) { gone.push(...(await readList(c, p))?.files ?? []); await c.delete(listUrl(p)); }
+  await editPicks(c, (p) => { for (const id of Object.keys(p.of)) if (out.has(id)) { gone.push(...p.of[id]); delete p.of[id]; } p.got = p.got.filter((id) => p.of[id]); if (!Object.keys(p.of).length) gone.push(...p.base); });
+  await sweep(c, gone);
+  if (!(await c.keys()).length) await caches.delete(SAVED);
+  await look(places, ids); await lookAgain(key);
+}

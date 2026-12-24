@@ -1,0 +1,6 @@
+/* 方的，角圆一点：跟地图上的像素画是一套，耳朵、帽子也不会被切掉 */
+.fc{flex:none;display:grid;place-items:center;border-radius:30%;overflow:hidden;background:#f6e8c9;box-shadow:inset 0 0 0 1.5px #7a5b4340;color:var(--pen);font-weight:600;line-height:1;user-select:none;-webkit-user-select:none}
+.fc img:not([hidden]){display:block;width:100%;height:100%;max-width:none}
+.fc.is-huahua{background:#fbe0da} .fc.is-ting,.fc.is-puppy,.fc.is-sparrow,.fc.is-tanuki{background:#dfe9f3} .fc.is-wen{background:#fff0bf} .fc.is-station,.fc.is-grocer,.fc.is-bear{background:#e2edc8}
+/* 素的：四种安静的底色 */
+.fc.t0{background:#eee4d0} .fc.t1{background:#e3e9d6} .fc.t2{background:#e4e5e8} .fc.t3{background:#f1e0d3} .fc.tme{background:#f7ddcf}

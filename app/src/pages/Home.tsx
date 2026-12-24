@@ -1,92 +1,85 @@
-/** 首页「听」：选好的场景和难度，一点就开始放。第一次打开，先选一件最近会遇到的事 */
-import { useEffect, useMemo, useState, type ReactNode } from 'react';
-import { Bookmark, ChevronDown, ChevronRight, ListMusic, MessageCircle, NotebookPen } from 'lucide-react';
-import { getHas, SCENES, UNITS } from '../content';
-import { common, home } from '../copy';
-import { countOf, dayNo, fitWant, lastNotes, laterClips, poolOf, sayAgain, setRange } from '../engine';
-import { current, openFrom, remember } from '../queue';
+/** 首页：岛上。接着听、街区地图、别的地方。不问问题，不替他挑 */
+import type { ReactNode } from 'react';
+import { Bookmark, ChevronRight, Headphones, History, NotebookPen, Play, WifiOff } from 'lucide-react';
+import { SCENES, unitOf, UNITS } from '../content';
+import { common, find, home, place } from '../copy';
+import { halfClips, heardClips, laterClips, sceneNoOf } from '../engine';
+import { deck, useDeck } from '../play/deck';
+import { playFilter, playList } from '../play/open';
+import { isMade } from '../play/virtual';
 import { go } from '../router';
-import { Kbd } from '../steps/practice';
-import { getLearn, update, useLearn } from '../store';
-import type { Range, Want } from '../types';
-import { Btn, Cover, Link, Zh } from '../ui';
+import { useLearn } from '../store';
+import { Link } from '../ui';
 import InstallHint from '../ui/InstallHint';
 import { useKeys } from '../ui/keys';
-import { warm } from './Listen';
-import { LevelSheet, PlaceSheet, placeName, type Place } from './RangeSheet';
+import { ScenePic } from '../world';
+import { useSavedClips } from '../offline';
+import { useOnline, useSavedScenes } from '../world/saved';
+import { Sign, spotName, Town } from '../world/Town';
+import { OTHERS } from '../world/town';
 import './Home.css';
 
 export default function Home() {
-  const { range } = useLearn();
-  // 第一次选完、还没换到下一页的那一瞬间，别闪一下另一种首页
-  const [first] = useState(!range);
-  return first || !range ? <First /> : <Going range={range} />;
-}
-
-/** 第一次打开看到的六个 */
-const START = [1, 2, 3, 5, 6, 7];
-function First() {
-  const [place, setPlace] = useState<Place | null>(null), [all, setAll] = useState(false);
-  // 先去再存：弹层垫的那条返回记录让给下一页，返回时直接回到这里
-  const start = (want: Want) => { go('/listen'); update((l) => setRange(l, { ...place!, want })); };
+  const v = useDeck(), learn = useLearn(), heard = heardClips(learn), later = laterClips(learn), n = learn.book.length;
+  const online = useOnline(), saved = useSavedScenes(), have = useSavedClips();
+  const first = !heard.length && !n && !v.ids.length;
   return (
-    <main className="page hm-first">
-      <h1 className="h1">{home.first.title}</h1>
-      <p className="muted">{home.first.about}</p>
-      <ul>{START.map((no) => SCENES.find((s) => s.no === no)!).map((s) => (
-        <li key={s.no}><button type="button" className="card" onClick={() => setPlace({ scene: s.no, unit: null })}><Cover art={s.art} /><strong>{s.name}</strong></button></li>
-      ))}</ul>
-      <Btn wide onClick={() => setAll(true)}>{home.first.others}</Btn>
-      {all ? <PlaceSheet first onPick={(p) => { setAll(false); setPlace(p); }} onClose={() => setAll(false)} /> : null}
-      {place ? <LevelSheet first place={place} onPick={start} onClose={() => setPlace(null)} /> : null}
+    <main className="page wide hm">
+      <div className="hm-map"><Town saved={saved} dim={!online} /></div>
+      <div className="hm-top">
+        {first ? <h1 className="hm-first">{home.first}</h1> : <h1 className="vh">{common.tabs.home}</h1>}
+        <Resume />
+        <Strip />
+        {online ? null : <p className="hm-offline" role="status"><WifiOff size={18} aria-hidden="true" /><span>{common.offline.off}{saved.length ? <>{common.offline.can}{saved.map((x) => <Link key={x} to={`/scene/${x}`}>{place.signs[x]}</Link>)}</> : have.size ? <>{common.offline.can}<Link to="/find">{find.picked1(have.size)}</Link></> : common.offline.none}</span></p>}
+      </div>
+      <div className="hm-rest">
+        <Mine>
+          {heard.length ? <Link to="/records"><Headphones size={18} aria-hidden="true" />{home.heard(heard.length)}</Link> : null}
+          {later.length ? <button type="button" onClick={() => playList({ by: 'later' }, later, later[0])}><Bookmark size={18} aria-hidden="true" />{home.later(later.length)}</button> : null}
+          {n ? <Link to="/book"><NotebookPen size={18} aria-hidden="true" />{home.book(n)}</Link> : null}
+        </Mine>
+        <section aria-labelledby="hm-others">
+          <h2 className="h3" id="hm-others">{home.others}</h2>
+          <ul className="hm-cards">{OTHERS.map((no) => { const name = SCENES.find((s) => s.no === no)?.name; return name ? (
+            <li key={no}><Link className={online || saved.includes(no) ? undefined : 'off'} to={`/scene/${no}`} aria-label={spotName(no, name, saved.includes(no))}>
+              <ScenePic scene={no} className="pic" lazy /><Sign no={no} saved={saved.includes(no)} /><small>{name}</small>
+            </Link></li>
+          ) : null; })}</ul>
+        </section>
+        <InstallHint />
+      </div>
     </main>
   );
 }
+const Mine = ({ children }: { children: ReactNode[] }) => (children.some(Boolean) ? <nav className="hm-mine" aria-label={home.mine}>{children}</nav> : null);
 
-function Going({ range }: { range: Range }) {
-  const learn = useLearn(), [sheet, setSheet] = useState<'place' | 'level' | null>(null);
-  /** 想听的难度这里没有时，先放最近的那个 */
-  const fit = useMemo(() => fitWant(range), [range]), { all, heard } = countOf(learn, fit), name = placeName(range), level = common.levels[fit.want].name;
-  const start = () => go('/listen');
-  useKeys({ Enter: all > 0 && start });
-  // 先把要放的那一段读好，点了马上出声
-  useEffect(() => {
-    let on = true;
-    void getHas().catch(() => undefined).then((has) => { const x = on && poolOf(fit).length ? current(getLearn(), fit, Date.now(), has) : null; if (x) void warm(x.id); });
-    return () => { on = false; };
-  }, [fit]);
+/** 卡片下面一排，有才出：别的没听完的，和在「找」里存下的几组。横着滑 */
+function Strip() {
+  const learn = useLearn(), v = useDeck(), now = (v.before ?? v).ids[(v.before ?? v).at], half = halfClips(learn).filter((id) => id !== now).length;
+  if (!half && !learn.groups.length) return null;
   return (
-    <main className="page hm">
-      <section className="card hm-top">
-        <Cover art={(range.unit && UNITS[range.unit]?.art) || SCENES.find((s) => s.no === range.scene)?.art || ''} className="art" size={64} />
-        <div className="in">
-          <h1><button type="button" className="hm-place" aria-haspopup="dialog" aria-label={home.changePlace(name)} onClick={() => setSheet('place')}><Zh>{name}</Zh><ChevronDown size={24} aria-hidden="true" /></button></h1>
-          <div className="hm-lv">
-            <button type="button" aria-haspopup="dialog" aria-label={home.changeLevel(level)} onClick={() => setSheet('level')}>{level}<ChevronDown size={20} aria-hidden="true" /></button>
-            <p>{home.count(all, heard)}</p>
-          </div>
-          {fit.want !== range.want ? <p className="hm-moved"><Zh>{home.levelMoved(common.levels[range.want].name, level)}</Zh></p> : null}
-          <Btn kind="primary" wide data-main disabled={!all} onClick={start}>{home.start}<Kbd>↵</Kbd></Btn>
-          <Link className="hm-stream" to="/stream"><ListMusic size={22} aria-hidden="true" /><span><strong>{home.stream}</strong><small>{home.streamAbout}</small></span><ChevronRight size={20} aria-hidden="true" /></Link>
-        </div>
-      </section>
-      <More />
-      <InstallHint />
-      {sheet === 'place' ? <PlaceSheet now={range} onClose={() => setSheet(null)} /> : null}
-      {sheet === 'level' ? <LevelSheet place={range} now={fit.want} onClose={() => setSheet(null)} /> : null}
-    </main>
+    <nav className="hm-strip" aria-label={home.strip}>
+      {half ? <Link to="/records"><History size={18} aria-hidden="true" />{home.half(half)}</Link> : null}
+      {learn.groups.map((g) => <button key={g.name} type="button" aria-label={home.playGroup(g.name)} onClick={() => playFilter(g.filter, { mix: true })}><Play size={16} fill="currentColor" aria-hidden="true" /><span>{g.name}</span></button>)}
+    </nav>
   );
 }
 
-/** 有才出，最多两行：前几天记的、回头再听的、复述过的 */
-function More() {
-  const learn = useLearn(), now = Date.now(), today = dayNo(now);
-  /** 写「昨天」就得真的是昨天；不是同一天的写「前几天」 */
-  const when = (ats: number[]) => { const ds = new Set(ats.map((t) => today - dayNo(t))), [n] = ds; return ds.size > 1 ? common.day.lately : n === 1 ? common.day.yesterday : common.day.ago(n); };
-  const notes = lastNotes(learn, now), later = laterClips(learn), said = sayAgain(learn, now), rows: ReactNode[] = [];
-  const row = (icon: ReactNode, text: string, onClick: () => void) => <li key={text}><button type="button" onClick={onClick}>{icon}<span><Zh>{text}</Zh></span><ChevronRight size={20} aria-hidden="true" /></button></li>;
-  if (notes.length) rows.push(row(<NotebookPen size={22} aria-hidden="true" />, home.notes(when(notes.map((n) => n.at)), notes.length), () => go('/stream?from=notes&show=last')));
-  if (later.length) rows.push(row(<Bookmark size={22} aria-hidden="true" />, home.later(later.length), () => openFrom(later, later[0])));
-  if (said.length) rows.push(row(<MessageCircle size={22} aria-hidden="true" />, home.sayAgain(when(said.map((id) => learn.clips[id].said!)), said.length), () => { remember(said); go(`/play/${said[0]}/say`); }));
-  return rows.length ? <ul className="card hm-more">{rows.slice(0, 2)}</ul> : null;
+/** 上次停在哪儿。中途插进来听别的，写的还是原来那张列表。正在放的时候不出：底下的小播放条已经在说了 */
+function Resume() {
+  const v = useDeck(), x = v.before ?? { ids: v.ids, at: v.at, line: v.line, end: v.ended }, id = x.ids[x.at], on = !!id && !v.playing;
+  // 要在点击里直接放，不然 iPhone 不让出声
+  const start = () => { deck.resume(); go('/play'); };
+  useKeys({ Enter: on && start });
+  if (!on) return null;
+  // 手帐里的、各种问法是临时拼起来的，编号写成 say/1.1、asks/1.1、book/last
+  const [kind, arg = ''] = id.split('/'), book = kind === 'book', at = book ? common.names.book : place.signs[isMade(id) ? UNITS[unitOf(arg)]?.scene : sceneNoOf(id)] ?? '';
+  const text = isMade(id) && !book ? home.made(at, kind === 'say' ? common.names.mine : common.names.phrases) : x.end ? home.ended(at, book) : home.at(at, x.line + 1);
+  return (
+    <button type="button" className="hm-go" onClick={start} data-main>
+      <span className="face" aria-hidden="true"><Play size={24} fill="currentColor" /></span>
+      <span className="tx"><small>{home.resume}</small><strong>{text}</strong></span>
+      <ChevronRight size={22} aria-hidden="true" />
+    </button>
+  );
 }

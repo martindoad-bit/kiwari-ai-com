@@ -1,4 +1,4 @@
-/** 复述用的几条规则。纯函数 */
+/** 「讲一遍」和记进手帐用的几条规则。纯函数 */
 import type { Clip } from '../types';
 import type { Spot } from '../ui/Tap';
 
@@ -7,7 +7,7 @@ const LIGHT = new Set(('はい|はーい|いえ|いえいえ|いいえ|ええ|�
 /** 整句的寒暄 */
 const POLITE = /(ます|です|ました|でした|ください|ません|ございます|ませ|ありがとう|すみません|もしもし|こんにちは|こんばんは|おはよう|さようなら|お疲れ|失礼|お願い)$/;
 /** 只剩语气的说法：看着它想不起是哪件事 */
-const BARE = /^(ですか|ですね|ですよね|ですけど|んですけど|てって|とか|は|を|に|が)?$/;
+const BARE = /^(ですか|ですね|ですよね|ですけど|んですけど|てって|とか|は|を|に|が|で|と|も|の|から|けど)?$/;
 /** 有汉字、片假名、字母的，多半是说事情的词 */
 const SOLID = /[\u4e00-\u9fff々ァ-ヶA-Za-z]/;
 
@@ -20,7 +20,7 @@ const some = () => 1;
  * 自己那几句里的、这段里反复说的、别处少见的在前；长对话每换一个地方至少给一个。照对话的先后排。
  */
 export function keysOf(clip: Pick<Clip, 'lines' | 'picks' | 'parts'>, often: Often = some, max = 8): Key[] {
-  const strip = (s: string) => s.replace(/[〜、……？]/g, ''), out: Key[] = [], has = (ja: string) => out.some((k) => strip(k.ja).includes(strip(ja)) || strip(ja).includes(strip(k.ja))), add = (k: Key) => { if (out.length < max && !has(k.ja)) out.push(k); };
+  const strip = (s: string) => s.replace(/[〜、。…？]/g, ''), out: Key[] = [], has = (ja: string) => out.some((k) => strip(k.ja).includes(strip(ja)) || strip(ja).includes(strip(k.ja))), add = (k: Key) => { if (out.length < max && !has(k.ja)) out.push(k); };
   for (const p of (clip.picks ?? []).filter((x) => clip.lines[x.line] && !POLITE.test(x.base) && !BARE.test(strip(x.base)) && !LIGHT.has(strip(x.base))).slice(0, max / 2)) add({ line: p.line, ja: p.base, spot: { s: p.s, e: p.s + p.ja.length, ja: p.ja, ...(p.w ? { w: p.w } : {}), ...(p.g ? { g: p.g } : {}) } });
 
   const seen = new Map<string, { k: Key; n: number; me: boolean }>();
@@ -36,7 +36,7 @@ export function keysOf(clip: Pick<Clip, 'lines' | 'picks' | 'parts'>, often: Oft
   return out.sort((a, b) => a.line - b.line || a.spot.s - b.spot.s);
 }
 
-/** AI 给的说法跟哪一句最像：记到学习本里时，带着那一句。看汉字、片假名对得上多少，「ました」这种哪句都有的几乎不算 */
+/** AI 给的说法跟哪一句最像：记到手帐里时，带着那一句。看汉字、片假名对得上多少，「ました」这种哪句都有的几乎不算 */
 export function nearLine(clip: Pick<Clip, 'lines'>, ja: string): number {
   const pairs = (s: string) => { const t = s.replace(/[\s、。？！?!…〜ー]/g, ''); return new Set([...t].slice(0, -1).map((c, i) => c + t[i + 1])); }, a = pairs(ja);
   let best = Math.max(0, clip.lines.findIndex((l) => l.isMe)), most = 0.9;

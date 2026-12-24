@@ -1,6 +1,6 @@
 /** 放一条单独的录音，和提前读录音 */
 import { useSyncExternalStore } from 'react';
-import { absolute, start, type Job } from './engine';
+import { absolute, rest, start, type Job } from './engine';
 
 let playing: string | null = null;
 let why: string | null = null;
@@ -18,6 +18,16 @@ export function playOne(recording: string, o: { rate?: number; key?: string } = 
     const me: Job = { ended: () => done(true, null), stopped: () => done(false, null), failed: (message) => done(false, message), loading: (on) => { if (loading !== on) { loading = on; tell(); } } };
     start(me, absolute(`./audio/${recording}`), 0, o.rate ?? 1);
     if (live) { why = null; show(key); }
+  });
+}
+/** 只放一条录音的一截（第几秒到第几秒）。别的跟 playOne 一样 */
+export function playPart(recording: string, [from, to]: [number, number], o: { rate?: number; key?: string } = {}): Promise<boolean> {
+  return new Promise((resolve) => {
+    let live = true;
+    const done = (ok: boolean, message: string | null) => { if (!live) return; live = false; why = message; show(null); resolve(ok); };
+    const me: Job = { ended: () => done(true, null), stopped: () => done(false, null), failed: (message) => done(false, message), tick: (t) => { if (t >= to) { rest(me); done(true, null); } }, edge: () => to };
+    start(me, absolute(`./audio/${recording}`), from, o.rate ?? 1);
+    if (live) { why = null; show(o.key ?? recording); }
   });
 }
 const sub = (f: () => void) => { watch.add(f); return () => { watch.delete(f); }; };

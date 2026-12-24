@@ -1,0 +1,14 @@
+/* 名牌：一块木牌，深棕描边，下面厚一点，跟按钮是一家的 */
+.tw-sign{position:relative;z-index:1;display:inline-block;padding:0 11px;border:2px solid var(--ink);border-radius:9px;background:var(--card);box-shadow:0 3px 0 var(--ink);color:var(--ink);font-size:calc(17px*min(var(--fz),1.16));line-height:29px;font-weight:700;letter-spacing:.06em;text-indent:.06em;text-align:center;white-space:nowrap}
+
+.tw-sign small{display:block;margin:-6px 0 4px;font-size:calc(13px*min(var(--fz),1.16));line-height:17px;font-weight:500;letter-spacing:0;text-indent:0;text-align:center;color:var(--muted)}
+/* 存在手机里的：牌子角上一个绿勾 */
+.tw-sign i{position:absolute;top:-9px;right:-9px;display:grid;place-items:center;width:20px;height:20px;border:2px solid var(--ink);border-radius:50%;background:var(--accent);color:#fff}
+.off .tw-sign{background:#e6dfd1;border-color:#8d8172;box-shadow:0 3px 0 #8d8172;color:#6c6154}
+
+.tw{position:relative;display:block;aspect-ratio:2/3;background:#bfe0a6;overflow:hidden;-webkit-touch-callout:none}
+.tw img{display:block;width:100%;height:100%;object-fit:cover;user-select:none;-webkit-user-select:none;pointer-events:none}
+.tw-spot{position:absolute;border-radius:16px} .tw-spot:focus-visible{outline:3px solid var(--ink);outline-offset:-2px;background:#fffaf055}
+.tw-hang{position:absolute;transform:translate(-50%,-50%);transition:transform .15s}
+.tw-spot:active .tw-sign{background:#ffe9a8;box-shadow:0 1px 0 var(--ink);transform:translateY(2px)}
+@media(hover:hover){.tw-spot:hover .tw-hang{transform:translate(-50%,-50%) translateY(-3px)} .tw-spot:hover .tw-sign{background:#fff0bf}}

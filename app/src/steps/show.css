@@ -1,0 +1,21 @@
+/* 「字」的四选一，右边标读音 */
+.sh-bar{display:flex;gap:6px}
+.sh-seg{flex:1;min-width:0;display:flex;border:1.5px solid var(--edge);border-radius:14px;background:var(--card);overflow:hidden}
+.sh-seg button{flex:1 1 auto;min-height:44px;padding:0 8px;font-size:15px;white-space:nowrap} .sh-seg button+button{border-left:1.5px solid var(--edge)}
+.sh-seg button:focus-visible{outline-offset:-3px}
+.sh-kana{flex:none;min-height:44px;padding:0 10px;border:1.5px solid var(--edge);border-radius:14px;background:var(--card);font-size:15px;white-space:nowrap}
+.sh-bar [aria-pressed=true]{background:var(--light);color:var(--accent-press);font-weight:600} .sh-kana[aria-pressed=true]{border-color:var(--accent)}
+@media(max-width:374px){.sh-seg button,.sh-kana{font-size:14px;padding:0 6px}}
+@media(hover:hover){.sh-bar button:not([aria-pressed=true]):hover{background:var(--soft)}}
+
+/* 盖着的字：一块一块的布 */
+.sh-tx{display:block;min-width:0;overflow-wrap:anywhere} .sh-tx .ja{display:block;font-size:calc(19px*var(--fz));line-height:1.55;font-weight:500} .sh-tx .zh{display:block;font-size:calc(15px*var(--fz));line-height:1.5;color:var(--muted)} .sh-tx .kana{display:block;font-size:calc(14px*var(--fz));line-height:1.5;color:var(--muted)}
+.sh-tx .sh-cn{display:block;font-size:calc(17px*var(--fz));line-height:1.6}
+.sh-cloth{display:flex;flex-wrap:wrap;gap:7px 5px;padding:6px 0;font-size:calc(19px*var(--fz));line-height:1} .sh-cloth i{display:block;height:.92em;max-width:100%;border-radius:7px;background:#e3d2b2}
+/* 几种问法里都有的词：垫一块底色，不加圈。点开着词卡时也是它，不用分 */
+.sh-tx .tap .on,.sh-tx .tap .tap-w.on,.sh-tx .tap.lit .tap-w.on{--fill:#dce9b8;box-shadow:none}
+/* 说明里括着的日文：一条虚线，看得出能点 */
+.lk-bit .tap{display:inline;font-size:inherit} .lk-bit .tap .tap-w{border-bottom:1.5px dashed var(--edge)}
+
+/* 从播放页过来还在放的那一条，放在底下按钮上面 */
+.taskfoot .mb{border:1.5px solid var(--edge);border-radius:14px;overflow:hidden}

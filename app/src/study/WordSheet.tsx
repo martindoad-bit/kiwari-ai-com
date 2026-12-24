@@ -6,7 +6,7 @@ import { playOne, rateOf, say, stopAll, useCanSay, usePlaying, whyFailed } from 
 import { getSays, getWords, UNITS, unitOf } from '../content';
 import { common, study } from '../copy';
 import { pickId, sayNote, wordNote, type NewNote } from '../notes';
-import { openFrom } from '../queue';
+import { playList } from '../play/open';
 import { cx } from '../steps/practice';
 import { getLearn, useLearn } from '../store';
 import type { Clip, Say, Word } from '../types';
@@ -87,7 +87,7 @@ export default function WordSheet({ clip, line, spot, onClose, onAsk }: WordShee
 }
 
 interface Found { clip: Clip; line: number; key: string }
-/** 别的对话里也有：说法的在前，不够三句再用词的补 */
+/** 别的对话里也有：点的那个词的在前，不够三句再用说法的补 */
 function Elsewhere({ clip, line, items }: { clip: Clip; line: number; items: Item[] }) {
   const [xs, set] = useState<Found[] | null>(null), learn = useLearn(), playing = usePlaying();
   const key = items.map((x) => x.id).join();
@@ -96,7 +96,8 @@ function Elsewhere({ clip, line, items }: { clip: Clip; line: number; items: Ite
     const heard = (c: string) => !!getLearn().clips[c]?.heard, same = clip.lines[line].ja;
     (async () => {
       const out: Found[] = [];
-      for (const it of [...items].sort((a, b) => Number(a.id.startsWith('w:')) - Number(b.id.startsWith('w:')))) {
+      // 点的是哪个，先给哪个的例子：itemsOf 里词排在前面，光点在说法上的没有词
+      for (const it of items) {
         // 长对话是短的接起来的：接它的那几段里，是同一句
         for (const x of await elsewhere(it.id, clip.id, heard, 3 + (clip.parts ? 2 : 0))) if (x.clip.lines[x.line].ja !== same && !clip.parts?.some((p) => p.id === x.clip.id) && !out.some((o) => o.clip.id === x.clip.id)) out.push({ ...x, key: it.id });
         if (out.length >= 3) break;
@@ -123,11 +124,11 @@ function Elsewhere({ clip, line, items }: { clip: Clip; line: number; items: Ite
           const hit = (x.key[0] === 'w' ? l.w : l.g)?.find((m) => m[2] === id), p = hit ? null : x.clip.picks?.find((m) => m.line === x.line && m.base === id);
           return (
             <li key={x.clip.id} onClick={() => hear(x)}>
-              <button type="button" className={cx('sc-horn', on && 'on')} aria-label={on ? common.stopHear(l.ja) : common.hear(l.ja)} onClick={(e) => { e.stopPropagation(); hear(x); }}><span><Volume2 size={18} /></span></button>
+              <button type="button" className={cx('ws-spk', on && 'on')} aria-label={on ? common.stopHear(l.ja) : common.hear(l.ja)} onClick={(e) => { e.stopPropagation(); hear(x); }}><span><Volume2 size={18} /></span></button>
               <div>
                 <Tap line={l} still kana={learn.prefs.kana} onPick={() => {}} on={hit ? { s: hit[0], e: hit[1] } : p ? { s: p.s, e: p.s + p.ja.length } : null} />
                 <p className="muted"><Zh>{l.zh}</Zh></p>
-                <button type="button" className="ws-go" onClick={(e) => { e.stopPropagation(); openFrom(xs.map((o) => o.clip.id), x.clip.id, x.line); }}><span>{UNITS[unitOf(x.clip.id)]?.name}</span>{study.card.openClip}<ChevronRight size={16} aria-hidden="true" /></button>
+                <button type="button" className="ws-go" onClick={(e) => { e.stopPropagation(); playList({ by: 'search' }, xs.map((o) => o.clip.id), x.clip.id, x.line); }}><span>{UNITS[unitOf(x.clip.id)]?.name}</span>{study.card.openClip}<ChevronRight size={16} aria-hidden="true" /></button>
               </div>
             </li>
           );

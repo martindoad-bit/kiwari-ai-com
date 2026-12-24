@@ -1,6 +1,6 @@
 /** 听、复述、答题共用的小零件：倍速、句子条、场合。 */
 import { Fragment, useEffect, useRef, useState, type ButtonHTMLAttributes, type ReactNode } from 'react';
-import { common, listen } from '../copy';
+import { common, play } from '../copy';
 import type { Clip, Level, Line } from '../types';
 import { setPrefs } from '../store';
 import { Btn, LevelTag, Sheet, who } from '../ui';
@@ -37,8 +37,8 @@ export function Bars({ lines, now, played, marks, onPick }: { lines: Line[]; now
   const grow = (l: Line) => ({ flexGrow: Math.min(24, Math.max(10, l.ja.length)) });
   if (!onPick) return <div className="pr-bars" aria-hidden="true">{lines.map((l, i) => <span key={i} style={grow(l)}>{bar(l, i)}</span>)}</div>;
   return (
-    <div className="pr-bars" role="group" aria-label={listen.aria.lines}>
-      {lines.map((l, i) => <button key={i} type="button" style={grow(l)} aria-label={listen.aria.from(i + 1, who(l))} aria-current={i === now ? 'true' : undefined} onClick={() => onPick(i)}>{bar(l, i)}</button>)}
+    <div className="pr-bars" role="group" aria-label={play.strip}>
+      {lines.map((l, i) => <button key={i} type="button" style={grow(l)} aria-label={play.now.line(who(l), i + 1, lines.length)} aria-current={i === now ? 'true' : undefined} onClick={() => onPick(i)}>{bar(l, i)}</button>)}
     </div>
   );
 }

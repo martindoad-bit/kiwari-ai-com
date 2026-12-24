@@ -2,25 +2,30 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { UNITS } from '../content';
 import type { Learn } from '../types';
 import { emptyLearn } from './shape';
+import { emptyLearn15, fixLearn15, type Learn15 } from './v15.fixture';
 
-const KEY = 'kiwari.15', V14 = 'kiwari.14', V13 = 'kiwari.11.personal.1';
-const R = { scene: 1, unit: null, want: 2 as const }, R2 = { scene: 2, unit: '2.1', want: 'long' as const };
+const FULL = 'kiwari.16', KEY = 'kiwari.15', V14 = 'kiwari.14', V13 = 'kiwari.11.personal.1';
+const F = { fresh: false, order: 'mix' as const }, R = { ...F, places: ['1'], levels: [2 as const] }, R2 = { ...F, places: ['2.1'], levels: ['long' as const] };
 const [C1, C2] = UNITS['1.1'].clips.map((c) => c.id);
 
-let data: Map<string, string>, on: Record<string, (e?: unknown) => void>, full: boolean, visible: string;
+let data: Map<string, string>, on: Record<string, (e?: unknown) => void>, full: boolean, room: number, visible: string;
 /** 重新打开一次页面 */
 async function open() {
   vi.resetModules(); on = {};
   return import('./index');
 }
-const stored = (): Learn => JSON.parse(data.get(KEY)!);
+const stored = (): Learn => JSON.parse(data.get(FULL)!);
+/** 给 V15 的那份 */
+const for15 = () => JSON.parse(data.get(KEY)!) as Learn15 & { seal?: number };
+/** 退回 V15 用一次：它读进来、改一样、存回去，只剩它认识的字段 */
+const use15 = (f: (l: Learn15) => Learn15 = (l) => ({ ...l, prefs: { ...l.prefs, noise: !l.prefs.noise } })) => data.set(KEY, JSON.stringify(f(fixLearn15(JSON.parse(data.get(KEY) ?? 'null')))));
 
 beforeEach(() => {
-  data = new Map(); full = false; visible = 'visible';
+  data = new Map(); full = false; room = Infinity; visible = 'visible';
   vi.useFakeTimers({ now: 1_000_000_000_000 });
   vi.stubGlobal('localStorage', {
     getItem: (k: string) => data.get(k) ?? null, removeItem: (k: string) => { data.delete(k); },
-    setItem: (k: string, v: string) => { if (full) throw new Error('QuotaExceededError'); data.set(k, v); },
+    setItem: (k: string, v: string) => { if (full || [...data].reduce((n, [x, y]) => n + (x === k ? 0 : y.length), v.length) > room) throw new Error('QuotaExceededError'); data.set(k, v); },
   });
   const listen = (k: string, f: (e?: unknown) => void) => { on[k] = f; };
   vi.stubGlobal('window', {}); vi.stubGlobal('addEventListener', listen);
@@ -31,10 +36,10 @@ afterEach(() => { vi.useRealTimers(); vi.unstubAllGlobals(); });
 describe('读写', () => {
   it('攒一会儿再写；页面隐藏、关闭时马上写', async () => {
     const s = await open();
-    s.update((l) => ({ ...l, range: R })); s.update((l) => ({ ...l, range: R2 }));
-    expect(data.has(KEY)).toBe(false);
+    s.update((l) => ({ ...l, filter: R })); s.update((l) => ({ ...l, filter: R2 }));
+    expect(data.has(FULL)).toBe(false);
     vi.advanceTimersByTime(500);
-    expect(stored()).toMatchObject({ v: 15, range: R2 });
+    expect(stored()).toMatchObject({ v: 15, filter: R2 });
     s.setPrefs({ speed: 0.8 }); on.pagehide();
     expect(stored().prefs.speed).toBe(0.8);
     s.setPrefs({ noise: false }); visible = 'hidden'; on.visibilitychange();
@@ -45,41 +50,41 @@ describe('读写', () => {
     const s = await open();
     const clip = { heard: 3, at: 7, passed: 2, later: 5, studied: 6, said: 8, saidN: 2 };
     const note = { id: 'w:袋', kind: 'word' as const, ja: '袋', ruby: '{袋|ふくろ}', read: 'ふくろ', zh: '袋子', why: '要收费', mine: '便利店', from: { clip: C1, line: 0, ja: '袋は？', zh: '袋子呢', ruby: '{袋|ふくろ}は？', recording: 'a.mp3' }, at: 9, known: 10, again: 2 };
-    const l: Learn = { ...emptyLearn(), range: R, recent: [{ scene: 1, unit: null }, { scene: 2, unit: '2.1' }], clips: { [C1]: clip }, book: [note], days: { 20000: { clips: 1, secs: 2, study: 3, notes: 4 } }, tests: { '1.1-T1': { first: true, last: false, at: 3 } }, prefs: { kana: false, zh: false, show: 'none', speed: 0.8, noise: false } };
+    const l: Learn = { ...emptyLearn(), filter: R, recent: [{ scene: 1, unit: null }, { scene: 2, unit: '2.1' }], clips: { [C1]: clip }, book: [note], days: { 20000: { clips: 1, secs: 2, study: 3, notes: 4 } }, tests: { '1.1-T1': { first: true, last: false, at: 3 } }, prefs: { kana: false, zh: false, show: 'cn', list: 'ja', speed: 0.8, noise: false, size: 2, way: { loop: 'line', times: 3, gap: 'wait', mine: 'after', next: false, laps: 2, rest: 0 }, book: { hide: 'ja', by: 'place' } } };
     s.update(() => l); s.flush();
     expect((await open()).getLearn()).toEqual(l);
   });
   it('存不进去、读不出来，照样能用，也说得出来', async () => {
     const s = await open();
-    s.update((l) => ({ ...l, range: R })); s.flush(); expect(s.isLost()).toBe(false);
-    full = true; s.update((l) => ({ ...l, range: R2 })); s.flush(); on.visibilitychange();
-    expect([s.getLearn().range, s.isLost()]).toEqual([R2, true]);
+    s.update((l) => ({ ...l, filter: R })); s.flush(); expect(s.isLost()).toBe(false);
+    full = true; s.update((l) => ({ ...l, filter: R2 })); s.flush(); on.visibilitychange();
+    expect([s.getLearn().filter, s.isLost()]).toEqual([R2, true]);
     full = false; s.setPrefs({ kana: false }); s.flush(); expect(s.isLost()).toBe(false);
-    expect(stored()).toMatchObject({ range: R2, prefs: { kana: false } });
+    expect(stored()).toMatchObject({ filter: R2, prefs: { kana: false } });
     vi.stubGlobal('localStorage', undefined);
-    const t = await open(); t.update((l) => ({ ...l, range: R })); t.flush();
-    expect(t.getLearn().range).toEqual(R);
+    const t = await open(); t.update((l) => ({ ...l, filter: R })); t.flush();
+    expect(t.getLearn().filter).toEqual(R);
   });
   it('坏数据不白屏：能用的留下，坏的补默认值', async () => {
     data.set(KEY, '{坏的');
     expect((await open()).getLearn()).toEqual(emptyLearn());
     data.set(KEY, JSON.stringify({ v: 15, range: { scene: 99, want: 2 }, recent: [{ scene: 1, unit: '2.1' }, 3, { scene: 1 }], clips: { [C1]: { heard: 2, at: 1, later: 'x' }, bad: 5 }, asks: [], tests: null, bank: { a: { last: 'x' } }, days: 3, book: [{ id: 'w:x' }, 3, { id: 'w:袋', ja: '袋', from: { clip: C1 } }, { id: 'w:袋', ja: '袋', from: { clip: C1 } }], prefs: { zh: 'no', speed: 99, show: 'all' } }));
     const l = (await open()).getLearn();
-    expect(l).toMatchObject({ range: null, recent: [{ scene: 1, unit: null }], asks: {}, tests: {}, days: {}, prefs: { zh: true, kana: true, show: 'ja', speed: 1, noise: true } });
+    expect(l).toMatchObject({ filter: { places: [], levels: [1, 2] }, recent: [{ scene: 1, unit: null }], asks: {}, tests: {}, days: {}, prefs: { zh: true, kana: true, show: 'none', speed: 1, noise: true } });
     expect(l.clips).toEqual({ [C1]: { heard: 2, at: 1 } });
     expect(l.book).toEqual([{ id: 'w:袋', kind: 'line', ja: '袋', zh: '', from: { clip: C1, line: 0, ja: '', zh: '', recording: '' }, at: 0, again: 0 }]);
   });
   it('多个标签页：以后写的为准，这边还没写的补在上面', async () => {
     const s = await open();
-    s.update((l) => ({ ...l, range: R })); s.flush();
-    const other = { ...stored(), range: R2 };
+    s.update((l) => ({ ...l, filter: R })); s.flush();
+    const other = { ...stored(), filter: R2 };
     s.setPrefs({ speed: 0.9 });
-    data.set(KEY, JSON.stringify(other)); on.storage({ key: KEY, newValue: data.get(KEY) });
-    expect(s.getLearn()).toMatchObject({ range: R2, prefs: { speed: 0.9 } });
+    data.set(FULL, JSON.stringify(other)); on.storage({ key: FULL });
+    expect(s.getLearn()).toMatchObject({ filter: R2, prefs: { speed: 0.9 } });
     vi.advanceTimersByTime(500);
-    expect(stored()).toMatchObject({ range: R2, prefs: { speed: 0.9 } });
-    on.storage({ key: '别的', newValue: null });
-    expect(s.getLearn().range).toEqual(R2);
+    expect(stored()).toMatchObject({ filter: R2, prefs: { speed: 0.9 } });
+    on.storage({ key: '别的' });
+    expect(s.getLearn().filter).toEqual(R2);
   });
 });
 
@@ -94,38 +99,189 @@ describe('从上两版搬过来', () => {
   it('V14：场景和难度接着原来的，听过的、收藏的、答过的都在；旧的不动', async () => {
     data.set(V14, JSON.stringify(v14));
     const s = await open(), l = s.getLearn();
-    expect(l.range).toEqual({ scene: 5, unit: null, want: 3 });
+    expect(l.filter).toEqual({ ...F, places: ['5'], levels: [3] });
     expect(l.recent).toEqual([{ scene: 5, unit: null }, { scene: 1, unit: null }]);
     // 当时没听懂的放进「回头再听」；自己说出来过的算练过说
     expect(l.clips).toEqual({ [C1]: { heard: 2, at: 50, later: 50, said: 60, saidN: 1 }, [C2]: { heard: 1, at: 70 } });
     expect(l.book).toEqual([{ id: `l:${C1}/1`, kind: 'line', ja: '袋', ruby: '{袋|ふくろ}', read: 'ふくろ', zh: '袋子', from: { clip: C1, line: 1, ja: '袋', zh: '袋子', ruby: '{袋|ふくろ}', recording: 'a.mp3' }, at: 80, again: 0 }]);
     expect([l.asks, l.tests, l.bank]).toEqual([v14.asks, v14.tests, v14.bank]);
-    expect(l.prefs).toEqual({ kana: false, zh: false, show: 'ja', speed: 0.8, noise: false });
+    expect(l.prefs).toEqual({ ...emptyLearn().prefs, kana: false, zh: false, speed: 0.8, noise: false });
     expect(data.get(V14)).toBe(JSON.stringify(v14));
     s.clearAll();
     expect((await open()).getLearn()).toEqual(emptyLearn());
   });
-  it('V14 从来没选过小节：还是第一次', async () => { data.set(V14, JSON.stringify({ v: 14, unit: null, clips: {} })); expect((await open()).getLearn().range).toBeNull(); });
+  it('V14 从来没选过小节：还是第一次', async () => { data.set(V14, JSON.stringify({ v: 14, unit: null, clips: {} })); expect((await open()).getLearn().filter).toEqual(emptyLearn().filter); });
   it('V13：只在没有 V14 时用', async () => {
     const r = (id: string, correct: unknown, time: number) => ({ id, correct, time });
     const old = { last: '1.2', recent: ['1.2', '1.1'], heard: [C1, '9.9-99', 4], spoken: [C2], results: [r('1.1-T1', true, 30), r('1.1-T1', false, 10), r('0.3-001', false, 5), r('9.9-T1', true, 1), null], saved: [{ clip: C1, line: 0, ja: '袋ご利用ですか？', zh: '中', kana: 'か', recording: 'a.mp3', time: 123 }] };
     data.set(V13, JSON.stringify(old));
     const l = (await open()).getLearn();
-    expect(l).toMatchObject({ range: { scene: 1, unit: null, want: 2 }, clips: { [C1]: { heard: 1, at: 0 }, [C2]: { heard: 1 } }, tests: { '1.1-T1': { first: false, last: true, at: 30 } }, bank: { '0.3-001': { wrong: 1 } } });
+    expect(l).toMatchObject({ filter: { places: ['1'], levels: [2] }, clips: { [C1]: { heard: 1, at: 0 }, [C2]: { heard: 1 } }, tests: { '1.1-T1': { first: false, last: true, at: 30 } }, bank: { '0.3-001': { wrong: 1 } } });
     expect(l.book.map((n) => [n.id, n.at])).toEqual([[`l:${C1}/0`, 123]]);
-    data.delete(KEY); data.set(V14, JSON.stringify(v14)); expect((await open()).getLearn().range!.scene).toBe(5);
+    data.delete(KEY); data.delete(FULL); data.set(V14, JSON.stringify(v14)); expect((await open()).getLearn().filter.places).toEqual(['5']);
   });
   it('旧数据坏了就从头开始', async () => { data.set(V13, '[1]'); data.set(V14, '3'); expect((await open()).getLearn()).toEqual(emptyLearn()); });
+});
+
+describe('从 V15 接过来', () => {
+  it('上次选的那一处、那个难度还在；播放页的字从盖着开始；退回去也不丢东西', async () => {
+    data.set(KEY, JSON.stringify({ v: 15, range: { scene: 2, unit: '2.1', want: 3 }, recent: [], clips: { [C1]: { heard: 1, at: 5 } }, book: [], prefs: { kana: true, zh: true, show: 'ja', speed: 0.9, noise: true } }));
+    const l = (await open()).getLearn();
+    expect(l.filter).toEqual({ ...F, places: ['2.1'], levels: [3] });
+    expect(l.prefs).toEqual({ ...emptyLearn().prefs, speed: 0.9 });
+    expect(l.clips[C1].heard).toBe(1);
+  });
+  it('以前学习本里的一条不少，第一次打开手帐时说一声，说过就不再说', async () => {
+    const from = { clip: C1, line: 0, ja: '袋は？', zh: '袋子呢', recording: 'a.mp3' }, book = Array.from({ length: 300 }, (_, i) => ({ id: `w:${i}`, kind: ['word', 'say', 'line'][i % 3], ja: `${i}`, zh: '', from: i % 7 ? from : { ...from, clip: '9.9-99' }, at: i, again: 0, ...(i % 5 ? {} : { known: 1, mine: '备注', why: '一\n\n二' }) }));
+    data.set(KEY, JSON.stringify({ v: 15, range: null, book, prefs: {} }));
+    let s = await open(); expect(s.getLearn().book.map(({ ai: _, ...n }) => n)).toEqual(book); expect(s.bookMoved()).toBe(true);
+    // 存着文桑回答的，认得出是 AI 写的
+    expect(s.getLearn().book.filter((n) => n.ai)).toHaveLength(60);
+    s.setPrefs({ kana: false }); s.flush(); s = await open(); expect(s.getLearn().book.map((n) => n.id)).toEqual(book.map((n) => n.id)); expect(s.bookMoved()).toBe(true);
+    s.closeMoved(); expect((await open()).bookMoved()).toBe(false);
+    data.clear(); expect((await open()).bookMoved()).toBe(false);
+  });
+  it('自己凑的几组：存了再读还在，坏的扔掉', async () => {
+    const p = { id: 'p:1', name: '明天看病', notes: ['w:a', 'o:1'], at: 3 };
+    let s = await open(); s.update((l) => ({ ...l, packs: [p] })); s.flush(); expect((await open()).getLearn().packs).toEqual([p]);
+    data.set(FULL, JSON.stringify({ v: 15, packs: [p, 3, { id: 'x' }, { id: 'p:1', name: '重的' }, { id: 'p:2', name: '乙', notes: ['a', 4, 'a'] }] }));
+    s = await open(); expect(s.getLearn().packs).toEqual([p, { id: 'p:2', name: '乙', notes: ['a'], at: 0 }]);
+  });
+  it('V16 最早几版把自己加的藏在 V15 认识的字段里，存成那样的也读得回来', async () => {
+    const old = { id: 'o:1', kind: 'word', ja: '改札', zh: '检票口', from: { clip: 'own', line: 6, ja: '', zh: '站台', recording: '' }, at: 3, again: 0 }, back = { id: 'o:1', kind: 'word', ja: '改札', zh: '检票口', own: true, where: '站台', place: 5, from: { clip: '', line: 0, ja: '', zh: '', recording: '' }, at: 3, again: 0 };
+    const lent = { ...old, id: 'o:2', from: { ...old.from, line: 0, ja: '改札', recording: 'a.mp3', zh: '检票口' } };
+    // 没让 V15 碰过的 ／ 碰过的（只剩它认识的字段）
+    data.set(KEY, JSON.stringify({ v: 15, filter: R, book: [{ ...old, own: true, where: '站台', place: 5, ai: true }] })); expect((await open()).getLearn().book).toEqual([{ ...back, ai: true }]);
+    data.clear(); data.set(KEY, JSON.stringify({ v: 15, book: [old, lent] }));
+    const [a, b] = (await open()).getLearn().book; expect(a).toEqual(back);
+    // 借了对话录音的：zh 是那句的中文，不是在哪儿听到的
+    expect(b.where).toBeUndefined(); expect(b.from).toEqual({ clip: '', line: 0, ja: '改札', zh: '检票口', recording: 'a.mp3' });
+  });
+  it('自己加的一条没有原来的对话，也留得住', async () => {
+    const own = { id: 'o:1', kind: 'say', ja: 'よろしかったでしょうか', zh: '这样可以吗', own: true, where: '便利店', from: { clip: '', line: 0, ja: '', zh: '', recording: '' }, at: 3, again: 0 };
+    data.set(KEY, JSON.stringify({ v: 15, book: [own, { ...own, id: 'x', own: undefined }] }));
+    expect((await open()).getLearn().book).toEqual([own]);
+  });
+});
+
+describe('两份：自己的一份，给 V15 的一份', () => {
+  const at = { clip: C1, line: 0, ja: '袋は？', zh: '袋子呢', recording: 'a.mp3' }, none = { clip: '', line: 0, ja: '', zh: '', recording: '' };
+  const NOTES = [
+    { id: 'o:1', kind: 'word' as const, ja: '改札', ruby: '{改札|かいさつ}', read: 'かいさつ', zh: '检票口', why: '车站', own: true as const, where: '站台', place: 0, ai: true as const, from: none, at: 9, again: 0 },
+    { id: 'o:2', kind: 'line' as const, ja: '袋は？', zh: '袋子呢', own: true as const, where: '楼下', from: { ...none, ja: '袋は？', zh: '袋子呢', recording: 'a.mp3' }, at: 8, again: 0 },
+    { id: 's:要る', kind: 'line' as const, ja: '要る', zh: '要', own: true as const, ai: true as const, from: none, at: 7, again: 0 },
+    { id: 'w:袋', kind: 'word' as const, ja: '袋', read: 'ふくろ', zh: '袋子', ai: true as const, why: '要收费', from: at, at: 6, again: 1 },
+    { id: `l:${C1}/0`, kind: 'line' as const, ja: '袋は？', read: 'ふくろは？', zh: '袋子呢', from: at, at: 5, again: 0 },
+  ];
+  /** V16 的每样东西都有一点 */
+  const all = (): Learn => ({
+    ...emptyLearn(), filter: { places: ['2.1'], levels: [3], fresh: true, order: 'seq' }, mix: { places: ['5', '1.1'], levels: [4, 'long'], fresh: false, order: 'met' }, spots: { 2: { levels: [3], fresh: true, order: 'seq' }, 5: { levels: [], fresh: false, order: 'met' } }, groups: [{ name: '上班听的', filter: { places: ['7'], levels: [], fresh: false, order: 'rand' } }],
+    recent: [{ scene: 5, unit: null }], clips: { [C1]: { heard: 1, at: 5, later: 6, sure: 7 }, [C2]: { heard: 0, at: 0, passed: 3, stop: 12, stopAt: 4 } }, book: NOTES, packs: [{ id: 'p:1', name: '明天看病', notes: ['o:1', 'w:袋'], at: 2 }, { id: 'p:2', name: '甲', notes: ['s:要る'], at: 1 }],
+    asks: { '1.1-Q1/0': { lv: 1, right: 1, wrong: 0, streak: 1, at: 5 } }, tests: { '1.1-T1': { first: false, last: true, at: 6 } }, bank: { '0.3-001': { right: 1, wrong: 1, last: true, ms: 800, at: 7 } }, days: { 20000: { clips: 1, secs: 2, study: 3, notes: 4 } },
+    prefs: { kana: false, zh: false, show: 'cn', list: 'ja', speed: 0.8, noise: false, size: 2, way: { loop: 'clip', times: 3, gap: 1.5, mine: 'after', next: false, laps: 2, rest: 0 }, book: { hide: 'zh', by: 'place' } },
+  });
+  /** 装上 V16，用成那样，关掉 */
+  const used = async () => { const s = await open(); s.update(() => all()); s.flush(); return s; };
+
+  it('去 V15 用一圈再回来，一样都不少；再来一圈也是', async () => {
+    await used(); expect((await open()).getLearn()).toEqual(all());
+    // 只看不动：V15 没存过，还是我们写的那份
+    expect(fixLearn15(for15()).book).toHaveLength(NOTES.length); expect((await open()).getLearn()).toEqual(all());
+    for (const noise of [true, false]) {
+      use15(); expect(for15().seal).toBeUndefined(); expect(for15()).not.toHaveProperty('packs'); expect(JSON.stringify(for15())).not.toMatch(/"(sure|stop|ai|where|own|filter)":/);
+      expect((await open()).getLearn()).toEqual({ ...all(), prefs: { ...all().prefs, noise } });
+      // 合好以后两份都是我们写的了
+      expect(for15().seal).toBe(16); expect(stored().packs).toHaveLength(2);
+    }
+  });
+  it('在 V15 里改的都算数：听过的、备注、记住了、新记的、答的题；删掉的不复活', async () => {
+    await used();
+    use15((l) => ({ ...l, prefs: { ...l.prefs, speed: 1.1, kana: true, show: 'zh' }, recent: [{ scene: 4, unit: null }, ...l.recent], tests: {}, days: { ...l.days, 20001: { clips: 9, secs: 9, study: 0, notes: 1 } },
+      clips: { ...l.clips, [C1]: { heard: 2, at: 50 }, [C2]: { heard: 1, at: 60 } },
+      book: [{ ...NOTES[4], id: 'w:新', at: 99 }, ...l.book.filter((n) => n.id !== 's:要る').map((n) => (n.id === 'o:1' ? { ...n, mine: '备注', known: 77 } : n.id === 'w:袋' ? { ...n, at: 98, why: undefined } : n))] }));
+    const l = (await open()).getLearn(), note = (id: string) => l.book.find((n) => n.id === id);
+    expect(l.prefs).toEqual({ ...all().prefs, noise: false, speed: 1.1, kana: true });
+    expect([l.recent[0].scene, l.tests, l.days[20001].clips]).toEqual([4, {}, 9]);
+    // 会了的还是会了；在 V15 里取消了「回头再听」就是取消了；从头听完了，就没有停在哪了
+    expect(l.clips).toEqual({ [C1]: { heard: 2, at: 50, sure: 7 }, [C2]: { heard: 1, at: 60 } });
+    expect(note('o:1')).toEqual({ ...NOTES[0], mine: '备注', known: 77 }); expect(note('w:新')).toBeDefined(); expect(note('s:要る')).toBeUndefined();
+    // 在 V15 里删了又重新记的，是新的一条，不带以前的
+    expect(note('w:袋')!.ai).toBeUndefined();
+    // 里面的删光了的那组也没了
+    expect(l.packs.map((p) => p.name)).toEqual(['明天看病']);
+    // 「打开原文时」是 V15 自己的，再退回去还是他选的那样；播放页的字不受影响
+    expect([for15().prefs.show, stored().prefs.show]).toEqual(['zh', 'cn']);
+  });
+  it('V16 前几版不认识后来加的字段：它写过，也不丢', async () => {
+    await used(); const { spots: _, ...old } = all(); data.set(KEY, JSON.stringify({ ...old, packs: [] }));
+    const l = (await open()).getLearn(); expect(l.spots).toEqual(all().spots); expect(l.packs).toEqual([]);
+  });
+  it('在 V15 里清空了，回来也是空的', async () => { await used(); use15(() => emptyLearn15()); expect((await open()).getLearn()).toEqual(emptyLearn()); expect(for15().seal).toBe(16); });
+  it('给 V15 写一份它认识的「在听哪里」', async () => {
+    const s = await used(), of = (x: Partial<Learn>) => { s.update(() => ({ ...all(), ...x })); s.flush(); return fixLearn15(for15()).range; };
+    expect(of({})).toEqual({ scene: 2, unit: '2.1', want: 3 });
+    expect(of({ filter: { ...F, places: ['5'], levels: ['long'] } })).toEqual({ scene: 5, unit: null, want: 'long' });
+    // 挑了几处、几档：最近去过的地方，第一个难度
+    expect(of({ filter: { ...F, places: ['1', '2'], levels: [2, 3] } })).toEqual({ scene: 5, unit: null, want: 2 });
+    expect(of({ filter: { ...F, places: [], levels: [] }, recent: [] })).toEqual({ scene: 1, unit: null, want: 2 });
+    expect(of({ ...emptyLearn() })).toBeNull();
+  });
+  it('放不下的时候先保住完整的那份；V15 从空的开始用过，回来两边都在', async () => {
+    const s = await used(), one = data.get(FULL)!.length;
+    room = one + 400; s.setPrefs({ size: 1 }); s.flush();
+    expect(s.isLost()).toBe(false); expect(data.has(KEY)).toBe(false); expect(stored().prefs.size).toBe(1);
+    expect((await open()).getLearn()).toEqual({ ...all(), prefs: { ...all().prefs, size: 1 } });
+    room = Infinity; use15(() => ({ ...emptyLearn15(), clips: { [C2]: { heard: 2, at: 70 } }, book: [{ ...NOTES[4], id: 'w:新', at: 99 }] }));
+    const l = (await open()).getLearn();
+    expect(l.book.map((n) => n.id)).toEqual(['w:新', ...NOTES.map((n) => n.id)]); expect(l.packs).toHaveLength(2); expect(l.clips[C2]).toMatchObject({ heard: 2, at: 70, stop: 12 }); expect(l.clips[C1].sure).toBe(7);
+    // 又放得下了：两份都写，下次 V15 删的才算数
+    use15((x) => ({ ...x, book: x.book.slice(0, 1) })); expect((await open()).getLearn().book.map((n) => n.id)).toEqual(['w:新']);
+  });
+  it('给 V15 的那份写不进去、里面又是它写的：拿掉，不让旧的盖掉新的', async () => {
+    await used(); use15(); const s = await open(); data.set(KEY, JSON.stringify(fixLearn15(for15()))); room = data.get(FULL)!.length + 900;
+    s.update((l) => ({ ...l, book: [{ ...NOTES[4], id: 'w:新', at: 99 }, ...l.book] })); s.flush();
+    expect(data.has(KEY)).toBe(false); expect((await open()).getLearn().book[0].id).toBe('w:新');
+  });
+  it('写到一半关了：完整的那份新、给 V15 的那份旧，用新的', async () => {
+    const s = await used(), old = data.get(KEY)!; s.setPrefs({ size: 1 }); s.flush(); data.set(KEY, old); expect((await open()).getLearn().prefs.size).toBe(1);
+  });
+  it('完整的那份坏了，从给 V15 的那份也读得全', async () => { await used(); data.set(FULL, '{坏的'); expect((await open()).getLearn()).toEqual(all()); });
+  it('开着 V15 的旧页面：它写了，这边马上合进来，还没写的也补上；这边写的它也看得到', async () => {
+    const s = await used(); s.setPrefs({ size: 1 });
+    use15((l) => ({ ...l, clips: { ...l.clips, [C1]: { heard: 5, at: 80 } } })); on.storage({ key: KEY });
+    expect(s.getLearn().clips[C1]).toEqual({ heard: 5, at: 80, sure: 7 }); expect(s.getLearn().prefs.size).toBe(1); expect(s.getLearn().packs).toHaveLength(2);
+    vi.advanceTimersByTime(500); expect([stored().prefs.size, stored().clips[C1].heard, for15().clips[C1].heard, for15().seal]).toEqual([1, 5, 5, 16]);
+    // 通知还没到就要写了：先看一眼，不盖掉它的
+    s.setPrefs({ size: 2 }); use15((l) => ({ ...l, clips: { ...l.clips, [C1]: { heard: 6, at: 90 } } })); vi.advanceTimersByTime(500);
+    expect([stored().clips[C1].heard, stored().prefs.size]).toEqual([6, 2]);
+  });
+  it('两个标签页：另一页写的两份，先后两次通知，中间不会退回旧的', async () => {
+    const s = await used(); use15((l) => ({ ...l, clips: { ...l.clips, [C1]: { heard: 5, at: 80 } } })); on.storage({ key: KEY });
+    // 另一页合好、又记了一条，先写完整的那份
+    const more = { ...s.getLearn(), book: [{ ...NOTES[4], id: 'w:新', at: 99 }, ...s.getLearn().book] }; data.set(FULL, JSON.stringify(more)); on.storage({ key: FULL });
+    data.set(KEY, JSON.stringify({ seal: 16, ...more })); on.storage({ key: KEY });
+    expect(s.getLearn().book[0].id).toBe('w:新');
+    // 别处把存储整个清掉
+    data.clear(); on.storage({ key: null }); expect(s.getLearn()).toEqual(emptyLearn());
+  });
+  it('清空、恢复备份，两份一起换', async () => {
+    const s = await used(), f = { text: async () => s.exportBackup().text() } as File, back = await s.readBackup(f);
+    expect(back.learn).toEqual(all());
+    // V15 也读得了这份备份
+    const x = JSON.parse(await s.exportBackup().text()); expect([x.version, x.learn.v]).toEqual([15, 15]); expect(fixLearn15(x.learn).book).toHaveLength(NOTES.length);
+    s.clearAll(); expect([stored().book, for15().book, for15().seal]).toEqual([[], [], 16]); expect((await open()).getLearn()).toEqual(emptyLearn());
+    const t = await open(); t.restoreBackup(back.learn); expect([stored().packs.length, for15().book.length]).toEqual([2, NOTES.length]); expect((await open()).getLearn()).toEqual(all());
+  });
 });
 
 describe('备份', () => {
   const file = (x: unknown) => ({ text: async () => (typeof x === 'string' ? x : JSON.stringify(x)) }) as File;
   it('导出再恢复，一样；前两版的也能读', async () => {
-    const s = await open(); s.update((l) => ({ ...l, range: R, clips: { [C1]: { heard: 1, at: 5 } } }));
+    const s = await open(); s.update((l) => ({ ...l, filter: R, clips: { [C1]: { heard: 1, at: 5 } } }));
     const back = await s.readBackup(file(await s.exportBackup().text()));
     expect(back).toMatchObject({ learn: s.getLearn(), heard: 1, notes: 0 });
-    s.clearAll(); s.restoreBackup(back.learn); expect(stored().range).toEqual(R);
-    expect((await s.readBackup(file({ app: 'kiwari', version: 14, at: 3, learn: { v: 14, unit: '1.1', clips: { [C1]: { heard: 1 } }, saved: [] } }))).learn.range!.scene).toBe(1);
+    s.clearAll(); s.restoreBackup(back.learn); expect(stored().filter).toEqual(R);
+    expect((await s.readBackup(file({ app: 'kiwari', version: 14, at: 3, learn: { v: 14, unit: '1.1', clips: { [C1]: { heard: 1 } }, saved: [] } }))).learn.filter.places).toEqual(['1']);
     expect((await s.readBackup(file({ type: 'kiwari-learning', history: { heard: [C1, C2] } }))).heard).toBe(2);
   });
   it('读不了的说得出原因', async () => {

@@ -1,67 +1,57 @@
-/* 答题共用 */
-.qz-place{background:var(--soft);border-radius:16px;padding:12px 14px;font-size:15px;line-height:1.5}
+/* 一问一答、做题共用 */
+.qz-col{display:flex;flex-direction:column;gap:14px;flex:1}
+.qz-place{background:var(--soft);border-radius:16px;padding:12px 14px;font-size:calc(15px*var(--fz));line-height:1.5}
 
-.qz-listen{padding:14px}
-.qz-listen-row{display:flex;align-items:center;gap:14px;min-height:108px}
-.qz-playbtn{flex:none;width:68px;height:68px;border-radius:50%;display:grid;place-items:center;background:var(--accent);color:#fff;transition:background .15s,transform .1s}
-.qz-playbtn:active{transform:scale(.96)} .qz-playbtn:focus-visible{border-radius:50%}
-.qz-listen[data-state=playing] .qz-playbtn{box-shadow:0 0 0 7px #2f78482e}
-.qz-listen[data-state=done] .qz-playbtn{background:var(--light);color:var(--accent)}
-.qz-listen[data-state=failed] .qz-playbtn{background:var(--warm-soft);color:var(--warm)}
-.qz-listen-tx{flex:1;min-width:0;overflow-wrap:anywhere}
-.qz-listen-state{font-size:17px;font-weight:600}
-.qz-fail{border-top:1px solid var(--line);margin-top:12px;padding-top:12px;display:flex;flex-direction:column;gap:8px}
-.qz-fail .row{flex-wrap:wrap}
+/* 听的那张卡 */
+.qz-ear{padding:12px} .qz-ear-row{display:flex;align-items:center;gap:13px;min-height:84px;padding-bottom:10px}
+.qz-play{flex:none;width:60px;height:60px;border-radius:50%;display:grid;place-items:center;background:var(--accent);color:#fff;transition:transform .1s}
+.qz-play:active{transform:scale(.95)} .qz-play:focus-visible{border-radius:50%}
+.qz-ear[data-state=playing] .qz-play{box-shadow:0 0 0 6px #2b71422e} .qz-ear[data-state=failed] .qz-play{background:var(--warm-soft);color:var(--warm)}
+.qz-ear-tx{flex:1;min-width:0;overflow-wrap:anywhere} .qz-ear .ca-keep{align-self:flex-start;margin:-6px -6px 0 -8px}
+.qz-zh{display:block;margin-top:2px;font-size:calc(15px*var(--fz));line-height:1.5;color:var(--muted)}
+.qz-fail{margin:-4px 0 10px;font-size:calc(14px*var(--fz));color:var(--warm)}
+.qz-cn{display:grid;place-items:center;width:20px;height:20px;border:1.8px solid var(--accent);border-radius:5px;font-size:12px;line-height:1;color:var(--accent)}
 
-/* 台词 */
 .qz-said .kana,.qz-said .ja,.qz-said .zh{display:block}
-.qz-said .kana{font-size:14px;line-height:1.5;color:var(--muted)} .qz-said .ja{font-size:19px;line-height:1.5;font-weight:500} .qz-said .zh{font-size:15px;color:var(--muted)}
+.qz-said .kana{font-size:calc(14px*var(--fz));line-height:1.5;color:var(--muted)} .qz-said .ja{font-size:calc(19px*var(--fz));line-height:1.5;font-weight:500} .qz-said .zh{font-size:calc(15px*var(--fz));color:var(--muted)}
 
 /* 问题 → 对错 */
-.qz-prompt{display:flex;align-items:center;gap:6px;min-height:28px;font-size:17px;font-weight:600}
-.qz-prompt svg{flex:none} .qz-prompt small{margin-left:auto;font-size:14px;font-weight:400;color:var(--muted);text-align:right}
+.qz-prompt{display:flex;align-items:center;gap:6px;min-height:28px;font-size:calc(17px*var(--fz));font-weight:600}
+.qz-prompt svg{flex:none} .qz-prompt small{margin-left:auto;font-size:calc(14px*var(--fz));font-weight:400;color:var(--muted);text-align:right}
 .qz-prompt[data-ok=true]{color:var(--accent)} .qz-prompt[data-ok=false]{color:var(--warm)}
 
-/* 选项 */
-.qz-opts{display:flex;flex-direction:column;gap:10px}
-.qz-opt{display:flex;align-items:center;gap:10px;width:100%;min-height:60px;padding:10px 16px;border:1px solid var(--edge);border-radius:16px;background:var(--card);font-size:17px;line-height:1.45;font-weight:500;text-align:left;overflow-wrap:anywhere;transition:background .15s,border-color .15s}
+.qz-opts{display:flex;flex-direction:column;gap:8px}
+.qz-opt{display:flex;align-items:center;gap:10px;width:100%;min-height:54px;padding:8px 16px;border:1.5px solid var(--edge);border-radius:16px;background:var(--card);font-size:calc(17px*var(--fz));line-height:1.45;font-weight:500;text-align:left;overflow-wrap:anywhere;transition:background .15s,border-color .15s}
 button.qz-opt:active{background:var(--light);border-color:var(--accent)}
-@media(hover:hover){button.qz-opt:not(:disabled):hover{border-color:var(--accent)}}
-.qz-opt[data-covered]{opacity:1;background:var(--soft);border-color:transparent} .qz-opt[data-covered] span{visibility:hidden}
-.qz-opt svg{flex:none} .qz-opt-tx{flex:1;min-width:0} .qz-opt-tx small{display:block;font-size:14px;font-weight:400;color:var(--muted)}
-.qz-opt em{font-style:normal;font-size:14px;font-weight:600} .qz-opt em:not(.vh){flex:none}
-.qz-opt[data-state=right]{background:var(--light);border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)} .qz-opt[data-state=right]>svg,.qz-opt[data-state=right] em{color:var(--accent)}
-.qz-opt[data-state=wrong]{background:var(--warm-soft);border-color:var(--warm);box-shadow:inset 0 0 0 1px var(--warm)} .qz-opt[data-state=wrong]>svg,.qz-opt[data-state=wrong] em{color:var(--warm)}
+@media(hover:hover){button.qz-opt:hover{border-color:var(--accent)}}
+.qz-opt svg{flex:none} .qz-opt-tx{flex:1;min-width:0} .qz-opt-tx small{display:block;font-size:calc(14px*var(--fz));font-weight:400;color:var(--muted)}
+.qz-opt em{font-style:normal;font-size:calc(14px*var(--fz));font-weight:600} .qz-opt em:not(.vh){flex:none}
+.qz-opt[data-state=right]{background:var(--light);border-color:var(--accent)} .qz-opt[data-state=right]>svg,.qz-opt[data-state=right] em{color:var(--accent)}
+.qz-opt[data-state=wrong]{background:var(--warm-soft);border-color:var(--warm)} .qz-opt[data-state=wrong]>svg,.qz-opt[data-state=wrong] em{color:var(--warm)}
 .qz-opt[data-state=rest]{background:none;border-color:var(--line);color:var(--muted)}
-.qz-opts[data-tight]>.qz-opt[data-state=rest]{display:none}
-.qz-opt .qz-mini{margin:-6px -6px -6px 0;background:var(--card)}
+.qz-opt .qz-mini{margin:-6px -8px -6px 0;background:var(--card)} .qz-opt kbd{margin-left:auto}
 
-.qz-mini{flex:none;border-radius:50%;background:var(--light);color:var(--accent)} .qz-mini[data-state=playing],.qz-opt .qz-mini[data-state=playing],.qk-reply .qz-mini[data-state=playing]{background:var(--accent);color:#fff} .qz-mini[data-state=failed]{background:var(--warm-soft);color:var(--warm)}
-
-.qz-info:not(:has(.qz-list)) .qz-mini:not([data-state=playing]){background:var(--card)}
+.qz-mini{flex:none;border-radius:50%;background:var(--light);color:var(--accent)} .qz-mini[data-state=playing],.qz-opt .qz-mini[data-state=playing]{background:var(--accent);color:#fff} .qz-mini[data-state=failed]{background:var(--warm-soft);color:var(--warm)}
 
 /* 说明：没有边，也没有白底，免得像一个能点的选项 */
-.card.qz-info,.card.qz-note{background:var(--soft);border:0;border-radius:16px;padding:12px 16px}
-.qz-info{display:flex;flex-direction:column;gap:10px}
-.qz-note{font-size:15px;line-height:1.6}
+.qz-why{padding:11px 14px;border-radius:16px;background:var(--soft);font-size:calc(15px*var(--fz));line-height:1.6}
 
-/* 开始页和结果 */
-.qz-intro{display:flex;flex-direction:column;gap:10px;padding:12px 0}
-/* 开始页只有几行字：放在中间 */
-div.qz-intro{flex:1;justify-content:center;text-align:center;padding-bottom:10%}
-.qz-list{display:flex;flex-direction:column} .card.pad.qz-list{padding:0;overflow:hidden} .qz-list>.qz-item{gap:12px;padding:12px 4px 12px 12px}
-.qz-info>.btn{align-self:flex-start}
-.qz-item{display:flex;align-items:flex-start;gap:10px;padding:12px 0;border-top:1px solid var(--line)} .qz-item:first-child{border-top:0}
-.qz-item>kbd,.bk-line>kbd{align-self:center} .qz-item .qz-said{flex:1;min-width:0;overflow-wrap:anywhere} .qz-item .qz-said .ja{font-size:17px}
-.qz-item .qz-ans{display:block;margin-top:2px;font-size:15px} .qz-item .qz-ans .ja{display:inline;font-size:inherit;font-weight:inherit}
-.qz-col{display:flex;flex-direction:column;gap:14px;flex:1}
-/* 选项靠着底部，手不用上下跑；答完的说明出现在中间的空处 */
-.qz-col>.qz-opts{margin-top:auto} .qz-more:empty{display:none}
-/* 用鼠标的大屏幕：选项跟在问题下面；答完的说明出在选项下面的空处，选项不动 */
-@media(min-width:768px) and (hover:hover) and (pointer:fine){.qz-col>.qz-opts{margin-top:0} .qz-col>.qz-more{order:1}}
-/* 没有录音可放时，底部也先占好主按钮的高度 */
-.qz-hold{display:block;height:52px}
-.qz-opt kbd{margin-left:auto}
-.qz-col>:last-child{scroll-margin-bottom:16px}
-/* 很矮的屏幕：听的那句矮一点，答完还看得到选项 */
-@media(max-height:620px){.qz-listen{padding:10px 14px} .qz-listen-row{min-height:72px} .qz-playbtn{width:56px;height:56px} .qz-col{gap:10px} .qz-opts{gap:8px} .qz-opt{min-height:52px;padding:8px 16px}}
+/* 底下三个按钮 */
+.qz-steer{display:grid;grid-template-columns:56px 1fr 1.25fr;gap:8px} .qz-steer.two{grid-template-columns:56px 1fr} .qz-steer .btn{min-width:0;padding:0 8px;white-space:nowrap} .qz-steer .btn.secondary{font-size:16px} @media(max-width:350px){.qz-steer{grid-template-columns:44px 1fr 1.15fr;gap:6px} .qz-steer.two{grid-template-columns:44px 1fr} .qz-steer .btn,.qz-steer .btn.secondary{padding:0 4px;gap:5px;font-size:15px}}
+/* 三个按钮里只有绿的那个会被回车按到，不再多写一个「↵」挤位置 */
+.qz-steer .btn.primary::after{content:none!important}
+
+/* 一列句子 */
+.qz-list{display:flex;flex-direction:column;border:1.5px solid var(--edge);border-radius:18px;background:var(--card);overflow:clip}
+.qz-item{display:flex;align-items:flex-start;gap:12px;padding:10px 4px 10px 12px;border-top:1px solid var(--line)} .qz-item:first-child{border-top:0}
+.qz-item>.qz-tx{flex:1;min-width:0;text-align:left} .qz-item .qz-said{overflow-wrap:anywhere} .qz-item .qz-said .ja{font-size:calc(17px*var(--fz))} .qz-item .qz-ans{display:block;margin-top:2px;font-size:calc(15px*var(--fz))} .qz-item .qz-ans .ja{display:inline;font-size:inherit;font-weight:inherit}
+.qz-h{display:flex;align-items:center;gap:8px;margin:6px 0 -6px;font-size:calc(15px*var(--fz));font-weight:600}
+
+/* 很矮的屏幕：听的那句矮一点 */
+@media(max-height:680px){.qz-ear{padding:10px} .qz-ear-row{min-height:66px;padding-bottom:8px} .qz-play{width:52px;height:52px} .qz-col{gap:10px} .qz-opts{gap:6px} .qz-opt{min-height:50px;padding:6px 14px}}
+
+/* 一颗一颗的开关，跟挑对话是一个样子 */
+.qz-chips{display:flex;flex-wrap:wrap;gap:8px}
+.qz-chip{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 14px;border:1.5px solid var(--edge);border-radius:14px;background:var(--card);font-size:calc(15px*var(--fz))} .qz-chip small{font-size:calc(14px*var(--fz));color:var(--muted);font-weight:400}
+.qz-chip[aria-pressed=true]{background:var(--light);border-color:var(--accent);color:var(--accent-press);font-weight:600} .qz-chip:disabled{color:var(--muted);border-style:dashed;background:none} .qz-chip.wide{align-self:flex-start}
+@media(hover:hover){.qz-chip:not(:disabled):not([aria-pressed=true]):hover{background:var(--soft)}}

@@ -3,7 +3,8 @@ import type { Clip, LongHead, Say, SceneHead, Unit, UnitHead, Word } from './typ
 
 const data = catalog as unknown as { scenes: SceneHead[]; units: Record<string, UnitHead>; longs?: LongHead[] };
 export const SCENES = data.scenes;
-export const UNITS = data.units;
+/** 不带原型：地址里写的 constructor 这些，查出来是没有，不会当成一处 */
+export const UNITS: Record<string, UnitHead> = Object.assign(Object.create(null) as Record<string, UnitHead>, data.units);
 /** 长对话的目录 */
 export const LONGS = data.longs ?? [];
 export const SHELVES = ['每天用', '住在日本', '上班', '基本功'] as const;
@@ -14,7 +15,7 @@ export const unitOf = (clipOrAskId: string) => clipOrAskId.split('-')[0];
 export const sceneOf = (unitId: string) => SCENES.find((s) => s.no === UNITS[unitId]?.scene);
 
 /** 内容文件的版本，内容或格式变了就加一，免得用到旧缓存 */
-const V = '15.0';
+export const V = '16.0';
 const cache = new Map<string, Promise<Unit>>();
 /** 读一个小节的完整内容。失败时不缓存，可以重试。 */
 export function getUnit(id: string): Promise<Unit> {
@@ -50,6 +51,9 @@ export async function getClip(id: string): Promise<Clip | null> {
 export const getWords = once<Record<string, Word>>('words');
 /** 说法表：说法号 → 写法、意思、用法 */
 export const getSays = once<Record<string, Say>>('grammar');
+/** 每件事：问的是什么、有几种问法、在哪几句里问过（「1.1-01/0」） */
+export interface AskHead { id: string; unit: string; intent: string; n: number; lv: number; in: string[] }
+export const getAsks = once<AskHead[]>('asks');
 /** 词、说法出现在哪些句子里：键「w:書く」「g:teoku」→ ["5.3-01/2", …] */
 export const getRefs = once<Record<string, string[]>>('index');
 let clipKeys: Promise<Map<string, Set<string>>> | null = null;

@@ -1,71 +1,65 @@
 import { describe, expect, it } from 'vitest';
-import { SCENES, UNITS, unitOf } from '../content';
+import { LONGS, SCENES, UNITS, unitOf } from '../content';
 import { emptyLearn } from '../store/shape';
-import type { Learn, Line, Note, Range, Unit } from '../types';
-import { DAY, addNote, answered, countOf, dayNo, dropNote, editNote, fitWant, hear, laterClips, listenMore, lastNotes, metIn, nextClip, pass, poolOf, quickItems, said, sayAgain, setRange, study, tiny, toggleLater, turnsOf, bankItems } from '.';
+import type { Filter, Line, Note } from '../types';
+import { DAY, addNote, dayNo, dropNote, editNote, hear, laterClips, levelCounts, listenMore, lastNotes, metIn, orderOf, pass, poolOf, reorder, said, sayAgain, study, tiny, toggleLater, turnsOf, setFilter, spotOf, visit, setSure, sureClips, startOf, stopAt, unstop, halfClips } from '.';
 
 const NOW = new Date(2026, 11, 24, 10).getTime();
-const R: Range = { scene: 2, unit: null, want: 2 };
+const R: Filter = { places: ['2'], levels: [2], fresh: false, order: 'mix' };
 const has = (m: Record<string, string[]>) => (c: string) => new Set(m[c] ?? []);
 const note = (id: string, clip = '1.1-01'): Omit<Note, 'at' | 'again'> => ({ id, kind: 'word', ja: 'x', zh: 'y', from: { clip, line: 0, ja: 'x', zh: 'y', recording: '' } });
-/** 一直点「开始听、听完、下一段」 */
-function run(l: Learn, r: Range, n: number, h = has({}), at = NOW) {
-  const ids: string[] = [];
-  for (let i = 0; i < n; i++) { const x = nextClip(l, r, at + i * 60000, ids.slice(-1), h)!; ids.push(x.id); l = hear(l, x.id, 15, at + i * 60000, h); }
-  return { ids, l };
-}
+const E = emptyLearn();
 
-describe('下一段', () => {
-  it('只给选好的场景和难度，一段都不越界', () => {
-    for (const want of [1, 2, 3, 4] as const) {
-      const r = { ...R, want }, { ids } = run(emptyLearn(), r, Math.min(20, poolOf(r).length));
-      for (const id of ids) { const h = UNITS[unitOf(id)].clips.find((c) => c.id === id)!; expect([h.lv, UNITS[unitOf(id)].scene]).toEqual([want, 2]); }
+describe('挑哪些、排成列表', () => {
+  it('只有挑中的地方和难度，一段不多一段不少', () => {
+    for (const lv of [1, 2, 3, 4] as const) {
+      const f = { ...R, levels: [lv] }, ids = orderOf(E, f);
+      expect(new Set(ids).size).toBe(poolOf(E, f).length);
+      for (const id of ids) { const h = UNITS[unitOf(id)].clips.find((c) => c.id === id)!; expect([h.lv, UNITS[unitOf(id)].scene]).toEqual([lv, 2]); }
     }
   });
-  it('难度从头到尾不变：听多少段、跳多少段，都还是用户选的', () => {
-    let l = setRange(emptyLearn(), R);
-    for (let i = 0; i < 40; i++) { const x = nextClip(l, l.range!, NOW + i * 1000)!; l = i % 3 ? hear(l, x.id, 9, NOW + i * 1000) : pass(l, x.id, NOW + i * 1000); }
-    expect(l.range).toEqual(R);
+  it('地方可以混着多选；什么都不选就是哪里都行、什么难度都要', () => {
+    const units = new Set(orderOf(E, { ...R, places: ['5', '1.1'] }).map(unitOf));
+    expect([...units].sort()).toEqual(['1.1', ...SCENES.find((s) => s.no === 5)!.units].sort());
+    expect(orderOf(E, { ...R, places: [], levels: [] }).length).toBe(Object.values(UNITS).reduce((n, u) => n + u.clips.length, 0) + LONGS.length);
   });
-  it('没听过的先，全部听完之前不重复', () => {
-    const n = poolOf(R).length, { ids, l } = run(emptyLearn(), R, n);
-    expect(new Set(ids).size).toBe(n);
-    expect(countOf(l, R)).toEqual({ all: n, heard: n });
-    expect(nextClip(l, R, NOW + DAY)).toMatchObject({ again: true });
-  });
-  it('各小节轮着来：前几段不出自同一节，同一节不连着三段', () => {
-    const { ids } = run(emptyLearn(), R, 24), us = ids.map(unitOf);
+  it('难度旁边的数字对得上', () => { const f = { ...R, levels: [1 as const, 3 as const] }, n = levelCounts(E, f); expect(n.get(1)! + n.get(3)!).toBe(poolOf(E, f).length); });
+  it('轮着来：前几段不出自同一件事；排出来一直不变，听过、跳过都不动位置', () => {
+    const ids = orderOf(E, R), us = ids.map(unitOf);
     expect(new Set(us.slice(0, 6)).size).toBeGreaterThan(4);
-    for (let i = 2; i < us.length; i++) expect(us[i] === us[i - 1] && us[i] === us[i - 2]).toBe(false);
+    let l = hear(E, ids[0], 9, NOW); l = pass(l, ids[1], NOW); l = toggleLater(l, ids[5], NOW);
+    expect(orderOf(l, R)).toEqual(ids);
+    expect(orderOf(l, { ...R, fresh: true })).not.toContain(ids[0]);
   });
-  it('同一天退出再进来还是同一段；换一天可以不一样', () => {
-    expect(nextClip(emptyLearn(), R, NOW)!.id).toBe(nextClip(emptyLearn(), R, NOW + 5 * 3600000)!.id);
-    expect(new Set([0, 1, 2, 3, 4, 5].map((d) => nextClip(emptyLearn(), R, NOW + d * DAY)!.id)).size).toBeGreaterThan(1);
+  it('从第一段没听过的开始放；只剩跳过的就从跳过的；都听过了从最久没听的', () => {
+    const ids = orderOf(E, R).slice(0, 4), [a, b, c, d] = ids; let l = pass(hear(E, a, 9, NOW), b, NOW);
+    expect(startOf(l, ids)).toBe(2);
+    l = hear(hear(l, c, 9, NOW - DAY), d, 9, NOW); expect(startOf(l, ids)).toBe(1);
+    l = hear(l, b, 9, NOW); expect(startOf(l, ids)).toBe(2);
   });
-  it('有学习本里东西的先给，但不是每段都绕着它转', () => {
-    const pool = poolOf(R).map((c) => c.id), h = has(Object.fromEntries(pool.slice(-8).map((id) => [id, ['w:予約']])));
-    const l = addNote(emptyLearn(), note('w:予約'), NOW - DAY), { ids } = run(l, R, 8, h), met = ids.map((id) => pool.slice(-8).includes(id));
-    expect(met[0]).toBe(true);
-    expect(met[1]).toBe(false);
-    expect(met.filter(Boolean).length).toBeGreaterThan(2);
-    const known = editNote(l, 'w:予約', { known: NOW });
-    expect(nextClip(known, R, NOW, [], h)!.id).toBe(nextClip(emptyLearn(), R, NOW, [], h)!.id);
+  it('点了会了的，怎么挑都没有；放回来就又有了', () => {
+    const [a] = orderOf(E, R), l = setSure(E, a, NOW);
+    expect([orderOf(l, R).includes(a), orderOf(l, { ...R, levels: [] }).includes(a), sureClips(l)]).toEqual([false, false, [a]]);
+    expect(orderOf(setSure(l, a, NOW, false), R)).toContain(a);
   });
-  it('跳过去的排到没听过的最后面', () => {
-    const a = nextClip(emptyLearn(), R, NOW)!.id, l = pass(emptyLearn(), a, NOW), n = poolOf(R).length;
-    let x = l; const ids: string[] = [];
-    for (let i = 0; i < n; i++) { const c = nextClip(x, R, NOW + i)!.id; ids.push(c); x = hear(x, c, 9, NOW + i); }
-    expect(ids.at(-1)).toBe(a);
+  it('没听完的记得停在第几句，最近的在前；一句都没听完就走的不算', () => {
+    let l = stopAt(E, '1.1-01', 3, NOW - 5); l = stopAt(l, '5.L1', 18, NOW); l = stopAt(l, '1.1-02', 0, NOW);
+    expect(halfClips(l)).toEqual(['5.L1', '1.1-01']); expect(l.clips['5.L1'].stop).toBe(18);
+    expect(halfClips(unstop(l, '5.L1'))).toEqual(['1.1-01']);
   });
-  it('都听过了：想回头再听的先，然后最久没听的；今天刚听过的不急', () => {
-    const r: Range = { ...R, unit: '2.1' }; let { l } = run(emptyLearn(), r, poolOf(r).length, undefined, NOW - 3 * DAY);
-    const pick = poolOf(r).at(-1)!.id; l = toggleLater(l, pick, NOW - DAY);
-    expect(nextClip(l, r, NOW)).toEqual({ id: pick, again: true });
-    const l2 = hear(l, pick, 9, NOW);
-    expect(nextClip(l2, r, NOW + 1)!.id).not.toBe(pick);
+  it('有手帐里的先：哪段里有记过的东西，排在前面；记住了的不算', () => {
+    const last = orderOf(E, R).at(-1)!, l = addNote(E, note('w:予約'), NOW - DAY), h = has({ [last]: ['w:予約'] }), f = { ...R, order: 'met' as const };
+    expect(orderOf(l, f, h)[0]).toBe(last);
+    expect(orderOf(editNote(l, 'w:予約', { known: NOW }), f, h)).toEqual(orderOf(E, R));
   });
-  it('每个场景每个难度都有东西可听，没有的换到最近的一档', () => {
-    for (const s of SCENES) for (const unit of [null, ...s.units.filter((u) => UNITS[u].clips.length)]) for (const want of [1, 2, 3, 4, 'long'] as const) { const r = fitWant({ scene: s.no, unit, want }); expect(nextClip(emptyLearn(), r, NOW), `${s.no} ${unit} ${want}`).not.toBeNull(); }
+  it('按顺序就是目录的顺序；打乱每次不一样，段数不变', () => {
+    const seq = orderOf(E, { ...R, order: 'seq' }), r1 = orderOf(E, { ...R, order: 'rand' }, undefined, 1), r2 = orderOf(E, { ...R, order: 'rand' }, undefined, 2);
+    expect(seq.map(unitOf)).toEqual([...seq].map(unitOf).sort((a, b) => SCENES.flatMap((s) => s.units).indexOf(a) - SCENES.flatMap((s) => s.units).indexOf(b)));
+    expect(r1).not.toEqual(r2); expect([...r1].sort()).toEqual([...r2].sort());
+  });
+  it('边放边换顺序：正在放的那段不动，一段不丢', () => {
+    const ids = orderOf(E, R);
+    for (const o of ['seq', 'rand', 'mix'] as const) { const x = reorder(ids, 7, o, 3); expect(x.ids[x.at]).toBe(ids[7]); expect([...x.ids].sort()).toEqual([...ids].sort()); }
   });
 });
 
@@ -97,13 +91,21 @@ describe('记录', () => {
     expect(sayAgain(l, NOW + 20 * DAY)).toEqual([]);
   });
   it('细学一天只算一次', () => { const l = study(emptyLearn(), '1.1-01', NOW); expect(study(l, '1.1-01', NOW + 5)).toBe(l); expect(l.days[dayNo(NOW)].study).toBe(1); });
-  it('换场景：最近选过的不重复', () => {
-    let l = setRange(emptyLearn(), { scene: 5, unit: null, want: 3 }); l = setRange(l, { scene: 2, unit: '2.1', want: 3 }); l = setRange(l, { scene: 5, unit: null, want: 1 });
+  it('最近去过的地方不重复，新的在前', () => {
+    let l = visit(emptyLearn(), { scene: 5, unit: null }); l = visit(l, { scene: 2, unit: '2.1' }); l = visit(l, { scene: 5, unit: null });
     expect(l.recent).toEqual([{ scene: 5, unit: null }, { scene: 2, unit: '2.1' }]);
   });
-  it('去了没有这个难度的地方，先给最近的；选的那个不改，回来还是它', () => {
-    const l = setRange(emptyLearn(), { scene: 0, unit: null, want: 'long' }), x = nextClip(l, l.range!, NOW)!;
-    expect(l.range!.want).toBe('long'); expect(poolOf(fitWant(l.range!)).map((c) => c.id)).toContain(x.id);
+  it('每个地方各记各的；头一回来的地方，难度跟着最近一次用的，长对话不跟', () => {
+    let l = setFilter(emptyLearn(), { places: ['5'], levels: ['long'], fresh: true, order: 'rand' });
+    expect(spotOf(l, 5)).toEqual({ levels: ['long'], fresh: true, order: 'rand' });
+    expect(spotOf(l, 1)).toEqual({ levels: [1, 2], fresh: false, order: 'mix' });
+    l = setFilter(l, { places: ['7.1', '7.2'], levels: [4], fresh: false, order: 'mix' });
+    expect([spotOf(l, 5).levels, spotOf(l, 7).levels, spotOf(l, 1).levels]).toEqual([['long'], [4], [4]]);
+    l = setFilter(l, { places: ['1', '2'], levels: [3] }); expect(l.spots[1]).toBeUndefined();
+  });
+  it('挑的条件只有他自己改得动', () => {
+    let l = setFilter(emptyLearn(), R); for (const id of orderOf(l, R).slice(0, 30)) l = hear(l, id, 9, NOW);
+    expect(l.filter).toEqual(R);
   });
 });
 
@@ -114,21 +116,7 @@ describe('练说和答题', () => {
     expect(turnsOf([line(false, 'a'), line(true, 'はい'), line(false, 'b'), line(true, '袋はいりません'), line(false, 'c')])).toEqual([{ them: [0, 1, 2], me: 3 }, { them: [4], me: null }]);
     expect(turnsOf([line(false, 'a'), line(true, 'はい')])).toEqual([{ them: [0], me: 1 }]);
   });
-  const variant = (lv: 1 | 2 | 3 | 4) => ({ ja: 'a', zh: 'b', kana: 'a', lv, reply: null });
-  const unit = { id: '1.1', asks: [1, 2, 3].map((i) => ({ id: `1.1-Q${i}`, intent: '', replies: [], variants: [variant(1), variant(2), variant(3)] })) } as unknown as Unit;
-  it('一问一答：先给难度合适的，听错的下次先出来，同一个问题不挨着', () => {
-    const s = quickItems(emptyLearn(), unit, 2, NOW)!; expect(s.items).toHaveLength(5); expect(s.items.filter((x) => x.lv === 2)).toHaveLength(3);
-    s.items.forEach((x, i) => i && expect(x.ask).not.toBe(s.items[i - 1].ask));
-    const l = answered(emptyLearn(), { kind: 'quick', answers: [{ ask: '1.1-Q1', variant: 2, lv: 3, ok: false, ms: 900 }] }, NOW);
-    expect(quickItems(l, unit, 2, NOW)!.items).toContainEqual({ ask: '1.1-Q1', variant: 2, lv: 3 });
   });
-  it('题库：没做过的和做错的先', () => {
-    const items = Array.from({ length: 14 }, (_, i) => ({ id: `0.3-${String(i + 1).padStart(3, '0')}`, lv: 1 as const })) as Parameters<typeof bankItems>[1];
-    const l = answered(emptyLearn(), { kind: 'bank', answers: items.slice(0, 5).map((x, i) => ({ item: x.id, ok: i !== 2, ms: 1000 })) }, NOW);
-    expect(bankItems(l, items, '0.3', NOW)!.items).toContain('0.3-003');
-    expect(bankItems(l, items, '0.3', NOW)!.items).not.toContain('0.3-001');
-  });
-});
 it('听过以后又放的几秒只加时间，不多算一段', () => {
   const l = listenMore(hear(emptyLearn(), '1.1-01', 10, NOW), 25.4, NOW);
   expect(l.days[dayNo(NOW)]).toMatchObject({ clips: 1, secs: 35 }); expect(l.clips['1.1-01'].heard).toBe(1);

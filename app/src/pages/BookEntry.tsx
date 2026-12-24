@@ -1,13 +1,14 @@
-/** 学习本里点开的一条：从底部出来，能一条接一条往下翻 */
+/** 手帐里点开的一条：从底部出来，能一条接一条往下翻 */
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
-import { ChevronLeft, ChevronRight, MessageCircleQuestion, Volume2 } from 'lucide-react';
+import { ChevronLeft, ChevronRight, MessageCircleQuestion, PencilLine, Repeat2 } from 'lucide-react';
 import type { About } from '../ai';
-import { say, useCanSay } from '../audio';
-import { getClip } from '../content';
-import { book, study } from '../copy';
+import { Say, useHush } from '../ai/parts';
+import { useCanSay } from '../audio';
+import { getClip, getSays, getWords } from '../content';
+import { book, common } from '../copy';
 import { dayNo, editNote, headOf, inBook } from '../engine';
-import { pickId } from '../notes';
-import { openFrom } from '../queue';
+import { byAi, pickId, whereOf } from '../notes';
+import { playList } from '../play/open';
 import { go } from '../router';
 import { update, useLearn } from '../store';
 import { Kbd } from '../steps/practice';
@@ -18,7 +19,8 @@ import type { Clip, Line, Note } from '../types';
 import { Btn, IconBtn, Ja, Sheet, toast, who, Words, Zh } from '../ui';
 import { Tap, type Spot } from '../ui/Tap';
 import { elsewhere, useClip } from '../useContent';
-import { dayLabel, noteDay, readOf, sourceOf } from './book-kit';
+import { keyFor } from './book-fill';
+import { dayLabel, idsId, noteDay, readOf, signFor, sourceOf } from './book-kit';
 import { HornBtn, type One } from './ca-kit';
 
 /** 原句在那段对话里是第几句。内容改过、句子挪了位置，按写法找 */
@@ -31,22 +33,31 @@ function spotIn(n: Note, clip: Clip, at: number): { s: number; e: number } | nul
   const p = clip.picks?.find((x) => x.line === at && x.base === (n.base ?? n.ja)), i = l.ja.indexOf(n.ja);
   return p ? { s: p.s, e: p.s + p.ja.length } : i >= 0 ? { s: i, e: i + n.ja.length } : null;
 }
-/** 从常用句、题里记的，没有整段对话；没网时也读不到。问 AI 时当成只有一句的对话 */
-const alone = (n: Note, scene: string): Clip => ({ id: n.from.clip, title: '', use: 'main', scene, note: null, lines: [{ speaker: '', isMe: true, ja: n.from.ja, zh: n.from.zh, kana: n.read ?? '', recording: n.from.recording }], track: { path: '', starts: [] }, lv: 2, pace: 0, noise: 0, point: '' });
+/** 从问法、题里记的，没有整段对话；没网时也读不到。问文桑时当成只有一句的对话 */
+const alone = (n: Note, scene: string): Clip => {
+  const isMe = /(-say|\/r)$/.test(n.from.clip);
+  // 同一件事的几种问法，问过的要分开存
+  return { id: `${n.from.clip}/${n.from.line}`, title: '', use: 'main', scene, note: null, lines: [{ speaker: isMe ? common.you : book.detail.other, isMe, ja: n.from.ja, zh: n.from.zh, kana: n.read ?? '', recording: n.from.recording }], track: null, lv: 2, pace: 0, noise: 0, point: '' };
+};
 
 interface Props {
-  /** 打开时列表上从上到下的顺序，记住了、删掉了也不变，好往回翻 */
+  /** 打开时列表上从上到下的顺序，记住了、拿掉了也不变，好往回翻 */
   ids: string[]; id: string; one: One;
-  /** 这次打开学习本以后删掉的 */
+  /** 这次打开手帐以后拿掉的 */
   gone: Note[];
   onMove(id: string): void; onDrop(n: Note): void; onBack(n: Note): void;
+  /** 自己加的才能改 */
+  onEdit(n: Note): void;
   /** 去听那段对话之前，记下翻到哪了 */
   onLeave(): void;
+  /** 送去播放页 */
+  onPlay(made: string): void;
   onClose(): void;
 }
-export default function BookEntry({ ids, id, one, gone, onMove, onDrop, onBack, onLeave, onClose }: Props) {
+export default function BookEntry({ ids, id, one, gone, onMove, onDrop, onBack, onEdit, onLeave, onPlay, onClose }: Props) {
   const learn = useLearn(), n = inBook(learn, id) ?? gone.find((x) => x.id === id), off = !inBook(learn, id);
   const [ask, setAsk] = useState<WordAsk | null>(null), [spot, setSpot] = useState<Spot | null>(null);
+  const speaks = useCanSay(); useHush();
   const over = useRef(false); over.current = !!ask || !!spot;
   const top = useRef<HTMLDivElement>(null), i = ids.indexOf(id), next = ids[i + 1], prev = ids[i - 1];
   const f = n && sourceOf(n.from), { clip, failed, missing } = useClip(f?.clip ? n!.from.clip : null), at = n ? lineIn(n, clip) : -1, line = at >= 0 ? clip!.lines[at] : null;
@@ -61,7 +72,7 @@ export default function BookEntry({ ids, id, one, gone, onMove, onDrop, onBack, 
   const keys = useRef<(e: KeyboardEvent) => void>(() => {});
   keys.current = (e) => {
     const t = e.target as HTMLElement;
-    if (over.current || e.metaKey || e.ctrlKey || e.altKey || t.matches('input,textarea')) return;
+    if (over.current || document.querySelectorAll('[role=dialog]').length > 1 || e.metaKey || e.ctrlKey || e.altKey || t.matches('input,textarea')) return;
     if (e.key === 'ArrowRight') move(next); else if (e.key === 'ArrowLeft') move(prev); else if (e.key === ' ' && !t.matches('button,a')) { e.preventDefault(); hear(); }
   };
   useEffect(() => { const f = (e: KeyboardEvent) => keys.current(e); addEventListener('keydown', f); return () => removeEventListener('keydown', f); }, []);
@@ -74,17 +85,19 @@ export default function BookEntry({ ids, id, one, gone, onMove, onDrop, onBack, 
   };
   const leave = () => {
     onLeave();
-    // 「下一段」照学习本里的顺序走
-    if (f.clip) openFrom([...new Set(ids.map((x) => inBook(learn, x)?.from.clip).filter((x): x is string => !!x && !!headOf(x)))], n.from.clip, at >= 0 ? at : undefined); else if (f.to) go(f.to);
+    // 「下一段」照手帐里的顺序走
+    if (f.clip) playList({ by: 'book' }, [...new Set(ids.map((x) => inBook(learn, x)?.from.clip).filter((x): x is string => !!x && !!headOf(x)))], n.from.clip, at >= 0 ? at : undefined); else if (f.to) go(f.to);
   };
   /** 问的是哪一句里的哪一截 */
   const about = ((): About | null => {
+    if (n.own) return { text: n.ja, ...(isLine ? {} : { word: { ja: n.ja, base: n.base, zh: n.zh } }) };
     const c = clip && at >= 0 ? clip : f.clip && !clip && !failed && !missing ? null : alone(n, f.unit), i = Math.max(0, at); if (!c) return null;
     const s = isLine ? null : spotIn(n, c, i);
     return { clip: c, line: i, ...(isLine ? {} : { word: { ja: s ? c.lines[i].ja.slice(s.s, s.e) : n.ja, base: n.base ?? n.ja, zh: n.zh } }) };
   })();
-  /** 第一截是记的时候就有的一两句；后面的（问 AI 记下的回答）长，放在原句下面 */
-  const [first = '', ...rest] = (n.why ?? '').split('\n\n'), brief = first.length <= 80 ? first : '', more = [...(brief ? [] : [first]), ...rest].filter(Boolean);
+  /** 第一截是记的时候就有的一两句；后面的是问文桑记下的回答，长，放在原句下面。整句记的时候不带说明，有就都是回答 */
+  const [first = '', ...rest] = (n.why ?? '').split('\n\n'), brief = (!isLine || n.own) && first.length <= 80 ? first : '', more = [...(brief ? [] : [first]), ...rest].filter(Boolean);
+  const place = [signFor(whereOf(n)), learn.clips[n.from.clip]?.heard || !f.clip ? f.name : f.unit].filter(Boolean).join(' · ');
   const said = (l: Line | null) => (l ? <Tap line={l} kana marks={picksOf(clip!).filter((p) => p.line === at && (p.g || !p.w)).map((p): [number, number, string] => [p.s, p.s + p.ja.length, pickId(p)])} on={spotIn(n, clip!, at)} onPick={setSpot} /> : <Ja p={{ ja: n.from.ja, ruby: n.from.ruby ?? (isLine ? n.ruby : undefined), kana: isLine ? n.read : undefined }} kana />);
 
   return (
@@ -96,22 +109,26 @@ export default function BookEntry({ ids, id, one, gone, onMove, onDrop, onBack, 
           ) : (
             <>
               <section className="bk-top" aria-live="polite">
-                {isLine ? null : <div className="bk-word"><Ja p={{ ja: n.ja, ruby: n.ruby }} kana />{n.base ? <span className="bk-read" lang="ja">{n.base}</span> : null}{read ? <span className="bk-read" lang="ja">{read}</span> : null}{n.kind === 'word' ? <HearWord text={n.read ?? n.ja} /> : null}</div>}
-                {isLine ? <From n={n} one={one} k={key} hear={hear} line={line} said={said(line)} /> : <p className="bk-mean"><Zh>{n.zh}</Zh></p>}
+                {isLine && !n.own ? null : <div className={isLine ? 'bk-word line' : 'bk-word'}><Ja p={{ ja: n.ja, ruby: n.ruby }} kana />{n.base ? <span className="bk-read" lang="ja">{n.base}</span> : null}{read ? <span className="bk-read" lang="ja">{read}</span> : null}{n.own && n.from.recording ? <HornBtn one={one} k={key} ja={n.from.ja} onClick={hear} /> : n.kind === 'word' || n.own ? <Say j={{ ja: n.ja, read: n.read }} /> : null}</div>}
+                {isLine && !n.own ? <From n={n} one={one} k={key} hear={hear} line={line} said={said(line)} /> : <p className="bk-mean"><Zh>{n.zh}</Zh></p>}
                 {brief ? <p className="bk-why"><Zh>{brief}</Zh></p> : null}
+                {byAi(n) && (brief || !more.length) ? <p><i className="bk-ai">{book.byAi}</i></p> : null}
+                {n.own && n.where ? <p className="bk-where"><span>{book.detail.heardAt}</span>{n.where}</p> : null}
               </section>
-              {isLine && !f.name ? null : <section className="bk-from">
+              {n.own || (isLine && !f.name) ? null : <section className="bk-from">
                 {isLine ? null : <From n={n} one={one} k={key} hear={hear} line={line} said={said(line)} />}
                 {f.clip && !failed && !missing ? <p className={clip ? 'bk-scene' : 'bk-scene wait'}>{clip ? <Zh>{clip.scene}</Zh> : null}</p> : null}
-                {f.name ? <button type="button" className="bk-go" aria-label={f.clip ? `${book.detail.openClip}：${f.name}` : f.name} onClick={leave}><span><Zh>{f.name}</Zh></span><b>{f.clip ? book.detail.openClip : null}<ChevronRight size={18} aria-hidden="true" /></b></button> : null}
+                {f.name ? <button type="button" className="bk-go" aria-label={f.clip ? `${book.detail.openClip}：${place}` : place} onClick={leave}><span><Zh>{place}</Zh></span><b>{f.clip ? book.detail.openClip : null}<ChevronRight size={18} aria-hidden="true" /></b></button> : null}
               </section>}
               <div className="bk-asks">
+                {n.from.recording || speaks ? <Btn kind="soft" small onClick={() => { onLeave(); onPlay(idsId([n])); }}><Repeat2 size={18} />{book.detail.practice}</Btn> : null}
                 <Btn kind="soft" small disabled={!about} onClick={() => { one.stop(); setAsk(about && { about, note: n }); }}><MessageCircleQuestion size={18} />{book.detail.ask}</Btn>
-                <p>{book.noted(noteDay(n.at, today))}{n.again ? <b>{book.metAgain(n.again)}</b> : null}</p>
+                {n.own ? <Btn kind="soft" small onClick={() => { one.stop(); onEdit(n); }}><PencilLine size={17} />{book.detail.edit}</Btn> : null}
               </div>
-              {more.length ? <section className="bk-more"><h3>{book.detail.usage}</h3>{more.map((x, k) => <p key={k}>{x}</p>)}</section> : null}
+              <p className="bk-meta"><span>{book.noted(noteDay(n.at, today))}</span>{n.again ? <b>{book.metAgain(n.again)}</b> : null}{n.from.recording ? null : <span>{speaks ? book.detail.spoken : book.detail.noVoice}</span>}</p>
+              {more.length ? <section className="bk-more"><h3>{book.detail.answers}<i className="bk-ai">{book.byAi}</i></h3>{more.map((x, k) => <p key={k}>{x}</p>)}</section> : null}
               <Memo key={`m${id}`} id={id} text={n.mine ?? ''} />
-              {isLine ? null : <Elsewhere key={`e${id}`} n={n} one={one} onLeave={onLeave} />}
+              {isLine ? null : <Elsewhere key={`e${id}${n.ja}`} n={n} one={one} onLeave={onLeave} />}
               <Btn kind="text" className="bk-drop" onClick={() => { one.stop(); onDrop(n); }}>{book.detail.remove}</Btn>
             </>
           )}
@@ -128,10 +145,6 @@ export default function BookEntry({ ids, id, one, gone, onMove, onDrop, onBack, 
   );
 }
 
-/** 手机自带的声音念这个词。没有日语声音就不出 */
-function HearWord({ text }: { text: string }) {
-  return useCanSay() ? <IconBtn label={study.card.hearWord} onClick={() => say(text)}><Volume2 size={22} /></IconBtn> : null;
-}
 /** 原句：谁说的，日文、中文，喇叭；听不清能放慢 */
 function From({ n, one, k, hear, line, said }: { n: Note; one: One; k: string; hear: () => void; line: Line | null; said: ReactNode }) {
   const speed = useLearn().prefs.speed, slow = `${k}:slow`;
@@ -156,27 +169,29 @@ function Memo({ id, text }: { id: string; text: string }) {
   return (
     <section className="bk-memo">
       <h3><label htmlFor="bk-memo">{book.detail.memo}</label><span role="status">{ok ? book.detail.memoSaved : null}</span></h3>
-      <textarea id="bk-memo" ref={box} rows={1} value={v} placeholder={book.detail.memoPlaceholder} onChange={(e) => { now.current = e.target.value; set(e.target.value); setOk(false); }} onBlur={() => { if (save()) setOk(true); }} />
+      <textarea id="bk-memo" ref={box} rows={1} value={v} onChange={(e) => { now.current = e.target.value; set(e.target.value); setOk(false); }} onBlur={() => { if (save()) setOk(true); }} />
     </section>
   );
 }
 
-/** 别的对话里也有：记过以后又听到的先列，写着哪天听的。翻得快时不读，读不到就不出 */
+/** 别的对话里也有：记过以后又听到的先列，写着哪天听的。自己加的词，按写法去词典里对。翻得快时不读，读不到就不出 */
 function Elsewhere({ n, one, onLeave }: { n: Note; one: One; onLeave: () => void }) {
   const learn = useLearn(), [xs, set] = useState<{ clip: Clip; line: number }[]>([]), today = dayNo(Date.now());
   const after = (c: string) => { const s = learn.clips[c]; return s?.heard && s.at > n.at ? s.at : 0; };
-  useEffect(() => { let on = true; const t = setTimeout(() => { elsewhere(n.id, n.from.clip, (c) => after(c) > 0).then((x) => { if (on) set(x); }, () => {}); }, 250); return () => { on = false; clearTimeout(t); }; }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { let on = true; const t = setTimeout(() => { Promise.all([getWords(), getSays()]).then(([w, g]) => { const k = keyFor(n, w, g); return k ? elsewhere(k, n.from.clip, (c) => after(c) > 0) : []; }).then((x) => { if (on) set(x); }, () => {}); }, 250); return () => { on = false; clearTimeout(t); }; }, []); // eslint-disable-line react-hooks/exhaustive-deps
   if (!xs.length) return null;
+  // 没听过的不写标题：标题常常就是答案
+  const titleAt = (c: Clip) => { const f = sourceOf({ clip: c.id, line: 0 }); return [signFor(whereOf({ id: '', from: { ...n.from, clip: c.id } })), learn.clips[c.id]?.heard ? f.name : f.unit].join(' · '); };
   return (
     <section className="bk-else">
-      <h3>{book.detail.elsewhere}</h3>
+      <h3>{n.own ? book.detail.inClips : book.detail.elsewhere}</h3>
       {xs.map(({ clip, line }) => {
         const l = clip.lines[line], k = `bk:${n.id}:${clip.id}/${line}`, at = after(clip.id);
         return (
           <div key={k} className="bk-line">
             <div className="ca-grow">
               <Words p={l} kana zh />
-              <button type="button" className="bk-at" aria-label={`${book.detail.openClip}：${clip.title}`} onClick={() => { onLeave(); openFrom(xs.map((x) => x.clip.id), clip.id, line); }}><span>{clip.title}</span>{at ? <b>{book.detail.heardOn(dayLabel(dayNo(at), today))}</b> : null}<ChevronRight size={16} aria-hidden="true" /></button>
+              <button type="button" className="bk-at" aria-label={`${book.detail.openClip}：${titleAt(clip)}`} onClick={() => { onLeave(); playList({ by: 'book' }, xs.map((x) => x.clip.id), clip.id, line); }}><span>{titleAt(clip)}</span>{at ? <b>{book.detail.heardOn(dayLabel(dayNo(at), today))}</b> : null}<ChevronRight size={16} aria-hidden="true" /></button>
             </div>
             <HornBtn one={one} k={k} ja={l.ja} onClick={() => void one.tap(k, () => ({ recording: l.recording, rate: learn.prefs.speed }))} />
           </div>
