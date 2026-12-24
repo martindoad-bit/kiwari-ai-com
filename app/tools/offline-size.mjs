@@ -20,9 +20,14 @@ const put = (key, units) => {
   out[key] = sum(new Set([...units.flatMap((u) => [...of[u]]), ...soundsIn(mine)]), [...units.map((u) => `content/${u}.json`), ...(mine.length ? ['content/long.json'] : [])]);
 };
 for (const id of Object.keys(cat.units)) { of[id] = soundsIn(JSON.parse(fs.readFileSync(path.join(S, `content/${id}.json`), 'utf8'))); put(id, [id]); }
-for (const s of cat.scenes) put(s.no, s.units);
-// 词典、说法表、地图、文桑这些哪里都要，只存一份：单独记在「all」里。图跟 src/offline.ts 的 PICTURES 一样
-out.all = sum([], [...['words', 'grammar', 'index', 'asks'].map((n) => `content/${n}.json`), ...['town.avif', 'town.webp', 'wen-face.webp', 'f-wen.webp', 'f-huahua.webp'].map((n) => `art/${n}`)]);
+// 换了地方的几件事（data/places.json）算在新地方，原来那处不算：跟 src/content.ts 是同一条规则
+const places = JSON.parse(fs.readFileSync(path.join(ROOT, 'src/data/places.json'), 'utf8')), moved = new Set(Object.values(places).flat());
+for (const s of cat.scenes) put(s.no, [...places[s.no] ?? [], ...s.units.filter((u) => !moved.has(u))]);
+for (const [no, us] of Object.entries(places)) if (!cat.scenes.some((s) => String(s.no) === no)) put(no, us);
+// 词典、说法表、搜索用的句子、哪儿都用的图，只存一份：单独记在「all」里。图跟 src/offline.ts 的 PICTURES 是同一条规则：data/pictures.json，加上 things.ts 里每件事的小图
+const icons = [...fs.readFileSync(path.join(ROOT, 'src/world/things.ts'), 'utf8').matchAll(/'\d+\.\d+': '([a-z0-9-]+)'/g)].map((m) => `i-${m[1]}.webp`);
+const pictures = [...new Set([...JSON.parse(fs.readFileSync(path.join(ROOT, 'src/data/pictures.json'), 'utf8')), ...icons])];
+out.all = sum([], [...['words', 'grammar', 'index', 'asks', 'search'].map((n) => `content/${n}.json`), ...pictures.map((n) => `art/${n}`)]);
 // 到 KB 就够
 fs.writeFileSync(path.join(ROOT, 'src/data/sizes.json'), JSON.stringify(Object.fromEntries(Object.entries(out).map(([k, v]) => [k, Math.round(v / 1024)]))) + '\n');
 if (lost.size) console.error('没有这些录音：', lost.size, [...lost].slice(0, 5));

@@ -34,7 +34,7 @@ const MANY = 24;
 const linesOf = ({ lines, parts }: Clip, a: number, b: number) => lines.slice(a, b).map((l, i) => { const gap = parts?.find((p) => p.from === a + i)?.gap; return `${gap ? `（${gap}）\n` : ''}${say(l)}`; }).join('\n');
 
 /* ---------- 问文桑 ---------- */
-/** 问的是什么。从对话里点的带 clip、line；在「找」里直接问一句日文的，只有 text */
+/** 问的是什么。从对话里点的带 clip、line；在搜索里直接问一句日文的，只有 text */
 export interface About { clip?: Clip; line?: number; /** 没有对话时：问的这一句 */ text?: string; /** 问的是句子里的这个词、说法 */ word?: { ja: string; base?: string; zh?: string } }
 /** line 对方说的一句；mine 你说的一句；word 词；say 说法；text 外面看来、听来的一句 */
 export type AskKind = 'line' | 'mine' | 'word' | 'say' | 'text';
@@ -87,7 +87,7 @@ ${SURE}
 
 【例】店员说「お{箸|はし}はお{付|つ}けしますか？」，他问：拆开讲讲
 {"answer":"・「お{箸|はし}は」：筷子。「は」把筷子单独提出来问\\n・「お{付|つ}けしますか」：要附上吗。原形「{付|つ}ける」，「お〜します」是店员说自己来做\\n整句：筷子要吗？","examples":[{"ja":"はい、お{願|ねが}いします。","zh":"要，谢谢。"}]}`;
-/** 不在对话里的一句，多要一个整句意思：记进手帐时写在日文下面 */
+/** 不在对话里的一句，多要一个整句意思：收藏时写在日文下面 */
 const ASK_TEXT = `
 这次的 JSON 多写一个 "zh"：这句日文整句的中文意思。他打的不是日文、或者看不懂，answer 写看到的是什么、哪里看不懂，zh 写 ""。`;
 
@@ -110,7 +110,7 @@ const marked = (j: Pick<Ja, 'ja' | 'ruby'>) => (j.ruby || j.ja).replaceAll('\u20
 /* ---------- 日语怎么说 ---------- */
 const WHOM: Record<To, string> = { staff: '店员、医生、窗口、路人这些不熟的人', close: '朋友、家人、处得熟的同事', boss: '上司、客户' };
 /** 在一个地方里，「不熟的人」多半是谁 */
-const THERE: Record<number, string> = { 1: '店员', 2: '店员', 3: '邻居、不太熟的人', 4: '站务员、司机', 5: '医生、护士、前台', 6: '快递员、管理公司、邻居', 7: '别的部门的同事', 8: '警察、接线员、路人', 9: '店员、同桌不熟的人', 10: '接电话的人', 11: '窗口的职员', 12: '中介、房东', 13: '客户公司的人', 14: '接电话的人', 15: '店员、理发师' };
+const THERE: Record<number, string> = { 1: '店员', 2: '店员', 3: '邻居、不太熟的人', 4: '站务员、司机', 5: '医生、护士、前台', 6: '快递员、管理公司、邻居', 7: '别的部门的同事', 8: '警察、接线员、路人', 9: '店员、同桌不熟的人', 10: '接电话的人', 11: '窗口的职员', 12: '中介、房东', 13: '客户公司的人', 14: '接电话的人', 15: '店员、理发师', 16: '银行的窗口职员', 17: '药妆店的店员、药剂师', 18: '邮局的窗口职员、便利店店员' };
 /** 地方的编号（5、5.3）写成一句话 */
 function whereIs(at: string): string {
   const u = UNITS[at], no = u?.scene ?? Number(at), scene = SCENES.find((s) => s.no === no); if (!at || !no || !scene) return '';
@@ -148,7 +148,7 @@ const LEAVE = /先走|走了|先回|告辞|再见|拜拜/;
 const leaving = (zh: string) => (LEAVE.test(zh) ? '\n留神：「お{先|さき}に{失礼|しつれい}します」只对还在上班、还没散场的同事、前辈说。对店员、医生、前台，走的时候说的是「ありがとうございました」，to 写 staff 的只能是这个意思' : '');
 export const sayMsgs = (zh: string, to: To | null, had: string[] = [], at = ''): Msg[] => [sys(SAY), user(`他写：${zh}${whereIs(at)}${leaving(zh)}\n对谁说：${to ? `${WHOM[to]}。几种都按这个来，to 都写 ${to}` : '没写。先给最可能的那种对象；对别的人也真会说这句话，才再给别的对象，不硬凑'}${had.length ? `\n这几种已经给过了，换别的：${had.map((x) => `「${x}」`).join('')}。真没有别的了，ways 写 []，note 写「常说的就是这几种」` : ''}`)];
 
-/* ---------- 接着聊 ---------- */
+/* ---------- 和文桑聊 ---------- */
 /** own 他自己写的一件事；on 从对话说完的地方往下；twist 从头再来，有一件事不一样；scene 没听过这段，照着场合从头说 */
 export type TalkWay = 'own' | 'on' | 'twist' | 'scene';
 export interface Role { /** 文桑扮谁 */ name: string; /** 原来的对话里只有广播、机器，这个人是另外请来的。这时他先开口问 */ extra?: true }
@@ -218,7 +218,7 @@ ${SURE}
 {"zh":"要一个小的","ja":"{小|ちい}さいのを{一枚|いちまい}お{願|ねが}いします。"}`), user(`${place(clip.scene)}${way === 'own' ? `\n他要说的是这件事（跟场合对不上的，照这件事来）：${what}` : way === 'twist' ? `\n这次不一样的是：${what}` : ''}
 说到这里：\n${[...(way === 'on' ? clip.lines.slice(-6).map((l) => `${l.isMe ? '他' : nameOf(l)}：${spoken(l)}`) : []), script(role.name, log.slice(-10))].filter(Boolean).join('\n') || '（还没开始，他先开口）'}${draft.trim() ? `\n\n他打了一半：「${draft.trim()}」` : ''}`)];
 
-/** 挑几句改的规矩，「让文桑看看」和「讲一遍」共用 */
+/** 挑几句改的规矩，「让文桑看看」和「复述」共用 */
 const FIX = `- 先挑会让人听不懂、听错意思的（hard 写 true），再挑日本人不会这么说的（hard 写 false）。可改可不改的不挑。
 - better 保住他想说的意思，难度跟他差不多，改得越少越好，别换成高级的词。
 - why 用一句中文说清真正的原因，30 个字以内：哪个词、哪个助词、哪里少了，听的人会想成什么。不是助词的毛病，别说成助词。不写「更自然」「更地道」「更礼貌」这种空话。
@@ -239,7 +239,7 @@ ${SURE}
 【例】[2] 他：袋がいりません
 {"fixes":[{"n":2,"hard":false,"better":"{袋|ふくろ}はいりません。","zh":"袋子不用。","why":"说「不要这个」时，前面用「は」；「が」听着像在答「什么不要」"}]}`), user(`${place(clip.scene)}\n\n${script(role.name, log)}`)];
 
-/* ---------- 讲一遍 ---------- */
+/* ---------- 复述 ---------- */
 export const tellMsgs = (clip: Clip, text: string): Msg[] => [sys(`你是日语老师。一个住在日本的中国人听完一段对话，不看原文，用自己的日语把这件事讲了一遍。你来看：没听过这段对话的日本人，听他这么讲，能不能明白是怎么回事。
 只输出一个 JSON，别的都不写：
 {"reached":"yes|part|no","got":"听的人会理解成什么","fixes":[{"said":"他讲的那一小截，照抄","hard":true,"better":"改过的日文","zh":"中文意思","why":"为什么"}],"better":{"ja":"整件事自然地讲一遍","zh":"中文意思"}}

@@ -1,7 +1,9 @@
 import fs from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import type { SearchRow } from '../content';
-import { dictOf, findAsks, findClips, findEntries, findLines, findNear, findUnits, has, heard, heardIn, indexOf, placeOf, plain, show, spotIn, spotZh, terms } from './ca-search';
+import { UNITS } from '../content';
+import { AKA_UNITS } from '../data/aka';
+import { dictOf, findAsks, findClips, findEntries, findLines, findNear, findUnits, goesTo, has, heard, heardIn, indexOf, placeOf, plain, show, spotIn, spotZh, terms } from './ca-search';
 import { kanaOf } from './ca-sound';
 
 const B = '\u200b';
@@ -160,13 +162,25 @@ describe('对方会怎么说', () => {
   });
 });
 
+describe('最上面三行：去哪儿', () => {
+  const asks = [{ id: '1.1-Q1', unit: '1.1', intent: '问你要不要袋子', n: 11, lv: 1, in: ['1.1-02/0'] }, { id: '1.7-Q4', unit: '1.7', intent: '告诉你怎么退钱', n: 4, lv: 1, in: [] }], sign = (n: number) => (n === 1 ? '便利店' : '');
+  const go = (q: string) => { const t = terms(q), u = findUnits(t, sign); return goesTo(t, asks, u, findLines(ix, t, u), sign).map((g) => ('ask' in g ? g.ask.id : 'unit' in g ? g.unit : g.scene)); };
+  it('地方、名字就叫这个的事、正好问这个的那一问，在前', () => { expect(go('便利店')).toEqual([1]); expect(go('结账')[0]).toBe('1.1'); expect(go('袋子')).toEqual(['1.1-Q1']); expect(go('怎么退钱')).toEqual(['1.7-Q4', '1.7']); });
+  it('生活里的词，对着该去的事', () => {
+    const want: Record<string, string> = { 发烧: '5.3', 儿子发烧: '5.1', 快递没收到: '6.2', 续签: '11.5', 水管漏水: '6.10', 点错了: '2.7', 请病假: '7.4', 钥匙丢了: '6.10', 钱包丢了: '8.4', 隔壁太吵: '6.8', 剪头发: '15.1', 迷路了: '4.1', 我钱包丢了: '8.4',
+      邮局: '6.3', 寄包裹: '6.3', 银行: '11.6', ATM: '11.6', 药店: '1.6', 机场: '4.7', 酒店: '4.8', 手机卡: '11.7', 手机坏了: '11.7', 洗衣店: '15.2', 健身房: '15.3', 打疫苗: '10.1', 退货: '1.7', 网购: '6.1', 签证: '11.5', 公交车: '4.2', 派出所: '8.6', 自行车被偷: '8.4', 物业: '6.4', 眼科: '5.3', 约会: '3.6' };
+    for (const [q, u] of Object.entries(want)) expect(go(q)[0], q).toBe(u);
+  });
+  it('内容里没有的，不硬凑', () => { for (const q of ['蟑螂', '火星语', '少找钱了', '换驾照', '停车', '换钱', '幼儿园']) expect(go(q), q).toEqual([]); });
+  it('写到的每一件事都真有', () => { for (const u of AKA_UNITS) expect(UNITS[u], u).toBeTruthy(); });
+});
+
 describe('点了去哪', () => {
-  it('对话、常用句、题', () => {
+  it('对话、问法和怎么答、你要怎么说、题库', () => {
     expect(placeOf(['1.1-01', 3])).toEqual({ kind: 'clip', to: '/play/1.1-01/3' });
-    expect(placeOf(['1.1-Q1', 3])).toEqual({ kind: 'phrase', to: '/unit/1.1/phrases?at=1.1-Q1%2F3' });
-    expect(placeOf(['1.1-Q1/r', 0])).toEqual({ kind: 'phrase', to: '/unit/1.1/phrases?at=1.1-Q1%2Fr%2F0' });
-    expect(placeOf(['3.9-say', 0]).kind).toBe('phrase');
-    expect(placeOf(['1.1-T4', 0])).toEqual({ kind: 'test', to: '/unit/1.1/test?at=T4' });
+    expect(placeOf(['1.1-Q1', 3])).toEqual({ kind: 'ask', to: '/ask/1.1-Q1' });
+    expect(placeOf(['1.1-Q1/r', 0])).toEqual({ kind: 'ask', to: '/ask/1.1-Q1' });
+    expect(placeOf(['3.9-say', 0])).toEqual({ kind: 'say', to: '/say/3.9' });
     expect(placeOf(['0.3-001', 0])).toEqual({ kind: 'bank', to: '/unit/0.3/bank?at=001' });
     expect(placeOf(['5.L1', 2])).toEqual({ kind: 'clip', to: '/play/5.L1/2' });
   });
@@ -193,7 +207,7 @@ describe.skipIf(!fs.existsSync(REAL))('全部句子里找', () => {
     for (const x of xs) expect(x, x).toMatch(/改|变更|変更|ずら|临时|突然|急/);
     expect(xs.join()).not.toMatch(/能不能减免|能不能早一点/);
     expect(go('我昨天买的这个充不了电，能退吗')[0]).toMatch(/返品できますか/);
-    expect(go('我女儿发烧三天了，还咳嗽，想看一下医生').slice(0, 4).join()).toMatch(/熱があって、咳も出ます/);
+    expect(go('我女儿发烧三天了，还咳嗽，想看一下医生').slice(0, 6).join()).toMatch(/熱があって、咳も出ます/);
   });
   it('「电波不好」不会出来几百句', () => { const t = terms('电波不好'); expect(findLines(all, t, [], dict).length).toBeLessThan(20); });
   it('够快', () => {

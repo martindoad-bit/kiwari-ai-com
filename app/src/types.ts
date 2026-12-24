@@ -25,7 +25,7 @@ export interface Line {
   /** 这句在问哪件事（Ask 的编号）／ 你这句在答哪件事 */
   q?: string | string[]; r?: string | string[];
   /** 临时拼起来的才有：本来在哪段对话的第几句；放多快 */
-  origin?: { clip: string; line: number }; rate?: number;
+  origin?: { clip: string; line: number; /** 放的是那一问的另一种说法，不是那段里的原句：1.1-Q1/3 */ at?: string }; rate?: number;
   /** 手帐里的哪一条。自己加的、AI 写的没有原来的对话，靠它找回那一条 */
   note?: string;
 }
@@ -67,7 +67,9 @@ export interface Variant extends Phrase {
   yes?: string;
 }
 export interface Ask {
-  id: string; intent: string; variants: Variant[]; replies: Phrase[];
+  id: string; intent: string; variants: Variant[];
+  /** off：不用了的，序号留着 */
+  replies: (Phrase & { off?: true })[];
   /** 这几种说法之间：不写 = 同一个意思，换个讲法 ／ diff 同一类事，说的内容不一样（多少钱、怎么走） ／ both 行和不行都有 */
   kind?: 'diff' | 'both';
 }
@@ -85,10 +87,12 @@ export interface BankItem {
   /** ruby、kana：原句和整句假名，切好了换行的地方。没有就用 audio、read */
   ruby?: string; kana?: string;
   group: string; audio: string; read: string; show: string; ok: string; ng: string[]; zh: string; why: string; recording?: string; lv: Level;
+  /** 说的题：对方先说的那句，和给他看的（「你想要芥末」）。没有的看 show */
+  lead?: Phrase; you?: string;
 }
 export interface Unit {
   id: string; name: string; type: UnitType; canDo: string;
-  asks: Ask[]; say: Phrase[]; keywords: Phrase[]; clips: Clip[]; tests: Test[]; bank: BankItem[];
+  asks: Ask[]; /** before：后来补的，列在第几句前面；序号还是它自己的 */ say: (Phrase & { before?: number })[]; keywords: Phrase[]; clips: Clip[]; tests: Test[]; bank: BankItem[];
   /** 快答选项用：意思一样的说法不能互相当干扰项。[["1.1-Q3/5","1.1-Q5/2"]]，不带序号 = 整个问题 */
   same?: [string, string][];
   /** 快答选项用：问题少于 3 个的小节，补充的中文干扰项 */
@@ -198,6 +202,29 @@ export interface Note {
   /** 后来在别的对话里又听到几次 */
   again: number;
 }
+/* ---------- V17：速度、停在哪、复习 ---------- */
+/** 说话多快。全 App 一个设置，见 docs/产品设计.md 第 5 节 */
+export type Pace = 'slow' | 'normal' | 'fast';
+/** 一件事的对话分两堆：平常的 ／ 难一点的（三、四档，后面接长的） */
+export type Pile = 'easy' | 'hard';
+/** 停在哪。键是哪件事（'1.1'）或者哪个地方混着听（'s1'）；难的那一堆自己记一个，后面带个加号（'1.1+'、's1+'） */
+export interface Stay { clip: string; line: number; at: number }
+/** 复习里的一样东西为什么在这儿：keep 收藏的 ／ lost 听的时候按过「没听懂」 ／ drill 练一练里答过的 */
+export type From = 'keep' | 'lost' | 'drill';
+/**
+ * 考的是什么。机器判的（steps/kinds.ts）：intent 他在说什么 ／ yes 答はい还是いえ ／ number 几点、几号、多少钱 ／ reply 该怎么回。
+ * 自己说的：hear 听懂没有（听的时候按「没听懂」也是它） ／ say 说出来没有 ／ word 认不认识 ／ talk 接话走一遍
+ */
+export type Asked = 'intent' | 'yes' | 'number' | 'reply' | 'hear' | 'say' | 'word' | 'talk';
+/** 答过一次。how：pick 选的，机器判；self 他自己点的 */
+export interface Tried { day: number; ok: boolean; how: 'pick' | 'self'; kind?: Asked; /** 哪种说法 */ v?: number; /** 放的是哪一句：「1.1-01/3」。照键和 v 算得出来的不写（review/cards.ts 的 placeOf） */ at?: string; /** 同一件事记在几张卡上，那天排第几次。只有一张卡的不写 */ nth?: number; pace: Pace }
+/**
+ * 复习里的一样东西。键：
+ *   n:笔记编号（收藏的词、说法、句子，内容在 learn.book 里） ／ c:对话编号（收藏的对话，接话走过的对话） ／ q:问的编号（1.1-Q1，听的）
+ *   m:哪儿/第几句：1.1-01/2 没听懂的一句，不属于哪一问的 ／ 1.4-say/0 他要说的 ／ 1.1-Q1/r/2 一问的答法。听和说分开记：没说出来的是后两种
+ */
+export interface Card { from: From; at: number; /** 过了几关：0 刚进来 … 4 以后只抽查 */ step: number; /** 第几天再来（dayNo） */ due: number; tried: Tried[]; /** 点了「不用再问」 */ off?: number; /** 从哪段对话的第几句来的：1.1-01/0 */ src?: string; /** 不属于哪一问的一句，是哪句话（去了标点）：几个地方一字不差的，算同一句。cards.ts 的 topicOf */ ja?: string; /** 「先不出声」的时候过了一眼，哪天。不算答过 */ saw?: number }
+
 /** 手帐里自己凑的一组：「明天看病」。notes 是编号，拿掉了的留着，放回来还在组里 */
 export interface Pack { id: string; name: string; notes: string[]; at: number }
 export interface AskState { lv: Level; right: number; wrong: number; streak: number; at: number }
@@ -216,6 +243,10 @@ export interface Prefs {
   /** 「对方会怎么说」这些列表里的字。跟播放页分开：那边多半先盖着听，这边是来看的 */
   list: Show;
   speed: number;
+  /** V17：慢、平常、快。speed 只留着给旧版读 */
+  pace: Pace;
+  /** 放哪一堆：容易的 ／ 难一点的。全 App 一个，拨了就记住。见 src/play/list.ts */
+  level: Pile;
   way: Way;
   /** 吵的场合放背景人声 */
   noise: boolean;
@@ -245,16 +276,15 @@ export interface Learn {
   bank: Record<string, BankState>;
   /** 键是第几天（早上 4 点换天） */
   days: Record<string, Day>;
+  /** V17：每件事停在哪 */
+  stays: Record<string, Stay>;
+  /** V17：复习里的东西 */
+  cards: Record<string, Card>;
+  /** V17：会了的问（亮着樱花），第几天会的。开了就不谢 */
+  blooms: Record<string, number>;
+  /** V17：哪件事，上回「试 5 句」是什么时候：一天一次 */
+  tries: Record<string, number>;
+  /** V17：「没听过的，试 5 句」过了的事，哪天过的 */
+  done: Record<string, number>;
   prefs: Prefs;
 }
-
-/* ---------- 想做才做的练习 ---------- */
-export interface QuickItem { ask: string; variant: number; lv: Level }
-export type Step =
-  | { kind: 'quick'; unit: string; items: QuickItem[]; why: string }
-  | { kind: 'check'; unit: string; tests: string[]; why: string }
-  | { kind: 'bank'; unit: string; items: string[]; why: string };
-export type StepResult =
-  | { kind: 'quick'; answers: { ask: string; variant: number; lv: Level; ok: boolean; ms: number }[] }
-  | { kind: 'check'; answers: { test: string; lv: Level; ok: boolean }[] }
-  | { kind: 'bank'; answers: { item: string; ok: boolean; ms: number }[] };

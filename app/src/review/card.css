@@ -1,0 +1,28 @@
+/* 复习的一张卡。大半样子在 steps/trip.css（wk-），这里只有它没有的 */
+.rg{flex:1;display:flex;flex-direction:column;gap:14px} .rg-fill{flex:1;display:flex;flex-direction:column;gap:14px}
+.rg-own{display:grid;place-items:center;padding:14px 0 2px}
+/* 说话的人在旁边 */
+.rg-line{display:flex;align-items:flex-start;gap:8px;min-width:0} .rg-line.me{flex-direction:row-reverse} .rg-line>.fc{margin-top:8px}
+.rg-line .wk-them,.rg-line .wk-me{flex:0 1 auto;min-width:0;margin:0;padding-right:14px} .rg-line .wk-them{min-width:min(200px,60%)} .rg-line .wk-them::before{display:none} .rg-line .wk-them{border-radius:6px 18px 18px 18px} .rg-line .wk-me{border-radius:18px 6px 18px 18px}
+.rg-line .wk-them>.bt-yes{margin:2px 0 6px 50px} .rg-line .wk-me.on .wk-horn{background:var(--me-ink);color:#fff} .rg-line .wk-say[aria-disabled]{padding-left:8px;cursor:default}
+.rg-line .ja.rb{line-height:1.8} .rg-line .wk-tx{padding-left:5px} .rg-line .wk-say{cursor:pointer;user-select:text;-webkit-user-select:text;-webkit-tap-highlight-color:transparent} .rg-line .still .say{--dash:transparent}
+/* 认的那个词只垫黄底：框会压住上面的假名；一个词里分几截的，底色连成一块 */
+.rg-hl .tap .on,.rg-hl .tap .tap-w.on{--fill:#ffe08a;font-weight:700;box-shadow:none;border-radius:0;background-clip:border-box;background-origin:border-box}
+/* 圈：整块都能点，点了马上放示范 */
+.rg-turn{width:100%;margin:4px 0;text-align:left} .rg-turn .p{flex:1;min-width:0;font-size:calc(21px*var(--fz));line-height:1.45;font-weight:700} .rg-turn .p small{display:block;font-size:calc(14px*var(--fz));color:var(--me-ink)}
+.rg-row{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:0 14px} .rg-link{display:inline-flex;align-items:center;align-self:flex-end;gap:5px;min-height:44px;padding:0 4px;font-size:15px;font-weight:700;color:var(--accent)}
+/* 词 */
+.rg-word{position:relative;padding:14px 18px 15px;border:2px solid var(--wood);border-radius:18px;background:var(--card);box-shadow:var(--box);animation:fade .16s} .rg-word .ja{font-size:calc(26px*min(var(--fz),1.2));line-height:1.35;font-weight:700} .rg-word .read{font-size:calc(16px*var(--fz));color:var(--muted)} .rg-word .mean{margin-top:4px;font-size:calc(18px*var(--fz));font-weight:700} .rg-word .of{margin-top:8px;padding:7px 11px;border-radius:10px;background:var(--soft);font-size:calc(15px*var(--fz));line-height:1.5} .rg-word .of b{margin-right:8px} .rg-word .of .cn{color:var(--muted)} .rg-word .why{margin-top:4px;font-size:calc(15px*var(--fz));line-height:1.6;color:var(--muted)} .rg-word .iconbtn{position:absolute;right:8px;top:8px;color:var(--accent)}
+.taskfoot .rg-pair{grid-template-columns:2fr 3fr} .taskfoot .btn.big{min-height:50px;font-size:17px;border-radius:13px}
+/* 没有合适的画：这件事的小图 */
+.rg-spot{display:grid;place-items:center;padding:10px 0 2px} .rg-spot.told{grid-template-columns:auto minmax(0,1fr);justify-items:start;gap:12px;padding:12px 16px 12px 14px;border:2px solid var(--wood);border-radius:18px;background:var(--card);box-shadow:var(--box)} .rg-spot p{font-size:calc(15.5px*var(--fz));line-height:1.5}
+/* 题面；答はい还是いえ，两个并排 */
+.rg-q{font-size:calc(18px*var(--fz));font-weight:700;line-height:1.45;text-align:center} .wk-opts.two{display:grid;grid-template-columns:1fr 1fr} .wk-opts.two .rg-q{grid-column:1/-1} .wk-opts.two .wk-opt{justify-content:center;gap:10px;font-size:calc(20px*min(var(--fz),1.2))} .wk-told>.rg-q{text-align:left;margin:0 4px -4px}
+.rg-hush{align-self:center}
+/* 「不再复习」点错了 */
+.rg-gone{position:sticky;bottom:0;z-index:2;align-self:center;display:flex;align-items:center;gap:6px;min-height:48px;padding:0 6px 0 18px;border:1.6px solid var(--wood);border-radius:16px;background:var(--card);box-shadow:var(--box);font-size:15.5px;animation:fade .16s} .rg-gone button{min-height:44px;padding:0 12px;font-weight:700;color:var(--accent)}
+/* 右上角 ⋯ */
+.rg-menu{display:flex;flex-direction:column;gap:14px;padding:6px 0 4px} .rg-menu .box{box-shadow:none}
+/* 练完：三个人坐在长椅上吃面包。今天开了花的，花在最上面，画让一让 */
+.rg-over{display:grid;justify-items:center;gap:6px;text-align:center} .rg-over::before{content:'';justify-self:stretch;height:clamp(130px,30dvh,300px);margin-bottom:10px;border:2px solid var(--wood);border-radius:18px;background:url(/art/s-bakery-together.webp) 50% 62%/cover;box-shadow:var(--box)} .rg-over.few::before{height:clamp(110px,20dvh,220px)} .rg-over h1{font-size:calc(24px*min(var(--fz),1.2));font-weight:700;line-height:1.35}
+@media(max-height:700px){.rg,.rg-fill{gap:10px} .rg-own .pix{width:64px;height:64px} .rg-turn{padding:10px 14px}}

@@ -1,15 +1,13 @@
 /** 波波岛的外壳：名牌、画、头像。别的页面从这里拿 */
-import { signs } from '../copy/place';
 import { headOf } from '../engine';
 import type { ClipHead, LongHead } from '../types';
 import { artOf, SCENE_ART } from './art';
 
-export { Face, Head } from './Face';
+export { Face } from './Face';
 export { ScenePic } from './ScenePic';
-/** 看病、出事的：不放人物、玩偶。段落、小节的编号都行 */
+/** 真出事的：不放玩偶。段落、小节的编号都行 */
 export { plain as grave } from './cast';
-/** 门口的招牌：便利店、诊所 */
-export const signOf = (scene: number): string => signs[scene] ?? '';
+export { headingOf, mixOf, nameAt, nameOf, pathOf, placeAt, signOf, siteOf, upOf, whereOf } from './names';
 const url = (name: string | undefined) => (name ? `./art/${name}.webp` : null);
 /** 这个地方的画。没有合适的返回 null；要一定有东西看，用 ScenePic */
 export const sceneArt = (no: number): string | null => url(SCENE_ART[no]);

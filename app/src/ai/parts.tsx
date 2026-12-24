@@ -5,8 +5,9 @@ import { hush, playOne, say, stopAll, useCanSay, usePlaying, useSaying, whyFaile
 import { ai, common } from '../copy';
 import { sceneNoOf } from '../engine';
 import { useLearn } from '../store';
+import { grave as sober } from '../world';
 import { Btn, Ja, toast, Zh } from '../ui';
-import { Keep } from '../ui/Keep';
+import { KeepTool } from '../pages/ca-kit';
 import type { NewNote } from '../notes';
 import type { AiError } from './client';
 import { agree } from './consent';
@@ -18,12 +19,14 @@ const cx = (...a: (string | false | null | undefined)[]) => a.filter(Boolean).jo
 
 /** 名字旁边的小牌：一眼看出是 AI */
 export const Badge = () => <i className="wen-ai">{ai.badge}</i>;
-/** 文桑的头像，角上挂着小牌。grave：看病、出事的场合，不放玩偶，写一个字 */
+/** 文桑的头像，角上挂着小牌。grave：出事、报警的场合，不放玩偶，写一个字 */
 export const WenFace = ({ grave, big, bare }: { grave?: boolean; big?: boolean; /** 旁边写着名字和小牌，角上不用再挂 */ bare?: boolean }) => (
   <span className={cx('wen-face', big && 'big')} role="img" aria-label={ai.who}>{grave ? <b aria-hidden="true">{ai.mark}</b> : <img src="./art/wen-face.webp" alt="" />}{bare ? null : <Badge />}</span>
 );
-/** 看病、出事的地方：只说正事，不放玩偶 */
+/** 看病、出事的地方：只说正事（不开玩笑、不下诊断、不说药量）。放不放玩偶另看 soberAt */
 export const graveAt = (clip: string | undefined) => !!clip && [5, 8].includes(sceneNoOf(clip.split('~')[0]));
+/** 出事、报警的地方：文桑也不放头像 */
+export const soberAt = (clip: string | undefined) => !!clip && sober(clip.split('~')[0]);
 
 /** 手机念这一句。没有日语声音的手机不出 */
 export function Say({ j, className }: { j: Pick<JaText, 'ja' | 'read'>; className?: string }) {
@@ -37,8 +40,8 @@ export function Rec({ recording, ja, rate = 1 }: { recording: string; ja: string
   const hear = () => { if (on) { stopAll(); return; } hush(); void playOne(recording, { key, rate }).then((ok) => { const why = whyFailed(); if (!ok && why) toast(why); }); };
   return <button type="button" className={cx('wen-say', on && 'on')} aria-label={(on ? common.stopHear : common.hear)(ja)} onClick={(e) => { e.stopPropagation(); hear(); }}><span>{on ? <Square size={14} fill="currentColor" /> : <Volume2 size={19} />}</span></button>;
 }
-/** 落款：谁写的，谁念的 */
-export const Signed = () => <small className="wen-by">{useCanSay() ? ai.spoken : ai.written}</small>;
+/** 落款 */
+export const Signed = () => <small className="wen-by">{ai.written}</small>;
 
 /** 一句日文，照用户的开关标读音，下面是中文 */
 export function Line({ j, zh, children }: { j: JaText; zh?: string; children?: ReactNode }) {
@@ -60,23 +63,22 @@ export function Prose({ text }: { text: string }) {
   );
 }
 
-/** 值得改的几处：他说的 → 更自然的，为什么，能记 */
+/** 值得改的几处：他说的 → 更自然的，为什么，能收藏 */
 export const Fixes = ({ fixes, mine, note }: { fixes: Fix[]; /** 「你说的」「你讲的」 */ mine: string; note: (f: Fix) => NewNote }) => (
   <ul className="card wen-fixes">{fixes.map((f, i) => (
-    <li key={i}><p className="was"><small>{mine}</small><span lang="ja">{f.said}</span></p><Line j={f.better} zh={f.zh}><p className="why"><Zh>{f.why}</Zh></p><Keep kind="text" note={note(f)} /></Line></li>
+    <li key={i}><p className="was"><small>{mine}</small><span lang="ja">{f.said}</span></p><Line j={f.better} zh={f.zh}><p className="why"><Zh>{f.why}</Zh></p><KeepTool note={note(f)} /></Line></li>
   ))}</ul>
 );
-/** 第一次发出去之前：会发什么，不发什么 */
-export const Consent = ({ onOk, onNo, title = true }: { onOk(): void; onNo(): void; /** 外面已经有标题了 */ title?: boolean }) => (
+/** 第一次发出去之前，一句话说清楚 */
+export const Consent = ({ onOk, onNo }: { onOk(): void; onNo(): void; title?: false }) => (
   <section className="wen-ok">
-    {title ? <h3 className="h3">{ai.consent.title}</h3> : null}
-    <p><Zh>{ai.consent.who}</Zh><Zh>{ai.consent.sent}</Zh></p><p><Zh>{ai.consent.notSent}</Zh></p>
+    <p><Zh>{ai.consent.about}</Zh></p>
     <div className="pair"><Btn onClick={onNo}>{ai.consent.no}</Btn><Btn kind="primary" onClick={() => { agree(); onOk(); }}>{ai.consent.ok}</Btn></div>
   </section>
 );
 export const Waiting = ({ text = ai.waiting, onStop }: { text?: string; onStop(): void }) => <div className="wen-wait" role="status"><span aria-hidden="true"><i /><i /><i /></span><p>{text}</p><Btn kind="text" onClick={onStop}>{ai.stop}</Btn></div>;
 /** 没答上来：只说怎么了，绝不给结论 */
-export const Oops = ({ e, onRetry }: { e: AiError; onRetry(): void }) => <div className="wen-bad" role="alert"><p>{e.why === 'slow' && e.secs ? ai.slow(e.secs) : ai.errors[e.why]}</p><Btn small onClick={onRetry}>{ai.retry}</Btn></div>;
+export const Oops = ({ e, onRetry }: { e: AiError; onRetry(): void }) => <div className="wen-bad" role="alert"><p>{ai.errors[e.why]}</p><Btn small onClick={onRetry}>{ai.retry}</Btn></div>;
 
 /** iPhone 的键盘盖在页面上面，底下的框会被挡住：整个框只占键盘上面那一截。after：高度变了以后再做什么 */
 export function useAboveKeys(ref: RefObject<HTMLElement | null>, outer: string, after?: () => void) {

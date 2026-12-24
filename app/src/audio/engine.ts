@@ -129,11 +129,10 @@ export function start(next: Job, src: string, from: number, rate: number) {
   job = next;
   if (url !== src || a.error) { a.src = src; url = src; }
   setRate(next, rate);
-  if (from > 0 || a.readyState > 0) {
-    seeking = from; tries = 0;
-    try { a.currentTime = from; } catch { /* 还没打开，等 loadedmetadata */ }
-    settle();
-  }
+  // 从头放的也要说一声「0 秒」：上一条还没打开就跳过位置的，浏览器会记着，换了录音还从那里起
+  seeking = from; tries = 0;
+  try { a.currentTime = from; } catch { /* 还没打开，等 loadedmetadata */ }
+  settle();
   wait();
   const failed = (e: unknown) => {
     if (me !== serial) return;

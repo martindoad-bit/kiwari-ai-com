@@ -4,7 +4,8 @@
  * 要在点击处理函数里直接调用 toggle / playOne，不要先 await，否则 iPhone 不让放。
  */
 export { rateOf } from './timing';
+export { PACES, rateNow, setPace, turnPace } from './pace';
 export { BLOCKED, stopAll, stopOthers, wake } from './engine';
 export { playOne, playPart, preload, useLoading, usePlaying, whyFailed } from './one';
 export { useRecorder, type Recorder } from './recorder';
-export { canSay, hush, readyToSay, say, useCanSay, useDictation, useSaying, type Dictation } from './voice';
+export { canSay, earOf, hush, readyToSay, say, useCanSay, useDictation, useSaying, type Dictation } from './voice';

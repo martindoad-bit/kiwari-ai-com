@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
-import { again, asked, cutAt, forgetAnswers, hasAnswers, howto, shelf, talks, wrote, type Talk } from './box';
+import { again, asked, cutAt, forgetAnswers, hasAnswers, howto, shelf, talks, type Talk } from './box';
 
 let disk: Record<string, string>, room = Infinity;
 beforeEach(() => {
@@ -19,9 +19,8 @@ it('重说一句：后面的都不要，在它后面看过的也不要', () => {
   const t: Talk = { way: 'on', log: [{ by: 'wen', ja: 'あ' }, { by: 'me', ja: 'い' }, { by: 'wen', ja: 'う' }], seen: { at: 3, fixes: [] } };
   expect(cutAt(t, 1).log).toHaveLength(1); expect(cutAt(t, 1).seen).toBeUndefined(); expect(cutAt(t, 3).seen).toEqual({ at: 3, fixes: [] });
 });
-it('日语怎么说：问过的新的在前，带着写的中文；框里写着的每个地方各留一份；清掉时都没了', () => {
+it('问文桑怎么说：问过的新的在前，带着写的中文；清掉时都没了', () => {
   for (const zh of ['咳嗽三天了', '想改时间']) howto.put(`5/staff/${zh}`, { zh, to: 'staff', at: '5', ways: [], note: '拿不准' });
-  wrote.put('', { zh: '能便宜点吗', to: null, from: '' }); wrote.put('5', { zh: '咳嗽三天了', to: 'staff', from: '5' });
-  expect(howto.all().map((x) => x.v.zh)).toEqual(['想改时间', '咳嗽三天了']); expect(wrote.get('')?.v.zh).toBe('能便宜点吗'); wrote.drop('5'); expect(wrote.get('5')).toBeNull(); expect(wrote.get('')).not.toBeNull();
-  forgetAnswers(); expect([howto.all(), wrote.get('')]).toEqual([[], null]);
+  expect(howto.all().map((x) => x.v.zh)).toEqual(['想改时间', '咳嗽三天了']);
+  disk['kiwari.wen.wrote'] = '{}'; forgetAnswers(); expect(howto.all()).toEqual([]); expect(disk).toEqual({});
 });

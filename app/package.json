@@ -1,11 +1,11 @@
 {
   "name": "kiwari",
   "private": true,
-  "version": "16.0.0",
+  "version": "17.0.0",
   "type": "module",
   "sideEffects": ["*.css", "src/main.tsx"],
   "scripts": {
-    "data": "node tools/build-data.mjs && node tools/offline-size.mjs",
+    "data": "node tools/build-data.mjs && node tools/turns.mjs && node tools/leads.mjs && node tools/offline-size.mjs",
     "dev": "vite --port 5189 --host 127.0.0.1",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",

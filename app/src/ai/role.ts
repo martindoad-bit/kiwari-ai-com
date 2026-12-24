@@ -1,5 +1,5 @@
-/** 接着聊的时候，文桑扮谁、谁先开口。纯函数，测试在 role.test.ts */
-import type { Clip, Level, Want } from '../types';
+/** 和文桑聊的时候，文桑扮谁、谁先开口。纯函数，测试在 role.test.ts */
+import type { Clip } from '../types';
 import type { Role, TalkWay } from './prompts';
 
 const MACHINE = /广播|语音|叫号|收银机|售票机|机器|播音员/;
@@ -15,8 +15,3 @@ export function roleOf({ lines }: Pick<Clip, 'lines'>, way: TalkWay, stand: Stan
 }
 /** 你先开口：听完广播去问人；或者从头来，原来就是你先说的。自己写的事，对方先招呼 */
 export const youFirst = ({ lines }: Pick<Clip, 'lines'>, way: TalkWay, role: Role) => way !== 'own' && ((way === 'on' && !!role.extra) || (way !== 'on' && !!lines[0]?.isMe));
-
-/** 说得多难：这段的难度就在他挑的里面，照这段；不在，用他挑的里最近的 */
-export const levelFor = (lv: Level, want: Want[]): Level => { const xs = want.filter((w): w is Level => w !== 'long'); return !xs.length || xs.includes(lv) ? lv : xs.reduce((a, b) => (Math.abs(b - lv) < Math.abs(a - lv) ? b : a)); };
-/** 地址里的 lv=3,4 */
-export const levelsIn = (query = ''): Want[] | null => { const s = new URLSearchParams(query).get('lv'); return s === null ? null : s.split(',').flatMap((x): Want[] => (x === 'long' ? ['long'] : /^[1-4]$/.test(x) ? [Number(x) as Level] : [])); };

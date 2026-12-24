@@ -1,6 +1,7 @@
 /** 手机自带的日语声音和语音识别。都不一定有，没有就返回 false / null，界面上别显示 */
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { recording, stopAll, stopMic } from './engine';
+import { rateNow } from './pace';
 
 const synth = () => (typeof window !== 'undefined' && 'speechSynthesis' in window ? window.speechSynthesis : null);
 const jaVoice = () => synth()?.getVoices().filter((v) => v.lang.replace('_', '-').toLowerCase().startsWith('ja')).sort((a, b) => Number(b.localService) - Number(a.localService))[0];
@@ -22,8 +23,8 @@ const watch = new Set<() => void>(), tell = (s: string | null) => { if (saying =
 const sub = (f: () => void) => { watch.add(f); return () => { watch.delete(f); }; };
 /** 手机正在念哪一句，没在念是 null。key 不写就是那句话 */
 export const useSaying = (): string | null => useSyncExternalStore(sub, () => saying, () => null);
-/** 念一句。短的词念假名，免得汉字念错；要在点击里直接叫。rate：平常 0.9，放慢再小一点。念完 true，中间停了、念不了 false */
-export function say(text: string, key = text, rate = 0.9): Promise<boolean> {
+/** 念一句。短的词念假名，免得汉字念错；要在点击里直接叫。rate 不写，就照他拨的速度（手机念得偏快，平常是 0.9）。念完 true，中间停了、念不了 false */
+export function say(text: string, key = text, rate = 0.9 * rateNow()): Promise<boolean> {
   const s = synth(), v = jaVoice(); if (!s || !v) return Promise.resolve(false);
   stopMic(); stopAll(); s.cancel();
   return new Promise((done) => {
@@ -53,6 +54,8 @@ export function readyToSay() { const s = synth(); if (primed || !s || !jaVoice()
 
 interface Rec { lang: string; interimResults: boolean; continuous: boolean; start(): void; stop(): void; abort(): void; onresult: ((e: { results: ArrayLike<ArrayLike<{ transcript: string }> & { isFinal: boolean }> }) => void) | null; onend: (() => void) | null; onerror: ((e: { error: string }) => void) | null }
 const Maker = () => (typeof window === 'undefined' ? undefined : ((window as unknown as Record<string, unknown>).SpeechRecognition ?? (window as unknown as Record<string, unknown>).webkitSpeechRecognition) as (new () => Rec) | undefined);
+/** 说的话变成字，是哪家公司在听：按下去之前要写清 */
+export const earOf = (ua = typeof navigator === 'undefined' ? '' : navigator.userAgent): string => (/iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && /Safari/.test(ua) && !/Chrome|Edg/.test(ua)) ? 'Apple' : /Edg/.test(ua) ? 'Microsoft' : 'Google');
 export interface Dictation { /** 这台设备能不能说成文字 */ can: boolean; on: boolean; /** 说到现在的文字 */ text: string; /** denied 没给麦克风；failed 别的 */ error: 'denied' | 'failed' | null; start(): void; stop(): void; clear(): void }
 /** 说日语，变成文字。手机上说完一句会自己停，再点接着说，文字接在后面 */
 export function useDictation(): Dictation {

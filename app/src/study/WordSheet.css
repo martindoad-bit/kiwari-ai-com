@@ -1,16 +1,16 @@
 /* 大字就是标题：弹层自己的标题只留给读屏，叉浮在右上角 */
-.sheet:has(>.ws)>header{height:0;min-height:0;top:0;align-items:flex-start;justify-content:flex-end;z-index:2} .sheet:has(>.ws)>header h2{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)} .sheet:has(>.ws)>header .iconbtn{flex:none;background:var(--card);margin-right:-8px}
+.sheet:has(>.ws)>header{height:0;min-height:0;top:0;align-items:flex-start;justify-content:flex-end;z-index:2} .sheet:has(>.ws)>header h2{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)} .sheet:has(>.ws)>header .iconbtn{flex:none;margin-top:4px}
 .ws{display:grid;gap:14px;grid-template-columns:minmax(0,1fr);padding-top:4px}
-.ws-head{position:sticky;top:-10px;z-index:1;margin:-10px 0 -4px;padding:10px 44px 4px 0;background:var(--card);display:flex;flex-wrap:wrap;align-items:flex-end;gap:0 10px}
-.ws-word{font-size:calc(26px*var(--fz));line-height:1.3;font-weight:600} .ws-word .ja.rb{line-height:1.6} .ws-word .kana{display:block;font-size:calc(14px*var(--fz));font-weight:400;color:var(--muted)} .ws-word.long{font-size:calc(19px*var(--fz))}
+.ws-head{position:sticky;top:-10px;z-index:1;margin:-10px 0 -4px;padding:10px 54px 4px 0;background:var(--card);display:flex;flex-wrap:wrap;align-items:flex-end;gap:0 10px}
+.ws-word{font-size:calc(26px*var(--fz));line-height:1.3;font-weight:600} .ws-word ruby.ls{margin-inline-start:0} .ws-word .ja.rb{line-height:1.6} .ws-word .kana{display:block;font-size:calc(14px*var(--fz));font-weight:400;color:var(--muted)} .ws-word.long{font-size:calc(19px*var(--fz))}
 .ws-horn{flex:none;display:grid;place-items:center;width:44px;height:44px;margin:-4px 0 -2px;color:var(--accent)} .ws-horn svg{padding:7px;width:34px;height:34px;border-radius:50%;background:var(--light)} .ws-horn:active svg{background:var(--accent);color:#fff}
 .ws-from{flex-basis:100%;font-size:calc(15px*var(--fz));color:var(--muted)}
-.ws-item+.ws-item{border-top:1px solid var(--line);padding-top:14px}
-.ws-mean{display:flex;align-items:flex-start;justify-content:space-between;gap:12px} .ws-mean p{font-size:calc(19px*var(--fz));line-height:1.45;font-weight:500;padding-top:7px} .ws-mean b{display:block;font-size:calc(17px*var(--fz))} .ws-mean p .cn{margin-right:8px} .ws-mean p small{display:inline-block} .ws-mean b+.cn{font-size:calc(17px*var(--fz))} .ws-mean .btn{flex:none}
+.ws-item+.ws-item{border-top:1.5px dashed var(--dash);padding-top:14px}
+.ws-mean{display:flex;align-items:flex-start;justify-content:space-between;gap:12px} .ws-mean p{font-size:calc(19px*var(--fz));line-height:1.45;font-weight:500;padding-top:7px} .ws-mean b{display:block;font-size:calc(17px*var(--fz))} .ws-mean p .cn{margin-right:8px} .ws-mean p small{display:inline-block} .ws-mean b+.cn{font-size:calc(17px*var(--fz))} .ws-mean .ca-tool{flex:none}
 .ws-why{margin-top:4px;font-size:calc(15px*var(--fz));line-height:1.6}
 .ws-ask{margin-top:2px}
 .ws h3{font-size:calc(14px*var(--fz));font-weight:600;color:var(--muted)}
-.ws-else li{touch-action:manipulation;display:flex;gap:4px;padding:10px 0 2px;cursor:pointer} .ws-else li+li{border-top:1px solid var(--line)} .ws-else li>div{flex:1;min-width:0} .ws-else .ja{display:block;font-size:calc(17px*var(--fz));line-height:1.55} .ws-else .muted{font-size:calc(15px*var(--fz))}
+.ws-else li{touch-action:manipulation;display:flex;gap:4px;padding:10px 0 2px;cursor:pointer} .ws-else li+li{border-top:1.5px dashed var(--dash)} .ws-else li>div{flex:1;min-width:0} .ws-else .ja{display:block;font-size:calc(17px*var(--fz));line-height:1.55} .ws-else .muted{font-size:calc(15px*var(--fz))}
 .ws-spk{flex:none;display:grid;justify-items:center;align-content:start;width:44px;min-height:44px;margin-left:-8px;padding-top:2px;color:var(--mid)} .ws-spk span{display:grid;place-items:center;width:30px;height:30px;border-radius:50%} .ws-spk.on span{background:var(--accent);color:#fff}
-.ws-go{display:flex;align-items:center;gap:4px;width:100%;min-height:44px;font-size:calc(14px*var(--fz));font-weight:600;color:var(--accent)} .ws-go span{flex:1;min-width:0;text-align:left;font-weight:400;color:var(--muted);line-height:1.4}
+.ws-go{display:flex;align-items:center;gap:4px;width:100%;min-height:44px;font-size:calc(14px*var(--fz));font-weight:600;color:var(--accent)} .ws-go .cn{text-align:left;font-weight:400;color:var(--muted);line-height:1.4}
 .ws-ex p{font-size:calc(17px*var(--fz))} .ws-ex .muted{font-size:calc(15px*var(--fz))}

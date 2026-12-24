@@ -1,13 +1,14 @@
 /** 检查存下来的数据：坏的字段用默认值补，坏的条目扔掉，绝不让界面白屏。上两版的记录也从这里搬过来。 */
-import { LONGS, SCENES, UNITS, unitOf } from '../content';
-import type { AskState, BankState, ClipState, Day, Filter, Learn, Level, Note, Pack, Place, Prefs, TestState, Want, Way } from '../types';
+import { wordName } from '../engine/word';
+import { LONGS, SCENES, sceneOf, UNITS, unitOf, wasAt } from '../content';
+import type { Asked, AskState, BankState, Card, ClipState, Day, Filter, Learn, Level, Note, Pack, Place, Prefs, TestState, Want, Way } from '../types';
 
 type Obj = Record<string, unknown>;
 export const isObj = (x: unknown): x is Obj => typeof x === 'object' && x !== null && !Array.isArray(x);
 /** 第一次打开：哪里都行、基础和常见。他自己随时改 */
 export const FILTER: Filter = { places: [], levels: [1, 2], fresh: false, order: 'mix' };
 export const FLOW: Way = { loop: 'list', times: 1, gap: 0, mine: 'play', next: true, laps: 1, rest: 1 };
-export const emptyLearn = (): Learn => ({ v: 15, filter: FILTER, mix: FILTER, spots: {}, groups: [], recent: [], clips: {}, book: [], packs: [], asks: {}, tests: {}, bank: {}, days: {}, prefs: { kana: true, zh: true, show: 'none', list: 'zh', speed: 1, noise: true, way: FLOW, size: 0, book: { hide: 'none', by: 'new' } } });
+export const emptyLearn = (): Learn => ({ v: 15, filter: FILTER, mix: FILTER, spots: {}, groups: [], recent: [], clips: {}, book: [], packs: [], asks: {}, tests: {}, bank: {}, days: {}, stays: {}, cards: {}, blooms: {}, done: {}, tries: {}, prefs: { kana: true, zh: true, show: 'none', list: 'zh', speed: 1, pace: 'normal', level: 'easy', noise: true, way: FLOW, size: 0, book: { hide: 'none', by: 'new' } } });
 
 const num = (x: unknown, d = 0) => (typeof x === 'number' && Number.isFinite(x) ? x : d);
 const nat = (x: unknown) => Math.max(0, Math.floor(num(x)));
@@ -19,6 +20,8 @@ const unitId = (x: unknown): x is string => typeof x === 'string' && Object.hasO
 const sceneNo = (x: unknown): x is number => SCENES.some((s) => s.no === x);
 /** 每一条单独修，不是对象的扔掉 */
 const each = <T,>(x: unknown, f: (o: Obj) => T): Record<string, T> => (isObj(x) ? Object.fromEntries(Object.entries(x).flatMap(([k, v]) => (isObj(v) ? [[k, f(v)]] : []))) : {});
+/** 哪件事，什么时候 */
+const times = (x: unknown) => Object.fromEntries(Object.entries(isObj(x) ? x : {}).filter((e): e is [string, number] => unitId(e[0]) && typeof e[1] === 'number'));
 const time = (x: unknown) => (typeof x === 'number' && x > 0 ? num(x) || undefined : undefined);
 /** 去掉没有值的可选字段 */
 const trim = <T extends object>(o: T): T => Object.fromEntries(Object.entries(o).filter(([, v]) => v !== undefined)) as T;
@@ -29,10 +32,18 @@ const ask = (o: Obj): AskState => ({ lv: level(o.lv), right: nat(o.right), wrong
 const test = (o: Obj): TestState => ({ first: o.first === true, last: o.last === true, at: num(o.at) });
 const bank = (o: Obj): BankState => ({ right: nat(o.right), wrong: nat(o.wrong), last: o.last === true, ms: num(o.ms), at: num(o.at) });
 const day = (o: Obj): Day => ({ clips: nat(o.clips), secs: nat(o.secs), study: nat(o.study), notes: nat(o.notes) });
+const paceOf = (x: unknown): Prefs['pace'] => (x === 'slow' || x === 'fast' ? x : 'normal');
+const KINDS: Asked[] = ['intent', 'yes', 'number', 'reply', 'hear', 'say', 'word', 'talk'];
+/** 复习里的一样东西。键的写法见 types.ts */
+const card = (o: Obj): Card => trim({
+  from: o.from === 'lost' || o.from === 'drill' ? o.from : 'keep', at: num(o.at), step: Math.min(4, nat(o.step)), due: nat(o.due), off: time(o.off), src: str(o.src) || undefined, ja: str(o.ja) || undefined, saw: nat(o.saw) || undefined,
+  tried: list(o.tried).filter(isObj).map((t) => trim({ day: nat(t.day), ok: t.ok === true, how: t.how === 'pick' ? 'pick' as const : 'self' as const, kind: KINDS.find((k) => k === t.kind), v: typeof t.v === 'number' ? nat(t.v) : undefined, at: str(t.at) || undefined, nth: typeof t.nth === 'number' ? nat(t.nth) : undefined, pace: paceOf(t.pace) })).slice(-160),
+});
 const want = (x: unknown): Want | null => (x === 1 || x === 2 || x === 3 || x === 4 || x === 'long' ? x : null);
 const place = (x: unknown): Place | null => {
   if (!isObj(x) || !sceneNo(x.scene)) return null;
-  return { scene: x.scene, unit: unitId(x.unit) && UNITS[x.unit].scene === x.scene ? x.unit : null };
+  // 后来自己开门的（银行从役所分出来）：记着的还是老地方，照现在的写
+  const unit = unitId(x.unit) && (UNITS[x.unit].scene === x.scene || sceneOf(x.unit)?.no === x.scene) ? x.unit : null; return { scene: unit ? UNITS[unit].scene : x.scene, unit };
 };
 /** 挑哪些。没有的话从 V15 选的那一处、那个难度接过来 */
 const filter = (x: unknown, old: unknown): Filter => {
@@ -66,7 +77,8 @@ const note = (x: unknown): Note[] => {
   if (!str(o.id) || !str(o.ja) || !isObj(o.from) || !(str(o.from.clip) || o.own === true)) return [];
   const f = o.from, kind = o.kind === 'word' || o.kind === 'say' ? o.kind : 'line';
   return [trim({
-    id: str(o.id), kind, ja: str(o.ja), base: str(o.base) || undefined, ruby: str(o.ruby) || undefined, read: str(o.read) || undefined, zh: str(o.zh), why: str(o.why) || undefined, mine: str(o.mine) || undefined, own: o.own === true || undefined, where: str(o.where) || undefined, place: o.own === true && sceneNo(o.place) ? o.place : undefined, ai: o.ai === true || fromAi(o, kind) || undefined,
+    // 以前收藏的词，把给程序认的括号也存进去了：「5分（ごぶ）」
+    id: str(o.id), kind, ja: o.id === `w:${str(o.ja)}` ? wordName(str(o.ja)) : str(o.ja), base: str(o.base) || undefined, ruby: str(o.ruby) || undefined, read: str(o.read) || undefined, zh: str(o.zh), why: str(o.why) || undefined, mine: str(o.mine) || undefined, own: o.own === true || undefined, where: str(o.where) || undefined, place: o.own === true && sceneNo(o.place) ? o.place : undefined, ai: o.ai === true || fromAi(o, kind) || undefined,
     from: trim({ clip: str(f.clip), line: nat(f.line), ja: str(f.ja), zh: str(f.zh), ruby: str(f.ruby) || undefined, recording: str(f.recording) }),
     at: num(o.at), known: time(o.known), again: nat(o.again),
   })];
@@ -85,7 +97,11 @@ export function fixLearn(x: unknown): Learn {
   return {
     v: 15, filter: filter(x.filter, x.range), mix: filter(x.mix, null), spots: Object.fromEntries(Object.entries(isObj(x.spots) ? x.spots : {}).flatMap(([k, v]) => { const { levels, fresh, order } = filter(v, null); return isObj(v) && SCENES.some((s) => String(s.no) === k) ? [[k, { levels, fresh, order }]] : []; })), groups: list(x.groups).flatMap((g) => (isObj(g) && isObj(g.filter) && str(g.name) ? [{ name: str(g.name).slice(0, 40), filter: filter(g.filter, null) }] : [])).slice(0, 12), recent: places(x.recent), clips: each(x.clips, clip), book: once(list(x.book).flatMap(note)), packs: once(list(x.packs).flatMap(pack)),
     asks: each(x.asks, ask), tests: each(x.tests, test), bank: each(x.bank, bank), days: each(x.days, day),
-    prefs: { kana: bool(p.kana, d.prefs.kana), zh: bool(p.zh, d.prefs.zh), show: cover(p), list: p.list === 'none' || p.list === 'ja' || p.list === 'cn' ? p.list : 'zh', speed: speed >= 0.5 && speed <= 2 ? speed : 1, noise: bool(p.noise, d.prefs.noise), way: way(p.way), size: p.size === 1 || p.size === 2 ? p.size : 0, book: view(p.book) },
+    stays: Object.fromEntries(Object.entries(each(x.stays, (o) => ({ clip: str(o.clip), line: nat(o.line), at: num(o.at) }))).filter(([, v]) => isClip(v.clip))),
+    cards: Object.fromEntries(Object.entries(each(x.cards, card)).filter(([k]) => /^[ncqm]:/.test(k))),
+    blooms: Object.fromEntries(Object.entries(isObj(x.blooms) ? x.blooms : {}).filter((e): e is [string, number] => /-Q\d+$/.test(e[0]) && typeof e[1] === 'number')),
+    done: times(x.done), tries: times(x.tries),
+    prefs: { kana: bool(p.kana, d.prefs.kana), zh: bool(p.zh, d.prefs.zh), show: cover(p), list: p.list === 'none' || p.list === 'ja' || p.list === 'cn' ? p.list : 'zh', speed: speed >= 0.5 && speed <= 2 ? speed : 1, pace: p.pace === undefined ? (speed < 0.95 ? 'slow' : speed > 1.1 ? 'fast' : 'normal') : paceOf(p.pace), level: p.level === 'hard' ? 'hard' : 'easy', noise: bool(p.noise, d.prefs.noise), way: way(p.way), size: p.size === 1 || p.size === 2 ? p.size : 0, book: view(p.book) },
   };
 }
 
@@ -113,7 +129,7 @@ export function fromV14(x: Obj): Learn {
     })),
     book: list(x.saved).flatMap((s) => (isObj(s) ? oldLine(s) : [])),
     asks: x.asks, tests: x.tests, bank: x.bank,
-    prefs: { kana: p.kana, zh, speed: p.speed, noise: p.noise } satisfies Record<keyof Omit<Prefs, 'show' | 'list' | 'way' | 'size' | 'book'>, unknown>,
+    prefs: { kana: p.kana, zh, speed: p.speed, noise: p.noise } satisfies Record<keyof Omit<Prefs, 'pace' | 'level' | 'show' | 'list' | 'way' | 'size' | 'book'>, unknown>,
   });
 }
 
@@ -162,9 +178,11 @@ function rangeOf(l: Learn): (Place & { want: Want }) | null {
 /** V15 的「打开原文时」，跟播放页的「字」是两回事，各记各的 */
 export type Show15 = 'none' | 'ja' | 'zh';
 export const showOf15 = (x: unknown): Show15 | null => { const s = isObj(x) && isObj(x.prefs) && !isObj(x.prefs.way) ? x.prefs.show : null; return s === 'none' || s === 'ja' || s === 'zh' ? s : null; };
-/** 写给 V15 的那份。它不认识的也都带着：自己那份万一坏了，从这里也读得全 */
-export const toV15 = (l: Learn, show: Show15) => ({
-  ...l, range: rangeOf(l), prefs: { ...l.prefs, show, show16: l.prefs.show },
+/** 去过哪儿，写给旧版本看：它们只认得原来的号，16 号往后的会当成坏的扔掉 */
+export const oldPlaces = (l: Learn) => { const at = <T extends Place>(p: T): T => ({ ...p, scene: (p.unit && sceneOf(p.unit)?.no) ?? wasAt(p.scene) }), r = rangeOf(l); return { recent: l.recent.map(at), range: r && at(r) }; };
+/** 写给 V15 的那份。V16 认识的都带着：V16 的那份万一没了，从这里也读得全。复习的几样只在 V17、V16 那两份里，省点地方 */
+export const toV15 = ({ cards: _c, stays: _s, blooms: _b, done: _d, tries: _t, ...l }: Learn, show: Show15) => ({
+  ...l, ...oldPlaces(l as Learn), prefs: { ...l.prefs, show, show16: l.prefs.show },
   book: l.book.map((n) => (n.own ? { ...n, from: { ...n.from, clip: OWN } } : n)),
 });
 /** V15 用过以后回来：听过的、手帐、做过的题以它的为准（它删掉的不复活），它不认识的从自己那份补回来 */
@@ -199,4 +217,14 @@ export function joinV15(x: Obj, mine: Learn): Learn {
   const l = fixLearn(x), clips = { ...mine.clips };
   for (const [id, c] of Object.entries(l.clips)) { const m = clips[id]; clips[id] = !m ? c : c.at > m.at ? { ...m, ...c, heard: m.heard + c.heard } : m; }
   return { ...mine, recent: l.recent.length ? l.recent : mine.recent, clips, book: once([...mine.book, ...l.book]).sort((a, b) => b.at - a.at), asks: { ...l.asks, ...mine.asks }, tests: { ...l.tests, ...mine.tests }, bank: { ...l.bank, ...mine.bank }, days: { ...l.days, ...mine.days } };
+}
+
+/* ---------- 跟 V16 来回 ---------- */
+/** V16 用过以后回来：都以它的为准，它不认识的（复习的、停在哪、熟了的、快慢、放哪一堆）从自己那份补回来 */
+export function fromV16(l: Learn, mine: Learn): Learn {
+  // 在 V16 里清空过：不留半截
+  if (!l.book.length && [l.clips, l.asks, l.tests, l.bank, l.days].every((o) => !Object.keys(o).length)) return l;
+  const { cards, stays, blooms, done, tries } = mine;
+  // 倍速在那边改过，就照改过的算是慢、平常还是快
+  return { ...l, cards, stays, blooms, done, tries, prefs: { ...l.prefs, level: mine.prefs.level, pace: l.prefs.speed === mine.prefs.speed ? mine.prefs.pace : l.prefs.pace } };
 }

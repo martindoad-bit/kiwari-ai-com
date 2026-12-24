@@ -1,22 +1,8 @@
-.how{display:grid;gap:14px;grid-template-columns:minmax(0,1fr)}
-/* 弹层自己有标题 */
-.how-head{display:flex;align-items:center;gap:8px} .sheet .how-head{display:none}
-.how{scroll-margin-top:80px} .how label{display:flex;flex-wrap:wrap;align-items:center;gap:2px 8px;margin-bottom:6px;font-size:calc(15px*var(--fz));color:var(--muted)} .how label b{padding:0 9px;border-radius:8px;background:var(--soft);font-size:calc(14px*var(--fz));font-weight:600;line-height:24px;color:var(--ink)}
-.how-box{display:flex;align-items:flex-start;padding:4px;border:1.5px solid var(--edge);border-radius:16px;background:var(--card)} .how-box:focus-within{border-color:var(--accent)}
-/* 小于 16px 的框，iPhone 一点就把整页放大 */
-.how-box textarea{flex:1;min-width:0;min-height:44px;padding:9px 4px 9px 12px;border:0;outline:0;background:none;resize:none;overflow:hidden;font:inherit;font-size:calc(17px*var(--fz));line-height:1.55;color:var(--ink)} .how-box .iconbtn{color:var(--muted)}
-.how form .btn.primary{margin-top:14px}
-.how-to{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:10px} .how-to span{font-size:calc(14px*var(--fz));color:var(--muted)}
-.how-to button{min-height:44px;padding:0 13px;border:1.5px solid var(--edge);border-radius:14px;background:var(--card);font-size:15px} .how-to [aria-pressed=true]{background:var(--light);border-color:var(--accent);color:var(--accent);font-weight:600}
-.how h3{display:flex;align-items:center;gap:6px;margin-bottom:8px;font-size:calc(15px*var(--fz));font-weight:600;color:var(--muted)}
-.how li{display:flex;align-items:flex-start;gap:8px;padding:12px 6px 12px 12px} .how li+li{border-top:1px solid var(--line)}
-.how-app .ja{font-size:calc(17px*var(--fz));line-height:1.55;font-weight:500} .how-app .zh{font-size:calc(15px*var(--fz));line-height:1.5;color:var(--muted)} .how-app small{display:block;margin-top:2px;font-size:calc(14px*var(--fz));color:var(--muted)}
-.how-wen{display:grid;gap:12px;grid-template-columns:minmax(0,1fr)} .how-wen{scroll-margin:90px} .how-wen:empty{display:none} .how-wen h3{margin:0 0 -4px} .how .wen-ok .h3{margin:0;font-size:calc(17px*var(--fz));color:var(--ink)} .how-wen li{flex-wrap:wrap;gap:8px 0;padding:12px 6px 14px 14px} .how-wen .wen-line{flex:1;min-width:0} .how-wen .wen-drill{flex-basis:100%;padding-right:8px}
-.how-when{margin-top:3px;font-size:calc(15px*var(--fz));line-height:1.55} .how-when b{display:inline-block;margin-right:8px;padding:0 8px;border-radius:8px;background:var(--soft);font-size:calc(14px*var(--fz));font-weight:400;line-height:24px;color:var(--ink)}
-.how-note{font-size:calc(15px*var(--fz));line-height:1.6}
-.how-foot{display:flex;align-items:center;justify-content:space-between;gap:10px}
-/* 最近问过的 */
-.how .how-old li{padding:0} .how-old button{display:flex;align-items:center;gap:8px;width:100%;min-height:52px;padding:9px 12px 9px 14px;text-align:left;font-size:calc(16px*var(--fz));line-height:1.45} .how-old button>span{flex:1;min-width:0;overflow-wrap:anywhere} .how-old small{display:block;font-size:calc(14px*var(--fz));color:var(--muted)} .how-old svg{flex:none;color:var(--muted)}
-@media(hover:hover){.how-to button:hover,.how-old button:hover{background:var(--soft)}}
-/* 窄手机：三个对象放得进一行 */
-@media(max-width:374px){.how-to button{padding:0 9px}}
+.hw{scroll-margin:80px} .hw>.li b{font-size:calc(17px*var(--fz))} .hw>.li>svg{color:var(--muted)}
+/* 几种说法拉得长，名字和 AI 小牌跟着，贴在搜索框下面。clip：hidden 的盒子里贴不住 */
+.box.hw{overflow:clip} .hw-head{position:sticky;top:calc(68px + env(safe-area-inset-top));z-index:1;background:var(--card);display:flex;align-items:center;gap:8px;padding:10px 14px 4px;font-size:calc(17px*var(--fz));font-weight:700}
+.hw-note{padding:2px 14px 6px;font-size:calc(15px*var(--fz));line-height:1.6}
+.hw li{display:flex;align-items:flex-start;gap:4px;padding:12px 6px 12px 14px} .hw li+li{border-top:1.5px dashed var(--dash)} .hw .wen-line{flex:1;min-width:0}
+.hw-when{margin-top:3px;font-size:calc(15px*var(--fz));line-height:1.55;color:var(--muted)} .hw-when b{display:inline-block;margin-right:8px;color:var(--ink)}
+.hw>:is(.wen-ok,.wen-wait,.wen-bad){margin:4px 14px 14px} .hw>.btn.text{margin:0 4px 6px}
+@media(min-width:781px){.hw-head{top:138px}}

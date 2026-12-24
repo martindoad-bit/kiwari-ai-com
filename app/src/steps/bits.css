@@ -1,0 +1,27 @@
+/* 速度：慢、平常、快。不是平常的，颜色提醒一下 */
+.bt-pace{min-width:52px;padding:0 4px;font-size:12px;line-height:1.15;white-space:nowrap} .bt-pace .pacemark{flex-direction:column;gap:1px} .bt-pace:not([data-pace=normal]){color:var(--accent-press);background:var(--light)}
+
+/* 声波 */
+.bt-wave{display:flex;align-items:center;gap:3px;height:34px;max-width:100%;overflow:hidden} .bt-wave i{flex:none;width:3.5px;border-radius:2px;background:#cba273}
+.bt-wave.on i{background:var(--accent);animation:bt-wave .9s ease-in-out infinite alternate} @keyframes bt-wave{from{transform:scaleY(.45)}to{transform:scaleY(1)}}
+
+.bt-yes{display:inline-block;padding:2px 9px;border-radius:9px;background:var(--light);color:var(--accent-press);font-size:calc(14px*var(--fz));font-weight:700;line-height:1.5;white-space:nowrap} .bt-yes.no{background:var(--warm-soft);color:var(--warm)}
+
+/* 一行一句 */
+.bt-row{position:relative;display:flex;align-items:center;border-top:1.5px dashed var(--dash)} .bt-row:first-child{border-top:0}
+.bt-tap{flex:1;min-width:0;display:flex;align-items:center;gap:4px;min-height:62px;padding:8px 48px 9px 6px;cursor:pointer;-webkit-tap-highlight-color:transparent;touch-action:manipulation} .bt-tap:focus-visible{outline-offset:-3px}
+.bt-horn{flex:none;display:grid;place-items:center;width:38px;height:38px;border-radius:50%;color:var(--accent)} .bt-row.on .bt-horn{background:var(--accent);color:#fff}
+.bt-tx{flex:1;min-width:0;overflow-wrap:anywhere} .bt-tx .ja{display:block;font-size:calc(18.5px*var(--fz));line-height:1.5;font-weight:600} .bt-tx .zh{display:block;font-size:calc(15px*var(--fz));line-height:1.45;color:var(--muted)} .bt-tx .bt-yes{margin-top:4px}
+.bt-row.now{background:#fbefc9} .bt-row.me.now{background:var(--me-soft)} .bt-row.me .bt-horn{color:var(--me-ink)} .bt-row.me.on .bt-horn{background:var(--me-ink);color:#fff}
+/* 收藏：位置一直留着，点着的、收藏过的才画出来，不然一排都是 */
+.bt-row>.ca-keep{position:absolute;right:2px;top:50%;width:44px;height:48px;margin-top:-24px;color:var(--accent)} .bt-row>.ca-keep[aria-pressed=false]{opacity:0;pointer-events:none}
+.bt-row.now>.ca-keep[aria-pressed=false],.bt-row>.ca-keep:focus-visible{opacity:1;pointer-events:auto}
+@media(hover:hover){.bt-tap:hover{background:#fbefc9} .bt-row.me .bt-tap:hover{background:var(--me-soft)} .bt-row:hover>.ca-keep[aria-pressed=false]{opacity:1;pointer-events:auto}}
+
+/* 对方会怎么说、你要怎么说：两页的样子 */
+.box .li b .wen-ai{margin-left:8px;vertical-align:2px} .bt-two{display:flex;gap:7px} .taskbar>div:has(.bt-two){grid-template-columns:103px 1fr 103px} .taskbar>div:has(.bt-pace):not(:has(.bt-two)){grid-template-columns:54px 1fr 54px}
+.bt-h1{margin:0 2px;font-size:calc(24px*min(var(--fz),1.2));line-height:1.35;font-weight:700}
+.bt-heap h2{margin:2px 4px 8px;font-size:calc(17px*var(--fz));font-weight:700} .bt-heap h2 .bt-yes{font-size:calc(16.5px*var(--fz));padding:4px 12px;border-radius:11px}
+.bt-reply{padding:0 8px 9px 46px;background:#fbefc9} .bt-reply .bt-row{border:2px solid var(--me-edge);border-radius:15px 15px 15px 5px;background:var(--me-soft)} .bt-reply .bt-tap{min-height:52px;padding-right:12px} .bt-reply .ja{font-size:calc(17px*var(--fz))}
+.bt-turn{display:grid;grid-template-columns:54px 1fr 54px;gap:12px;align-items:center} .bt-turn .iconbtn{height:50px;border-radius:13px} .bt-turn .btn.big{min-height:50px;font-size:17px;border-radius:13px} .bt-turn .iconbtn:disabled{opacity:.35;box-shadow:none}
+.taskbar>div:has(.bt-pace)>.iconbtn:first-child{justify-self:start}

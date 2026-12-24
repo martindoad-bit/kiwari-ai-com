@@ -1,10 +1,15 @@
 :root{
   /* 奶油纸、深棕笔、草绿：照着街区那几张画配的。以后换皮只改这里。
      绿字、灰字在每一种浅底（light、soft、me-soft、warm-soft）上都要够 4.5:1，再淡就看不清了 */
-  --ink:#402b22; --muted:#6f5445; --accent:#2b7142; --accent-press:#235c35; --mid:#5f9a68; --paper:#fef3d9; --card:#fffaf0;
-  --line:#efe0bf; --edge:#cbb08c; --light:#e2edc8; --soft:#f6e8c9; --warm:#a8391b; --warm-soft:#fbe3d3;
+  --ink:#492f23; --muted:#6f5445; --accent:#2b7142; --accent-press:#235c35; --mid:#5f9a68; --paper:#f3ebd9; --card:#fff6de;
+  --line:#e4d2ad; --edge:#c1a57b; --light:#e2edc8; --soft:#ecdfc2; --warm:#a8391b; --warm-soft:#fbe3d3;
   /* 顶栏和底栏的底色；描边的深棕；按钮的厚度（绿的、白的） */
-  --bar:#fff6e0; --pen:#7a5b43; --thick:#1f5030; --rim:#d9b57c;
+  --bar:#e9dabd; --pen:#69422a; --thick:#1f3927; --rim:#c9995a;
+  /* 木头边（照 GPT 的美术包 duo.html）：卡片、按钮、凹进去的分段条，都用这几条影子。别处不另外写 */
+  --wood:#724b30; --cream:#fff4d8;
+  --up:inset 0 2px #fffdf0,0 2px #d2a260,0 3.5px #603e27; --down:inset 0 1px #f0dfb8,0 1px #603e27;
+  --green:linear-gradient(#468d58,#2f6d43); --green-up:inset 0 2px #83bd7c,0 2px #235b37,0 4px #1f3927; --green-down:inset 0 1px #3f7d4e,0 1px #1f3927;
+  --box:0 3px #c29157,0 5px #65412a; --dash:#dcbf93;
   /* 句子条：对方是绿的，你是橙的 */
   --them:#69a271; --me:#db9453;
   /* 你说的那一边：气泡的底、描边、字。跟句子条里的橙是一个颜色 */
@@ -19,8 +24,14 @@
 html[data-size='1']{--fz:1.16} html[data-size='2']{--fz:1.36}
 *,*::before,*::after{box-sizing:border-box}
 body{margin:0;min-height:100dvh;background:var(--paper);overscroll-behavior-y:none}
+/* 纸上淡淡的格子 */
+.app,.task,.grid{background:linear-gradient(#ac84580a 1px,transparent 1px),linear-gradient(90deg,#ac84580a 1px,transparent 1px),var(--paper);background-size:18px 18px,18px 18px,auto}
 h1,h2,h3,p,ul,ol,figure{margin:0;padding:0} p{text-wrap:pretty} b,strong{font-weight:600} ul,ol{list-style:none}
 button,input,select{font:inherit;color:inherit} button{background:none;border:0;padding:0;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+/* 线条图标：旁边都是深棕描边的像素画，细了就飘 */
+svg.lucide{stroke-width:2.35}
+/* 读不到的图、收起来的东西：别的 display 压不过它 */
+[hidden]{display:none!important}
 button:disabled{cursor:default} img{display:block;max-width:100%}
 a{color:inherit;text-decoration:none;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 /* 中文只在词和词之间换行；太长放不下的词才从中间断 */
@@ -29,44 +40,60 @@ a{color:inherit;text-decoration:none;touch-action:manipulation;-webkit-tap-highl
 [lang=ja]{font-family:"Hiragino Sans","Hiragino Kaku Gothic ProN","Noto Sans JP","Noto Sans CJK JP","Yu Gothic",sans-serif}
 .vh{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 
-/* 按钮 */
-.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:52px;padding:0 22px;border-radius:16px;font-weight:600;font-size:17px;line-height:1.3;text-align:center;transition:background .15s,transform .1s}
+/* 按钮：奶油色、木头边、有厚度；绿的一屏只有一个。按下去厚度收掉 */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:50px;padding:0 18px;border-radius:13px;font-weight:700;font-size:17px;line-height:1.3;text-align:center;transition:transform .08s,box-shadow .08s}
 /* 窄了先挤字和空白，不挤图标 */
-.btn>svg{flex:none}
-.btn:active{transform:scale(.985)} .btn.wide{width:100%}
-.btn.primary{background:var(--accent);color:#fff;border:1.5px solid var(--thick);box-shadow:0 3px 0 var(--thick)}
-.btn.secondary{background:var(--card);border:1.5px solid var(--pen);color:var(--ink);box-shadow:0 3px 0 var(--rim)}
-/* 按下去，厚度收掉一截 */
-.btn.primary:active,.btn.secondary:active{transform:translateY(2px);box-shadow:0 1px 0 var(--thick)} .btn.secondary:active{box-shadow:0 1px 0 var(--rim)}
-.btn.soft{background:var(--light);color:var(--accent)}
-.btn.text{min-height:44px;padding:0 10px;color:var(--accent);font-size:15px;font-weight:600}
-.btn.small{min-height:44px;font-size:15px;padding:0 16px;border-radius:16px}
-.btn:disabled{background:var(--soft);border-color:transparent;color:var(--muted);box-shadow:none} .btn.text:disabled{background:none} .btn:disabled:active{transform:none}
-.iconbtn{display:grid;place-items:center;min-width:44px;min-height:44px;border-radius:16px;color:var(--ink)} .iconbtn:active{background:var(--soft)}
-@media(hover:hover){.btn.primary:not(:disabled):hover{background:var(--accent-press)}.btn.secondary:not(:disabled):hover,.iconbtn:hover{background:var(--soft)}}
+.btn>svg,.btn>img{flex:none}
+.btn.wide{width:100%}
+.btn.primary{background:var(--green);color:#fffdf5;border:1.6px solid #28442c;box-shadow:var(--green-up);text-shadow:0 1px #1c4c33}
+.btn.secondary,.btn.soft{background:var(--cream);border:1.6px solid var(--pen);color:var(--ink);box-shadow:var(--up)}
+.btn.primary:active{transform:translateY(3px);box-shadow:var(--green-down)} .btn.secondary:active,.btn.soft:active{transform:translateY(2.5px);box-shadow:var(--down)}
+.btn.text{min-height:44px;padding:0 10px;color:var(--accent);font-size:15px}
+.btn.small{min-height:44px;font-size:15px;padding:0 14px;border-radius:12px} .btn.big{min-height:62px;font-size:20px;border-radius:15px}
+.btn:disabled{background:var(--soft);border-color:var(--edge);color:var(--muted);box-shadow:none;text-shadow:none} .btn.text:disabled{background:none} .btn:disabled:active{transform:none}
+.iconbtn{display:grid;place-items:center;min-width:44px;min-height:44px;border-radius:12px;color:var(--ink)} .iconbtn:active{background:var(--soft)}
+/* 单独一个图标的按钮，也有木头边 */
+.iconbtn.up{background:var(--cream);border:1.6px solid var(--pen);box-shadow:var(--up);font-weight:700} .iconbtn.up:active{transform:translateY(2.5px);box-shadow:var(--down);background:var(--cream)}
+@media(hover:hover){.btn:not(.text):not(:disabled):hover,.iconbtn.up:hover{filter:brightness(1.04)}.iconbtn:not(.up):hover{background:var(--soft)}}
+
+/* 凹进去的一条，里面挑一个（<Seg>） */
+.pacemark{display:inline-flex;align-items:center;justify-content:center;gap:4px} .pacemark svg{flex:none}
+.seg{display:flex;gap:2px;background:#e4d4b6;border:1.5px solid var(--edge);padding:4px 4px 6px;border-radius:15px}
+.seg>button{flex:1 1 0;min-width:0;min-height:44px;padding:0 4px;border-radius:11px;border:1.5px solid transparent;font-weight:700;font-size:15px;line-height:1.2;color:#6d4c35;white-space:nowrap}
+.seg>button[aria-checked=true]{background:#fff7dc;border-color:var(--pen);color:var(--ink);box-shadow:inset 0 2px #fffce7,0 2px 0 #cb9e67,0 3px 0 #67442b}
+
+/* 木头边的卡片；里面一行一行的用 .li */
+.box{background:var(--card);border:2px solid var(--wood);border-radius:18px;box-shadow:var(--box);overflow:hidden}
+.li{display:flex;align-items:center;gap:13px;width:100%;min-height:60px;padding:9px 14px;text-align:left;border-top:1.5px dashed var(--dash)} .li:first-child{border-top:0} .li:active{background:#f7e8c6}
+.li>.grow{flex:1;min-width:0} .li b{font-size:calc(16.5px*var(--fz));font-weight:700;line-height:1.4} .li>.n{flex:none;color:var(--muted);font-weight:700;font-size:15px}
+/* 一格一格的：像素小图在上，名字在下 */
+.tiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px 10px} .tiles.two{grid-template-columns:repeat(2,minmax(0,1fr))}
+.tile{flex-direction:column;gap:3px;min-height:92px;padding:8px 4px 9px;font-size:calc(15px*min(var(--fz),1.16));line-height:1.25}
+/* 像素小图（<Pix>） */
+.pix{display:block;flex:none;object-fit:contain}
 
 /* 页面骨架 */
 .app{min-height:100dvh;display:flex;flex-direction:column}
-.mast{position:sticky;top:0;z-index:20;background:var(--bar);border-bottom:1.5px solid var(--pen);padding-top:env(safe-area-inset-top)}
+.mast{position:sticky;top:0;z-index:20;background:var(--paper);padding-top:env(safe-area-inset-top)}
 .mast>div{width:min(100% - 32px,1020px);margin:0 auto;height:58px;display:flex;align-items:center;gap:8px}
 .mast .brand{display:flex;align-items:center;gap:8px;font-weight:700;font-size:19px;letter-spacing:-.4px;min-height:44px} .mast .brand img{width:28px;height:28px}
 .mast nav{display:none} .mast .grow{flex:1}
 /* 底下一起粘住：小播放条（有才出）、标签 */
 .bottom{position:sticky;bottom:0;z-index:20;margin-top:auto}
-.tabbar{background:var(--bar);border-top:1.5px solid var(--pen);display:grid;grid-template-columns:repeat(3,1fr);gap:8px;padding:6px 12px calc(6px + env(safe-area-inset-bottom))}
-.tabbar a{min-height:52px;border:1.5px solid transparent;border-radius:14px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:14px;color:var(--muted)} .tabbar a[aria-current=page]{color:var(--accent);font-weight:600;background:var(--light);border-color:#b9cf93}
+.tabbar{background:var(--bar);border-top:2px solid #b98f60;display:grid;grid-template-columns:repeat(3,1fr);gap:6px;padding:7px 14px calc(10px + env(safe-area-inset-bottom))}
+.tabbar a{min-height:58px;border:1.6px solid transparent;border-radius:13px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0;font-size:calc(13px*var(--fz));line-height:1.55;font-weight:700;color:var(--muted)} .tabbar a[aria-current=page]{color:var(--ink);background:#fff7dc;border-color:var(--pen);box-shadow:inset 0 2px #fffce7,0 2px 0 #cb9e67,0 3px 0 #67442b}
 .page{width:min(100% - 32px,680px);margin:0 auto;padding:18px 0 40px;flex:1 0 auto;position:relative} .page.wide{width:min(100% - 32px,1020px)}
-@media(min-width:781px){.tabbar{display:none}.mast>div{height:70px}.mast nav{display:flex;gap:6px;margin:0 auto}.mast nav a{display:flex;align-items:center;gap:8px;min-height:44px;padding:0 18px;border-radius:16px;color:var(--muted);font-weight:600}.mast nav a[aria-current=page]{background:var(--light);color:var(--accent)}.mast .grow{display:none}.page{padding-top:28px}}
+@media(min-width:781px){.tabbar{display:none}.mast>div{height:70px}.mast nav{display:flex;gap:6px;margin:0 auto}.mast nav a{display:flex;align-items:center;gap:8px;min-height:44px;padding:0 18px;border-radius:16px;color:var(--muted);font-weight:600}.mast nav a[aria-current=page]{background:#fff7dc;color:var(--ink);border:1.6px solid var(--pen);box-shadow:inset 0 2px #fffce7,0 2px 0 #cb9e67,0 3px 0 #67442b}.mast .grow{display:none}.page{padding-top:28px}}
 
 /* 练习用的整页：上面一条，内容，底部操作 */
-.task{height:100dvh;display:flex;flex-direction:column;background:var(--paper)}
-.taskbar{flex:none;position:relative;background:var(--bar);border-bottom:1.5px solid var(--pen);padding-top:env(safe-area-inset-top)}
-.taskbar>div{width:min(100% - 16px,696px);margin:0 auto;min-height:58px;display:grid;grid-template-columns:44px 1fr 44px;align-items:center;gap:6px}
+.task{height:100dvh;display:flex;flex-direction:column}
+.taskbar{flex:none;position:relative;padding-top:env(safe-area-inset-top)}
+.taskbar>div{width:min(100% - 32px,680px);margin:0 auto;min-height:62px;display:grid;grid-template-columns:44px 1fr 44px;align-items:center;gap:6px}
 .along{position:absolute;left:0;right:0;bottom:-1px;height:3px;background:var(--line);z-index:6} .along i{display:block;height:100%;background:var(--accent);transition:width .2s}
-.taskbar .mid{min-width:0;text-align:center} .taskbar .mid strong{display:block;font-size:17px;line-height:1.35;white-space:nowrap;overflow:hidden;text-overflow:ellipsis} .taskbar .mid small{display:block;line-height:1.35;color:var(--muted);font-size:14px}
+.taskbar>div>:last-child{justify-self:end} .taskbar .mid{min-width:0;text-align:center} .taskbar .mid strong{display:block;font-size:17px;line-height:1.35;white-space:nowrap;overflow:hidden;text-overflow:ellipsis} .taskbar .mid small{display:block;line-height:1.35;color:var(--muted);font-size:14px}
 .taskbody{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
 .taskbody>.in{position:relative;min-height:100%;animation:fade .14s;width:min(100% - 32px,680px);margin:0 auto;padding:16px 0 28px;display:flex;flex-direction:column;gap:14px}
-.taskfoot{flex:none;background:var(--bar);border-top:1px solid var(--edge);padding:12px 0 calc(14px + env(safe-area-inset-bottom))}
+.taskfoot{flex:none;background:#fbeed3;border-top:2px solid #b98f60;padding:12px 0 calc(14px + env(safe-area-inset-bottom))}
 .taskfoot>.in{width:min(100% - 32px,680px);margin:0 auto;display:flex;flex-direction:column;gap:8px} .taskfoot .pair{display:grid;grid-template-columns:1fr 1fr;gap:10px} .taskfoot .pair .btn{padding:0 8px;white-space:nowrap} .taskfoot .trio{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
 
 /* 高过 900 的窗口：练习页是放在中间的一张卡片，不拉到窗口最上最下。常用说法这种长列表照样用满 */
@@ -81,7 +108,7 @@ kbd{display:none}
 @media(hover:hover) and (pointer:fine){kbd,.taskfoot .btn.primary::after{display:inline-block;font-family:inherit;font-size:14px;font-weight:400;line-height:1.3;opacity:.7} .btn>kbd,.pr-feels kbd{margin-left:6px} .taskfoot .btn.primary::after{content:'↵'}}
 
 /* 卡片、标签、文字 */
-.card{background:var(--card);border:1.5px solid var(--edge);border-radius:var(--radius)} .card.pad{padding:18px}
+.card{background:var(--card);border:2px solid var(--wood);border-radius:18px;box-shadow:var(--box)} .card.pad{padding:18px}
 .muted{color:var(--muted)} .small{font-size:calc(14px*var(--fz))} .tiny{font-size:calc(14px*var(--fz))} .h1{font-size:calc(26px*min(var(--fz),1.16));line-height:1.3;font-weight:600;letter-spacing:-.4px} .h2{font-size:calc(19px*min(var(--fz),1.16));line-height:1.4;font-weight:600} .h3{font-size:calc(17px*var(--fz));font-weight:600}
 .row{display:flex;align-items:center;gap:10px} .between{justify-content:space-between} .stack{display:flex;flex-direction:column;gap:12px}
 .lv{display:inline-flex;align-items:center;gap:5px;font-size:calc(14px*var(--fz));font-weight:600;color:var(--muted);white-space:nowrap}
@@ -105,10 +132,15 @@ span.ja.rb{line-height:1.85} .ja :is(.wd,.wg){display:inline-block;max-width:100
 .kana{word-break:keep-all;overflow-wrap:anywhere} .ja{word-break:keep-all;overflow-wrap:anywhere;line-break:strict} .ja.any{word-break:normal}
 
 /* 弹层 */
-.scrim{position:fixed;inset:0;z-index:40;background:#2b1a1066;display:grid;place-items:end center;animation:fade .16s} .sheet{width:min(100%,560px);max-height:86dvh;overflow-y:auto;background:var(--card);border-radius:20px 20px 0 0;padding:10px 20px calc(24px + env(safe-area-inset-bottom));animation:rise .18s} .sheet header{position:sticky;top:-10px;background:var(--card);display:flex;align-items:center;justify-content:space-between;min-height:54px;z-index:1}
-@media(min-width:781px){.scrim{place-items:center}.sheet{border-radius:20px;padding-bottom:24px}}
+.scrim{position:fixed;inset:0;z-index:40;background:#2b1a1066;display:grid;place-items:end center;animation:fade .16s} .sheet{width:min(100%,560px);max-height:86dvh;overflow-y:auto;background:var(--card);border:2px solid var(--wood);border-bottom:0;border-radius:20px 20px 0 0;box-shadow:inset 0 3px #fffdf0;padding:10px 20px calc(24px + env(safe-area-inset-bottom));animation:rise .18s} .sheet header{position:sticky;top:-10px;background:var(--card);display:flex;align-items:center;justify-content:space-between;min-height:54px;z-index:1}
+@media(min-width:781px){.scrim{place-items:center}.sheet{border:2px solid var(--wood);border-radius:20px;box-shadow:inset 0 3px #fffdf0,var(--box);padding-bottom:24px}}
+/* 街上的一排房子（tools/make-art.py 的 strip）：练完、还没搜的时候，垫在最下面。只是画，点不动 */
+.wk-over::after,.rg-end::after{content:'';flex:none;display:block;height:102px;margin:auto -16px 0;background:url(/art/strip.webp) 50% 100%/auto 102px repeat-x;pointer-events:none}
+@media(min-width:781px){.wk-over::after,.rg-end::after{margin-inline:0;-webkit-mask-image:linear-gradient(90deg,#0000,#000 9%,#000 91%,#0000);mask-image:linear-gradient(90deg,#0000,#000 9%,#000 91%,#0000)}}
+/* 倒数只有这一种样子：一层浅色从左推到右。放在按钮、卡片里，--ms 是多久 */
+.push{position:absolute;inset:0;border-radius:inherit;background:#ffffff40;transform-origin:left;animation:push var(--ms) linear both;pointer-events:none} @keyframes push{from{transform:scaleX(0)}}
 .toast{position:fixed;left:16px;right:16px;width:max-content;margin:0 auto;bottom:calc(84px + env(safe-area-inset-bottom));z-index:60;background:var(--ink);color:#fff;box-shadow:var(--float);border-radius:16px;padding:11px 18px;font-size:calc(15px*var(--fz));max-width:calc(100% - 32px);animation:fade .16s}
 body:has(.taskfoot) .toast{bottom:calc(92px + env(safe-area-inset-bottom))} body:has(.pr-dock) .toast{bottom:calc(226px + env(safe-area-inset-bottom))} body:has(.pl-dock) .toast{bottom:calc(196px + env(safe-area-inset-bottom))} body:has(.mb) .toast{bottom:calc(142px + env(safe-area-inset-bottom))}
 .in-view{animation:rise .2s}
 @keyframes fade{from{opacity:0}} @keyframes rise{from{opacity:0;transform:translateY(10px)}}
-@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+@media(prefers-reduced-motion:reduce){.push{display:none} *,*::before,*::after{animation:none!important;transition:none!important}}

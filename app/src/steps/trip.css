@@ -1,0 +1,74 @@
+/* 走到哪了：一条石子路 */
+.wk-path{--stone:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 9 6' shape-rendering='crispEdges'%3E%3Cpath fill='%23b0905f' d='M2 0h5v1h1v1h1v2H8v1H7v1H2V5H1V4H0V2h1V1h1z'/%3E%3Cpath fill='%23e2cc9e' d='M2 1h5v1h1v2H7v1H2V4H1V2h1z'/%3E%3Cpath fill='%23f7ebcb' d='M2 1h3v1H3v1H1V2h1z'/%3E%3C/svg%3E");
+  --step:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 9 6' shape-rendering='crispEdges'%3E%3Cpath fill='%233f7a4b' d='M2 0h5v1h1v1h1v2H8v1H7v1H2V5H1V4H0V2h1V1h1z'/%3E%3Cpath fill='%237fb76f' d='M2 1h5v1h1v2H7v1H2V4H1V2h1z'/%3E%3Cpath fill='%23bfe09a' d='M2 1h3v1H3v1H1V2h1z'/%3E%3C/svg%3E");
+  position:relative;display:flex;height:32px;margin:0 2px;align-items:flex-end} .wk-path i{flex:1;display:grid;place-items:center;height:13px} .wk-path i::before{content:'';width:18px;height:12px;background:var(--stone) 50%/100% 100% no-repeat} .wk-path i.past::before{background-image:var(--step)}
+.wk-path>span{position:absolute;bottom:5px;margin-left:-19px;transition:left .3s ease-in-out} .wk-path>span .pix{animation:wk-hop .3s} @keyframes wk-hop{30%{transform:translateY(-5px)}60%{transform:translateY(0)}80%{transform:translateY(-3px)}}
+.wk-path.grave{height:15px} .wk-path.grave i.here::before{width:24px;height:15px;background-image:var(--step)}
+
+.wk,.wk-in{flex:1;display:flex;flex-direction:column;gap:13px} .wk.open>.wk-in{flex:none}
+/* 在哪儿 */
+.wk-where{flex:none;overflow:hidden;border:2px solid var(--wood);border-radius:18px;box-shadow:var(--box);background:var(--card)} .wk-where .sp{display:block;position:relative;height:clamp(92px,23dvh,220px);overflow:hidden} .wk-where p{padding:9px 14px 10px;border-top:2px solid var(--wood);font-size:calc(15.5px*var(--fz));line-height:1.5}
+.wk-where .sp img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+
+/* 对方说的：从画里冒出来的一个泡泡 */
+.wk-them{position:relative;align-self:flex-start;max-width:min(100%,520px);min-width:220px;padding:6px 48px 8px 6px;margin-top:5px;border:2px solid var(--wood);border-radius:18px;background:#fffdf4}
+.wk-them::before{content:'';position:absolute;left:34px;top:-9px;width:14px;height:14px;transform:rotate(45deg);background:#fffdf4;border:2px solid var(--wood);border-right:0;border-bottom:0;border-top-left-radius:4px}
+.wk-them.on{border-color:var(--accent)} .wk-them.on::before{border-color:var(--accent)}
+.wk-say{display:flex;align-items:center;gap:6px;min-height:52px;width:100%;text-align:left} .wk-say:disabled{opacity:1}
+/* 没听懂，对方换了句简单的 */
+.wk-soft{display:block;font-size:calc(14px*var(--fz));line-height:1.4;color:var(--accent);font-weight:700}
+/* 试 5 句：声音放完，选项才出来。地方先留着，出来的时候别的不跳 */
+.wk-opts.wait{visibility:hidden}
+/* 放不出声的那句：没有喇叭，字别贴着边 */
+.wk-say.mute { padding-left: 16px; padding-right: 16px; }
+.wk-horn{flex:none;display:grid;place-items:center;width:44px;height:44px;border-radius:50%;color:var(--accent)} .on>.wk-say .wk-horn{background:var(--accent);color:#fff} .wk-say:disabled .wk-horn{color:var(--edge)}
+.wk-tx{min-width:0;overflow-wrap:anywhere} .wk-tx .ja{display:block;font-size:calc(20px*var(--fz));line-height:1.5;font-weight:600} .wk-tx .zh{display:block;font-size:calc(15.5px*var(--fz));line-height:1.45;color:var(--muted)} .wk-tx .kana{display:block;font-size:calc(14px*var(--fz));color:var(--muted)}
+.wk-them>.ca-keep{position:absolute;right:2px;top:6px;color:var(--accent)} .wk-them>.bt-yes{margin:3px 0 5px 50px}
+.wk-show{display:grid;place-items:center;min-height:96px;padding:10px 16px;text-align:center;border:2px solid var(--wood);border-radius:18px;background:#fffdf4;font-size:calc(30px*var(--fz));font-weight:600;line-height:1.4;overflow-wrap:anywhere}
+
+/* 题面：你不要袋子 ／ 几点有位？。答完了还在，跟下面的对错连着看 */
+.wk-q{margin:auto 4px -3px;font-size:calc(19px*var(--fz));font-weight:700;line-height:1.4} .wk-q+.wk-opts{margin-top:0} .wk-told>.wk-q{margin:0 4px -4px}
+/* 只有はい、いえ：两个并排 */
+.wk-opts.two{display:grid;grid-template-columns:1fr 1fr} .wk-opts.two .wk-opt{justify-content:center;gap:10px;min-height:64px;font-size:calc(21px*var(--fz))}
+
+/* 选一个 */
+.wk-opts{display:flex;flex-direction:column;gap:12px;margin-top:auto} .wk-opt{width:100%;min-height:56px;padding:8px 16px;justify-content:space-between;text-align:left;font-size:calc(17px*var(--fz))} .wk-opt>span{min-width:0} .wk-opt .ja{font-weight:600}
+.wk-opt:disabled{background:var(--cream);border-color:var(--pen);color:var(--ink);box-shadow:var(--up)} .wk-opt[data-mark=right]:disabled{background:var(--light);border-color:var(--accent);color:var(--accent-press);animation:wk-pop .28s} .wk-opt[data-mark=wrong]:disabled{background:var(--warm-soft);border-color:var(--warm);color:var(--warm)} .wk-opt[data-mark=rest]:disabled{opacity:.5}
+/* 对错：一枚小方章。选对了，右上角迸三道黄的（跟花酱手边那三道一样） */
+.wk-opt>svg,.wk-marks svg{flex:none;width:26px;height:26px;padding:4px;border-radius:8px;color:#fffdf5;stroke-width:4;background:var(--accent);box-shadow:inset 0 0 0 1.6px #28442c} .wk-opt[data-mark=wrong]>svg,.wk-marks .wrong svg{background:#c9492a;box-shadow:inset 0 0 0 1.6px #7d2712}
+.wk-opts:not(:has([data-mark=wrong])) .wk-opt[data-mark=right]{position:relative} .wk-opts:not(:has([data-mark=wrong])) .wk-opt[data-mark=right]::after{content:'';position:absolute;right:-9px;top:-17px;width:30px;height:30px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 30 30' stroke-linecap='round'%3E%3Cg stroke='%238a5a12' stroke-width='6.5'%3E%3Cpath d='M7 13 5 5M15 16l6-9M18 23l8-2'/%3E%3C/g%3E%3Cg stroke='%23f8c22f' stroke-width='3.5'%3E%3Cpath d='M7 13 5 5M15 16l6-9M18 23l8-2'/%3E%3C/g%3E%3C/svg%3E") 50%/contain no-repeat;animation:wk-spark .26s both} @keyframes wk-spark{from{opacity:0;transform:translate(-9px,9px) scale(.4)}}
+@keyframes wk-pop{40%{transform:scale(1.03)}}
+
+/* 答完 */
+.wk-told{display:flex;flex-direction:column;gap:11px;animation:fade .18s} .wk-marks:empty{display:none} .wk-marks{display:flex;flex-direction:column;align-items:flex-start;gap:7px} .wk-marks p{display:flex;align-items:flex-start;gap:9px;padding:5px 14px 5px 6px;border:1.6px solid #9dbf85;border-radius:12px;background:var(--light);font-size:calc(17px*var(--fz));font-weight:700;line-height:1.45} .wk-marks svg{margin-top:calc((1.45em - 26px)/2)} .wk-marks .wrong{border-color:#e3a78f;background:var(--warm-soft)} .wk-marks .right{color:var(--accent-press)} .wk-marks .wrong{color:var(--warm)} .wk-marks small{display:block;font-weight:400;font-size:calc(14.5px*var(--fz))}
+.wk-me{align-self:flex-end;display:flex;align-items:center;gap:4px;max-width:min(94%,520px);padding:6px 18px 8px 6px;text-align:left;border:2px solid var(--me-edge);border-radius:18px 18px 6px 18px;background:var(--me-soft)} .wk-me .wk-horn{color:var(--me-ink)} .wk-me.on{border-color:var(--me)} .wk-me.on .wk-horn{background:var(--me-ink);color:#fff} .wk-me:disabled{padding-left:16px}
+.wk-why{padding:10px 14px;border-radius:14px;background:var(--soft);font-size:calc(15px*var(--fz));line-height:1.6}
+/* 自己往下走的时候，按钮上看得见还剩多久 */
+.wk-next{position:relative;overflow:hidden} .wk-next>span{position:relative} .wk-next.going::before{content:'';position:absolute;inset:0;background:#ffffff40;transform-origin:left;animation:push var(--ms) linear both}
+@media(prefers-reduced-motion:reduce){.wk-next.going::before{display:none}}
+.taskfoot .wk-next::after{position:relative}
+
+/* 轮到你 */
+.wk-turn{display:flex;align-items:center;gap:16px;align-self:stretch;margin-top:4px;padding:16px 18px;border:2px solid var(--me-edge);border-radius:18px;background:var(--me-soft)} .wk-turn p{flex:1;min-width:0;font-size:calc(22px*var(--fz));line-height:1.4;font-weight:700} .wk-turn small{display:block;font-size:calc(14px*var(--fz));color:var(--me-ink)}
+.wk-turn{position:relative;overflow:hidden} .wk-turn>:not(.push){position:relative} .wk-turn>.push{border-radius:0;background:#db945340}
+.wk-ring{flex:none;display:grid;place-items:center;width:72px;height:72px;border-radius:50%;background:#fff8ec;color:var(--me-ink);box-shadow:inset 0 0 0 2px var(--me-edge)}
+.wk-turn.them .wk-ring{opacity:.55} .wk-turn.them p{visibility:hidden}
+.wk-more{align-self:flex-end;display:flex;align-items:center;gap:6px;min-height:44px;padding:0 10px;color:var(--accent);font-size:calc(16px*var(--fz));font-weight:700} .wk.say .wk-me{margin-top:4px}
+
+/* 走完 */
+.wk-over{flex:1;display:flex;flex-direction:column;gap:18px;margin-bottom:-28px}
+/* 收工：三个人坐在长椅上吃面包，跟复习练完是同一张；出事的放那个地方的画 */
+.wk-rest{flex:none;overflow:hidden;height:clamp(150px,34dvh,320px);border:2px solid var(--wood);border-radius:18px;box-shadow:var(--box)} .wk-rest.bread{background:url(/art/s-bakery-together.webp) 50% 62%/cover} .wk-rest.few{height:clamp(104px,22dvh,220px)} .wk-rest .sp{height:100%}
+@media(min-width:781px){.wk-rest.few{height:clamp(150px,30dvh,260px)} .wk-rest.bread{background-position:50% 50%}}
+
+/* 宽的屏幕：画高一点，别只剩一条 */
+@media(min-width:781px) and (min-height:720px){.wk-where .sp{height:clamp(200px,34dvh,300px)}}
+/* 矮屏幕：画收起来，先保住要点的 */
+@media(max-height:700px){.wk,.wk-in{gap:10px} .wk-where .sp{height:74px} .wk-opts{gap:10px} .wk-opt{min-height:50px} .taskbody>.in:has(.wk){padding-block:8px 14px;gap:9px}}
+@media(max-height:560px){.wk-where .sp{display:none} .wk-where:not(.told){display:none} .wk-where p{border:0}}
+/* 这件事熟了：小图静静摆着，樱花盖上去 */
+.wk-won{display:grid;justify-items:center;gap:2px;padding:18px 0 6px;text-align:center} /* 以后的图鉴卡就从这一张长出来：一块木头边的板子，小图在中间 */
+.wk-won>span{position:relative;display:block;margin-bottom:16px;padding:20px 26px;border:2px solid var(--wood);border-radius:22px;background:radial-gradient(#fffdf4 35%,#fbe9c4);box-shadow:var(--box)} .wk-won .wk-seal{position:absolute;right:-32px;bottom:-20px;animation:wk-seal .3s .2s cubic-bezier(.2,1.3,.5,1) both} .wk-won h1{font-size:calc(24px*min(var(--fz),1.2));font-weight:700;line-height:1.35} .wk-won p{color:var(--accent-press);font-weight:700;font-size:calc(17px*var(--fz))}
+@keyframes wk-seal{from{opacity:0;transform:scale(2.3) rotate(24deg)}to{opacity:1;transform:none}}
+/* 字放大了、屏幕又矮：答完以后画让出来，怎么答看得全 */
+@media(max-height:760px){html:is([data-size='1'],[data-size='2']) .wk.open .wk-where:not(.told){display:none}}

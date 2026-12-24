@@ -20,7 +20,7 @@ describe('问文桑', () => {
   it('没有对话，直接问一句：多要一个整句意思', () => { const ms = askMsgs({ text: '少々お待ちください' }, '什么意思'); expect(last(ms)).toContain('「少々お待ちください」'); expect(ms[0].content).toContain('"zh"'); expect(askMsgs({ clip, line: 1 }, 'x')[0].content).not.toContain('多写一个 "zh"'); });
   it('接着问：对话只说一遍，上次的回答照它自己的写法还给它', () => { const ms = askMsgs({ clip, line: 4 }, '那「とく」呢', [{ q: '拆开讲讲', a: { text: '「お{薬|くすり}」：药', egs } }]); expect(ms.map((m) => m.role)).toEqual(['system', 'user', 'assistant', 'user']); expect(text(ms).split('你嗓子疼，去内科').length).toBe(2); expect(answerOf(ms[2].content)?.egs[0].ja).toBe('薬です。'); expect(ms[2].content).not.toContain('\u200b'); });
 });
-describe('接着聊', () => {
+describe('和文桑聊', () => {
   const log: Said[] = [{ by: 'wen', ja: 'お薬は食後に。', ruby: 'お{薬|くすり}は{食後|しょくご}に。', zh: '饭后吃。' }, { by: 'me', ja: '何日ですか' }];
   it('他先开口：先补一句，角色才不会反过来', () => { const ms = talkMsgs(set, log); expect(ms.map((m) => m.role)).toEqual(['system', 'user', 'assistant', 'user']); expect(last(ms)).toBe('何日ですか'); expect(ms[1].content).toContain('你先开口'); expect(replyOf(ms[2].content)).toMatchObject({ ja: 'お薬は食後に。', end: false }); });
   it('你先开口：不补', () => { const ms = talkMsgs(set, [log[1]]); expect(ms.map((m) => m.role)).toEqual(['system', 'user']); expect(last(ms)).toContain('他先开口：何日ですか'); });
@@ -31,7 +31,7 @@ describe('接着聊', () => {
   it('提示：带上打了一半的', () => { expect(last(hintMsgs(set, log, 'なんにち'))).toContain('他打了一半：「なんにち」'); expect(last(hintMsgs(set, [], ''))).not.toContain('打了一半'); });
   it('长对话换了地方，过场也写上', () => { expect(text(talkMsgs({ ...set, clip: { ...clip, parts: [{ id: 'a', from: 0 }, { id: 'b', from: 3, gap: '叫到你了。' }] } }, []))).toContain('（叫到你了。）\n医生：熱は？'); });
 });
-it('讲一遍：原来的对话和他讲的都带上', () => { const s = last(tellMsgs(clip, '喉が痛いです')); expect(s).toContain('自己：喉が痛いです。'); expect(s).toContain('他讲的：\n喉が痛いです'); });
+it('复述：原来的对话和他讲的都带上', () => { const s = last(tellMsgs(clip, '喉が痛いです')); expect(s).toContain('自己：喉が痛いです。'); expect(s).toContain('他讲的：\n喉が痛いです'); });
 it('在哪个地方问的，写明那里多半是谁', () => { const s = last(sayMsgs('能便宜点吗', null, [], '5.3')); expect(s).toContain('在哪儿：看病'); expect(s).toContain('医生、护士'); expect(last(sayMsgs('x', null, [], '11'))).toContain('窗口的职员'); expect(last(sayMsgs('x', null))).not.toContain('在哪儿'); });
 it('对谁说：没选时先给最可能的，不硬凑', () => { expect(last(sayMsgs('我先走了', null))).toContain('不硬凑'); expect(last(sayMsgs('我先走了', 'boss'))).toContain('to 都写 boss'); });
 

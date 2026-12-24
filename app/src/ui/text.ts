@@ -11,6 +11,8 @@ export const BREAK = '\u200b';
 /** 只要日文、不要读音，换行点留着 */
 export const plainOf = (ruby: string) => rubyParts(ruby).map((x) => (typeof x === 'string' ? x : x[0])).join('');
 
+/** 一眼认得的外文名，头上不标读音：有小写字母的（Suica、PayPay、Wi-Fi），和 LINE。ATM、JR、IC 这种缩写照标，那是一个字母一个字母念的 */
+const KNOWN = /^(?=.*[a-z])[A-Za-z-]+$|^LINE$/;
 /** 有读音的一块。n：读音几个假名；w：字有几个字宽；start、end：读音比字宽时，能不能往左、往右的假名上搭 */
 export interface Marked { base: string; read: string; n: number; w: number; start: boolean; end: boolean }
 /** 半角的数字、字母大约半个多字宽 */
@@ -25,7 +27,7 @@ const kanaStart = /^[ぁ-んァ-ヶー、。！？…]/;
  */
 export function chunksOf(ruby: string): (string | Marked)[][] {
   return ruby.split(BREAK).map((chunk, c, all) => {
-    const parts = rubyParts(chunk), ahead = c ? all[c - 1] : undefined;
+    const parts = rubyParts(chunk).map((x) => (typeof x !== 'string' && KNOWN.test(x[0]) ? x[0] : x)), ahead = c ? all[c - 1] : undefined;
     return parts.map((x, i) => {
       if (typeof x === 'string') return x;
       const [base, read] = x, before = parts[i - 1], after = parts[i + 1];
@@ -89,7 +91,7 @@ export function splitParts(parts: (string | Marked)[], cuts: number[]): (string 
 /** 切开以后，最后一个字右边没有假名了：读音不能再往右搭，不然宽度算少了，这一截自己又断开 */
 const tidyEnd = (c: (string | Marked)[]) => { const x = c.at(-1); return x && typeof x !== 'string' && x.end ? [...c.slice(0, -1), { ...x, end: false }] : c; };
 /** 数字念出来，一个一个的头：两行读音在这里断才好认 */
-const HEADS = /(?=ぜろ|いち|いっ|に(?!ち)|さん|よん|ご|ろく|ろっ|なな|しち|はち|はっ|きゅう)/;
+const HEADS = /(?=ぜろ|いち|いっ|に(?!ち)|さん|よん|ご|ろく|ろっ|なな|しち|はち|はっ|きゅう|(?<=ゃく|[せぜ]ん)じゅう)/;
 /** 读音比字长太多（3690円、电话号码）：分成两行写，不然字被撑开一大块。多出来三个多字宽才分，在离中间最近的数字前面断 */
 export function splitRead(m: Pick<Marked, 'read' | 'n' | 'w'>): [string, string] | null {
   if (m.n * 0.61 - m.w < 3.3) return null;

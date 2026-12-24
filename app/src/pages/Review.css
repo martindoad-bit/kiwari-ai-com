@@ -1,0 +1,27 @@
+/* 复习页 */
+.rv-top{display:flex;align-items:center;gap:10px;min-height:48px;margin-bottom:14px} .rv-top h1{flex:1;font-size:calc(22px*min(var(--fz),1.16));line-height:1.3;font-weight:700}
+.rv-start{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:12px 14px;padding:14px 16px 18px 12px} .rv-start>div{display:flex;flex-direction:column;gap:14px}
+.rv-tabs{margin:22px 0 4px}
+/* 一件事一块，名字点了收起、打开 */
+.rv-heap{margin-top:10px} .rv-heap.on+.rv-heap:not(.on){margin-top:18px} .rv-heap h2 button{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;min-height:44px;padding:4px 6px;text-align:left;font-size:calc(16px*var(--fz));font-weight:700;line-height:1.4;color:var(--muted)} .rv-heap h2 svg{flex:none;transition:transform .16s} .rv-heap.on h2 svg{transform:rotate(180deg)}
+.rv-heap:not(.on)+.rv-heap:not(.on){margin-top:0;border-top:1.5px dashed var(--dash)}
+/* 一条：左边喇叭，中间日文、中文，说法的右边是它的套路 */
+.rv-row{display:flex;align-items:center;border-top:1.5px dashed var(--dash)} .rv-row:first-child{border-top:0}
+.rv-horn{flex:none;display:grid;place-items:center;width:52px;height:58px;color:var(--accent)} .rv-horn span{display:grid;place-items:center;width:38px;height:38px;border-radius:50%} .rv-row.on .rv-horn span{background:var(--accent);color:#fff}
+.rv-open{flex:1;min-width:0;display:flex;align-items:center;gap:12px;min-height:58px;padding:6px 14px 6px 2px;text-align:left} .rv-open .bt-wave,.rv-open .grow{flex:1;min-width:0} .rv-open i{flex:none;max-width:42%;padding:2px 8px;border-radius:8px;background:var(--soft);font-style:normal;font-size:calc(14px*var(--fz));line-height:1.4;color:var(--muted)} .rv-text .ja{font-size:calc(17px*var(--fz));font-weight:600;line-height:1.5} .rv-text .ja.rb{line-height:1.85} .rv-text small{display:block;font-size:calc(14.5px*var(--fz));line-height:1.45;color:var(--muted)} .rv-open b{font-size:calc(16.5px*var(--fz));font-weight:700;line-height:1.4} 
+/* 书签：自己收藏的 */
+.rv-kept{flex:none;color:var(--accent)} .rv-open .ca-lost{margin-left:0} .ca-lost.ok{background:var(--light);color:var(--accent)} .rv-where{font-weight:400} .rv-from{margin:0 2px;font-size:calc(15px*var(--fz));line-height:1.5} .rv-from b{margin-right:10px}
+/* 自己加的，没有声音的：喇叭那里放一本小册子 */
+.rv-row>.rv-horn:is(span):empty{background:url(/art/i-notebook.webp) 50%/30px no-repeat}
+.rv-row.off{opacity:.5} .rv-row>.pix{margin:0 8px 0 10px}
+.rv-more{display:block;width:100%;min-height:48px;border-top:1.5px dashed var(--dash);font-size:15px;font-weight:700;color:var(--accent)}
+.rv-empty{margin:-4px 0;color:var(--muted)}
+.rv-none{display:grid;justify-items:center;gap:18px;padding:clamp(24px,9dvh,90px) 0 20px} .rv-none .btn{min-width:200px} .rv-last{display:flex;align-items:center;gap:14px;width:min(100%,360px);padding:14px 18px 14px 14px} .rv-last p{flex:1;min-width:0;font-size:calc(17px*var(--fz));line-height:1.45} .rv-last small{display:block;font-size:calc(14.5px*var(--fz));color:var(--muted)}
+@media(hover:hover){.rv-open:hover,.rv-more:hover{background:#fbefd2}}
+/* 点开的一条 */
+.rv-pair{display:flex;gap:10px} .rv-pair .btn{flex:1 1 0;padding:0 6px;white-space:nowrap}
+.rv-item{display:flex;flex-direction:column;gap:14px;padding:2px 0 6px} .rv-item .rg-word{box-shadow:none} .rv-item .box{box-shadow:none}
+.rv-item label{display:block;margin:0 2px 6px;font-size:calc(15px*var(--fz));font-weight:700} .rv-item textarea,.rv-add textarea{display:block;width:100%;min-height:50px;padding:11px 13px;border:1.6px solid var(--pen);border-radius:13px;background:#fffdf4;color:inherit;font:inherit;font-size:calc(17px*min(var(--fz),1.16));line-height:1.5;resize:none}
+.rv-item textarea:focus,.rv-add textarea:focus{outline:2px solid var(--accent);outline-offset:0} .rv-ask{padding:10px 14px;border-radius:14px;background:var(--soft);font-size:calc(15px*var(--fz));line-height:1.6;white-space:pre-wrap;overflow-wrap:anywhere} .rv-ask i{display:block;font-style:normal;font-size:calc(14px*var(--fz));color:var(--muted)}
+.rv-add{display:flex;flex-direction:column;gap:16px;padding:4px 0 6px} .rv-add label b{display:block;margin:0 2px 6px;font-size:calc(15px*var(--fz));font-weight:700} .rv-add textarea.big{font-size:calc(21px*min(var(--fz),1.16));font-weight:600}
+@media(min-width:781px){.rv-start{padding:20px 26px 24px 20px} .rv-start>div{max-width:360px}}

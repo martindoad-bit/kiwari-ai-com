@@ -1,6 +1,11 @@
 /* 方的，角圆一点：跟地图上的像素画是一套，耳朵、帽子也不会被切掉 */
-.fc{flex:none;display:grid;place-items:center;border-radius:30%;overflow:hidden;background:#f6e8c9;box-shadow:inset 0 0 0 1.5px #7a5b4340;color:var(--pen);font-weight:600;line-height:1;user-select:none;-webkit-user-select:none}
-.fc img:not([hidden]){display:block;width:100%;height:100%;max-width:none}
-.fc.is-huahua{background:#fbe0da} .fc.is-ting,.fc.is-puppy,.fc.is-sparrow,.fc.is-tanuki{background:#dfe9f3} .fc.is-wen{background:#fff0bf} .fc.is-station,.fc.is-grocer,.fc.is-bear{background:#e2edc8}
-/* 素的：四种安静的底色 */
-.fc.t0{background:#eee4d0} .fc.t1{background:#e3e9d6} .fc.t2{background:#e4e5e8} .fc.t3{background:#f1e0d3} .fc.tme{background:#f7ddcf}
+.fc{position:relative;flex:none;display:grid;place-items:center;border-radius:30%;overflow:hidden;background:#f6e8c9;color:var(--pen);font-weight:600;line-height:1;user-select:none;-webkit-user-select:none}
+.fc::after{content:'';position:absolute;inset:0;border:1.6px solid #7a5b43a6;border-radius:inherit;pointer-events:none}
+.fc img{display:block;width:100%;height:100%;max-width:none}
+.fc.is-f-huahua{background:#fbe0da} .fc.is-f-doctor,.fc.is-f-ting,.fc.is-f-puppy,.fc.is-f-sparrow,.fc.is-f-tanuki{background:#dfe9f3} .fc.is-f-wen{background:#fff0bf} .fc.is-f-station,.fc.is-f-grocer,.fc.is-f-bear{background:#e2edc8}
+/* 一样东西：四边留一点，别贴着边 */
+.fc.thing{background:#fff4d8} .fc.thing img{width:78%;height:78%;object-fit:contain}
+/* 底色跟着头发、衣服走：深色头发垫浅的，同一家店的一个颜色 */
+.fc:is(.is-f-police-m,.is-f-police-f,.is-f-guard-m,.is-f-guard-f,.is-f-station-m,.is-f-driver,.is-f-driver-calm){background:#e4ebf2} .fc:is(.is-f-chief-m,.is-f-director,.is-f-client-m,.is-f-reception-m,.is-f-colleague){background:#f1e6cf} .fc:is(.is-f-chief-f,.is-f-staff-m,.is-f-client-f,.is-f-counter-m){background:#f7e1d3} .fc:is(.is-f-reception-f,.is-f-counter-f,.is-f-teacher-f,.is-f-teacher-m){background:#dfebf0} .fc:is(.is-f-pharmacist-m,.is-f-pharmacist-f,.is-f-nurse){background:#d9ecdf} .fc:is(.is-f-clerk-m,.is-f-clerk-f,.is-f-caretaker-f,.is-f-neighbor-m){background:#f9ebc0} .fc:is(.is-f-neighbor-f,.is-f-staff-f,.is-f-student-f,.is-f-stylist-m,.is-f-stylist-f){background:#e9e4f1} .fc:is(.is-f-child,.is-f-student-m,.is-f-you){background:#dcebd2}
+/* 图读不到：一个人影 */
+.fc.gone{color:#b08a5e}

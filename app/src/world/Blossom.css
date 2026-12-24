@@ -1,0 +1,2 @@
+.bl{display:block;flex:none;pointer-events:none} .bl .pix{width:100%;height:100%}
+.bl.wait>*{opacity:0} .bl.fall>*{animation:bl-fall .3s cubic-bezier(.3,.7,.4,1) both} @keyframes bl-fall{from{opacity:0;transform:translate(7px,-26px) rotate(50deg)}70%{opacity:1;transform:translate(-1px,2px) rotate(-6deg)}}

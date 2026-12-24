@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { LEAD, clampLine, lineAt, micMessage, nextEdge, pickMime, rateOf, seekOf, stopOf } from './timing';
+import { LEAD, clampLine, lineAt, micMessage, nextEdge, pickMime, rateOf, seekOf, slowly, stopOf } from './timing';
 
 // 1.1-12
 const S = [0, 2.626, 5.27333, 6.47, 7.83733, 10.11133, 12.35333, 14.446, 15.57867];
@@ -32,20 +32,15 @@ describe('停止点', () => {
   });
 });
 
-describe('倍速', () => {
-  const PACES = [1, 0, -1] as const;
-  it('对方随段落快慢，平常的段落基础档慢一点，再乘用户倍速', () => {
-    expect(PACES.map((pace) => rateOf({ pace, lv: 2 }, false, 1))).toEqual([1.18, 1, 0.8]);
-    expect(PACES.map((pace) => rateOf({ pace, lv: 1 }, false, 1))).toEqual([1.18, 0.88, 0.8]);
-    expect(rateOf({ pace: 1, lv: 4 }, false, 1.5)).toBeCloseTo(1.77);
-  });
-  it('放慢时再乘 0.85，最慢 0.68', () => {
-    expect(PACES.map((pace) => rateOf({ pace, lv: 3 }, false, 1, true)).map((x) => +x.toFixed(3))).toEqual([1.003, 0.85, 0.68]);
-    expect(rateOf({ pace: 0, lv: 1 }, false, 1, true)).toBeCloseTo(0.748);
-    expect(rateOf({ pace: -1, lv: 1 }, false, 0.8, true)).toBeCloseTo(0.544); // 用户自己调的倍速另算
-  });
-  it('自己的示范永远原速', () => {
-    for (const pace of PACES) for (const slow of [false, true]) expect(rateOf({ pace, lv: 1 }, true, 1.25, slow)).toBe(1.25);
+describe('速度', () => {
+  const PACES = [1, 0, -1] as const, r = (pace: 'slow' | 'normal' | 'fast', me = false) => PACES.map((p) => +rateOf({ pace: p }, me, pace).toFixed(3));
+  it('拨在平常就是原速：没有别处偷偷再乘', () => expect(rateOf({ pace: 0 }, false, 'normal')).toBe(1));
+  it('场合写着说得快、说得慢的，再乘一点；合起来 0.7 到 1.3', () => expect([r('slow'), r('normal'), r('fast')]).toEqual([[0.935, 0.85, 0.722], [1.1, 1, 0.85], [1.3, 1.2, 1.02]]));
+  it('你说的那几句只跟着他拨的走', () => expect([r('slow', true), r('normal', true), r('fast', true)]).toEqual([[0.85, 0.85, 0.85], [1, 1, 1], [1.2, 1.2, 1.2]]));
+  it('一种问法、一个示范，没有哪段对话的，也算得出', () => expect([rateOf(null, false, 'slow'), rateOf(undefined, true, 'fast')]).toEqual([0.85, 1.2]));
+  it('没听懂的慢放：一定比刚才慢，除非已经最慢了', () => {
+    for (const p of ['slow', 'normal', 'fast'] as const) for (const x of PACES) { const now = rateOf({ pace: x }, false, p); expect(slowly(now)).toBeLessThan(now); expect(slowly(now)).toBeGreaterThanOrEqual(0.7); }
+    expect([slowly(1.3), slowly(1), slowly(0.85)]).toEqual([0.8, 0.8, 0.7]);
   });
 });
 

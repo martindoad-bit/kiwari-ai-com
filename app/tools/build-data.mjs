@@ -30,8 +30,8 @@ const REPLY_LAST = opt('reply-fix-3.json'); // 最后一遍逐对审过的，压
 const REPLY_FIX = { ...opt('reply-fix-1.json'), ...opt('reply-fix-2.json'), ...REPLY_LAST };
 const INTENTS = opt('intents.json'), BANK_WHY = opt('bank-why.json');
 const QUICK = opt('quick.json', { same: [], extra: {} });
-const EDIT = { split: [], off: {}, kind: {}, yes: {}, reply: {}, ...opt('ask-edit.json') }, YES = EDIT.yes.of ?? {}; // 对方会怎么说：拆开的、不放的、几种说法之间的关系、答「はい」等于什么
-const SAY = opt('say-more.json'); // 补的「你要说的」：{小节: [{ja, zh, tts?, recording?}]}。没有配音的不写 recording
+const EDIT = { split: [], off: {}, kind: {}, yes: {}, reply: {}, replyOff: {}, ...opt('ask-edit.json') }, YES = EDIT.yes.of ?? {}; // 对方会怎么说：拆开的、不放的、几种说法之间的关系、答「はい」等于什么
+const SAY = opt('say-more.json'); // 补的「你要说的」：{小节: [{ja, zh, tts?, recording?, before?}]}。没有配音的不写 recording；before：列在第几句前面，序号照样往后排
 /** 假名统一用核对过的那一份 */
 const kana = (p) => { const k = KANA[p.ja]; ruby(p); if (k) p.kana = k; else if (Object.keys(KANA).length && p.ja) noKana.add(p.ja); return p; };
 /** 标好读音 {袋|ふくろ}、切好换行（零宽空格）的写法；都没有的句子不带 */
@@ -45,14 +45,16 @@ const cut = ({ ja, zh, kana: k, ruby: r, recording }) => ({ ja, zh, kana: k, ...
 const raw = Object.fromEntries(scenes.flatMap((s) => s.units).map((id) => [id, read(path.join(C, id + '.json'))]));
 // ---- 内容文件又是原料又是成品：上一次加进去的先拿掉，再照 tools 里写的加。原来的问法、答法、「你要说的」一个不删、不挪，学习记录里存着序号 ----
 const FROM = Object.fromEntries(EDIT.split.map((s) => [s.id, s]));
+/** 拆到别的问里去的：原来的地方不出了，示范还留着，练过那句的老记录找得到 */
+const MOVED = new Set(EDIT.split.flatMap((s) => s.at.map((i) => `${s.from}/${i}`)));
 const askAt = (id) => raw[id.split('-')[0]].asks.find((a) => a.id === id);
 const lineAt = (at) => { const [c, i] = at.split('/'); return raw[c.split('-')[0]].clips.find((x) => x.id === c).lines[i]; };
-/** 现成录音的一句：{line: 段落/第几句} 或者 {ask: 问题, reply: 第几句答法} */
-const ready = (x) => { const { ja, zh, tts, kana: k, recording } = x.line ? lineAt(x.line) : askAt(x.ask).replies[x.reply]; return { ja, zh, tts, kana: k, recording }; };
+/** 现成录音的一句：{line: 段落/第几句} 或者 {ask: 问题, reply: 第几句答法}；哪儿都没录过的 {ja, zh}，手机念，记进 docs/待重配.md */
+const ready = (x) => { if (x.ja) return { ja: x.ja, zh: x.zh, tts: x.ja, kana: '', ...(x.recording ? { recording: x.recording } : {}) }; const { ja, zh, tts, kana: k, recording } = x.line ? lineAt(x.line) : askAt(x.ask).replies[x.reply]; return { ja, zh, tts, kana: k, recording }; };
 for (const [id, u] of Object.entries(raw)) {
   u.asks = u.asks.filter((a) => !FROM[a.id]);
   const more = SAY[id] ?? [], mine = new Set(more.map((p) => p.ja));
-  u.say = [...u.say.filter((p) => !mine.has(p.ja)), ...more.map((p) => ({ ja: p.ja, zh: p.zh, tts: p.tts ?? p.ja, kana: '', ...(p.recording ? { recording: p.recording } : {}) }))];
+  u.say = [...u.say.filter((p) => !mine.has(p.ja)), ...more.map((p) => ({ ja: p.ja, zh: p.zh, tts: p.tts ?? p.ja, kana: '', ...(p.recording ? { recording: p.recording } : {}), ...(p.before === undefined ? {} : { before: p.before }) }))];
 }
 for (const [id, xs] of Object.entries(EDIT.reply)) { const a = askAt(id), more = xs.map(ready); a.replies = [...a.replies.filter((r) => !more.some((m) => m.ja === r.ja)), ...more]; }
 for (const s of EDIT.split) {
@@ -105,29 +107,41 @@ for (const s of scenes) for (const id of s.units) {
     a.intent = INTENTS[a.id] ?? PATCH.intents[a.id] ?? you(a.intent);
     const s = FROM[a.id], arr = s ? [...s.at.map((i) => L.asks[s.from]?.[i]), ...(s.lines ?? []).map((x) => x.lv)] : a.shared ? shared[sharedMap[a.shared]] : L.asks[a.id];
     a.variants.forEach((v, i) => { const z = PATCH.variants[origin(a, i)]; if (z) v.zh = z; v.zh = solid(v.zh); v.lv = arr?.[i] ?? 2; if (!arr) missing++; kana(v); });
-    a.replies.forEach((r) => { r.zh = solid(r.zh); kana(r); });
+    a.replies.forEach((r, i) => { r.zh = solid(PATCH.lines[r.ja] ?? r.zh); kana(r); if (EDIT.replyOff.of?.[a.id]?.includes(i)) r.off = true; else delete r.off; });
     const off = [...(OFF[a.shared]?.[id] ?? []), ...(EDIT.off[a.id] ?? []), ...EDIT.split.flatMap((x) => (x.from === a.id ? x.at : []))], yes = { ...YES[a.shared], ...YES[a.id] };
     a.variants.forEach((v, i) => { if (off.includes(i)) v.off = true; else delete v.off; if (yes[i]) v.yes = yes[i]; else delete v.yes; });
     delete a.kind; for (const k of ['diff', 'both']) if (EDIT.kind[k]?.includes(a.id)) a.kind = k;
   }
-  for (const t of u.tests) { t.context = you(t.context); t.listen.zh = solid(t.listen.zh); for (const p of [t.correct, ...t.wrong]) p.zh = solid(p.zh); t.why = PATCH.why[t.id] ?? you(t.why); t.lv = L.tests[t.id] ?? 2; for (const p of [t.listen, t.correct, ...t.wrong]) if (/[ぁ-んァ-ン一-龥]/.test(p.ja) && KANA[p.ja]) { p.kana = KANA[p.ja]; ruby(p); } }
+  for (const t of u.tests) { const own = PATCH.tests?.[t.id]; if (own) t.correct = { ...own, tts: own.ja }; t.context = you(t.context); t.listen.zh = solid(t.listen.zh); for (const p of [t.correct, ...t.wrong]) p.zh = solid(p.zh); t.why = PATCH.why[t.id] ?? you(t.why); t.lv = L.tests[t.id] ?? 2; for (const p of [t.listen, t.correct, ...t.wrong]) if (/[ぁ-んァ-ン一-龥]/.test(p.ja) && KANA[p.ja]) { p.kana = KANA[p.ja]; ruby(p); } }
   for (const p of [...u.say, ...u.keywords]) kana(p);
-  for (const b of u.bank) { b.why = BANK_WHY[b.id] ?? PATCH.bankWhy[b.id] ?? b.why; b.group = PATCH.bank[b.id] ?? b.group; b.lv = L.groups?.[b.group] ?? 2; delete b.ruby; delete b.kana; const z = BANK_LINES[b.id]; if (z && z[0].replaceAll('\u200b', '') === b.audio) { if (z[0] !== b.audio) b.ruby = z[0]; if (z[1]) b.kana = z[1]; } }
+  for (const b of u.bank) { b.why = BANK_WHY[b.id] ?? PATCH.bankWhy[b.id] ?? b.why; b.group = PATCH.bank[b.id] ?? b.group; b.group = PATCH.groups[b.group] ?? b.group; b.lv = L.groups?.[b.group] ?? 2; delete b.ruby; delete b.kana; const z = BANK_LINES[b.id]; if (z && z[0].replaceAll('\u200b', '') === b.audio) { if (z[0] !== b.audio) b.ruby = z[0]; if (z[1]) b.kana = z[1]; } }
   units[id] = {
     id, scene: s.no, name: u.name, type: u.type, canDo: u.canDo, art: artOf(id, s.no), icon: ICONS[id],
     clips: u.clips.map((c) => ({ id: c.id, title: c.title, lv: c.lv, use: c.use, sec: SEC[c.track.path] ?? Math.round((c.track.starts.at(-1) ?? 0) + 2), s: labelOf(c) })),
     asks: u.asks.length, tests: u.tests.length, bank: u.bank.length,
   };
 }
+const LEAD = opt('bank-lead.json');
+/** 寺子屋要他开口的题，对方先说的那句 */
+function leadOf(id) {
+  const x = LEAD[id]; if (!x) return null;
+  const at = (k) => { const i = k.lastIndexOf('/'); return [k.slice(0, i), Number(k.slice(i + 1))]; }, bank = x.bank && raw[x.bank.split('-')[0]].bank.find((b) => b.id === x.bank);
+  const p = x.line ? lineAt(x.line) : x.ask ? askAt(at(x.ask)[0]).variants[at(x.ask)[1]] : bank ? { ja: bank.audio, zh: bank.zh, recording: bank.recording } : { ja: x.ja, zh: x.zh };
+  const { recording, ...rest } = cut(kana({ ja: p.ja, zh: x.zh ?? p.zh, kana: '' }));
+  // 读音整句写在上面：照 ruby 来，片假名还是片假名
+  if (rest.ruby) rest.kana = rest.ruby.replace(/\{[^|]+\|([^}]+)\}/g, '$1').replace(/\u200b/g, '');
+  return { ...rest, ...(p.recording ? { recording: p.recording } : {}) };
+}
 /** 问法、答法、「你要说的」也切好词，跟台词里一样点得开。说法不画虚线：那几页一屏好多句，画了乱 */
 const markPhrase = (p) => { const m = marks(p.ja); if (m.w.length) p.w = m.w; else delete p.w; if (m.g.length) p.g = m.g.map((x) => [x[0], x[1], x[2], 1]); else delete p.g; };
 // 示范要等所有小节的假名、中文都改好再配
 for (const u of Object.values(raw)) {
-  for (const a of u.asks) { a.variants.forEach((v, i) => { v.reply = v.off ? null : replyOf(a, v, i); if (v.reply) markPhrase(v.reply); markPhrase(v); }); a.replies.forEach(markPhrase); }
+  for (const a of u.asks) { a.variants.forEach((v, i) => { v.reply = v.off && !MOVED.has(`${a.id}/${i}`) ? null : replyOf(a, v, i); if (v.reply) markPhrase(v.reply); markPhrase(v); }); a.replies.forEach(markPhrase); }
   u.say.forEach(markPhrase);
   const mine = QUICK.same.filter((p) => p[0].startsWith(u.id + '-'));
   if (mine.length) u.same = mine; else delete u.same;
   if (QUICK.extra[u.id]) u.extra = QUICK.extra[u.id];
+  for (const x of u.bank) { const l = leadOf(x.id); delete x.lead; delete x.you; if (l) { x.lead = l; x.you = LEAD[x.id].you; } }
   fs.writeFileSync(path.join(C, u.id + '.json'), JSON.stringify(u));
 }
 if (badReply.length) { console.error('示范对不上：', badReply); process.exitCode = 1; }
@@ -146,7 +160,7 @@ fs.writeFileSync(path.join(ROOT, 'src/data/icons.ts'), `/* 由 tools/build-data.
   const seen = new Set(search.filter((r) => !exam.has(r[0])).map((r) => r[2]));
   const add = (where, i, p, mute = false) => { if ((!p.recording && !mute) || seen.has(p.ja)) return; seen.add(p.ja); search.push([where, i, p.ja, p.zh, p.ruby?.includes('{') ? p.ruby : p.kana ?? p.ja]); };
   for (const u of Object.values(raw)) {
-    for (const a of u.asks) { a.variants.forEach((v, i) => { if (!v.off) add(a.id, i, v); }); a.replies.forEach((r, i) => add(`${a.id}/r`, i, r)); }
+    for (const a of u.asks) { a.variants.forEach((v, i) => { if (!v.off) add(a.id, i, v); }); a.replies.forEach((r, i) => { if (!r.off) add(`${a.id}/r`, i, r); }); }
     u.say.forEach((p, i) => add(`${u.id}-say`, i, p, true));
     for (const t of u.tests) add(t.id, 0, t.listen);
   }

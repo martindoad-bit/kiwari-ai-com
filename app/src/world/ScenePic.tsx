@@ -1,17 +1,15 @@
-/** 一个地方的画。还没有合适的画的（电话亭、总机），图没加载出来的，用纯色底加图标 */
+/** 一条画：一个地方的，或者一件事的。图没加载出来的，是一片天和草地 */
 import { useEffect, useRef, useState } from 'react';
-import { Headset, Phone, type LucideIcon } from 'lucide-react';
 import { letGo } from '../quiet';
-import { SCENE_ART } from './art';
+import { artOf, FOCUS, SCENE_ART, unitArtOf } from './art';
 import './ScenePic.css';
 
-const ICON: Record<number, LucideIcon> = { 10: Phone, 14: Headset };
-export function ScenePic({ scene, className, lazy }: { scene: number; className?: string; lazy?: boolean }) {
-  const [bad, setBad] = useState(false), art = SCENE_ART[scene], Icon = ICON[scene], img = useRef<HTMLImageElement>(null);
+export function ScenePic({ scene, unit, clip, className, lazy }: { scene: number; /** 写了就是这件事的画 */ unit?: string; /** 写着这段对话的场合：先用它自己那张，在便利店寄的就是便利店 */ clip?: string; className?: string; lazy?: boolean }) {
+  const [bad, setBad] = useState(false), art = (clip && artOf(clip)) || (unit && unitArtOf(unit)) || SCENE_ART[scene], img = useRef<HTMLImageElement>(null);
   useEffect(() => { const x = img.current; return () => letGo(x); }, []);
   return (
-    <span className={`sp n${scene}${className ? ` ${className}` : ''}`} aria-hidden="true">
-      {art && !bad ? <img ref={img} src={`./art/${art}.webp`} alt="" loading={lazy ? 'lazy' : undefined} fetchPriority={lazy ? 'low' : undefined} onError={() => setBad(true)} /> : Icon ? <Icon strokeWidth={1.4} /> : null}
+    <span className={`sp${bad ? ' bad' : ''}${className ? ` ${className}` : ''}`} aria-hidden="true">
+      {art && !bad ? <img ref={img} src={`./art/${art}.webp`} alt="" style={{ objectPosition: `50% ${FOCUS[art] ?? 50}%` }} loading={lazy ? 'lazy' : undefined} fetchPriority={lazy ? 'low' : undefined} onError={() => setBad(true)} /> : null}
     </span>
   );
 }

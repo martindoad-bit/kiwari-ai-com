@@ -1,18 +1,21 @@
 /**
- * 存到手机：一个地方的录音、内容、画整个存进浏览器的缓存仓库，没网也能放。
+ * 下载：一个地方的录音、内容、画整个存进浏览器的缓存仓库，没网也能放。
  * 仓库单独一个（SAVED），平时听过的录音放在另一个、满 800 条会挤掉旧的，这个不会。取的时候在 tools/sw.template.js 的 media()。
  * 存了哪些写在仓库自己里面（清单），仓库被清掉时清单也一起没了，不会对不上。
  * 清单有两种：整个地方的（saved/5.json、saved/5.3.json），和挑着存的几段（saved/pick.json）。
  */
 import { useEffect, useSyncExternalStore } from 'react';
 import { crowdFor } from './audio/crowd';
-import { getClip, getUnit, SCENES, UNITS, unitOf, V } from './content';
+import { getClip, getUnit, MOVES, SCENES, soloIn, UNIT_ORDER, UNITS, unitOf, V } from './content';
+import pictures from './data/pictures.json';
 import sizes from './data/sizes.json';
-import { headOf, isLong, poolOf } from './engine';
+import { clipsAt, headOf, isLong } from './engine';
 import { keep } from './store';
-import type { Clip, Learn, Unit } from './types';
+import type { Clip, Unit } from './types';
 import { clipArt, sceneArt } from './world';
-import { faceOf } from './world/cast';
+import { unitArtOf } from './world/art';
+import { picOf } from './world/cast';
+import { thing } from './world/things';
 
 /** 跟 tools/sw.template.js 里的一样，改名要一起改 */
 export const SAVED = 'k16-saved';
@@ -22,7 +25,7 @@ const DIRECT = { headers: { 'X-Save': '1' } };
 /** 大场景的号变成它里面的小节 */
 const unitsIn = (place: string) => (UNITS[place] ? [place] : SCENES.find((s) => String(s.no) === place)?.units ?? []);
 /** 列表里会出现哪几段，跟挑对话是同一条规则：长对话里有一截在这儿的也算 */
-const clipsIn = (places: string[]) => poolOf({ clips: {} } as Learn, { places, levels: [], fresh: false });
+const clipsIn = clipsAt;
 /** 一个地方都没挑 = 全部 */
 const placesOf = (places: string[]) => (places.length ? [...new Set(places)] : SCENES.map((s) => String(s.no)));
 /** 一段对话的录音大约一秒 11.7 KB（整段的一份，一句一句的一份）。随便挑 22 段，跟真的差不到一成 */
@@ -40,22 +43,24 @@ export function soundsIn(x: unknown, out = new Set<string>()): Set<string> {
   return out;
 }
 
-/** 哪儿都用得上的图：地图、文桑、花酱。没有它们，断网打开首页是一片空地。tools/offline-size.mjs 里也有一份 */
-const PICTURES = ['town.avif', 'town.webp', 'wen-face.webp', 'f-wen.webp', 'f-huahua.webp'];
+/** 哪儿都用得上的图：地图、底下三个标签、练完那一屏的画（data/pictures.json，加了新的固定小图要写进去，有测试），和每件事的小图。没有它们，断网打开是一片空地 */
+export const PICTURES = [...new Set([...pictures, ...UNIT_ORDER.map((u) => `i-${thing(u).icon}.webp`)])];
 const audio = (x: unknown) => [...soundsIn(x)].map((f) => `./audio/${f}`), json = (n: string) => `./content/${n}.json?v=${V}`;
 /** 放这几段要用的画、头像、背景人声 */
-const extras = (clips: Clip[]) => [...clips.map((c) => clipArt(c)), ...new Set(clips.flatMap((c) => c.lines.map((l) => faceOf(c, l))).map((f) => f && `./art/f-${f}.webp`)), ...new Set(clips.filter((c) => c.noise === 1).map((c) => crowdFor(c.lv)))].filter((x): x is string => !!x);
-/** 存哪儿都要带上的：词典、目录、地图 */
-const BASE = [...['words', 'grammar', 'index', 'asks'].map(json), ...PICTURES.map((x) => `./art/${x}`)];
+const extras = (clips: Clip[]) => [...clips.map((c) => clipArt(c)), ...new Set(clips.flatMap((c) => c.lines.map((l) => picOf(c, l))).map((f) => f && `./art/${f}.webp`)), ...new Set(clips.filter((c) => c.noise === 1).map((c) => crowdFor(c.lv)))].filter((x): x is string => !!x);
+/** 存哪儿都要带上的：词典、目录、搜索用的句子、地图 */
+const BASE = [...['words', 'grammar', 'index', 'asks', 'search'].map(json), ...PICTURES.map((x) => `./art/${x}`)];
 /** 只存一段要哪些。内容放第一个，看它就知道是哪一版的 */
 const filesOf = (c: Clip) => [...new Set([json(isLong(c.id) ? 'long' : unitOf(c.id)), ...audio(c), ...extras([c])])];
 /** 要存的一组：一段对话（clip）的录音，或者内容、问法、题、画。有 clip 的才算进「存了几段」 */
 interface Batch { files: string[]; clip?: string }
-async function batchesOf(place: string): Promise<Batch[]> {
+/** 内容从哪儿读：平常照旧，搬清单的时候读存着的那一版 */
+interface Read { unit(id: string): Promise<Unit>; clip(id: string): Promise<Clip | null> }
+async function batchesOf(place: string, read: Read = { unit: getUnit, clip: getClip }): Promise<Batch[]> {
   const us = unitsIn(place), units: Unit[] = [], longs: Clip[] = [];
-  for (const u of us) units.push(await getUnit(u));
-  for (const l of clipsIn([place]).filter((c) => isLong(c.id))) { const c = await getClip(l.id); if (c) longs.push(c); }
-  const clips = [...units.flatMap((u) => u.clips), ...longs], art = us.map((u) => sceneArt(UNITS[u].scene)).filter((x): x is string => !!x);
+  for (const u of us) units.push(await read.unit(u));
+  for (const l of clipsIn([place]).filter((c) => isLong(c.id))) { const c = await read.clip(l.id); if (c) longs.push(c); }
+  const clips = [...units.flatMap((u) => u.clips), ...longs], art = [...us.map((u) => sceneArt(UNITS[u].scene)).filter((x): x is string => !!x), ...us.map((u) => unitArtOf(u)).filter((x): x is string => !!x).map((x) => `./art/${x}.webp`)];
   // 内容先存：哪怕只存了一半，存好的那几段也放得出来
   return [
     { files: [...us.map(json), ...(longs.length ? [json('long')] : []), ...BASE] },
@@ -81,17 +86,25 @@ interface List { v: string; done: boolean; clips: number; all: number; files: st
 /** 挑着存的：每一段要哪些文件（开始存的时候就写上，删的时候才不会漏），存齐了的是哪几段 */
 interface Picks { base: string[]; of: Record<string, string[]>; got: string[] }
 const states = new Map<string, Saved>(), subs = new Set<() => void>(), jobs = new Map<string, AbortController>();
+/** 变了几次。下载页一次看很多个，看它就知道要不要重画 */
+let turns = 0;
+subs.add(() => { turns++; });
 const set = (key: string, s: Saved) => { states.set(key, s); subs.forEach((f) => f()); };
 const keyOf = (places: string[], ids?: string[]) => (ids ? `|${[...ids].sort().join()}` : placesOf(places).join());
 /** 正在存的那一批里包着这几段：一边存一边听，「没听过的」会越来越少，进度不能因此不见 */
 const inJob = (key: string): string | undefined => { if (jobs.has(key)) return key; if (key[0] !== '|') return undefined; const ids = key.slice(1).split(','); return [...jobs.keys()].find((k) => { if (k[0] !== '|') return false; const all = new Set(k.slice(1).split(',')); return ids.every((x) => all.has(x)); }); };
 /** 没网时从仓库里取录音的是 service worker。它没装好，存了也放不出来，就不能写「没网也能听」 */
 let works = false;
-export const canSave = () => works;
-if (typeof caches !== 'undefined' && typeof navigator !== 'undefined' && 'serviceWorker' in navigator) void navigator.serviceWorker.ready.then(() => { works = true; void lookAgain(); });
+const canSave = () => works;
+export const useCanSave = () => useSyncExternalStore(watch, canSave);
+if (typeof caches !== 'undefined' && typeof navigator !== 'undefined' && 'serviceWorker' in navigator) void navigator.serviceWorker.ready.then(() => { works = true; subs.forEach((f) => f()); void lookAgain(); });
 /** 整个存好了的几处；存着的每一段，不管是跟着地方存的还是挑着存的 */
 let kept: string[] = [], have: ReadonlySet<string> = new Set();
+/** 整个地方没存、只存了里面一件事的；一段一段挑着存、哪个地方都不包着的 */
+let parts: string[] = [], loose: string[] = [];
 const idsIn = (p: string) => clipsIn([p]).map((c) => c.id);
+/** 这份清单里真的存着哪几段。早先整个下好的没记是哪几段，就当全在；not：后来才搬来的几件，那时候没有它们 */
+const idsOf = (p: string, l: List, not: string[] = []): string[] => l.ids ?? (l.done ? clipsIn(unitsIn(p).filter((u) => !not.includes(u))).map((c) => c.id) : []);
 
 const listUrl = (name: string) => new URL(`./saved/${name}.json`, document.baseURI).href, full = (f: string) => new URL(f, document.baseURI).href;
 const readJson = async <T>(c: Cache, name: string): Promise<T | null> => { try { const r = await c.match(listUrl(name)); return r ? await r.json() as T : null; } catch { return null; } };
@@ -108,11 +121,44 @@ async function readAll(c: Cache): Promise<All> {
   for (const r of await c.keys()) { const p = /\/saved\/([\d.]+)\.json$/.exec(new URL(r.url).pathname)?.[1], l = p && await readList(c, p); if (p && l) lists.set(p, l); }
   return { lists, picks: await readPicks(c) };
 }
-const open = async () => (works && (await caches.has(SAVED).catch(() => false)) ? caches.open(SAVED) : null);
+/**
+ * 有几件事换了地方（data/places.json）：以前跟着老地方下的，把它们那份从老地方的清单里分到新地方去，录音不用再下，各删各的。
+ * 只有清单在动，一个文件都不丢；分到一半关了页面，下次再分一遍也一样
+ */
+export async function splitLists(c: Cache) {
+  const bare = (f: string) => f.split('?')[0], needs = (bs: Batch[]) => new Set(bs.flatMap((b) => b.files).map((f) => bare(full(f)))), content = (u: string) => full(`./content/${u}.json`);
+  for (const { from, to, units } of MOVES) {
+    const place = String(to), old = String(from);
+    // 单独存过这一件、那个地方又只有它的，就是那个地方
+    const solo = soloIn(to), one = solo && await readJson<List>(c, solo);
+    if (one) { if (!(await readJson<List>(c, place))) await writeJson(c, place, one); await c.delete(listUrl(solo)); }
+    const l = await readJson<List>(c, old), had = new Map((l?.files ?? []).map((f) => [bare(f), f]));
+    if (l && units.some((u) => had.has(content(u)))) {
+      const json = async <T>(n: string): Promise<T | null> => { const f = had.get(content(n)), r = f && await c.match(f); return r ? await r.json() as T : null; }, longs = await json<Clip[]>('long');
+      const read: Read = { unit: async (u) => await json<Unit>(u) ?? getUnit(u), clip: async (id) => longs?.find((x) => x.id === id) ?? getClip(id) };
+      const mine: Batch[] = []; for (const u of units) mine.push(...await batchesOf(u, read));
+      const rest = needs(await batchesOf(old, read)), take = needs(mine), now = await readJson<List>(c, place), all = idsIn(place);
+      const got = (b: Batch) => !!b.clip && (l.done && !l.ids ? b.files.every((f) => had.has(bare(full(f)))) : !!l.ids?.includes(b.clip));
+      const ids = [...new Set([...mine.flatMap((b) => (got(b) ? [b.clip!] : [])), ...now ? idsOf(place, now, units) : []])], done = l.done && (!now || now.done) && all.every((id) => ids.includes(id));
+      await writeJson(c, place, { v: now && now.v !== l.v ? '' : l.v, done, clips: ids.length, all: all.length, ids, files: [...new Set([...[...take].flatMap((f) => had.get(f) ?? []), ...now?.files ?? []])] });
+      const left = new Set(idsIn(old)), kept = l.ids?.filter((id) => left.has(id));
+      await writeJson(c, old, { ...l, ...(kept ? { ids: kept, clips: kept.length } : {}), all: left.size, files: l.files.filter((f) => !take.has(bare(f)) || rest.has(bare(f))) });
+    }
+    // 新地方以前就整个下好了，搬来的这件还没有：照「有更新」算，点一下只下它
+    const now = await readJson<List>(c, place), its = new Set(now?.files.map(bare));
+    if (now?.done && now.v && units.some((u) => !its.has(content(u)))) await writeJson(c, place, { ...now, v: '', ids: idsOf(place, now, units) });
+  }
+}
+let split: Promise<void> | null = null;
+/** 打开仓库。头一回先把清单分好 */
+const open = async () => { if (!works || !(await caches.has(SAVED).catch(() => false))) return null; const c = await caches.open(SAVED); await (split ??= splitLists(c).catch(() => { split = null; })); return c; };
 async function lookAgain(but?: string) {
   const c = await open(), found: All = c ? await readAll(c) : { lists: new Map(), picks: null }, { lists, picks } = found;
-  const now = [...lists].filter(([, l]) => l.done).map(([p]) => p), ids = new Set([...lists].flatMap(([p, l]) => (l.done ? idsIn(p) : l.ids ?? [])).concat(picks?.got ?? []));
-  if (now.join() !== kept.join() || ids.size !== have.size || [...ids].some((x) => !have.has(x))) { kept = now; have = ids; subs.forEach((f) => f()); }
+  const listed = new Set([...lists].flatMap(([p, l]) => (l.done ? idsOf(p, l) : [])));
+  parts = [...lists.keys()].filter((p) => UNITS[p] && !lists.get(String(UNITS[p].scene))?.done); loose = (picks?.got ?? []).filter((id) => !listed.has(id));
+  const now = [...lists].filter(([, l]) => l.done).map(([p]) => p), ids = new Set([...lists].flatMap(([p, l]) => idsOf(p, l)).concat(picks?.got ?? []));
+  if (now.join() !== kept.join() || ids.size !== have.size || [...ids].some((x) => !have.has(x))) { kept = now; have = ids; }
+  subs.forEach((f) => f());
   for (const k of [...states.keys()]) if (k !== but) { const [ps, only] = k.split('|'); void look(ps ? ps.split(',') : [], only?.split(','), found); }
 }
 
@@ -121,8 +167,8 @@ export async function look(places: string[], ids?: string[], found?: All) {
   const key = keyOf(places, ids), want = ids ?? clipsIn(places).map((c) => c.id), all = want.length;
   if (jobs.has(key)) return;
   const c = await open(); if (!c) { set(key, { at: 'none', clips: 0, all }); return; }
-  const { lists, picks } = found ?? await readAll(c), whole = [...lists].filter(([, l]) => l.done && l.v === V).map(([p]) => [p, new Set(idsIn(p))] as const);
-  const got = new Set([...[...lists.values()].flatMap((l) => l.ids ?? []), ...[...lists].flatMap(([p, l]) => (l.done ? idsIn(p) : [])), ...picks?.got ?? []]), clips = want.filter((x) => got.has(x)).length;
+  const { lists, picks } = found ?? await readAll(c), whole = [...lists].filter(([, l]) => l.done && l.v === V).map(([p, l]) => [p, new Set(idsOf(p, l))] as const);
+  const got = new Set([...[...lists].flatMap(([p, l]) => idsOf(p, l)), ...picks?.got ?? []]), clips = want.filter((x) => got.has(x)).length;
   let done: boolean, own: boolean, inside: string[] | undefined;
   if (ids) {
     // 内容换过一版的，录音可能多了，要再对一遍
@@ -149,6 +195,14 @@ export function useSaved(places?: string[], ids?: string[]): Saved | string[] {
   return useSyncExternalStore<Saved | string[]>(watch, () => (places ? states.get(inJob(key) ?? key) ?? LOOK : kept));
 }
 const LOOK: Saved = { at: 'look', clips: 0, all: 0 };
+/** 下载页用：每个地方存得怎么样了。仓库里几千个文件，只翻一遍 */
+export interface Shelf { places: { place: string; saved: Saved }[]; /** 挑着存的几段 */ loose: string[] }
+export function useShelf(): Shelf {
+  useEffect(() => { for (const s of SCENES) if (!states.has(String(s.no))) states.set(String(s.no), LOOK); void lookAgain(); }, []);
+  useSyncExternalStore(watch, () => turns);
+  useEffect(() => { for (const p of parts) if (!states.has(p)) void look([p]); });
+  return { places: [...SCENES.map((s) => String(s.no)), ...parts].map((place) => ({ place, saved: states.get(place) ?? LOOK })), loose };
+}
 /** 存着的每一段：跟着地方存的、存了一半的、挑着存的，都算 */
 export const useSavedClips = (): ReadonlySet<string> => useSyncExternalStore(watch, () => have);
 /** 这一段存着，没网也放得出来 */
@@ -156,7 +210,7 @@ export const isStored = (id: string) => have.has(id);
 /** 没网时，这张列表里存着的几段。有网，或者一段都没存：原样还回去 */
 export const stored = (ids: string[], online = navigator.onLine): string[] => { if (online || !have.size) return ids; const x = ids.filter((id) => have.has(id)); return x.length ? x : ids; };
 
-/* ---------- 存 ---------- */
+/* ---------- 下 ---------- */
 /** 同时取几个；一个等多久、试几次 */
 const LANES = 4, WAIT = 30_000, TRIES = 3;
 class Stop extends Error { constructor(public why: 'offline' | 'full') { super(why); } }

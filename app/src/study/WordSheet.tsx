@@ -2,24 +2,26 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { ChevronRight, MessageCircleQuestion, Volume2 } from 'lucide-react';
 import type { About } from '../ai';
-import { playOne, rateOf, say, stopAll, useCanSay, usePlaying, whyFailed } from '../audio';
-import { getSays, getWords, UNITS, unitOf } from '../content';
+import { playOne, rateNow, say, stopAll, useCanSay, usePlaying, whyFailed } from '../audio';
+import { getSays, getWords } from '../content';
 import { common, study } from '../copy';
+import { wordName } from '../engine/word';
 import { pickId, sayNote, wordNote, type NewNote } from '../notes';
-import { playList } from '../play/open';
+import { KeepTool } from '../pages/ca-kit';
+import { whereOf } from '../world';
+import { playClip } from '../play/open';
 import { cx } from '../steps/practice';
 import { getLearn, useLearn } from '../store';
 import type { Clip, Say, Word } from '../types';
 import { Btn, Failed, Ja, Loading, Sheet, toast, Zh } from '../ui';
-import { Keep } from '../ui/Keep';
 import { Tap, type Spot } from '../ui/Tap';
 import { elsewhere } from '../useContent';
 import { bare, cut, noteOf, picksAt, picksOf, sameSay } from './cut';
 import './WordSheet.css';
 
-/** 拿着这个词去问 AI。note：回答记下来时，记在哪一条上 */
+/** 拿着这个词去问文桑。note：回答收藏时，写在哪一条上 */
 export interface WordAsk { about: About; note: NewNote | undefined }
-export interface WordSheetProps { clip: Clip; line: number; spot: Spot; onClose(): void; /** 点「问 AI」 */ onAsk?(x: WordAsk): void }
+export interface WordSheetProps { clip: Clip; line: number; spot: Spot; onClose(): void; /** 点「问文桑」 */ onAsk?(x: WordAsk): void }
 
 type Dict = [Record<string, Word>, Record<string, Say>];
 let dict: Dict | null = null;
@@ -38,7 +40,7 @@ export function itemsOf(clip: Clip, line: number, spot: Spot, [words, says]: Dic
   const l = clip.lines[line], here = picksAt(clip, line, spot.s, spot.e), out: Item[] = [], w = spot.w ? words[spot.w] : undefined;
   if (w) {
     const p = [...here, ...picksOf(clip)].find((x) => x.w === spot.w && !x.g), why = p?.why ?? w.note;
-    out.push({ id: `w:${spot.w}`, ja: spot.w!, zh: w.zh, why, note: { ...wordNote(clip.id, line, l, spot.w!, w), ...(why ? { why } : {}) } });
+    out.push({ id: `w:${spot.w}`, ja: wordName(spot.w!), zh: w.zh, why, note: { ...wordNote(clip.id, line, l, spot.w!, w), ...(why ? { why } : {}) } });
   }
   // 太常见、没画线的说法排在后面
   const gs = (l.g ?? []).filter(([a, b]) => a < spot.e && spot.s < b).sort((a, b) => Number(!!a[3]) - Number(!!b[3])).map((x) => x[2]);
@@ -47,33 +49,35 @@ export function itemsOf(clip: Clip, line: number, spot: Spot, [words, says]: Dic
     const p = here.find((x) => x.g === id), n = p ? noteOf(clip, p) : sayNote(clip.id, line, l, id, g);
     out.push({ id: n.id, ja: n.ja, base: n.base, heard: g.heard, zh: n.zh, why: n.why, ex: !p || sameSay(p, g) ? g.ex : undefined, note: n });
   }
-  for (const p of here) if (!p.g && !out.some((x) => x.id === pickId(p))) out.push({ id: pickId(p), ja: p.ja, base: p.base === p.ja ? undefined : p.base, zh: p.zh, why: p.why, note: noteOf(clip, p) });
+  for (const p of here) if (!p.g && !out.some((x) => x.id === pickId(p))) out.push({ id: pickId(p), ja: p.ja, base: wordName(p.base) === p.ja ? undefined : wordName(p.base), zh: p.zh, why: p.why, note: noteOf(clip, p) });
   return out.slice(0, 3);
 }
 
 export default function WordSheet({ clip, line, spot, onClose, onAsk }: WordSheetProps) {
   const l = clip.lines[line], { d, failed, retry } = useDict(), items = useMemo(() => (d ? itemsOf(clip, line, spot, d) : []), [clip, line, spot, d]);
-  const face = cut(l, spot.s, spot.e), word = spot.w ? d?.[0][spot.w] : undefined, base = spot.w ?? items[0]?.ja, read = face.read ?? word?.read, canSay = useCanSay();
+  // 「〜て大丈夫」从词的半截起：大字从那个词的开头写，「起きて大丈夫ですよ」
+  const from0 = (!spot.w && l.w?.find(([a, b]) => a < spot.s && spot.s < b)?.[0]) || spot.s, shown = l.ja.slice(from0, spot.e);
+  const face = cut(l, from0, spot.e), word = spot.w ? d?.[0][spot.w] : undefined, base = spot.w ? wordName(spot.w) : items[0]?.ja, read = face.read ?? word?.read, canSay = useCanSay();
   // 「あります ← ある（ある）」不用再写一遍读音
-  const from = base && bare(base) !== bare(spot.ja) ? `${base}${word && bare(word.read) !== bare(base) ? `（${word.read}）` : ''}` : null;
+  const from = base && bare(base) !== bare(shown) ? `${base}${word && bare(word.read) !== bare(base) ? `（${word.read}）` : ''}` : null;
   const ask = () => { const it = items.find((x) => x.id === `w:${spot.w}`) ?? items[0]; // 问的是哪个词，回答就记到哪个词上
     onAsk?.({ about: { clip, line, word: { ja: spot.ja, base, zh: word?.zh ?? items[0]?.zh } }, note: it?.note }); };
   const box = useRef<HTMLDivElement>(null);
-  // 上面还叠着「问 AI」时按 Esc，两层都会收到；只关最上面的
+  // 上面还叠着「问文桑」时按 Esc，两层都会收到；只关最上面的
   const close = () => { const top = [...document.querySelectorAll('[role=dialog]')].at(-1); if (top && !top.contains(box.current)) return; stopAll(); onClose(); };
   return (
-    <Sheet title={spot.ja} onClose={close}>
+    <Sheet title={shown} onClose={close}>
       <div className="ws" ref={box}>
         <div className="ws-head">
-          <p className={cx('ws-word', spot.ja.length > 9 && 'long')}><Ja p={{ ja: face.ja, ruby: face.ruby, kana: word?.read }} kana={!!face.ruby?.includes('{')} /></p>
+          <p className={cx('ws-word', shown.length > 9 && 'long')}><Ja p={{ ja: face.ja, ruby: face.ruby, kana: word?.read }} kana={!!face.ruby?.includes('{')} /></p>
           {read && canSay ? <button type="button" className="ws-horn" aria-label={study.card.hearWord} onClick={() => say(read)}><Volume2 size={20} /></button> : null}
-          {from ? <p className="ws-from" aria-label={study.card.from(spot.ja, base!)}><span aria-hidden="true">←</span> <span lang="ja">{from}</span></p> : null}
+          {from ? <p className="ws-from" aria-label={study.card.from(shown, base!)}><span aria-hidden="true">←</span> <span lang="ja">{from}</span></p> : null}
         </div>
         {failed ? <Failed retry={retry} /> : !d ? <Loading /> : items.length ? items.map((x, i) => (
           <section key={x.id} className="ws-item">
             <div className="ws-mean">
               <p>{i || (base && bare(x.ja) !== bare(base)) ? <b lang="ja">{x.ja}</b> : null}<Zh>{x.zh}</Zh>{x.base ? <small lang="ja">{x.base}</small> : null}</p>
-              <Keep note={x.note} />
+              <KeepTool note={x.note} />
             </div>
             {x.why ? <p className="ws-why"><Zh>{x.why}</Zh></p> : null}
             {x.heard ? <p className="ws-why"><Zh>{study.card.heard}</Zh></p> : null}
@@ -113,7 +117,7 @@ function Elsewhere({ clip, line, items }: { clip: Clip; line: number; items: Ite
   const hear = (x: Found) => {
     const l = x.clip.lines[x.line], k = `ws:${x.clip.id}`;
     if (playing === k) { stopAll(); return; }
-    void playOne(l.recording, { key: k, rate: rateOf(x.clip, l.isMe, learn.prefs.speed) }).then((ok) => { const why = whyFailed(); if (!ok && why) toast(why); });
+    void playOne(l.recording, { key: k, rate: rateNow(x.clip, l.isMe) }).then((ok) => { const why = whyFailed(); if (!ok && why) toast(why); });
   };
   return (
     <section className="ws-else">
@@ -128,7 +132,7 @@ function Elsewhere({ clip, line, items }: { clip: Clip; line: number; items: Ite
               <div>
                 <Tap line={l} still kana={learn.prefs.kana} onPick={() => {}} on={hit ? { s: hit[0], e: hit[1] } : p ? { s: p.s, e: p.s + p.ja.length } : null} />
                 <p className="muted"><Zh>{l.zh}</Zh></p>
-                <button type="button" className="ws-go" onClick={(e) => { e.stopPropagation(); playList({ by: 'search' }, xs.map((o) => o.clip.id), x.clip.id, x.line); }}><span>{UNITS[unitOf(x.clip.id)]?.name}</span>{study.card.openClip}<ChevronRight size={16} aria-hidden="true" /></button>
+                <button type="button" className="ws-go" onClick={(e) => { e.stopPropagation(); playClip(x.clip.id, x.line); }}><Zh>{whereOf(x.clip.id)}</Zh><ChevronRight size={16} aria-hidden="true" /></button>
               </div>
             </li>
           );

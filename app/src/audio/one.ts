@@ -1,6 +1,7 @@
 /** 放一条单独的录音，和提前读录音 */
 import { useSyncExternalStore } from 'react';
 import { absolute, rest, start, type Job } from './engine';
+import { rateNow } from './pace';
 
 let playing: string | null = null;
 let why: string | null = null;
@@ -9,14 +10,14 @@ const watch = new Set<() => void>();
 const tell = () => watch.forEach((f) => f());
 const show = (key: string | null) => { if (playing !== key || loading) { playing = key; loading = false; tell(); } };
 
-/** 放一条单独的录音（问法、示范、自测）。放完 resolve(true)，被打断或失败 resolve(false)。同一时间全 App 只有一个声音 */
+/** 放一条单独的录音（问法、示范、自测）。rate 不写，就是他拨的那个速度。放完 resolve(true)，被打断或失败 resolve(false)。同一时间全 App 只有一个声音 */
 export function playOne(recording: string, o: { rate?: number; key?: string } = {}): Promise<boolean> {
   return new Promise((resolve) => {
     const key = o.key ?? recording;
     let live = true;
     const done = (ok: boolean, message: string | null) => { if (!live) return; live = false; why = message; show(null); resolve(ok); };
     const me: Job = { ended: () => done(true, null), stopped: () => done(false, null), failed: (message) => done(false, message), loading: (on) => { if (loading !== on) { loading = on; tell(); } } };
-    start(me, absolute(`./audio/${recording}`), 0, o.rate ?? 1);
+    start(me, absolute(`./audio/${recording}`), 0, o.rate ?? rateNow());
     if (live) { why = null; show(key); }
   });
 }
@@ -26,7 +27,7 @@ export function playPart(recording: string, [from, to]: [number, number], o: { r
     let live = true;
     const done = (ok: boolean, message: string | null) => { if (!live) return; live = false; why = message; show(null); resolve(ok); };
     const me: Job = { ended: () => done(true, null), stopped: () => done(false, null), failed: (message) => done(false, message), tick: (t) => { if (t >= to) { rest(me); done(true, null); } }, edge: () => to };
-    start(me, absolute(`./audio/${recording}`), from, o.rate ?? 1);
+    start(me, absolute(`./audio/${recording}`), from, o.rate ?? rateNow());
     if (live) { why = null; show(o.key ?? recording); }
   });
 }

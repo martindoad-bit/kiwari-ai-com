@@ -1,7 +1,0 @@
-.rc-today{margin-top:4px;color:var(--muted)}
-.rc-head{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:44px} .rc-head .btn{flex:none;margin-right:-10px}
-.rc-tabs+section .ca-h2{margin-top:16px} .rc-tabs+.rc-list{margin-top:14px}
-.rc-tabs{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;margin:12px -16px 0;padding:0 16px} .rc-tabs::-webkit-scrollbar{display:none} .rc-tabs button{flex:none;white-space:nowrap;min-height:44px;padding:0 14px;border-radius:14px;border:1.5px solid var(--edge);background:var(--card);font-size:calc(15px*var(--fz))} .rc-tabs small{margin-left:6px;font-size:calc(14px*var(--fz));color:var(--muted)}
-.rc-tabs [aria-pressed=true]{background:var(--light);border-color:var(--accent);color:var(--accent);font-weight:600} .rc-tabs [aria-pressed=true] small{color:inherit;font-weight:400}
-
-@media(min-width:781px){.rc-tabs{margin-left:0;margin-right:0;padding:0}}

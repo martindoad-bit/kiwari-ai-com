@@ -1,15 +1,17 @@
 /**
- * 学习记录，存在本机 localStorage，两份：
- * kiwari.16 是完整的，平时只看它。kiwari.15 是给 V15 看的，每次一起写：退回 V15 也有得用。
- * V15 存一次就把它不认识的字段全扔掉，所以从 kiwari.15 分得出它用过没有：我们写的开头有个记号，它写的没有。用过就以它的为准，缺的从 kiwari.16 补。
+ * 学习记录，存在本机 localStorage，三份：
+ * kiwari.17 是完整的，平时只看它。kiwari.16、kiwari.15 是给旧版看的，每次一起写：退回哪一版都有得用。
+ * 旧版存一次，就把它不认识的字段全扔掉。所以要分得出旧版用过没有：我们写的开头有个记号，它写的没有。用过就以它的为准，缺的从 kiwari.17 补。
  * 存不进去时照样能用，只是关掉就没了。
  */
 import { useSyncExternalStore } from 'react';
+import { onTime } from '../review/cards';
+import { catchUp, moveIn } from '../review/move';
 import type { Learn, Prefs } from '../types';
-import { emptyLearn, fixLearn, fromV13, fromV14, fromV15, isObj, joinV15, showOf15, toV15, type Show15 } from './shape';
+import { emptyLearn, fixLearn, fromV13, fromV14, fromV15, fromV16, isObj, joinV15, oldPlaces, showOf15, toV15, type Show15 } from './shape';
 
 export { emptyLearn };
-const FULL = 'kiwari.16', KEY = 'kiwari.15', FROM15 = 'kiwari.book.from15', HINT = 'kiwari.14.hint', V14 = 'kiwari.14', V13 = 'kiwari.11.personal.1';
+const FULL = 'kiwari.17', K16 = 'kiwari.16', K15 = 'kiwari.15', HINT = 'kiwari.14.hint', V14 = 'kiwari.14', V13 = 'kiwari.11.personal.1';
 const WAIT = 400;
 
 /* ---------- 读写 ---------- */
@@ -17,85 +19,99 @@ const read = (k: string): string | null => { try { return localStorage.getItem(k
 /** 存不进去（满了、被禁用）返回 false，记录留在内存里 */
 const write = (k: string, v: string | null): boolean => { try { if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); return true; } catch { return false; } };
 const parse = (s: string | null): unknown => { try { return s ? JSON.parse(s) : null; } catch { return null; } };
-/** kiwari.15 是我们写的，还是 V15 写的 */
-const ours = (s: string | null) => s === null || s.startsWith('{"seal":16');
+/** 是我们写的，还是那一版自己写的。没有也算我们的。kiwari.15 上的记号是 16：V16 也认它 */
+const ours16 = (s: string | null) => s === null || s.startsWith('{"seal":17'), ours15 = (s: string | null) => s === null || s.startsWith('{"seal":16');
 
 const subs = new Set<() => void>();
 const tell = () => subs.forEach((f) => f());
 /** 最近一次没存进去 */
 let lost = false;
-/** 上次看到的两份 */
-let raw = read(FULL), raw15 = read(KEY);
-/** V15 的「打开原文时」，V16 用不上，替它记着 */
+type Three = [string | null, string | null, string | null];
+const look3 = (): Three => [read(FULL), read(K16), read(K15)];
+/** 上次看到的三份 */
+let raw = look3();
+/** V15 的「打开原文时」，后来用不上了，替它记着 */
 let show15: Show15 = 'ja';
 let state: Learn = first();
 /** 还没写进去的改动。别的标签页先写了的话，在它的基础上重做一遍 */
 let pending: ((l: Learn) => Learn)[] = [];
 let timer: ReturnType<typeof setTimeout> | undefined;
 
-/** 两份合起来。都没有、都坏了是 null */
-function open(a: string | null, b: string | null): Learn | null {
-  const mine = parse(a), x = isObj(mine) && ours(b) ? null : parse(b);
+/** 旧版那两份合起来，照 V16 自己的办法。都没有、都坏了是 null */
+function old(b: string | null, c: string | null): Learn | null {
+  const mine = parse(b), x = isObj(mine) && ours15(c) ? null : parse(c);
   show15 = showOf15(x) ?? (isObj(mine) ? showOf15({ prefs: { show: mine.show15 } }) : null) ?? show15;
   if (!isObj(mine)) return isObj(x) ? fixLearn(x) : null;
   const l = fixLearn(mine);
   return isObj(x) ? (mine.alone === true ? joinV15 : fromV15)(x, l) : l;
 }
-/** alone：写这一份的时候，给 V15 的那份没放下 */
-function full(l: Learn, alone: boolean) { return JSON.stringify({ ...l, show15, ...(alone ? { alone } : {}) }); }
-function put(l: Learn): boolean {
-  const was = read(KEY); let a = full(l, false), ok = write(FULL, a);
-  // 放不下了：先保住完整的，给 V15 的那份让出地方
-  if (!ok && was !== null) { write(KEY, null); ok = write(FULL, a); if (!ok) write(KEY, was); }
-  if (ok) {
-    if (!write(KEY, JSON.stringify({ seal: 16, ...toV15(l, show15) }))) {
-      // 里面还是 V15 写的那份就拿掉：留着的话，下次会当成它又用过，拿旧的盖掉新的
-      if (!ours(read(KEY))) write(KEY, null);
-      if (read(KEY) === null) { const b = full(l, true); if (write(FULL, b)) a = b; }
-    }
-    raw = a; raw15 = read(KEY);
+/** 三份合起来 */
+function open([a, b, c]: Three): Learn | null {
+  const x = parse(a), now = Date.now();
+  if (!isObj(x)) {
+    const l = old(b, c); if (!l) return null;
+    // 完整的那份坏了，给 V16 的那份也是我们写的：复习的几样都在。不然就是从旧版来的，搬一次
+    const y = parse(b); return isObj(y) && isObj(y.cards) ? l : moveIn(l, now);
+  }
+  const mine = fixLearn(x), y = ours16(b) ? null : parse(b), z = ours15(c) ? null : parse(c);
+  show15 = showOf15({ prefs: { show: x.show15 } }) ?? show15;
+  // 那份当时没放下，旧版是从空的开始用的：两边都留
+  if (isObj(y)) return catchUp(x.alone === 16 ? joinV15(y, mine) : fromV16(old(b, c)!, mine), mine, now);
+  if (isObj(z)) { show15 = showOf15(z) ?? show15; return catchUp((x.alone ? joinV15 : fromV15)(z, mine), mine, now); }
+  return mine;
+}
+/** 每一份怎么写。alone：给旧版的哪几份没放下（16：两份都没有；15：只差 V15 的） */
+function full(l: Learn, alone?: 15 | 16) { return JSON.stringify({ ...l, show15, ...(alone ? { alone } : {}) }); }
+function for16(l: Learn, alone: boolean) { return JSON.stringify({ seal: 17, ...l, recent: oldPlaces(l).recent, show15, ...(alone ? { alone } : {}) }); }
+function for15(l: Learn) { return JSON.stringify({ seal: 16, ...toV15(l, show15) }); }
+function save(l: Learn): boolean {
+  const was = look3(), a = full(l); let ok = write(FULL, a);
+  // 放不下了：先保住完整的，给旧版的那两份让出地方
+  if (!ok) { write(K15, null); ok = write(FULL, a); }
+  if (!ok) { write(K16, null); ok = write(FULL, a); }
+  if (!ok) { write(K16, was[1]); write(K15, was[2]); } else {
+    // 写不进去的拿掉：留着旧的，退回去就是拿旧的接着用，回来还会盖掉新的
+    if (!write(K16, for16(l, false))) write(K16, null);
+    if (!write(K15, for15(l))) write(K15, null);
+    const no16 = read(K16) === null, no15 = read(K15) === null;
+    if (no15 && !no16 && !write(K16, for16(l, true))) write(K16, null);
+    if (no15) write(FULL, full(l, read(K16) === null ? 16 : 15));
+    raw = look3();
   }
   if (lost === ok) { lost = !ok; tell(); }
   return ok;
 }
 function first(): Learn {
-  const now = open(raw, raw15);
-  if (now) {
-    if (raw === null || !ours(raw15)) {
-      // 从 V15 来的，那时手帐叫「学习本」：第一次打开手帐时说一声都在
-      const x = parse(raw15); if (raw === null && isObj(x) && !isObj(x.filter) && now.book.length) write(FROM15, '1');
-      put(now);
-    }
-    return now;
-  }
-  // 第一次打开这一版：接着上一版的记录，旧的留着不动
+  const old = open(raw), now = old && onTime(old, Date.now());
+  if (now) { if (raw[0] === null || !ours16(raw[1]) || !ours15(raw[2]) || !isObj(parse(raw[0]))) save(now); return now; }
+  // 第一次打开这一版：接着更早的记录，旧的留着不动
   const a = parse(read(V14)), b = isObj(a) ? null : parse(read(V13));
   if (!isObj(a) && !isObj(b)) return emptyLearn();
-  const l = isObj(a) ? fromV14(a) : fromV13(b as Record<string, unknown>);
-  put(l);
+  const l = moveIn(isObj(a) ? fromV14(a) : fromV13(b as Record<string, unknown>), Date.now());
+  save(l);
   return l;
 }
 /** 马上写。没写进去的留着，下次改动时再试 */
 export function flush() {
   clearTimeout(timer); timer = undefined;
   if (!pending.length) return;
-  // 别的标签页、还开着的 V15 刚写过，通知还没到：先合上，别盖掉
+  // 别的标签页、还开着的旧版刚写过，通知还没到：先合上，别盖掉
   look();
-  if (put(state)) pending = [];
+  if (save(state)) pending = [];
 }
 /** 看看别处写过没有：写过就用它的，再补上这边还没写的 */
 function look(cleared = false) {
-  // V15 写的那份刚被别的标签页换成我们的：两次通知之间合出来的可能旧了，再看一遍
-  const a = read(FULL), b = read(KEY), news = a !== raw || (b !== raw15 && !(ours(b) && ours(raw15)));
-  raw = a; raw15 = b;
+  // 旧版写的那份刚被别的标签页换成我们的：几次通知之间合出来的可能旧了，再看一遍
+  const now = look3(), news = now[0] !== raw[0] || (now[1] !== raw[1] && !(ours16(now[1]) && ours16(raw[1]))) || (now[2] !== raw[2] && !(ours15(now[2]) && ours15(raw[2])));
+  raw = now;
   if (!news) return;
-  // 两份都没了：别处清掉的才算；不然是这台设备读不出来，别把眼前的也弄没
-  if (a === null && b === null && !cleared) return;
-  state = pending.reduce((s, f) => f(s), open(a, b) ?? emptyLearn());
+  // 都没了：别处清掉的才算；不然是这台设备读不出来，别把眼前的也弄没
+  if (now.every((x) => x === null) && !cleared) return;
+  state = pending.reduce((s, f) => f(s), open(now) ?? emptyLearn());
   tell();
 }
 if (typeof window !== 'undefined') {
-  addEventListener('storage', (e) => { if (e.key === FULL || e.key === KEY || e.key === null) look(e.key === null); });
+  addEventListener('storage', (e) => { if (e.key === FULL || e.key === K16 || e.key === K15 || e.key === null) look(e.key === null); });
   addEventListener('pagehide', flush);
   // 手机上切走再回来，中间别的标签页写的收不到通知，自己看一眼
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') flush(); else look(); });
@@ -126,29 +142,27 @@ export const heardCount = (l: Learn = state) => Object.values(l.clips).filter((c
 /** 「加到主屏幕」的提示点过「知道了」没有 */
 export const hintSeen = () => read(HINT) !== null;
 export const closeHint = () => { write(HINT, '1'); };
-/** 手帐里有从 V15 的「学习本」接过来的，还没说过 */
-export const bookMoved = () => read(FROM15) === '1';
-export const closeMoved = () => { write(FROM15, null); };
 
 /* ---------- 备份 ---------- */
-/** 写成 V15 也读得了的样子，V16 才有的都带着 */
-export const exportBackup = (): Blob => new Blob([JSON.stringify({ app: 'kiwari', version: 15, at: Date.now(), learn: toV15(state, show15) })], { type: 'application/json' });
+const VERSION = 17;
+export const exportBackup = (): Blob => new Blob([JSON.stringify({ app: 'kiwari', version: VERSION, at: Date.now(), learn: { ...state, show15 } })], { type: 'application/json' });
 /** 备份读不了的原因，文字在 copy/settings.ts */
 export type BadBackup = 'read' | 'other' | 'newer' | 'broken';
 export class BackupError extends Error { constructor(public why: BadBackup) { super(why); } }
-/** 检查备份文件，返回里面有什么；不合格就抛 BackupError。前两版的备份也能读 */
+/** 检查备份文件，返回里面有什么；不合格就抛 BackupError。以前几版的备份也能读，收藏的、答过的照第一次打开这一版那样搬进复习 */
 export const readBackup = async (f: File): Promise<{ learn: Learn; heard: number; notes: number; at: number | null }> => {
   const x = parse(await f.text().catch(() => { throw new BackupError('read'); }));
   if (!isObj(x)) throw new BackupError('other');
   let learn: Learn, at: unknown;
   if (x.type === 'kiwari-learning' && isObj(x.history)) { learn = fromV13(x.history); at = x.created; }
   else if (x.app === 'kiwari' && isObj(x.learn)) {
-    if (typeof x.version === 'number' && x.version > 15) throw new BackupError('newer');
+    if (typeof x.version === 'number' && x.version > VERSION) throw new BackupError('newer');
     if (x.learn.v === 15) learn = fixLearn(x.learn); else if (x.learn.v === 14) learn = fromV14(x.learn); else throw new BackupError('broken');
     at = x.at;
   } else throw new BackupError('other');
+  if (!isObj(x.learn) || !isObj(x.learn.cards)) learn = moveIn(learn, Date.now());
   return { learn, heard: heardCount(learn), notes: learn.book.length, at: typeof at === 'number' ? at : null };
 };
 const replaceAll = (l: Learn) => { update(() => l); flush(); };
-export const restoreBackup = (l: Learn) => replaceAll(fixLearn(l));
-export const clearAll = () => { closeMoved(); replaceAll(emptyLearn()); };
+export const restoreBackup = (l: Learn) => replaceAll(onTime(fixLearn(l), Date.now()));
+export const clearAll = () => replaceAll(emptyLearn());

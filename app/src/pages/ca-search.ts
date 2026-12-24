@@ -1,6 +1,8 @@
-/** 找：句子（对话里的、常用句、题里的）、事、对话、问法、词和说法。读音怎么比在 ca-sound.ts，测试在 ca-search.test.ts */
-import { getSearchRows, LONGS, sceneOf, UNIT_ORDER, UNITS, unitOf, type AskHead, type SearchRow } from '../content';
-import type { ClipHead, Learn, Say, UnitHead, Word } from '../types';
+/** 搜索：句子（对话里的、常用句）、问法、事、对话、词和说法。读音怎么比在 ca-sound.ts，测试在 ca-search.test.ts */
+import { getSearchRows, LONGS, SCENES, sceneOf, soloIn, UNIT_ORDER, UNITS, unitOf, type AskHead, type SearchRow } from '../content';
+import { akaOf, NONE } from '../data/aka';
+import { wordName } from '../engine/word';
+import type { ClipHead, Learn, LongHead, Say, UnitHead, Word } from '../types';
 import { BREAK, plainOf, rubyParts } from '../ui/text';
 import { wordsOf } from '../ui/zh';
 import { allowed, codes, heard, KANA, kanaOf, loose, loosen, looseWays, plain, scan, spanOf, spoken, type Heard } from './ca-sound';
@@ -39,6 +41,14 @@ const SAME = `
 发烧 发热 発熱 熱が 体温
 感冒 咳嗽 嗓子疼 風邪 咳が 喉が
 头疼 头痛 頭痛 頭が痛
+孩子 小孩 儿子 女儿 宝宝 子ども 子供 うちの子
+点错 上错 上错菜 頼んでな 頼んだのと
+催菜 菜没来 还没上 まだ来てな
+疫苗 预防针 ワクチン 予防接種
+取钱 取款 お引き出
+汇款 转账 送金 振り込
+坐反 坐错 坐过头 反対のホーム 乗り過ご
+宠物 养猫 养狗 ペット
 肚子疼 拉肚子 腹痛 下痢 お腹が
 牙疼 看牙 牙医 歯医者 虫歯
 受伤 伤口 けが 怪我
@@ -47,7 +57,7 @@ const SAME = `
 快递 包裹 送货 宅配 荷物 配達
 垃圾 扔垃圾 倒垃圾 ごみ 粗大ごみ
 坏了 修理 报修 故障 壊れ 修理
-漏水 水漏れ
+漏水 水管 水漏れ 水が漏れ
 停电 跳闸 停電 ブレーカー
 水电 电费 煤气 燃气 ガス 水道 電気
 宽带 上网 网络 インターネット 回線
@@ -61,16 +71,17 @@ const SAME = `
 太吵 吵闹 噪音 騒音 うるさ
 密码 暗証番号 パスワード
 退租 解約 退去
-签证 在留卡 入管 在留カード 在留期間
+签证 续签 在留卡 入管 在留カード 在留期間
 身份证 证件 本人確認 身分証
 签字 签名 サイン 署名
 盖章 印章 印鑑 ハンコ
 银行 开户 口座
 地铁 电车 换乘 電車 乗り換え
 晚点 延误 停运 遅延 遅れて 運転見合わせ
-迷路 问路 怎么走 どう行けば 道に迷
+迷路 问路 怎么走 找不到路 どう行けば 道に迷
 迟到 晚到 遅刻 遅れ
 请假 休假 有給 お休み 休ませ
+病假 请病假 休ませてください
 辞职 离职 不干了 辞め 退職
 打工 兼职 面试 アルバイト バイト 面接
 加班 残業
@@ -130,7 +141,7 @@ export interface Query { /** 原样的 */ text: string; whole: string[]; words: 
 
 const KNOWN = new RegExp([...new Set([...SAME.flat(), ...WHOLE.map((_, i) => String.fromCharCode(0xe000 + i))])].filter((m) => m.length > 1 || TIGHT.test(m)).sort((a, b) => b.length - a.length).join('|'), 'g');
 /** 有没有都一样的词：「我想退货」找的是「退货」 */
-const EMPTY = new Set('我 我想 我要 想 要 想要 的 了 吗 呢 在 去 跟 和 给 把 是 有 用 说 问 能 会 怎么 怎么说 怎么办 什么 什么时候 时候 一下 一个 这个 那个 请问 日语 日语怎么说 可以 没有 不要 不用 您 你 啊 吧 太 很 真 好 请 能不能 可不可以 行不行 好不好 是不是 有没有 会不会 要不要 我这边 这边 那边 有点 一点 有事 有点事 事 帮 帮我 帮忙 麻烦 因为 所以 但是 不过 然后 还是 就是 那 就 都 也 还 又 再 先 被 让 给我 跟您 跟你 他 她 我们 你们 自己'.split(' '));
+const EMPTY = new Set('我 我想 我要 我没 想 要 想要 的 了 吗 呢 在 去 跟 和 给 把 是 有 用 说 问 能 会 怎么 怎么说 怎么办 什么 什么时候 时候 一下 一个 这个 那个 请问 日语 日语怎么说 可以 没有 不要 不用 您 你 啊 吧 太 很 真 好 请 能不能 可不可以 行不行 好不好 是不是 有没有 会不会 要不要 我这边 这边 那边 有点 一点 有事 有点事 事 帮 帮我 帮忙 麻烦 因为 所以 但是 不过 然后 还是 就是 那 就 都 也 还 又 再 先 被 让 给我 跟您 跟你 他 她 我们 你们 自己'.split(' '));
 /** 在问、在求人 */
 const ASKING = /能不能|可不可以|能.*吗|可以.*吗|行不行|行吗|好吗|[?？]\s*$/;
 /** 哪天、几点 */
@@ -167,14 +178,15 @@ export function terms(text: string): Query {
 const inOrder = (s: string, q: string) => { let i = 0; for (const c of s) if (c === q[i]) i++; return q.length > 2 && i === q.length; };
 
 /* ---------- 事 ---------- */
-export interface UnitHit { head: UnitHead; score: number; /** 只有对话标题对得上时，是哪一段 */ clip?: ClipHead }
+export interface UnitHit { head: UnitHead; score: number; /** 打的原样就在名字里 */ named: boolean; /** 只有对话标题对得上时，是哪一段 */ clip?: ClipHead }
 const heads = UNIT_ORDER.map((id) => {
   const head = UNITS[id];
   return { head, name: plain(head.name), can: plain(head.canDo), scene: plain(sceneOf(id)?.name ?? ''), clips: head.clips.map((c) => ({ c, t: plain(c.title) })) };
 });
 /** 名字和说明里对上的词越多越前；一样多的，名字比说明前，原词比意思相近的前。对上不到一半的不列。signs：门口的招牌，「居酒屋」 */
 export function findUnits({ whole, words }: Query, signs?: (scene: number) => string): UnitHit[] {
-  const out: UnitHit[] = [];
+  // 生活里的词（「漏水」「续签」）直接对着哪几件事，比名字、说明里碰上的准
+  const out: UnitHit[] = [], aka = akaOf(whole.join(''));
   for (const h of heads) {
     const place = h.scene + plain(signs?.(h.head.scene) ?? '');
     let score = 0, n = 0, own = false, clip: ClipHead | undefined;
@@ -191,10 +203,13 @@ export function findUnits({ whole, words }: Query, signs?: (scene: number) => st
       if (s) { score += s; n++; }
     }
     // 拆出来全是单个字的（「坐错车」），要都对上才算
-    if (!n || n * 2 < words.length || (n < words.length && words.every((t) => t.q.length < 2))) continue;
+    const k = aka.indexOf(h.head.id), few = !n || n * 2 < words.length || (n < words.length && words.every((t) => t.q.length < 2));
+    if (few && k < 0) continue;
     // 打的话原样就在名字里
-    if (words.length > 1 && whole.some((q) => h.name.includes(q) || inOrder(h.name, q))) score += 5;
-    out.push({ head: h.head, score, clip: own ? undefined : clip });
+    const named = whole.some((q) => h.name.includes(q) || inOrder(h.name, q));
+    if (words.length > 1 && named) score += 5;
+    if (k >= 0) { score += 40 - k * 3; own = true; }
+    out.push({ head: h.head, score, named, clip: own ? undefined : clip });
   }
   return out.sort((a, b) => b.score - a.score);
 }
@@ -202,23 +217,29 @@ export function findUnits({ whole, words }: Query, signs?: (scene: number) => st
 /** 列表里写的是短名，记得哪个名字都找得到 */
 const titles = [...UNIT_ORDER.flatMap((id): ClipHead[] => UNITS[id].clips), ...LONGS].map((c) => ({ c, t: `${plain(c.title)} ${plain(c.s ?? '')}` }));
 /** 名字对得上的对话，长的短的都找。原词比意思相近的前；对上不到一半的不列 */
-export function findClips({ words: all }: Query): ClipHead[] {
-  const main = all.filter((w) => !w.light), words = main.length ? main : all;
-  return titles.map(({ c, t }) => { const s = words.map((w): number => (t.includes(w.q) ? 10 : w.near.some((m) => m.length > 1 && t.includes(m)) ? 3 : 0)); return { c, n: s.filter(Boolean).length, score: s.reduce((x, y) => x + y, 0) }; })
-    .filter((x) => x.n && x.n * 2 >= words.length && (x.n === words.length || words.some((w) => w.q.length > 1))).sort((x, y) => y.score - x.score).map((x) => x.c);
+export function findClips({ words: all, whole }: Query): ClipHead[] {
+  const main = all.filter((w) => !w.light), words = main.length ? main : all, aka = akaOf(whole.join(''));
+  return titles.map(({ c, t }) => {
+    const s = words.map((w): number => (t.includes(w.q) ? 10 : w.near.some((m) => m.length > 1 && t.includes(m)) ? 3 : 0)), n = s.filter(Boolean).length, home = 'units' in c ? (c as LongHead).units : [unitOf(c.id)], k = aka.findIndex((u) => home.includes(u));
+    const hit = n && n * 2 >= words.length && (n === words.length || words.some((w) => w.q.length > 1));
+    // 名字里没有这个词，可正是这件事的，也算：「快递没收到」→「看到不在联络单，打给司机」。比全对上的靠后，比只对上一半的靠前
+    return { c, score: hit ? (s.reduce((x, y) => x + y, 0) * n) / words.length + ([6, 3, 2][k] ?? 0) : k === 0 ? 8.5 : 0 };
+  }).filter((x) => x.score).sort((x, y) => y.score - x.score).map((x) => x.c);
 }
 
 /* ---------- 句子 ---------- */
-export type Kind = 'clip' | 'phrase' | 'test' | 'bank';
-/** 这一句是哪里的，点了去哪。搜到的句子、手帐里记的句子（from.clip、from.line）都用它。at：对方会怎么说那一页里的第几句 */
+export type Kind = 'clip' | 'ask' | 'say' | 'bank';
+/** 这一句是哪里的，点了去哪。搜到的句子、收藏的句子（from.clip、from.line）都用它 */
 export function placeOf([id, i]: readonly [string, number, ...unknown[]]): { kind: Kind; to: string } {
   const unit = unitOf(id), part = id.slice(unit.length + 1);
-  if (/^T\d/.test(part)) return { kind: 'test', to: `/unit/${unit}/test?at=${part}` };
   // 题库的编号是三位数，对话是两位
   if (/^\d{3}$/.test(part)) return { kind: 'bank', to: `/unit/${unit}/bank?at=${part}` };
-  if (/^(Q\d|say)/.test(part)) return { kind: 'phrase', to: `/unit/${unit}/phrases?at=${encodeURIComponent(`${id}/${i}`)}` };
+  if (/^Q\d/.test(part)) return { kind: 'ask', to: `/ask/${id.split('/')[0]}` };
+  if (part.startsWith('say')) return { kind: 'say', to: `/say/${unit}` };
   return { kind: 'clip', to: `/play/${id}/${i}` };
 }
+/** 「没听过的，试 5 句」用的题：搜得到就等于先给看了 */
+const secret = ([id]: SearchRow) => /-T\d/.test(id);
 
 /** 几千句接成一长串，一次找完：第 i 句从 off[i] 开始 */
 interface Long { s: string; off: Int32Array }
@@ -274,17 +295,17 @@ const slices = (g: Generator<void, Index>) => new Promise<Index>((ok, no) => {
   port1.onmessage = () => { try { for (const till = performance.now() + 10; performance.now() < till;) { const x = g.next(); if (x.done) { end(() => ok(x.value)); return; } } port2.postMessage(0); } catch (e) { end(() => no(e)); } };
   port2.postMessage(0);
 });
-/** 打开「找」时就开始读，打字的时候已经好了 */
+/** 打开搜索时就开始读，打字的时候已经好了 */
 export function getIndex(): Promise<Index> {
   if (!index) {
-    const p = getSearchRows().then((r) => slices(build(r)));
+    const p = getSearchRows().then((r) => slices(build(r.filter((x) => !secret(x)))));
     p.catch(() => { index = null; });
     index = p;
   }
   return index;
 }
 /** 只打了一个假名、一个字母时，几乎每句都有，先不找 */
-export const tooShort = ({ words }: Query) => words.some((t) => /^[\u3041-\u3096ーa-z]$/.test(t.q) || /^[\u3041-\u3096]$/.test(t.kana));
+export const tooShort = ({ words }: Query) => words.some((t) => /^[\u3041-\u3096ーa-z]$/.test(t.q) || (/^(..?|shi|chi|tsu)$/.test(t.q) && /^[\u3041-\u3096]$/.test(t.kana)));
 
 /** 含有 q 的是哪几句 */
 function rowsWith({ s, off }: Long, q: string): number[] {
@@ -314,7 +335,7 @@ const senses = (zh: string) => zh.replace(/[（(][^）)]*[）)]/g, '').split(/[�
 /** 去掉最后一个假名，「悪い」→「悪」：打的「悪くて」就对得上 */
 const stemOf = (k: string) => (/[\u3041-\u3096]$/.test(k) && k.length > 1 ? k.slice(0, -1) : '');
 export function dictOf(words: Record<string, Word>, says: Record<string, Say>, refs: Dict['refs']): Dict {
-  const list = Object.entries(words).map(([ja, w]) => { const p = plain(ja), stem = stemOf(p); return { id: `w:${ja}`, ja, p, read: loose(plain(w.read)), senses: senses(w.zh), stem: /[\u4e00-\u9fff]/.test(stem) ? stem : '', w }; });
+  const list = Object.entries(words).map(([ja, w]) => { const name = wordName(ja), p = plain(name), stem = stemOf(p); return { id: `w:${ja}`, ja: name, p, read: loose(plain(w.read)), senses: senses(w.zh), stem: /[\u4e00-\u9fff]/.test(stem) ? stem : '', w }; });
   const byRead = new Map<string, string[]>();
   for (const x of list) { const o = byRead.get(x.read); if (o) o.push(x.id); else byRead.set(x.read, [x.id]); }
   // 「〜といて」：去掉「〜」再比
@@ -358,14 +379,16 @@ export function readOf(q: string, reads: Index['reads']): string {
 }
 
 /** 打的是一整句中文（超过 8 个字）：是想问日语怎么说，不是在找一个词 */
-export const isSentence = ({ whole, lang }: Query) => lang === 'zh' && whole.join('').length > 8;
+const isSentence = ({ whole, lang }: Query) => lang === 'zh' && whole.join('').length > 8;
+/** 是想开口说这句话，不是在找一个词：一整句，或者「能不能……」「我想……」这样的 */
+export const toSay = (q: Query) => isSentence(q) || (q.lang === 'zh' && q.whole.join('').length > 4 && (ASKING.test(q.text) || /^(我|能|可以|麻烦|请|帮|不要|想)/.test(q.text)));
 /** 列对上最多的那些。全对上的太少时，再补上对上了最要紧那个词的（「信号」比「不好」要紧：有它的句子少） */
 const FEW = 5;
 export function findLines(ix: Index, query: Query, units: UnitHit[] = [], dict?: Dict): Hit[] {
   const { whole } = query, main = query.words.filter((t) => !t.light), words = main.length ? main : query.words, light = main.length ? query.words.filter((t) => t.light) : [];
   if (!words.length || tooShort(query)) return [];
   const sentence = isSentence(query);
-  const near = new Map(units.map((u, i) => [u.head.id, i < 3 ? 1.5 - i * 0.25 : 0.5])), n = ix.rows.length;
+  const aka = akaOf(whole.join('')), near = new Map(units.map((u, i) => [u.head.id, aka.includes(u.head.id) ? 4 - aka.indexOf(u.head.id) : i < 3 ? 1.5 - i * 0.25 : 0.5])), n = ix.rows.length;
   const rate = (t: Term) => {
     const h = hitsOf(ix, t, dict);
     // 整句是在说一件事，换个说法（改到／変更）一样算数
@@ -387,7 +410,7 @@ export function findLines(ix: Index, query: Query, units: UnitHit[] = [], dict?:
   }
   if (sentence) {
     // 整句中文：一句全对上的多半没有。对上的词越要紧越前，差得远的不要
-    // 想说的话，先给「你要说的」「可以这样答」里现成的
+    // 想说的话，先给「你要怎么说」、怎么答里现成的
     for (const h of hits) if (ix.rows[h.i].some((r) => /(-say|\/r)$/.test(r[0]))) h.score *= 1.15;
     const most = Math.max(0, ...hits.map((h) => h.score));
     return hits.filter((h) => h.score >= most * 0.5).sort((a, b) => b.score - a.score || a.i - b.i).slice(0, 20).map((h) => ({ rows: ix.rows[h.i], score: h.score, sure: h.score >= most * 0.7 }));
@@ -414,7 +437,7 @@ export function soundOf({ words, whole, lang }: Query, ix: Index): string[] {
   return looseWays(parts.join('')).slice(0, 2);
 }
 const MANY = 8;
-/** 差一点的：by 是 sound，按读音找的；是一截字的，里面有这几个字（只列三句，后面还有「日语怎么说」） */
+/** 差一点的：by 是 sound，按读音找的；是一截字的，里面有这几个字（只列三句，后面还能问文桑） */
 export interface Near { hits: Hit[]; by: 'sound' | string }
 /** 听着最像的几句，最像的在前。中文和念不出来的汉字，退一步找有其中一截的 */
 export function findNear(ix: Index, query: Query, not: Hit[] = []): Near {
@@ -494,15 +517,45 @@ export function spotZh(zh: string, { words }: Query): [string, string, string] |
 
 /* ---------- 对方会怎么说 ---------- */
 /** 「问你要不要袋子」这一类。说的正好是打的这件事的在前，然后是搜到的那几句在问的事 */
-export function findAsks(asks: AskHead[], { words: all }: Query, hits: Hit[] = []): AskHead[] {
+export const findAsks = (asks: AskHead[], q: Query, hits: Hit[] = []): AskHead[] => rankAsks(asks, q, hits).map((x) => x.a);
+function rankAsks(asks: AskHead[], { words: all }: Query, hits: Hit[]): { a: AskHead; /** 打的几个词，这一问的名字里都有 */ whole: boolean }[] {
   const main = all.filter((w) => !w.light), words = main.length ? main : all;
   const by = new Map<string, number>(), at = new Map<string, string[]>();
   for (const a of asks) for (const r of a.in) at.set(r, [...at.get(r) ?? [], a.id]);
   hits.slice(0, 12).forEach((h, i) => { if (h.sure) for (const id of new Set(h.rows.flatMap((r) => [...(/-Q\d+$/.test(r[0]) ? [r[0]] : []), ...at.get(`${r[0]}/${r[1]}`) ?? []]))) by.set(id, (by.get(id) ?? 0) + 1 / (i + 2)); });
+  // 句子多的时候，光有一句提到的不算：打「便宜」，不是在找「要不要仿制药」
+  const least = hits.length > 5 ? 0.6 : 0;
   return asks.map((a) => {
     const t = plain(a.intent), s = words.map((w): number => (t.includes(w.q) ? 10 : w.near.some((m) => m.length > 1 && t.includes(m)) ? 6 : 0)), n = s.filter(Boolean).length;
-    return { a, score: (n && n * 2 >= words.length ? s.reduce((x, y) => x + y, 0) : 0) + (by.get(a.id) ?? 0) };
-  }).filter((x) => x.score).sort((x, y) => y.score - x.score).slice(0, 30).map((x) => x.a);
+    const own = n && n * 2 >= words.length ? s.reduce((x, y) => x + y, 0) : 0, seen = by.get(a.id) ?? 0;
+    return { a, whole: words.every((w) => t.includes(w.q)), score: own || seen > least ? own + seen : 0 };
+  }).filter((x) => x.score).sort((x, y) => y.score - x.score).slice(0, 30);
+}
+
+/* ---------- 去哪儿：结果最上面的三行 ---------- */
+export type Goto = { scene: number } | { unit: string } | { ask: AskHead };
+const MOST = 3;
+/**
+ * 先是地方（便利店），再是名字就叫这个的事（结账），再是正好问这个的那一问（要不要袋子），再是生活里的词对着的事（漏水 → 报修）；
+ * 都没有，才从找到的句子里看他们在问什么。想开口说一句话的，只留对着的事
+ */
+export function goesTo(query: Query, asks: AskHead[], units: UnitHit[], hits: Hit[], sign: (scene: number) => string): Goto[] {
+  if (tooShort(query) || NONE.test(query.whole.join(''))) return [];
+  const say = toSay(query), out: Goto[] = [], has = new Set<string>(), aka = akaOf(query.whole.join(''));
+  const add = (id: string, x: Goto) => { if (out.length < MOST && !has.has(id)) { has.add(id); out.push(x); } };
+  if (say) { for (const u of aka.slice(0, 2)) add(u, { unit: u }); return out; }
+  const scenes = SCENES.filter((s) => query.whole.some((q) => sign(s.no).includes(q)));
+  // 只有一件事的地方（邮局），直接给那件事
+  for (const s of scenes) { const solo = soloIn(s.no); if (solo) add(solo, { unit: solo }); else add(`s${s.no}`, { scene: s.no }); }
+  for (const u of units.filter((x) => x.named && !scenes.some((s) => s.no === x.head.scene)).slice(0, 2)) add(u.head.id, { unit: u.head.id });
+  const named = out.length > 0, ranked = rankAsks(asks, query, named || aka.length ? [] : hits);
+  const own = ranked.filter((x) => x.whole).slice(0, aka.length ? 1 : 2).map((x) => x.a);
+  // 「过敏」问得最多的是餐馆，不是药妆店：那一问不在最该去的那件事里，就排在它后面
+  if (aka.length && own[0]?.unit !== aka[0]) add(aka[0], { unit: aka[0] });
+  for (const a of own) add(a.id, { ask: a });
+  for (const u of aka) add(u, { unit: u });
+  if (!aka.length) for (const { a } of ranked.slice(0, named ? 1 : MOST)) add(a.id, { ask: a });
+  return out;
 }
 
 /* ---------- 词和说法 ---------- */

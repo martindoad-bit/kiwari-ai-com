@@ -1,29 +1,34 @@
-/** 存着的播放列表（kiwari.queue）。读进来先查一遍：坏的修好，修不好的当没有，绝不让界面白屏。测试在 queue.test.ts */
-import { UNITS } from '../content';
+/** 存着的「正在放什么」（kiwari.queue）。读进来先查一遍：坏的修好，修不好的当没有，绝不让界面白屏。测试在 queue.test.ts */
+import { SCENES, UNITS } from '../content';
 import { headOf } from '../engine';
-import { fixFilter, isObj } from '../store/shape';
-import type { Before, Source } from './deck';
-import { isMade } from './virtual';
+import { isObj } from '../store/shape';
+import { homeOf, isMade, levelOf, queueOf, type Source } from './list';
 
-export interface Saved { src: Source | null; ids: string[]; at: number; line: number; t: number; /** 停在这一段的结尾 */ end?: boolean; before?: Before }
+/** 列表不存，照 src 再排一遍就是；内容改过也不会对不上。id 是正在放的那一段 */
+export interface Spot { src: Source; id: string; line: number; /** 停在这一段的结尾 */ end?: true }
+export interface Saved extends Spot { t: number; /** 从搜索、复习点进来看一眼的 */ peek?: true; /** 从播放页里点出去听别的之前 */ before?: Spot & { live?: true } }
 
-const BYS = ['search', 'heard', 'later', 'book', 'ask', 'link'] as const, nat = (x: unknown) => (typeof x === 'number' && x > 0 ? Math.floor(x) || 0 : 0);
-/** 是哪儿来的，认不出就当不知道：列表照样能放，顶上写现在这一段在哪 */
-function fixSrc(x: unknown): Source | null {
-  if (!isObj(x)) return null;
-  if (x.by === 'filter') return isObj(x.filter) && Array.isArray(x.filter.places) ? { by: 'filter', filter: fixFilter(x.filter, null), seed: nat(x.seed), ...(x.mix === true ? { mix: true } : {}) } : null;
-  if (x.by === 'unit') return typeof x.unit === 'string' && UNITS[x.unit] ? { by: 'unit', unit: x.unit } : null;
-  const by = BYS.find((b) => b === x.by); return by ? { by } : null;
+const nat = (x: unknown) => (typeof x === 'number' && x > 0 ? Math.floor(x) || 0 : 0);
+function fixSrc(x: unknown, id: string): Source {
+  if (isMade(id)) return { by: 'made' };
+  // 分两堆以前存的没写是哪一堆：看这一段在哪一堆
+  const level = isObj(x) && (x.level === 'easy' || x.level === 'hard') ? x.level : levelOf(id);
+  if (isObj(x) && x.by === 'mix' && SCENES.some((s) => s.no === x.scene)) return { by: 'mix', scene: x.scene as number, level };
+  if (isObj(x) && x.by === 'unit' && typeof x.unit === 'string' && UNITS[x.unit]) return { by: 'unit', unit: x.unit, level };
+  // 旧版挑出来的、搜索点进来的：就当是从那件事里放的
+  return { by: 'unit', unit: homeOf(id), level };
 }
-/** 撤掉了的、编号不对的几段拿掉；停着的那一段不在了，就停在它原来的位置。一段都不剩返回 null */
-function fixList(x: unknown): { src: Source | null; ids: string[]; at: number; line: number; end?: true } | null {
-  if (!isObj(x) || !Array.isArray(x.ids)) return null;
-  const was = nat(x.at), good = (id: unknown): id is string => typeof id === 'string' && (isMade(id) || !!headOf(id)), ids = x.ids.filter(good); if (!ids.length) return null;
-  const at = x.ids.slice(0, was).filter(good).length, same = good(x.ids[was]);
-  return { src: fixSrc(x.src), ids, at: Math.min(at, ids.length - 1), line: same ? nat(x.line) : 0, ...(same && x.end === true ? { end: true } : {}) };
+function fixSpot(x: unknown): Spot | null {
+  if (!isObj(x)) return null;
+  // 旧版存的是一整张列表
+  const id = typeof x.id === 'string' ? x.id : Array.isArray(x.ids) ? x.ids[nat(x.at)] : null;
+  if (typeof id !== 'string' || !(isMade(id) || headOf(id))) return null;
+  let src = fixSrc(x.src, id);
+  if (src.by !== 'made' && !queueOf(src).includes(id)) src = { by: 'unit', unit: homeOf(id), level: levelOf(id) };
+  return { src, id, line: nat(x.line), ...(x.end === true ? { end: true } : {}) };
 }
 export function fixSaved(x: unknown): Saved | null {
-  const list = fixList(x); if (!list || !isObj(x)) return null;
-  const b = isObj(x.before) ? x.before : null, was = fixList(b);
-  return { ...list, t: nat(x.t), ...(b && was ? { before: { ...was, loop: b.loop === 'clip' || b.loop === 'line' ? b.loop : 'list', ...(b.live === true ? { live: true } : {}), ...(b.once === true ? { once: true } : {}), ...(b.trial === true ? { trial: true } : {}) } } : {}) };
+  const now = fixSpot(x); if (!now || !isObj(x)) return null;
+  const was = isObj(x.before) && typeof x.before.id === 'string' ? fixSpot(x.before) : null;
+  return { ...now, t: nat(x.t), ...(x.peek === true ? { peek: true } : {}), ...(was ? { before: { ...was, ...((x.before as { live?: unknown }).live === true ? { live: true } : {}) } } : {}) };
 }

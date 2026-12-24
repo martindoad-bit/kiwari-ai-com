@@ -1,7 +1,7 @@
 /** 一段对话里谁用哪张脸。纯函数，规则在 faces.ts */
 import { unitOf } from '../content';
 import type { Clip, Line } from '../types';
-import { bare, FACES, ODD, PLAIN, type Voice } from './faces';
+import { ANYONE, bare, BEASTS, FACES, GRAVE, ME, ME_GRAVE, NEARBY, ODD, PLAIN, THINGS, USUAL, type Voice } from './faces';
 import voices from './voices.json';
 
 const V = voices as Record<string, string>;
@@ -21,17 +21,33 @@ export function homeOf(clip: Clip, line: Line): string {
   const i = clip.lines.indexOf(line);
   return clip.parts?.filter((p) => p.from <= i).at(-1)?.id ?? clip.id;
 }
-function match(id: string, speaker: string): string | undefined {
-  if (ODD.has(id)) return undefined;
-  const at = spots(id), voice = voiceOf(id, speaker), name = bare(speaker);
-  return FACES.find((r) => r.who.split(' ').includes(name) && (!r.at || r.at.split(' ').some((x) => at.includes(x))) && (!r.voice || r.voice === voice))?.face || undefined;
+const hit = (r: { who: string; at?: string }, names: string[], at: string[]) => { const who = r.who.split(' '); return (who[0] === '*' || names.some((n) => who.includes(n))) && (!r.at || r.at.split(' ').some((x) => at.includes(x))); };
+/** 能用哪几张，先挑前面的。物件只有一张 */
+function choices(id: string, speaker: string): string[] {
+  const at = spots(id), name = bare(speaker), names = [name, name.replace(/[A-Z]$/, '')], voice = voiceOf(id, speaker), grave = plain(id);
+  if (!name) return [`f-${USUAL[at[1]] ?? (grave ? NEARBY : ANYONE).none.split(' ')[0]}`].map((x) => x.replace(/^f-(i-)/, '$1'));
+  const thing = THINGS.find((r) => hit(r, names, at)); if (thing) return [thing.pic];
+  const odd = !grave && ODD.has(id), rule = (odd ? BEASTS : grave ? GRAVE : FACES).find((r) => hit(r, names, at) && (!r.voice || r.voice === voice)), any = odd ? BEASTS.at(-1)!.face : (grave ? NEARBY : ANYONE)[voice ?? 'none'];
+  // 动物轮着来，不然街坊全是水獭
+  const beasts = any.split(' '), k = odd ? [...id].reduce((n, x) => n + x.charCodeAt(0), 0) % beasts.length : 0, more = [...beasts.slice(k), ...beasts.slice(0, k)];
+  return [...(rule && rule.who !== '*' ? rule.face.split(' ') : []), ...more].map((f) => `f-${f}`);
 }
-/** 脸的名字；undefined 用素的。一段里两个人对上同一张脸，先说话的拿走 */
-export function faceOf(clip: Clip, line: Line): string | undefined {
+/** 一段里谁用哪张：照说话的先后挑，一人一张，不重样 */
+const casts = new WeakMap<Clip, Map<string, string>>();
+function castOf(clip: Clip): Map<string, string> {
+  const old = casts.get(clip); if (old) return old;
+  const got = new Map<string, string>(), used = new Map<string, Set<string>>();
+  for (const l of clip.lines) {
+    if (!l || l.isMe || l.origin) continue; const id = homeOf(clip, l), key = `${id}/${l.speaker}`; if (got.has(key)) continue;
+    const mine = used.get(id) ?? new Set<string>(), xs = choices(id, l.speaker), pic = xs.find((x) => !mine.has(x)) ?? xs[0]; mine.add(pic); used.set(id, mine); got.set(key, pic);
+  }
+  casts.set(clip, got); return got;
+}
+/** 气泡旁边的图（site/art 里的名字）：f-ting 一张脸，i-phone-call 一样东西。每个人都有 */
+export function picOf(clip: Clip, line: Line): string {
   const id = homeOf(clip, line);
-  if (clip.parts ? clip.parts.some((p) => plain(p.id)) : plain(id)) return undefined;
-  if (line.isMe) return 'huahua';
-  const face = match(id, line.speaker); if (!face) return undefined;
-  const first = line.origin ? undefined : clip.lines.find((l) => !l.isMe && l.speaker !== line.speaker && homeOf(clip, l) === id && match(id, l.speaker) === face);
-  return first && clip.lines.indexOf(first) < clip.lines.findIndex((l) => l.speaker === line.speaker && !l.isMe) ? undefined : face;
+  if (line.isMe) return `f-${(clip.parts ? clip.parts.some((p) => plain(p.id)) : plain(id)) ? ME_GRAVE : ME}`;
+  return castOf(clip).get(`${id}/${line.speaker}`) ?? choices(id, line.speaker)[0];
 }
+/** 脸的名字；物件是 undefined */
+export const faceOf = (clip: Clip, line: Line): string | undefined => { const p = picOf(clip, line); return p.startsWith('f-') ? p.slice(2) : undefined; };

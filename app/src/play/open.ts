@@ -1,52 +1,56 @@
-/** 从别的页面开始放：排好列表，去播放页。都要在点击里直接叫，不然 iPhone 不让出声 */
-import { getHas } from '../content';
-import { headOf, orderOf, poolOf, reorder, sceneNoOf, setFilter, setMix, startOf, visit, type Has } from '../engine';
-import { stored } from '../offline';
-import { later } from '../quiet';
+/** 从别的页面开始放，去播放页。都要在点击里直接叫，不然 iPhone 不让出声 */
+import { SCENES, UNITS } from '../content';
+import { headOf, visit } from '../engine';
 import { go } from '../router';
-import { getLearn, update } from '../store';
-import { UNITS, unitOf } from '../content';
-import type { Filter, Order, Place } from '../types';
-import { deck, type Source } from './deck';
+import { getLearn, setPrefs, update } from '../store';
+import { deck, nowId } from './deck';
+import { firstOf, homeOf, lastStay, lastWay, levelOf, pileOf, queueOf, stayKey, stayOf, type Source } from './list';
+import { PLAIN } from './steps';
 
-let has: Has | undefined;
-/** 地方页、找打开时叫一次：排列表时知道哪段里有手帐记过的东西，读好了叫一下 then。只有「记过的先」用得上，别的顺序等有空了再读 */
-export function ready(order: Order, then: () => void): () => void {
-  const get = () => getHas().then((h) => { has = h; then(); }, () => {});
-  if (order !== 'met') return later(get);
-  void get(); return () => {};
+/**
+ * 从一处的某一段放起。点名要哪一段的，从头；没点名的，从这一堆停的地方接着，没停过就从头一段没听过的。正放着的就是它，不打断。
+ * k 是哪件事、哪个地方（'1.1'、's1'）；pile 没点名时在哪几段里找
+ */
+function start(src: Exclude<Source, { by: 'made' }>, k: string, pile: string[], o: { clip?: string; line?: number; peek?: boolean }) {
+  const ids = queueOf(src), at = stayOf(getLearn(), k, src.level), id = o.clip && ids.includes(o.clip) ? o.clip : at?.clip ?? firstOf(getLearn(), pile); if (!id) return;
+  const v = deck.view, i = ids.indexOf(id), here = nowId(v) === id && !v.before && !v.ended && !v.bad && stayKey(v.src, v.ids, v.at) === stayKey(src, ids, i);
+  // 还是那一处：回到听，从停的地方接着。停在「轮到你」的，一改就自己接着放了，不用再点
+  if (here && o.line === undefined) { setPrefs({ way: PLAIN }); if (!deck.view.playing) deck.toggle(); } else deck.open(src, ids, i, { line: o.line ?? (!o.clip && at?.clip === id ? at.line : undefined), peek: o.peek && at?.clip !== id });
+  go('/play');
 }
-const placeOf = (id: string): Place => ({ scene: sceneNoOf(id), unit: id.includes('.L') ? null : unitOf(id) });
-
-/** 照这些条件排出来的列表 */
-export const listFor = (f: Filter, seed = 0): string[] => orderOf(getLearn(), f, has, seed);
-/** 按挑好的条件放。没网时只放存着的几段。id：从列表里的这一段开始。记住这次挑的；mix：在「找」里挑的、存下的一组，跟地方页各记各的。没有一段对得上时返回 false */
-export function playFilter(f: Filter, o: { id?: string; seed?: number; mix?: true } = {}): boolean {
-  const seed = o.seed ?? (f.order === 'rand' ? Math.floor(Math.random() * 1e6) : 0), all = listFor(f, seed), here = stored(all), ids = o.id && !here.includes(o.id) ? all : here, at = o.id ? Math.max(0, ids.indexOf(o.id)) : startOf(getLearn(), ids);
-  if (!ids.length) return false;
-  update((l) => { const n = (o.mix ? setMix : setFilter)(l, f); return f.places.length === 1 ? visit(n, /\./.test(f.places[0]) ? { scene: UNITS[f.places[0]].scene, unit: f.places[0] } : { scene: Number(f.places[0]), unit: null }) : n; });
-  deck.open({ by: 'filter', filter: f, seed, ...(o.mix ? { mix: true } : {}) }, ids, at); go('/play');
-  return true;
+/**
+ * 放这件事，拨着的那一堆（prefs.level）。没写 clip 就从那一堆停的地方接着；没放过的，从那一堆的头一段。放完接同一个地方的下一件，还是那一堆。
+ * clip：他从单子上点的那一段。开关只听他自己拨的：点了另一堆里的一段，放完这一段，接着放拨着的那一堆
+ */
+export function playUnit(unit: string, o: { clip?: string; line?: number } = {}) {
+  const h = UNITS[unit]; if (!h) return;
+  const level = o.clip ? levelOf(o.clip) : getLearn().prefs.level; update((l) => visit(l, { scene: h.scene, unit }));
+  start({ by: 'unit', unit, level }, unit, pileOf(unit, level), o);
 }
-/** 从找、听过的、手帐这些地方点开一段：临时插进来，放完这一段就回到原来那张列表。line：直接到第几句；不写，上次停在半路的就从那里接 */
-export function playList(by: Exclude<Source, { by: 'filter' }>, ids: string[], id: string, line?: number) {
-  const at = Math.max(0, ids.indexOf(id));
-  if (headOf(id)) update((l) => visit(l, placeOf(id)));
-  deck.open(by, ids, at, { line }); go('/play');
+/** 随便听听：一个地方里，一件事一段轮着来，也是拨着的那一堆 */
+export function playMix(scene: number) {
+  if (!SCENES.some((s) => s.no === scene)) return;
+  const src = { by: 'mix', scene, level: getLearn().prefs.level } as const; update((l) => visit(l, { scene, unit: null }));
+  start(src, `s${scene}`, queueOf(src), {});
 }
-/** 「听这些」：整张从头放完，再回到原来那张 */
-export const playAll = (by: Exclude<Source, { by: 'filter' }>, ids: string[]) => { deck.open(by, ids, 0, { all: true }); go('/play'); };
-/** 手帐里的句子（'book'、'book/last'…）、一件事的各种问法（'ask/1.1-Q1'）、你要说的（'say/1.1'） */
-export const playMade = (id: string, by: 'book' | 'ask') => { deck.open({ by }, [id], 0); go('/play'); };
-
-/** 只换顺序。去掉了的不会因此回来 */
-export function reorderNow(order: Order) {
-  const { ids, at, src } = deck.view, seed = Math.floor(Math.random() * 1e6), now = ids[at];
-  if (src?.by !== 'filter') { const x = reorder(ids, at, order, seed); deck.relist(x.ids, x.at); return; }
-  // 照条件挑的：「轮着来」要按听过没有重新排，不只是把地方错开
-  const f = { ...src.filter, order }, on = new Set(ids), all = listFor(f, seed).filter((x) => on.has(x)), i = order === 'seq' ? all.indexOf(now) : -1, got = new Set(all);
-  const rest = [...all.filter((x) => x !== now), ...ids.filter((x) => x !== now && !got.has(x))];
-  if (i >= 0) deck.relist([...rest.slice(0, i), now, ...rest.slice(i)], i, { ...src, filter: f, seed }); else deck.relist([now, ...rest], 0, { ...src, filter: f, seed });
-  update((l) => (src.mix ? setMix : setFilter)(l, { order }));
+/** 首页那张卡片：他自己点进去的最近一处（list.ts 的 lastStay），接着听、再听一遍、练一练。一处都没有，什么都不做 */
+export function resumeLast() {
+  const k = lastStay(getLearn()); if (!k) return;
+  const way = lastWay(getLearn(), k); if (way === 'drill') { go(`/drill/${k}`); return; }
+  if (deck.view.before) deck.goBack({ play: false });
+  if (k[0] === 's') playMix(Number(k.slice(1))); else playUnit(k, way === 'again' ? { clip: pileOf(k, getLearn().prefs.level)[0] } : {});
 }
-export { poolOf };
+/**
+ * 点开一段：搜索、听过的、复习里「去那段对话」。line 直接到第几句。只看这一段：不改那件事停在哪，也不动开关，这些地方看不见它是哪一堆的；放完接着放拨着的那一堆。
+ * 已经在播放页上的（词卡里的例句），听完、点返回，都回到刚才那里
+ */
+export function playClip(id: string, line?: number) {
+  const unit = homeOf(id), src = { by: 'unit', unit, level: levelOf(id) } as const; if (!headOf(id)) return;
+  if (location.hash.startsWith('#/play')) { deck.open(src, [id], 0, { line, aside: true }); return; }
+  start(src, unit, [], { clip: id, line, peek: true });
+}
+/** 复习的「连着放」：一句放两遍，第一遍没字，第二遍出字。keys 是复习里的键（n:…、q:…、m:…），对话不放进来 */
+export function playHands(keys: string[]) {
+  const xs = keys.filter((k) => k[0] !== 'c'); if (!xs.length) return;
+  deck.open({ by: 'made' }, [`hands/${xs.map(encodeURIComponent).join(',')}`], 0, { line: 0 }); go('/play');
+}

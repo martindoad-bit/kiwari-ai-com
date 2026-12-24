@@ -1,0 +1,1 @@
+.bn{display:flex;flex-direction:column;gap:16px;font-size:calc(17px*var(--fz));line-height:1.6} .bn>div{display:grid;grid-template-columns:1fr 1fr;gap:10px} .bn .btn{padding:0 8px}

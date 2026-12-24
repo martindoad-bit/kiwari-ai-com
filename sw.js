@@ -1,16 +1,16 @@
 /* 波波岛日语：App 外壳先缓存，内容优先用新的，录音和配图用过就留着（最多 800 条）。「存到手机」的另放一处，不会被挤掉。 */
-const VERSION = '4ed5ac681b';
+const VERSION = 'dcf21b2588';
 /** 录音和配图用过就一直用存下来的那份。换了录音或配图、文件名没变时，这里加 1，旧的才会丢掉重新读（下面 SAVED 的名字也要一起换） */
 const MEDIA_VERSION = 1;
 // 录音的仓库名字沿用上一版，已经存在手机里的不用重下
 const SHELL = 'k15-shell-' + VERSION, DATA = 'k15-data', MEDIA = 'k14-media-' + MEDIA_VERSION, MAX_MEDIA = 800;
 /** 「存到手机」存下来的（src/offline.ts 写进来，名字两边要一样）。只有用户自己点了才删 */
 const SAVED = 'k16-saved';
-const FILES = ["./index.html","./mark.svg","./manifest.webmanifest","./assets/Compare-DC89R57O.css","./assets/Compare-Um-ELBB5.js","./assets/homophones-DNSJzUzU.js","./assets/index-Bvd47ScO.css","./assets/index-C7SJCDs-.js","./assets/more-tabs-CeN2dFtu.css","./assets/more-tabs-Dngl_R-B.js","./assets/more-work-BJsrHHNa.js","./assets/more-work-BRTn6GY1.css"];
+const FILES = ["./index.html","./mark.svg","./manifest.webmanifest","./assets/End-CW_fKtwe.css","./assets/End-DYQsl13H.js","./assets/homophones-DNSJzUzU.js","./assets/index-CgC1CWml.css","./assets/index-DvV5O4uq.js","./assets/more-tabs-DgVM0a6Q.css","./assets/more-tabs-Dga83Wbq.js","./assets/more-work-CUkz7MIj.css","./assets/more-work-JHsQs8ZO.js"];
 /** 用到才下、下了一直留着的（背景人声）。跟录音放在一起，但是不会被挤掉 */
 const LATER = ["./assets/crowd-6-PmKYYmqD.mp3","./assets/crowd-9-DdK6unvb.mp3"];
 /** 现在的内容是哪一版（src/content.ts 的 V） */
-const CONTENT = '16.0';
+const CONTENT = '17.0';
 const current = (url) => new URL(url).searchParams.get('v') === CONTENT;
 
 // 名字不带版本的（index.html 等）要绕过浏览器自己的缓存去拿，不然刚发布时会把旧页面当成新外壳存下来

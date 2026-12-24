@@ -7,6 +7,9 @@ import { execSync } from 'node:child_process';
 const ROOT = path.resolve(import.meta.dirname, '..'), REPO = path.resolve(process.argv[2] ?? '');
 if (!fs.existsSync(path.join(REPO, 'audio'))) throw new Error('仓库目录不对：' + REPO);
 execSync('npm run build', { cwd: ROOT, stdio: 'inherit' });
+// 从已经上线的那一版出发：没提交的旧包先还原，不然「上一版」会认成自己刚打的那一包，线上那版的脚本被删掉，手里还是旧首页的人就是白屏
+const git = (a) => execSync(`git ${a}`, { cwd: REPO, stdio: 'pipe' });
+if (fs.existsSync(path.join(REPO, '.git'))) { git('checkout -q HEAD -- sw.js index.html 404.html assets'); git('clean -fdq assets'); }
 const D = path.join(ROOT, 'dist');
 const assets = fs.readdirSync(path.join(D, 'assets'));
 // 背景人声一份 180 KB，装的时候不下，用到再下

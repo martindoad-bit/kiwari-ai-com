@@ -8,7 +8,7 @@ export { study } from './study';
 export { ai } from './ai';
 export { talk } from './talk';
 export { tell } from './tell';
-export { book } from './book';
+export { review } from './review';
 export { find } from './find';
 export { askName, phrases } from './phrases';
 export { practice } from './practice';

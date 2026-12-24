@@ -1,55 +1,56 @@
 import { useEffect, useLayoutEffect, useState } from 'react';
-import { History, Map, NotebookPen, Search, Settings2, X } from 'lucide-react';
+import { Search, X } from 'lucide-react';
 import { common } from './copy';
 import { replace, usePath } from './router';
 import { stopOthers } from './audio';
 import { useLearn, useLost } from './store';
+import { moved } from './moved';
 import { titleOf } from './title';
-import { IconBtn, Link, Toaster } from './ui';
+import { IconBtn, Link, Pix, Toaster } from './ui';
 import { Missing } from './pages/ca-kit';
+import BrokenNote from './pages/BrokenNote';
+import { openSearch } from './pages/search-key';
 import { deck } from './play/deck';
 import MiniBar from './play/MiniBar';
 import { ErrorBoundary } from './ui/ErrorBoundary';
 import Home from './pages/Home';
 import Play from './pages/Play';
 import PlacePage from './pages/Place';
+import UnitPage from './pages/Unit';
 import { tabs, work } from './pages/packs';
 import { lazyPage } from './ui/lazy';
+import './App.css';
 
 // 首页、地方页、播放页一打开就有；别的几页晚一点读，第一次打开快些
-const Find = lazyPage(tabs, 'Find'), Book = lazyPage(tabs, 'Book'), Records = lazyPage(tabs, 'Records'), SettingsPage = lazyPage(tabs, 'Settings');
-const Tell = lazyPage(work, 'Tell'), Talk = lazyPage(work, 'Talk'), Phrases = lazyPage(work, 'Phrases'), QuickPage = lazyPage(work, 'Quick'), TestPage = lazyPage(work, 'Test'), BankPage = lazyPage(work, 'Bank');
+const Search17 = lazyPage(tabs, 'Search'), Review = lazyPage(tabs, 'Review'), Me = lazyPage(tabs, 'Me'), Downloads = lazyPage(tabs, 'Downloads'), Records = lazyPage(tabs, 'Records'), Known = lazyPage(tabs, 'Known'), SettingsPage = lazyPage(tabs, 'Settings');
+const Tell = lazyPage(work, 'Tell'), Talk = lazyPage(work, 'Talk'), Ask = lazyPage(work, 'Ask'), Say = lazyPage(work, 'Say'), Drill = lazyPage(work, 'Drill'), Try = lazyPage(work, 'Try'), BankPage = lazyPage(work, 'Bank'), ReviewGo = lazyPage(tabs, 'ReviewGo');
 
 const TABS = [
-  { to: '/', name: common.tabs.home, icon: Map, on: (p: string) => p === '/' || /^\/(scene|unit)\//.test(p) },
-  { to: '/find', name: common.tabs.find, icon: Search, on: (p: string) => p.startsWith('/find') },
-  { to: '/book', name: common.tabs.book, icon: NotebookPen, on: (p: string) => p.startsWith('/book') },
+  { to: '/', name: common.tabs.home, icon: 'map', on: (p: string) => p === '/' || /^\/(scene|unit|search)\b/.test(p) },
+  { to: '/review', name: common.tabs.review, icon: 'notebook', on: (p: string) => p.startsWith('/review') },
+  { to: '/me', name: common.tabs.me, icon: 'satchel', on: (p: string) => /^\/(me|known|records|settings|downloads)/.test(p) },
 ];
-/** 旧版的地址，有人存过书签 */
-function moved(p: string[], query: string): string | null {
-  if (p[0] === 'saved') return '/book';
-  if (p[0] === 'go' || p[0] === 'listen' || p[0] === 'stream') return '/play';
-  if (p[0] === 'scenes') return `/find${query ? `?${query}` : ''}`;
-  if (p[0] === 'play' && p[2] === 'say') return `/tell/${p[1]}`;
-  return null;
-}
-
 /** 占满整屏、不显示导航的页面 */
 function full(p: string[]) {
   if (p[0] === 'play') return <Play id={p[1]} line={p[2]} />;
   if (p[0] === 'tell' && p[1]) return <Tell key={p[1]} id={p[1]} />;
   if (p[0] === 'talk' && p[1]) return <Talk key={p[1]} id={p[1]} />;
-  if (p[0] === 'unit' && p[1] && p[2] === 'phrases') return <Phrases key={p[1]} id={p[1]} />;
-  if (p[0] === 'unit' && p[1] && p[2] === 'quick') return <QuickPage key={p[1]} id={p[1]} />;
-  if (p[0] === 'unit' && p[1] && p[2] === 'test') return <TestPage key={p[1]} id={p[1]} />;
+  if (p[0] === 'ask' && p[1]) return <Ask key={p[1]} id={p[1]} />;
+  if (p[0] === 'say' && p[1]) return <Say key={p[1]} unit={p[1]} />;
+  if (p[0] === 'drill' && p[1]) return <Drill key={p[1]} unit={p[1]} />;
+  if (p[0] === 'try' && p[1]) return <Try key={p[1]} unit={p[1]} />;
+  if (p[0] === 'review' && p[1] === 'go') return <ReviewGo />;
   if (p[0] === 'unit' && p[1] && p[2] === 'bank') return <BankPage key={p[1]} id={p[1]} />;
   return null;
 }
 function normal(p: string[]) {
-  if (p[0] === 'find') return <Find />;
+  if (p[0] === 'search') return <Search17 />;
+  if (p[0] === 'review') return <Review />;
+  if (p[0] === 'me') return <Me />;
+  if (p[0] === 'downloads') return <Downloads />;
   if (p[0] === 'scene' && p[1]) return <PlacePage key={p[1]} scene={Number(p[1])} />;
-  if (p[0] === 'unit' && p[1]) return <PlacePage key={p[1]} unit={p[1]} />;
-  if (p[0] === 'book') return <Book />;
+  if (p[0] === 'unit' && p[1]) return <UnitPage key={p[1]} unit={p[1]} />;
+  if (p[0] === 'known') return <Known />;
   if (p[0] === 'records') return <Records />;
   if (p[0] === 'settings') return <SettingsPage />;
   return p.length ? <Missing what={common.noPage} to="/" label={common.toHome} /> : <Home />;
@@ -70,11 +71,11 @@ function LostNote() {
 export default function App() {
   const { size } = useLearn().prefs, path = usePath();
   useEffect(() => { document.documentElement.dataset.size = String(size); }, [size]);
-  return <><ErrorBoundary at={path} onHome={() => { deck.clear(); replace('/'); }}><Pages /></ErrorBoundary><LostNote /></>;
+  return <><ErrorBoundary at={path} onHome={() => { deck.clear(); replace('/'); }}><Pages /></ErrorBoundary><LostNote /><BrokenNote /></>;
 }
 
 function Pages() {
-  const path = usePath(), [where, query = ''] = path.split('?'), parts = where.split('/').filter(Boolean), old = moved(parts, query);
+  const path = usePath(), parts = path.split('?')[0].split('/').filter(Boolean), old = moved(path);
   useEffect(() => { if (old) replace(old); else document.title = titleOf(path); }, [path, old]);
   // 用 layout：要赶在新页面自动放音之前停掉旧的。播放页的对话不停，下面有小播放条
   useLayoutEffect(() => { stopOthers(); scrollTo(0, 0); }, [path]);
@@ -82,19 +83,19 @@ function Pages() {
   const task = full(parts);
   if (task) return <>{task}<Toaster /></>;
   const nav = (icon: number) => TABS.map((t) => (
-    <Link key={t.to} to={t.to} aria-current={t.on(path) ? 'page' : undefined}><t.icon size={icon} /><span>{t.name}</span></Link>
+    <Link key={t.to} to={t.to} aria-current={t.on(path) ? 'page' : undefined}><Pix name={t.icon} size={icon} /><span>{t.name}</span></Link>
   ));
   return (
-    <div className="app">
+    // 手机上只有首页有这一条；别的页自己写标题，画一直画到顶
+    <div className={parts.length ? 'app inner' : 'app'}>
       <header className="mast"><div>
-        <Link className="brand" to="/" aria-label={common.brand}><img src="./mark.svg" alt="" />{common.app}</Link>
-        <nav aria-label={common.nav}>{nav(20)}</nav>
+        <Link className="brand" to="/" aria-label={common.brand}><Pix name="onigiri" size={34} />{common.app}</Link>
+        <nav aria-label={common.nav}>{nav(30)}</nav>
         <span className="grow" />
-        <Link className="iconbtn" to="/records" aria-current={path === '/records' ? 'page' : undefined} aria-label={common.records} title={common.records}><History size={22} /></Link>
-        <Link className="iconbtn" to="/settings" aria-current={path === '/settings' ? 'page' : undefined} aria-label={common.settings} title={common.settings}><Settings2 size={22} /></Link>
+        <Link className="iconbtn up" to="/search" onGo={openSearch} aria-label={common.names.search} title={common.names.search}><Search size={22} /></Link>
       </div></header>
       {normal(parts)}
-      <div className="bottom"><MiniBar /><nav className="tabbar" aria-label={common.nav}>{nav(24)}</nav></div>
+      <div className="bottom"><MiniBar /><nav className="tabbar" aria-label={common.nav}>{nav(34)}</nav></div>
       <Toaster />
     </div>
   );

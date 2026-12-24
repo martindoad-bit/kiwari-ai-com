@@ -1,4 +1,4 @@
-/** 「讲一遍」和记进手帐用的几条规则。纯函数 */
+/** 「复述」和收藏用的几条规则。纯函数 */
 import type { Clip } from '../types';
 import type { Spot } from '../ui/Tap';
 
@@ -16,7 +16,7 @@ export interface Key { line: number; spot: Spot; /** 写在按钮上的：词是
 export type Often = (id: string) => number;
 const some = () => 1;
 /**
- * 不看原文讲一遍时留在屏幕上的几个词：先要编辑挑好的（最多一半），再从台词里挑实词。
+ * 不看原文复述时留在屏幕上的几个词：先要编辑挑好的（最多一半），再从台词里挑实词。
  * 自己那几句里的、这段里反复说的、别处少见的在前；长对话每换一个地方至少给一个。照对话的先后排。
  */
 export function keysOf(clip: Pick<Clip, 'lines' | 'picks' | 'parts'>, often: Often = some, max = 8): Key[] {
@@ -36,7 +36,7 @@ export function keysOf(clip: Pick<Clip, 'lines' | 'picks' | 'parts'>, often: Oft
   return out.sort((a, b) => a.line - b.line || a.spot.s - b.spot.s);
 }
 
-/** AI 给的说法跟哪一句最像：记到手帐里时，带着那一句。看汉字、片假名对得上多少，「ました」这种哪句都有的几乎不算 */
+/** AI 给的说法跟哪一句最像：收藏时，带着那一句。看汉字、片假名对得上多少，「ました」这种哪句都有的几乎不算 */
 export function nearLine(clip: Pick<Clip, 'lines'>, ja: string): number {
   const pairs = (s: string) => { const t = s.replace(/[\s、。？！?!…〜ー]/g, ''); return new Set([...t].slice(0, -1).map((c, i) => c + t[i + 1])); }, a = pairs(ja);
   let best = Math.max(0, clip.lines.findIndex((l) => l.isMe)), most = 0.9;

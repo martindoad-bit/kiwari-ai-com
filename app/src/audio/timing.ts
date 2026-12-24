@@ -1,6 +1,6 @@
 /** 由时间算行号、倍速、停止点。都是纯函数，测试在 timing.test.ts */
 import { common } from '../copy';
-import type { Clip } from '../types';
+import type { Clip, Pace } from '../types';
 
 /**
  * 整段录音里，每一句开始之前都有一段空白。实测 1697 段、9195 句：
@@ -14,19 +14,17 @@ export const SEEK = 0.05;
 /** 只放一句时，在下一句开始之前这么多秒停 */
 export const STOP = 0.2;
 
-/**
- * 这一句该用的倍速：对方的话快的 1.18、慢的 0.8、平常的 1（基础档 0.88），自己的示范永远 1，再乘用户的倍速。
- * slow：没听懂以后放慢再听，对方的话再乘 0.85，最慢 0.68（再慢声音就糊了）。
- */
-export const rateOf = (clip: Pick<Clip, 'pace' | 'lv'>, isMe: boolean, speed: number, slow = false) => {
-  const pace = isMe ? 1 : clip.pace === 1 ? 1.18 : clip.pace === -1 ? 0.8 : clip.lv === 1 ? 0.88 : 1;
-  return (slow && !isMe ? Math.max(0.68, pace * 0.85) : pace) * speed;
-};
-
-/** 一句的「放慢」：再慢两成，到 0.72 为止；本来就慢的，也至少再慢一点。听着最合适的是每秒五六拍，「常见」乘 0.8 正好 */
-export const slower = (rate: number) => Math.max(FLOOR, Math.min(rate * 0.88, Math.max(0.72, rate * 0.8)));
-/** 倍速、放慢、本来就慢，几样乘在一起也不低于这个：再慢，促音和长音就糊了 */
-export const FLOOR = 0.6;
+/** 慢、平常、快各是几倍。全 App 只有这一处写着 */
+export const SPEED: Record<Pace, number> = { slow: 0.85, normal: 1, fast: 1.2 };
+/** 再慢，促音和长音就糊了；再快，机器念的听着就不像人了 */
+const SLOWEST = 0.7, FASTEST = 1.3;
+/** 场合里写着对方说得快、说得慢的，在他拨的速度上再乘一点。你说的那几句不乘 */
+export const factorOf = (clip: Pick<Clip, 'pace'> | null | undefined, isMe = false) => (isMe || !clip ? 1 : clip.pace === 1 ? 1.1 : clip.pace === -1 ? 0.85 : 1);
+export const paced = (factor: number, pace: Pace) => Math.min(FASTEST, Math.max(SLOWEST, SPEED[pace] * factor));
+/** 这一句放几倍。别的页面要「照现在的速度」放，用 audio/pace.ts 的 rateNow() */
+export const rateOf = (clip: Pick<Clip, 'pace'> | null | undefined, isMe: boolean, pace: Pace) => paced(factorOf(clip, isMe), pace);
+/** 「没听懂」的慢放：平常的八成。本来就拨在「慢」上的，再慢一点；拨在「快」上的，也从平常往下慢 */
+export const slowly = (rate: number) => Math.max(SLOWEST, Math.min(rate, 1) * 0.8);
 
 /** 放到第 t 秒时是第几句 */
 export function lineAt(starts: number[], t: number): number {

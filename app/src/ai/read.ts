@@ -40,7 +40,7 @@ export function waysOf(raw: string): Ways | null {
   return ways && (ways.length || note) ? { ways, note } : null;
 }
 
-/* ---------- 接着聊 ---------- */
+/* ---------- 和文桑聊 ---------- */
 export interface Reply extends Eg { /** 这件事说完了 */ end: boolean }
 export function replyOf(raw: string): Reply | null {
   const x = jsonIn(raw), e = x && eg(x);
@@ -61,7 +61,7 @@ export function reviewOf(raw: string, mine: string[]): Fix[] | null {
   })?.slice(0, 3) ?? null;
 }
 
-/* ---------- 讲一遍 ---------- */
+/* ---------- 复述 ---------- */
 export interface Feedback { /** 意思到了没有 */ reached: 'yes' | 'part' | 'no'; /** 听的人会理解成什么 */ got: string; fixes: Fix[]; /** 整件事自然地讲一遍 */ better: Eg | null }
 /** 没写明到没到、没说听成什么的，一律不算答了。said 不是他讲过的话，也不要：那是它编的 */
 export function feedbackOf(raw: string, text: string): Feedback | null {

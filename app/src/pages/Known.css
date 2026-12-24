@@ -1,0 +1,11 @@
+.kn{display:flex;flex-direction:column;gap:20px} .kn .ca-top{margin-bottom:-2px}
+/* 一个地方一页：上面一条画，名牌挂在左下角 */
+.kn-pic{position:relative;display:block} .kn-pic .sp{height:clamp(104px,16dvh,136px);border-bottom:2px solid var(--wood)}
+.kn-pic h2{position:absolute;left:12px;bottom:-13px;padding:2px 13px 3px;border:2px solid var(--wood);border-radius:12px;background:var(--cream);box-shadow:var(--up);font-size:calc(17px*min(var(--fz),1.3));font-weight:700;line-height:1.5}
+.kn-unit{padding:10px 14px 15px} .kn-pic+.kn-unit{padding-top:20px} .kn-unit+.kn-unit{border-top:1.5px dashed #dcbf93}
+.kn-name{display:flex;align-items:center;gap:11px;min-height:50px} .kn-name b{font-size:calc(17px*var(--fz));font-weight:700;line-height:1.4} .kn-name>.bl{margin-left:-2px}
+/* 花挨着花 */
+.kn-asks{display:flex;flex-wrap:wrap;gap:4px 18px;margin-top:2px} .kn-asks a{display:flex;align-items:center;gap:7px;min-height:44px;font-size:calc(16px*var(--fz));font-weight:600;line-height:1.35}
+.kn-won h2{margin:0 4px 9px;font-size:calc(16px*var(--fz));font-weight:700;line-height:1.4} .kn-won .rv-more{display:block;width:100%;min-height:48px;border-top:1.5px dashed var(--dash);font-size:15px;font-weight:700;color:var(--accent)}
+.kn-say{display:flex;align-items:center;gap:11px;padding:10px 14px 11px 12px} .kn-say+.kn-say{border-top:1.5px dashed var(--dash)} .kn-say>div{flex:1;min-width:0;overflow-wrap:anywhere} .kn-say p{font-size:calc(17px*var(--fz));font-weight:600;line-height:1.5} .kn-say small{display:block;font-size:calc(14.5px*var(--fz));line-height:1.45;color:var(--muted)} .kn-say time{white-space:nowrap;font-size:calc(13.5px*var(--fz));color:var(--accent)}
+@media(hover:hover){:is(.kn-name,.kn-asks a,.kn-say):hover{color:var(--accent-press)}}

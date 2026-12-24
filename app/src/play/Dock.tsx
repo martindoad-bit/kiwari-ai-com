@@ -1,90 +1,109 @@
-/** 播放页底下固定的三排：句子条；循环、前后段、前后句、放、倍速；四种放法和细调。上面的字归「字」管，声音都归这里管 */
-import { useEffect, useRef, useState, type CSSProperties, type MouseEvent, type PointerEvent, type ReactNode } from 'react';
-import { ArrowRight, Check, LoaderCircle, Pause, Play, Repeat, Repeat1, RotateCcw, SkipBack, SkipForward, SlidersHorizontal, StepBack, StepForward, X } from 'lucide-react';
+/** 播放页底下：句子条（旁边是「⋯」里开着的几样，点了就关）；没听懂、上一句、放、下一句、快慢；听、跟读、换你说。一段放完，底下两排换成接下来做什么 */
+import { useRef, useState, type CSSProperties, type PointerEvent } from 'react';
+import { AlarmClock, Headphones, Hourglass, LoaderCircle, Mic, Pause, Play, Repeat, RotateCcw, SkipForward, StepBack, StepForward } from 'lucide-react';
+import { turnPace } from '../audio/pace';
+import { UNITS } from '../content';
 import { common, play } from '../copy';
-import { cx, Kbd } from '../steps/practice';
+import { go } from '../router';
 import { getLearn, setPrefs, useLearn } from '../store';
-import type { Line, Way, WayName } from '../types';
-import { Sheet, who } from '../ui';
+import type { Line } from '../types';
+import { Btn, IconBtn, Seg, who } from '../ui';
+import { PaceMark } from '../ui/PaceMark';
+import { Settle } from '../ui/settle';
+import { thing } from '../world/things';
 import { deck, type DeckView } from './deck';
-import { slower } from '../audio/timing';
-import FineSheet, { left, SlowTick, Speeds } from './FineSheet';
-import { nowOf, type Main } from './now';
-import { wayName, WAYS } from './steps';
+import { turnFor } from './level';
+import { hasBoth, isMade, unitAt } from './list';
+import { lostNow } from './lost';
+import { atEnd, nowOf, type Main } from './now';
+import { MODES, playOf, wayOf, type Mode, type Play as How } from './steps';
 import './Dock.css';
 
-export const WAY_KEYS: WayName[] = ['flow', 'stop', 'echo', 'role'];
-const LOOPS: Way['loop'][] = ['list', 'clip', 'line'];
-const LOOP_ICON = { list: Repeat, clip: Repeat, line: Repeat1 };
-const MAIN: Record<Main, { icon: typeof Play; name: string; /** 图标底下写不写字：放、停认得出，别的要写 */ word?: true }> = {
+const MAIN: Record<Main, { icon: typeof Play; name: string }> = {
   load: { icon: LoaderCircle, name: play.main.pause }, pause: { icon: Pause, name: play.main.pause }, play: { icon: Play, name: play.main.play },
-  next: { icon: ArrowRight, name: play.main.next, word: true }, said: { icon: Check, name: play.main.said, word: true }, again: { icon: RotateCcw, name: play.main.again, word: true }, retry: { icon: RotateCcw, name: play.main.retry, word: true },
+  said: { icon: Play, name: play.main.said }, again: { icon: RotateCcw, name: play.main.again }, retry: { icon: RotateCcw, name: play.main.retry },
 };
+/** 每句停一下，只有「听」用得上：换去跟读、换你说再换回来，还照原来的 */
+let stops = false;
+export const setHow = (p: Partial<How>) => { const old = playOf(getLearn().prefs.way); if (old.mode === 'listen') stops = old.stop; setPrefs({ way: wayOf({ ...old, ...(p.mode === 'listen' && old.mode !== 'listen' ? { stop: stops } : {}), ...p }) }); };
+export const setMode = (mode: Mode) => setHow({ mode });
 
-const wayNow = () => getLearn().prefs.way;
-/** 换放法。循环哪一种、每段几遍、段间停多久，不跟着变 */
-export const pickWay = (k: WayName) => { const { loop, laps, rest } = wayNow(); setPrefs({ way: { ...WAYS[k], loop, laps, rest } }); };
-/** 按钮上只写一个数：开着「放慢」，就写真正放的那个 */
-const realSpeed = (v: DeckView, speed: number) => (v.slow ? Math.round(slower(speed) * 100) / 100 : speed);
-/** 单独循环着的一句也算「循环这句」 */
-const loopNow = (v: DeckView) => (v.solo?.loop ? 'line' : wayNow().loop);
-export const turnLoop = (v: DeckView) => { const loop = LOOPS[(LOOPS.indexOf(loopNow(v)) + 1) % LOOPS.length]; deck.unloop(); setPrefs({ way: { ...wayNow(), loop } }); return loop; };
-
-export default function Dock({ v, flash }: { v: DeckView; /** 放不出来、自己跳过去了：在那一行里说一声，过一会儿自己没有 */ flash: { text: string } }) {
-  const { prefs } = useLearn(), [sheet, setSheet] = useState<'fine' | 'speed' | null>(null);
-  const { clip } = v, now = nowOf(v, prefs.way), one = v.ids.length < 2, on = wayName(prefs.way), loop = loopNow(v), Loop = LOOP_ICON[loop], main = MAIN[now.main];
-  // 放不出来是要紧的，不让刚才那句说明盖住
-  const timer = useLeft(v), note = now.tone === 'bad' ? '' : flash.text, text = note || now.text;
+export default function Dock({ v, note }: { v: DeckView; /** 自己跳过去了：说一声，过一会儿自己没有 */ note: string }) {
+  const { prefs } = useLearn(), { clip } = v, how = playOf(prefs.way), hands = !!clip && isMade(clip.id), /** 广播、通知：里面没有「你」的话，「换你说」点了什么也不会发生，不摆 */ alone = !!clip && !clip.lines.some((l) => l.isMe), now = nowOf(v, deck.hasNext()), main = MAIN[now.main], word = now.main === 'said', said = now.note || note;
   return (
-    <footer className="pl-dock"><div>
-      <Strip lines={clip?.lines ?? []} now={clip ? v.line : null} played={v.furthest} range={v.range} />
-      <div className={cx('pl-now', now.tone)}>
-        <p>{v.range && now.tone === 'calm' && !note ? play.now.range(v.range[0] + 1, v.range[1] + 1) : text}{now.ring && !note ? <span className="pl-secs">{play.now.secs(Math.round(now.ring))}</span> : null}</p>
-        {v.range ? <button type="button" aria-label={play.now.rangeOff} title={play.now.rangeOff} onClick={() => deck.setRange(null)}><X size={16} strokeWidth={2.4} /></button> : null}
-        {timer && now.tone === 'calm' && !v.range && !note ? <small>{timer}</small> : null}
-      </div>
-      {/* 读屏：只念状态变了，不然每句都抢着念 */}
-      <p className="vh" role="status">{note || (now.tone !== 'calm' || v.waiting || v.ended || v.slept || v.offline ? now.text : '')}</p>
-      <div className="pl-keys">
-        <Key name={play.loop.short[loop]} label={play.loop.now(play.loop[loop])} k="L" className={cx(loop !== 'list' && 'set')} onClick={() => turnLoop(v)}><Loop /></Key>
-        <Key name={play.prevClip} disabled={one} onClick={deck.prev}><SkipBack fill="currentColor" /></Key>
-        <Key name={play.prevLine} k="←" disabled={!clip} onClick={deck.back}><StepBack fill="currentColor" /></Key>
-        <button type="button" className={cx('pl-main', now.main, now.tone, v.ended && !one && !v.before?.once && 'less')} aria-label={main.name} disabled={v.lost === 'missing'} onClick={() => deck.toggle()}>
-          {now.ring ? <svg className="pl-ring" key={`${v.line}/${v.round}/${v.phase}`} style={{ '--secs': `${now.ring}s` } as CSSProperties} aria-hidden="true"><rect pathLength={1} /></svg> : null}
-          <main.icon size={main.word ? 21 : 30} strokeWidth={main.word ? 2.6 : 2} fill={now.main === 'play' || now.main === 'pause' ? 'currentColor' : 'none'} className={now.main === 'load' ? 'spin' : undefined} aria-hidden="true" />
-          {main.word ? <span>{main.name}</span> : null}<Kbd>{common.spaceKey}</Kbd>
-        </button>
-        <Key name={play.nextLine} k="→" disabled={!deck.hasNext()} onClick={deck.forward}><StepForward fill="currentColor" /></Key>
-        <Key name={play.nextClip} k="↵" disabled={one} className={cx(v.ended && !v.before?.once && 'lead')} onClick={deck.next}><SkipForward fill="currentColor" /></Key>
-        <Key name={v.slow ? play.slow.name : play.speed} label={(v.slow ? play.slow.now : play.speedNow)(realSpeed(v, prefs.speed))} className={cx(v.slow ? 'slow' : prefs.speed !== 1 && 'set')} popup onClick={() => setSheet('speed')}><b>{realSpeed(v, prefs.speed)}×</b></Key>
-      </div>
-      <div className="pl-ways">
-        <div role="group" aria-label={play.ways.label}>
-          {WAY_KEYS.map((k, i) => <button key={k} type="button" aria-pressed={k === on} title={play.ways.about[k]} onClick={() => pickWay(k)}>{play.ways[k]}<Kbd>{i + 1}</Kbd></button>)}
+    <footer className="pl-dock">
+      <p className="pl-note" role="status">{said ? <span>{said}</span> : null}</p>
+      <div>
+        <div className="pl-line">
+          <Strip lines={clip?.lines ?? []} now={clip ? v.line : null} played={v.furthest} />
+          {how.loop ? <IconBtn label={play.menu.loop} aria-pressed onClick={() => setHow({ loop: false })}><Repeat size={19} /></IconBtn> : null}
+          {how.stop && !hands ? <IconBtn label={play.menu.stop} aria-pressed onClick={() => setHow({ stop: false })}><Hourglass size={18} /></IconBtn> : null}
+          {v.timer !== null ? <IconBtn label={play.menu.timer} aria-pressed onClick={() => deck.setTimer(null)}><AlarmClock size={19} /></IconBtn> : null}
         </div>
-        <button type="button" className={cx('pl-fine', !on && 'set')} aria-haspopup="dialog" onClick={() => setSheet('fine')}><SlidersHorizontal size={18} aria-hidden="true" />{play.fine.title}</button>
+        {/* 两套按钮换过来的时候，绿的换了意思的时候，都等一等再接点按。「没听懂」不等：两套里位置、意思都一样，人又常常慢半拍才按 */}
+        {atEnd(v) ? <End v={v} how={how} /> : <><div className="pl-keys">
+          <Btn small disabled={!clip} onClick={lostNow}>{common.names.lost}</Btn>
+          <Settle>
+            <IconBtn up label={common.prevLine} disabled={!clip} onClick={deck.back}><StepBack size={23} fill="currentColor" /></IconBtn>
+            {/* 还在读、正在放，点下去都是停，算一个意思 */}
+            <Settle on={now.main === 'load' ? 'pause' : now.main}><button type="button" className={`btn primary pl-main ${now.main}`} aria-label={main.name} disabled={v.bad === 'missing'} onClick={deck.toggle}>
+              {now.ring ? <Ring key={`${v.line}/${v.phase}`} secs={now.ring} /> : null}
+              {word ? main.name : <main.icon size={30} strokeWidth={2.2} fill={now.main === 'play' || now.main === 'pause' ? 'currentColor' : 'none'} className={now.main === 'load' ? 'spin' : undefined} aria-hidden="true" />}
+            </button></Settle>
+            <IconBtn up label={common.nextLine} disabled={!deck.hasNext()} onClick={deck.forward}><StepForward size={23} fill="currentColor" /></IconBtn>
+            <Btn small aria-label={play.paces.now(play.paces[prefs.pace])} className={prefs.pace === 'normal' ? undefined : 'set'} onClick={turnPace}><PaceMark pace={prefs.pace} /></Btn>
+          </Settle>
+        </div>
+        {hands ? null : <Settle><Seg label={play.modes.name} value={alone && how.mode === 'role' ? 'listen' : how.mode} options={MODES.filter((m) => m !== 'role' || !alone).map((m) => ({ v: m, name: play.modes[m] }))} onPick={setMode} /></Settle>}</>}
       </div>
-      {sheet === 'fine' ? <FineSheet v={v} onClose={() => setSheet(null)} /> : null}
-      {sheet === 'speed' ? <Sheet title={play.speed} onClose={() => setSheet(null)}><Speeds speed={prefs.speed} onPick={() => setSheet(null)} /><SlowTick v={v} /></Sheet> : null}
-    </div></footer>
+    </footer>
   );
 }
 
-const Key = ({ name, label = name, k, popup, className, children, ...p }: { name: string; label?: string; k?: string; popup?: boolean; className?: string; disabled?: boolean; onClick(e: MouseEvent): void; children: ReactNode }) => (
-  <button type="button" {...p} className={cx('pl-key', className)} aria-label={label} aria-haspopup={popup ? 'dialog' : undefined}>{children}<span>{name}</span>{k ? <Kbd>{k}</Kbd> : null}</button>
-);
+/** 还剩多久：一层浅色从左推到右，跟练一练的「下一句」是一个样子 */
+const Ring = ({ secs }: { secs: number }) => <i className="push" style={{ '--ms': `${secs * 1000}ms` } as CSSProperties} aria-hidden="true" />;
 
-/** 定时停还有多久 */
-function useLeft(v: DeckView): string {
-  const [, tick] = useState(0), on = typeof v.timer === 'number';
-  useEffect(() => { if (!on) return; const t = setInterval(() => tick((n) => n + 1), 10_000); return () => clearInterval(t); }, [on]);
-  return left(v.timer);
+/**
+ * 一段放完：「没听懂」还在原来的地方，说的是刚放完的；右边是绿的「下一段」，底下是再来一遍、换你说。
+ * 听一件事的时候，「下一段」上有一圈在走，走完自己接下去（deck 里的 linger）。
+ * 中间有时多一个「容易点」「难一点」（level.ts）：点了就是拨那个开关，马上从那一堆里放起，后面一直是那一堆。
+ * 拨着的这一堆一段不剩了，这件事就放完了：绿的是练一练，下一件写在旁边，不自己接。循环开着、后面没有了的，绿的是「再来一遍」。
+ */
+function End({ v, how }: { v: DeckView; how: How }) {
+  const t = play.end, clip = v.clip!, { level } = useLearn().prefs, role = how.mode === 'role', two = clip.lines.some((l) => l.isMe);
+  const more = !v.before && deck.hasMore(), step = deck.ahead(), done = !v.before && step.done, unit = unitAt(v.src, v.ids, v.at), after = unitAt(step.src, step.ids, step.to), to = done && more && after !== unit ? after : null;
+  const main = greenOf(v, how), turn = v.before || !hasBoth(unit) ? null : turnFor({ level, misses: v.misses, clean: v.clean, done });
+  const as = (m: Mode) => () => { setMode(m); deck.restart(); };
+  const again = <Btn key="again" onClick={deck.restart}><RotateCcw size={20} aria-hidden="true" />{t.again}</Btn>;
+  const next = to ? <Btn key="next" onClick={deck.nextThing}><span className="pl-to"><i>{t.thing}</i><i>{thing(to).name}</i></span></Btn> : more && !done ? <Btn key="next" onClick={deck.next}><SkipForward size={20} fill="currentColor" aria-hidden="true" />{t.next}</Btn> : null;
+  const mine = two ? <Btn key="mine" onClick={as(role ? 'listen' : 'role')}>{role ? <Headphones size={20} aria-hidden="true" /> : <Mic size={20} aria-hidden="true" />}{role ? t.listen : t.mine}</Btn> : null;
+  // 下一件的名字长，总在右边
+  const pair = (to ? [main === 'again' ? mine : again, next] : [main === 'again' ? null : again, main === 'next' ? null : next, mine]).filter(Boolean).slice(0, 2);
+  return (
+    <>
+      <div className={`pl-keys pl-end${turn ? ' three' : ''}`}>
+        <Btn small onClick={lostNow}>{common.names.lost}</Btn>
+        {turn ? <Settle on={turn}><Btn small onClick={() => { setPrefs({ level: turn }); deck.next(); }}>{t[turn]}</Btn></Settle> : null}
+        <Settle on={main}><Btn kind="primary" className="pl-main" onClick={main === 'drill' ? () => go(`/drill/${unit}`) : main === 'next' ? deck.next : deck.restart}>
+          {v.phase === 'rest' && v.playing ? <Ring secs={v.hush} /> : null}
+          {main === 'next' ? <SkipForward size={22} fill="currentColor" aria-hidden="true" /> : main === 'again' ? <RotateCcw size={22} aria-hidden="true" /> : null}{t[main]}
+        </Btn></Settle>
+      </div>
+      <div className={`pl-pair${to && pair.length > 1 ? ' thing' : ''}`}><Settle on={main}>{pair}</Settle></div>
+    </>
+  );
 }
+/** 一段放完，绿的是哪一个 */
+const greenOf = (v: DeckView, how: How): 'next' | 'again' | 'drill' => {
+  if (how.loop || v.before) return 'again';
+  if (!deck.ahead().done) return deck.hasMore() ? 'next' : 'again';
+  return UNITS[unitAt(v.src, v.ids, v.at)]?.asks ? 'drill' : 'again';
+};
 
 /** 格子比这还多就画成一条，不然细得看不清 */
 const MANY = 60;
 /** 句子条：对方的在上面，你的在下面。整条能按住拖：长对话一格只有几像素，按下去先看到是第几句，松手才放 */
-function Strip({ lines, now, played, range }: { lines: Line[]; now: number | null; played: number; range: [number, number] | null }) {
+function Strip({ lines, now, played }: { lines: Line[]; now: number | null; played: number }) {
   const box = useRef<HTMLDivElement>(null), [at, setAt] = useState<{ i: number; x: number } | null>(null), n = lines.length, plain = n > MANY;
   const find = (e: PointerEvent) => {
     const b = box.current!.getBoundingClientRect();
@@ -92,14 +111,14 @@ function Strip({ lines, now, played, range }: { lines: Line[]; now: number | nul
     const bars = [...box.current!.querySelectorAll('i')].map((x) => x.getBoundingClientRect()), hit = bars.findIndex((x) => e.clientX < x.right + 1), i = hit < 0 ? n - 1 : hit;
     setAt({ i, x: (bars[i].left + bars[i].right) / 2 - b.left });
   };
-  const here = at?.i ?? now, name = (i: number) => [who(lines[i]), play.at(i + 1)].filter(Boolean).join(' · ');
+  const here = at?.i ?? now, name = (i: number) => [lines[i] ? who(lines[i]) : '', play.at(i + 1)].filter(Boolean).join(' · ');
   if (!n) return <div className="pl-strip" />;
   return (
-    <div className={cx('pl-strip', plain ? 'plain' : n > 30 ? 'most' : n > 16 && 'many')} ref={box} role="slider" tabIndex={0} aria-label={play.strip} aria-valuemin={1} aria-valuemax={n} aria-valuenow={(now ?? 0) + 1} aria-valuetext={name(now ?? 0)}
+    <div className={`pl-strip${plain ? ' plain' : n > 30 ? ' most' : n > 16 ? ' many' : ''}`} ref={box} role="slider" tabIndex={0} aria-label={play.strip} aria-valuemin={1} aria-valuemax={n} aria-valuenow={(now ?? 0) + 1} aria-valuetext={name(now ?? 0)}
       onPointerDown={(e) => { if (e.button) return; e.currentTarget.setPointerCapture(e.pointerId); find(e); }} onPointerMove={(e) => { if (at) find(e); }} onPointerUp={() => { if (at) { setAt(null); deck.playFrom(at.i); } }} onPointerCancel={() => setAt(null)}>
       {at ? <span className="pl-tip" style={{ left: `clamp(56px, ${at.x}px, 100% - 56px)` }}>{name(at.i)}</span> : null}
       {plain ? <b><i style={{ width: `${(((here ?? 0) + 1) / n) * 100}%` }} /></b> : lines.map((l, i) => (
-        <span key={i} style={{ flexGrow: Math.min(24, Math.max(10, l.ja.length)) }}><i className={cx(l.isMe && 'me', i === here && 'now', i < played && 'past', range && (i < range[0] || i > range[1]) && 'out')} /></span>
+        <span key={i} style={{ flexGrow: Math.min(24, Math.max(10, l.ja.length)) }}><i className={`${l.isMe ? 'me' : ''}${i === here ? ' now' : ''}${i < played ? ' past' : ''}`} /></span>
       ))}
     </div>
   );

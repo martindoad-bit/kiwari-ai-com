@@ -1,39 +1,42 @@
 import { describe, expect, it } from 'vitest';
-import { after, enter, straight, wayName, WAYS, type Act, type Ctx } from './steps';
 import type { Way } from '../types';
+import { after, enter, goesOn, isEcho, playOf, restOf, straight, wayOf, type Act, type Ctx, type Play } from './steps';
 
 const lines = [{ isMe: false, ja: '袋はご利用ですか' }, { isMe: true, ja: '大丈夫です' }, { isMe: false, ja: '108円です' }, { isMe: true, ja: 'はい' }];
-const ctx = (way: Partial<Way>, range: [number, number] | null = null): Ctx => ({ way: { ...WAYS.flow, ...way }, lines, len: () => 2, range });
+const ctx = (p: Partial<Play> = {}, o: Partial<Ctx> = {}): Ctx => ({ play: { mode: 'listen', stop: false, loop: false, ...p }, lines, len: () => 2, ...o });
 /** 一直往下走，记下每一步。等他点的地方当成点了 */
-const walk = (c: Ctx, n: number) => {
-  const out: string[] = []; let a: Act = enter(c, c.range?.[0] ?? 0);
+const walk = (c: Ctx, n = 20) => {
+  const out: string[] = []; let a: Act = enter(c, 0);
   while (out.length < n) {
     if (a.do === 'end') { out.push('end'); break; }
     if (a.do === 'line') { out.push(`${a.line}${a.round > 1 ? `x${a.round}` : ''}`); a = after(c, a); }
-    else { if (a.as === 'turn') out.push(`${a.do}!${a.line}`); else if (a.do === 'wait') out.push('…'); a = a.then; }
+    else { if (a.do === 'wait') out.push(a.as === 'turn' ? `?${a.line}` : '…'); else if (a.as === 'echo') out.push('~'); a = a.then; }
   }
   return out.join(' ');
 };
 describe('一句放完以后', () => {
-  it('平常一句接一句', () => expect(walk(ctx({}), 9)).toBe('0 1 2 3 end'));
-  it('每句放三遍', () => expect(walk(ctx({ times: 3 }), 7)).toBe('0 0x2 0x3 1 1x2 1x3 2'));
-  it('一句一停，最后一句放完就结束', () => expect(walk(ctx(WAYS.stop), 20)).toBe('0 … 1 … 2 … 3 end'));
-  it('接话：你的话停下来等，说完放一遍示范；光应一声的照放', () => expect(walk(ctx(WAYS.role), 20)).toBe('0 wait!1 1 2 3 end'));
-  it('接话不要示范', () => expect(walk(ctx({ ...WAYS.role, mine: 'quiet' }), 20)).toBe('0 wait!1 2 3 end'));
-  it('接话时每句放两遍，示范只放一遍', () => expect(walk(ctx({ ...WAYS.role, times: 2 }), 7)).toBe('0 0x2 wait!1 1 2 2x2 3'));
-  it('接话不等人：按这句的长度留空', () => { const a = enter(ctx({ mine: 'quiet' }), 1); expect(a).toMatchObject({ do: 'hush', as: 'turn', line: 1 }); expect((a as { secs: number }).secs).toBeGreaterThan(2.5); });
-  it('这句循环', () => expect(walk(ctx({ loop: 'line' }), 3)).toBe('0 0 0'));
-  it('这句循环，接话时轮到你：先说，再放示范，一直这样', () => { const c = ctx({ ...WAYS.role, loop: 'line' }); expect(after(c, { line: 1, round: 1 })).toMatchObject({ do: 'hush', then: { do: 'wait', as: 'turn', line: 1, then: { do: 'line', model: true } } }); });
-  it('跟读：光应一声的不留空；开着放慢，换口气的时间长一点', () => { expect(after(ctx(WAYS.echo), { line: 3, round: 1 }).do).toBe('end'); expect(after({ ...ctx({ gap: 0 }), slow: true }, { line: 0, round: 1 })).toMatchObject({ secs: 0.8 }); });
-  it('这段循环', () => expect(walk(ctx({ loop: 'clip' }), 6)).toBe('0 1 2 3 0 1'));
-  it('只放第 2 到第 3 句', () => expect(walk(ctx({}, [1, 2]), 5)).toBe('1 2 1 2 1'));
-  it('只放一句，这句又是你的：接话时也不会死循环', () => expect(walk(ctx(WAYS.role, [1, 1]), 3)).toBe('wait!1 1 1'));
-  it('留空跟句子长短走', () => expect(after(ctx({ gap: 1.5 }), { line: 0, round: 1 })).toMatchObject({ do: 'hush', secs: 0.8 + 2 * 1.3 }));
+  it('听：一句接一句', () => expect(walk(ctx())).toBe('0 1 2 3 end'));
+  it('每句停一下，最后一句放完就结束', () => expect(walk(ctx({ stop: true }))).toBe('0 … 1 … 2 … 3 end'));
+  it('换你说：你的话停下来等，说完放一遍示范；光应一声的照放', () => expect(walk(ctx({ mode: 'role' }))).toBe('0 ?1 1 2 3 end'));
+  it('跟读：只在你的话后面空着，店员的敬语不用跟，光应一声的也不用', () => expect(walk(ctx({ mode: 'echo' }))).toBe('0 1 ~ 2 3 end'));
+  it('跟读一段你没开口的（广播、问法）：每句后面都空着', () => expect(walk(ctx({ mode: 'echo' }, { lines: lines.filter((l) => !l.isMe) }))).toBe('0 ~ 1 ~ end'));
+  it('整段里你只应了一声的：那一声也算', () => { const c = ctx({ mode: 'role' }, { lines: [lines[0], lines[3]] }); expect(walk(c)).toBe('0 ?1 1 end'); expect(isEcho({ ...c, play: { ...c.play, mode: 'echo' } }, 1)).toBe(true); });
+  it('连着放：一句两遍，中间空一句', () => { const c = ctx({}, { twice: true }); expect(walk(c)).toBe('0 0x2 1 1x2 2 2x2 3 3x2 end'); expect(after(c, { line: 0, round: 1 })).toMatchObject({ do: 'hush', secs: 2 }); });
+  it('慢：每句后面多停半句；跟读空几秒跟句子长短走', () => {
+    expect([after(ctx({}, { slow: true }), { line: 0, round: 1 }), after(ctx(), { line: 0, round: 1 }), after(ctx({ mode: 'echo' }), { line: 1, round: 1 })].map((a) => a.do === 'hush' && a.secs)).toEqual([1, 0.4, 0.8 + 2 * 1.3]);
+  });
 });
-it('认得出四种放法；循环不影响', () => {
-  expect(wayName(WAYS.echo)).toBe('echo'); expect(wayName({ ...WAYS.stop, loop: 'line' })).toBe('stop'); expect(wayName({ ...WAYS.flow, times: 2 })).toBeNull();
+describe('记录里的开关', () => {
+  const all: Play[] = [{ mode: 'listen', stop: false, loop: false }, { mode: 'listen', stop: true, loop: true }, { mode: 'echo', stop: false, loop: false }, { mode: 'role', stop: false, loop: true }];
+  it('写进去再读出来是一样的', () => expect(all.map((p) => playOf(wayOf(p)))).toEqual(all));
+  it('以前拨过的，归到最像的一种；循环一句的，不循环了', () => {
+    const way = (w: Partial<Way>) => playOf({ loop: 'list', times: 1, gap: 0, mine: 'play', next: true, laps: 1, rest: 1, ...w } as Way);
+    expect(way({ gap: 2, times: 3, laps: 2 })).toEqual({ mode: 'echo', stop: false, loop: false }); expect(way({ mine: 'quiet', loop: 'line' })).toEqual({ mode: 'role', stop: false, loop: false }); expect(way({ gap: 'wait' }).stop).toBe(true);
+  });
+  it('换你说、每句停一下，走完一段停下', () => expect(all.map(goesOn)).toEqual([true, false, true, false]));
 });
 it('中间不停的才放整段录音', () => {
   const t = { track: { path: 'a', starts: [0] } };
-  expect([straight(ctx({}), t), straight(ctx({ times: 2 }), t), straight(ctx({}), { track: null }), straight(ctx({}, [0, 1]), t)]).toEqual([true, false, false, false]);
+  expect([straight(ctx(), t), straight(ctx({ loop: true }), t), straight(ctx({ stop: true }), t), straight(ctx({}, { slow: true }), t), straight(ctx({}, { twice: true }), t), straight(ctx(), { track: null })]).toEqual([true, true, false, false, false, false]);
 });
+it('段和段之间，够看一眼场合', () => expect([restOf(''), restOf('一'.repeat(24)), restOf('一'.repeat(99))]).toEqual([2, 2.8, 3.5]));

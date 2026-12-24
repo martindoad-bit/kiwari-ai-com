@@ -1,35 +1,25 @@
-/** 岛上：接着听、街区地图、别的地方 */
+/** 首页 */
+import type { What, When } from '../review/home';
 import { common } from './common';
+import { place } from './place';
 
 const { names } = common;
+const WHEN: Record<When, string> = { 1: '昨天', 2: '前天', days: '前几天', long: '前一阵' };
+const WHAT: Record<What, string> = { ear: `${names.lost}的`, say: `${names.unsaid}的`, word: '不认识的', keep: `${names.keep}的`, did: '练过的' };
 
 export const home = {
-  /** 只有第一次打开才有这一句 */
-  first: '点一处，听听那里的人在说什么',
+  /** 光看名牌想不到里面有什么的，下面补一行小字，两三个词。大场景的号 → 小字 */
+  subs: { 0: '数字、片假名', 1: '超市、衣服', 3: '聊天', 4: '打车、酒店', 6: '快递、报修', 8: '紧急情况', 10: '打电话', 11: '手续、手机卡', 12: '租房', 15: '洗衣、健身' } as Record<string, string>,
+  /** 木头卡片底下多出来的一行，有才出。日子得是真的那天 */
+  tryNew: (name: string) => `${name}，${place.tryNew}`,
+  last: (what: What, when: When) => `${WHEN[when]}${WHAT[what]}`,
 
-  resume: names.resume,
-  /** 停在哪：「诊所，停在第 8 句」。还没放过一句的只写名牌 */
-  at: (sign: string, line: number) => (line > 1 ? `${sign}，停在第 ${line} 句` : sign),
-  /** 上次放完了停下的，点了从头放 */
-  ended: (sign: string, book: boolean) => (book ? `${sign}，从头放` : `${sign}，这段再听一遍`),
-  /** 不是对话，是一件事的各种问法：「定食屋，对方会怎么说」 */
-  made: (sign: string, what: string) => `${sign}，${what}`,
+  /** 没网的时候。lit：有下载过的地方，别的都暗着 */
+  off: '没网',
+  lit: '没网，亮着的能听',
 
-  /** 读屏：地图、名牌（「诊所，看病」） */
-  map: '街区地图',
-  spot: (sign: string, name: string) => `${sign}，${name}`,
+  /** 读屏 */
+  map: '街区',
   others: '别的地方',
-
-  /** 卡片下面一排：没听完的，和常听的几组。点一组就放 */
-  half: (n: number) => `没听完的 ${n} 段`,
-  strip: names.often,
-  playGroup: (name: string) => `${names.playThese}：${name}`,
-  /** 读屏：存在手机里的 */
-  saved: '没网也能听',
-
-  /** 一行小字入口，有才出 */
-  mine: '你听过、记过的',
-  heard: (n: number) => `${names.heard} ${n} 段`,
-  later: (n: number) => `${names.later}的 ${n} 段`,
-  book: (n: number) => `${names.book}里的 ${n} 条`,
+  spot: (sign: string, sub?: string) => (sub ? `${sign}，${sub}` : sign),
 };

@@ -1,6 +1,6 @@
 /** 公共界面零件。新零件先看这里有没有，没有再加在自己的文件里。 */
 import { Fragment, useEffect, useLayoutEffect, useRef, useState, type AnchorHTMLAttributes, type ButtonHTMLAttributes, type ReactNode } from 'react';
-import { ArrowLeft, X, type LucideIcon } from 'lucide-react';
+import { ChevronLeft, X, type LucideIcon } from 'lucide-react';
 import { common } from '../copy';
 import * as icons from '../data/icons';
 import { go, layer } from '../router';
@@ -13,13 +13,27 @@ import { chunks } from './zh';
 const ICONS = icons as Record<string, LucideIcon | undefined>;
 const cx = (...a: (string | false | undefined)[]) => a.filter(Boolean).join(' ');
 
-type BtnProps = ButtonHTMLAttributes<HTMLButtonElement> & { kind?: 'primary' | 'secondary' | 'soft' | 'text'; wide?: boolean; small?: boolean };
-export const Btn = ({ kind = 'secondary', wide, small, className, ...p }: BtnProps) => (
-  <button type="button" {...p} className={cx('btn', kind, wide && 'wide', small && 'small', className)} />
+type BtnProps = ButtonHTMLAttributes<HTMLButtonElement> & { kind?: 'primary' | 'secondary' | 'soft' | 'text'; wide?: boolean; small?: boolean; /** 一页里最要紧的那个 */ big?: boolean };
+export const Btn = ({ kind = 'secondary', wide, small, big, className, ...p }: BtnProps) => (
+  <button type="button" {...p} className={cx('btn', kind, wide && 'wide', small && 'small', big && 'big', className)} />
 );
-export const IconBtn = ({ label, className, ...p }: ButtonHTMLAttributes<HTMLButtonElement> & { label: string }) => (
-  <button type="button" {...p} aria-label={label} title={label} className={cx('iconbtn', className)} />
+/** up：单独放着的，带木头边 */
+export const IconBtn = ({ label, up, className, ...p }: ButtonHTMLAttributes<HTMLButtonElement> & { label: string; up?: boolean }) => (
+  <button type="button" {...p} aria-label={label} title={label} className={cx('iconbtn', up && 'up', className)} />
 );
+
+/** GPT 画的像素小图（site/art/i-*.webp，tools/make-art.py 压的）。只是画，名字另外写出来。没网、读不到时不出破图，地方照样占着 */
+export const Pix = ({ name, size = 48, className }: { name: string; size?: number; className?: string }) => <img className={cx('pix', className)} src={`./art/i-${name}.webp`} alt="" width={size} height={size} draggable={false} onError={(e) => { e.currentTarget.style.visibility = 'hidden'; }} />;
+/** 凹进去的一条，里面挑一个。左右键能换 */
+export function Seg<T extends string | number>({ label, value, options, onPick, className }: { /** 读屏念的名字 */ label: string; value: T | null; options: { v: T; name: ReactNode; label?: string }[]; onPick(v: T): void; className?: string }) {
+  const at = options.findIndex((o) => o.v === value), box = useRef<HTMLDivElement>(null);
+  const move = (d: number) => { const i = (Math.max(0, at) + d + options.length) % options.length; onPick(options[i].v); (box.current?.children[i] as HTMLElement | undefined)?.focus(); };
+  return (
+    <div className={cx('seg', className)} role="radiogroup" aria-label={label} ref={box} onKeyDown={(e) => { const d = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0; if (d) { e.preventDefault(); move(d); } }}>
+      {options.map((o, i) => <button key={o.v} type="button" role="radio" aria-checked={i === at} aria-label={o.label} tabIndex={i === Math.max(0, at) ? 0 : -1} onClick={() => onPick(o.v)}>{o.name}</button>)}
+    </div>
+  );
+}
 
 /**
  * 去某个页面，用真的链接：普通点击走 go（记得返回到哪），⌘、Ctrl、中键、右键照浏览器的来。
@@ -79,7 +93,7 @@ export const Ja = ({ p, kana }: { p: Text; kana?: boolean | 'line' }) => {
   const style = readingStyle(p, kana);
   return (
     <>
-      {style === 'line' ? <span className="kana" lang="ja">{p.kana}</span> : null}
+      {style === 'line' && p.kana !== p.ja ? <span className="kana" lang="ja">{p.kana}</span> : null}
       <span className={cx('ja', style === 'mark' && 'rb', !p.ruby && p.ja.length > 8 && 'any')} lang="ja">
         {p.ruby ? <Marks ruby={p.ruby} kana={style === 'mark'} /> : p.ja}
       </span>
@@ -109,7 +123,7 @@ export const Task = ({ title, sub, along, onClose, right, foot, children, closeI
   return (
   <div className="task" ref={box}>
     <header className="taskbar"><div>
-      <IconBtn label={closeIcon === 'x' ? common.exit : common.back} onClick={onClose}>{closeIcon === 'x' ? <X /> : <ArrowLeft />}</IconBtn>
+      <IconBtn up label={closeIcon === 'x' ? common.exit : common.back} onClick={onClose}>{closeIcon === 'x' ? <X size={22} /> : <ChevronLeft size={24} />}</IconBtn>
       <div className="mid"><strong role="heading" aria-level={1} ref={name}>{title}</strong>{sub ? <small>{sub}</small> : null}</div>
       <div>{right}</div>
     </div>{along ? <span className="along" role="img" aria-label={along.label}><i style={{ width: `${doneOf(along) * 100}%` }} /></span> : null}</header>
@@ -152,7 +166,7 @@ export const Sheet = ({ title, onClose, children }: { title: string; onClose: ()
   return (
     <div className="scrim" onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}>
       <div className="sheet" role="dialog" aria-modal="true" aria-label={title} tabIndex={-1} ref={box}>
-        <header><h2 className="h2">{title}</h2><IconBtn label={common.close} onClick={onClose}><X /></IconBtn></header>
+        <header><h2 className="h2">{title}</h2><IconBtn up label={common.close} onClick={onClose}><X size={22} /></IconBtn></header>
         {children}
       </div>
     </div>

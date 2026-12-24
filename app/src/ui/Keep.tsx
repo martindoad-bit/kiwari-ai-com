@@ -1,29 +1,26 @@
-/** 「记下来」：点一下进手帐。刚记的再点一下拿出来；以前就记着的，点了不删，说一声在哪。全 App 只有这一套 */
-import { useRef } from 'react';
+/** 「收藏」：点一下收，再点一下拿掉。拿掉的在关掉页面之前都记着，再点回来，写过的备注、文桑的回答还在。全 App 只有这一套 */
 import { BookmarkCheck, BookmarkPlus } from 'lucide-react';
 import { common } from '../copy';
 import { toggleNote, useKept, type NewNote } from '../notes';
 import { getLearn } from '../store';
-import { Btn, IconBtn, toast } from '.';
+import { Btn, IconBtn } from '.';
 
-/** [记着没有, 点一下] */
+const gone = new Map<string, NewNote>();
+/** [收着没有, 点一下] */
 export function useKeep(note: NewNote): [boolean, () => void] {
-  const kept = useKept()(note.id), fresh = useRef<string | null>(null);
+  const kept = useKept()(note.id);
   return [kept, () => {
     const had = getLearn().book.find((n) => n.id === note.id);
-    // 写过备注、存着文桑的回答的，一下就没了，找不回来；以前记的，也不在这里删
-    if (had && (fresh.current !== note.id || had.mine || had.again || (had.why ?? '').includes('\n\n'))) { toast(common.keptStay); return; }
-    const first = !getLearn().book.length;
-    fresh.current = toggleNote(note) ? note.id : null;
-    if (first && fresh.current) toast(common.keptFirst);
+    if (had) gone.set(note.id, had);
+    toggleNote(had ?? gone.get(note.id) ?? note);
   }];
 }
-export function Keep({ note, small = true, kind = 'soft', label, wide }: { note: NewNote; small?: boolean; kind?: 'soft' | 'secondary' | 'primary' | 'text'; /** 没记时写什么，不写就是「记下来」 */ label?: string; wide?: boolean }) {
+export function Keep({ note, small = true, kind = 'soft', label, wide }: { note: NewNote; small?: boolean; kind?: 'soft' | 'secondary' | 'primary' | 'text'; /** 没收时写什么，不写就是「收藏」 */ label?: string; wide?: boolean }) {
   const [kept, press] = useKeep(note);
-  return <Btn kind={kept ? 'text' : kind} small={small} wide={wide} aria-pressed={kept} onClick={press}>{kept ? <BookmarkCheck size={18} /> : <BookmarkPlus size={18} />}{kept ? common.kept : label ?? common.keep}</Btn>;
+  return <Btn kind={kept ? 'text' : kind} small={small} wide={wide} aria-pressed={kept} onClick={press}>{kept ? <BookmarkCheck size={18} /> : <BookmarkPlus size={18} />}{kept ? common.names.kept : label ?? common.names.keep}</Btn>;
 }
 /** 只有图标的，放在一行的右边 */
 export function KeepMark({ note, className }: { note: NewNote; className?: string }) {
   const [kept, press] = useKeep(note);
-  return <IconBtn className={className} label={common.keepLine(note.ja)} aria-pressed={kept} onClick={(e) => { e.stopPropagation(); press(); }}>{kept ? <BookmarkCheck size={20} /> : <BookmarkPlus size={20} />}</IconBtn>;
+  return <IconBtn className={className} label={`${common.names.keep}：${note.ja}`} aria-pressed={kept} onClick={(e) => { e.stopPropagation(); press(); }}>{kept ? <BookmarkCheck size={20} /> : <BookmarkPlus size={20} />}</IconBtn>;
 }

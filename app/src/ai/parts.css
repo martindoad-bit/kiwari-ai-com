@@ -16,7 +16,7 @@
 .wen-line .ja{font-size:calc(19px*var(--fz));line-height:1.55;font-weight:500} .wen-line .zh{font-size:calc(15px*var(--fz));line-height:1.6;color:var(--muted)}
 
 /* 值得改的几处 */
-.wen-fixes li{padding:12px 14px 6px} .wen-fixes li+li{border-top:1px solid var(--line)} .wen-fixes .was{display:flex;align-items:baseline;gap:8px;margin-bottom:6px;font-size:calc(15px*var(--fz));color:var(--muted);overflow-wrap:anywhere} .wen-fixes .was small{flex:none;font-size:calc(14px*var(--fz))} .wen-fixes .why{margin-top:4px;font-size:calc(15px*var(--fz));line-height:1.6} .wen-fixes .btn{margin-left:-10px}
+.wen-fixes li{padding:12px 14px 6px} .wen-fixes li+li{border-top:1.5px dashed var(--dash)} .wen-fixes .was{display:flex;align-items:baseline;gap:8px;margin-bottom:6px;font-size:calc(15px*var(--fz));color:var(--muted);overflow-wrap:anywhere} .wen-fixes .was small{flex:none;font-size:calc(14px*var(--fz))} .wen-fixes .why{margin-top:4px;font-size:calc(15px*var(--fz));line-height:1.6} .wen-fixes .ca-tool{margin:8px 0 8px}
 
 /* 回答：中文里夹着能点的日文 */
 .wen-prose{font-size:calc(17px*var(--fz));line-height:1.75;overflow-wrap:anywhere;user-select:text;-webkit-user-select:text} .wen-prose p+p{margin-top:4px}

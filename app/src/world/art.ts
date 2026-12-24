@@ -1,26 +1,36 @@
-/** 哪个地方、哪段对话配哪张画。改图只改这里。图在 site/art/，由 tools/make-art.py 从 GPT 画的图里压出来 */
+/** 哪个地方、哪件事、哪段对话配哪张画。改图只改这里。图在 site/art/，由 tools/make-art.py 从 GPT 画的图里压出来 */
+import { UNITS } from '../content';
 
-/** 大场景 → 画。没写的（电话亭、总机）还没有合适的画，用纯色底加图标 */
+/** 大场景 → 画。电话亭、总机还没有自己的画，先用客厅里的手机、办公室的一角顶着（docs/画图清单.md「地方」） */
 export const SCENE_ART: Record<number, string> = {
-  0: 'p-temple', 1: 'p-store', 2: 'p-diner', 3: 'p-street', 4: 'p-station', 5: 'p-clinic', 6: 'p-home', 7: 'p-work', 8: 'p-police', 9: 'p-izakaya', 11: 'p-window', 12: 'p-rent', 13: 'p-meeting', 15: 'p-hair',
+  0: 'p-temple', 1: 's-streets-tokyo', 2: 'p-diner', 3: 'p-street', 4: 'p-station', 5: 'p-clinic', 6: 'p-home', 7: 'p-work', 8: 'p-police', 9: 'p-izakaya', 10: 'p-call', 11: 'p-window', 12: 'p-rent', 13: 'p-meeting', 14: 'p-desk', 15: 'p-hair', 16: 'p-bank', 17: 'p-pharmacy', 18: 'p-post',
 };
+/** 一件事那一页最上面的画，画的就是这件事。没写的看它的对话多半在哪；再没有就是那个地方的画 */
+export const UNIT_ART: Record<string, string> = { '1.1': 's-first-tokyo', '2.2': 's-locals-meal', '3.1': 's-locals-greeting', '5.3': 's-locals-clinic', '6.1': 's-locals-delivery', '6.3': 'p-post', '7.4': 's-locals-sick' };
+/** 有人物的画里都是谁（头像的名字）。放这几张的对话，气泡旁边的脸也得是他们（在家打电话的，电话那头的人不在画里），world.test.ts 会查 */
+export const PEOPLE: Record<string, string[]> = { 's-first-tokyo': ['huahua', 'ting'], 's-second-tokyo': ['huahua', 'ting'], 's-locals-meal': ['huahua', 'qiang'], 's-locals-greeting': ['huahua', 'caretaker'], 's-locals-delivery': ['huahua', 'puppy'], 's-locals-clinic': ['huahua', 'doctor'], 's-locals-sick': ['huahua'] };
+/** 画压成一条横的时候，留哪一截（从上往下的百分比）。没写的取中间 */
+export const FOCUS: Record<string, number> = { 's-first-tokyo': 52, 's-second-tokyo': 54, 's-locals-meal': 42, 's-locals-greeting': 40, 's-locals-delivery': 42, 's-locals-clinic': 40, 's-locals-sick': 38, 's-streets-tokyo': 60, 'p-store': 62, 'p-post': 62, 'p-bank': 62, 'p-pharmacy': 45, 'p-diner-out': 88, 'p-station': 8, 'p-street': 20, 'p-call': 75, 'p-desk': 45, 'p-diner': 45, 'p-izakaya': 55, 'p-police': 45, 'p-window': 45, 'p-hair': 60, 'p-meeting': 55, 'p-temple': 12, 'p-home': 80 };
 
 /**
  * 画 → 哪些对话用它。小节后面：空着 = 整节；「-07 -08」= 除了这几段；「01 04」= 只有这几段。没写到的不放画。
  * 听之前就看得到，所以：地点要对得上（超市的不放便利店，公交车不放电车）；看不出答案（问满不满座的不放空桌子，等车的不放停着的车，看厨房的不放厨房）；
- * 话里带着早晚的（公司里的招呼）不放天色不对的。电话里说的不放。
+ * 话里带着早晚的（公司里的招呼）不放天色不对的。电话里说的不放，只有发烧在家打的那几段放。
+ * 有人物的（s-）：场合里已经写了买的是饭团和茶、管理员在扫地、你嗓子疼还咳嗽，画里才能有。都是白天，晚上的不放。
  */
 const USE: Record<string, Record<string, string>> = {
-  'p-store': { '1.1': '-07 -08 -14 -35 -36 -37 -38 -39 -40 -41 -42 -43 -44 -45 -46 -48', '1.2': '', '1.4': '01 07 10 11', '1.8': '', '0.1': '15 21', '0.2': '01', '11.9': '03' },
+  's-first-tokyo': { '1.1': '01 16' }, 's-second-tokyo': { '1.1': '05 15' }, 's-locals-meal': { '2.2': '01' }, 's-locals-greeting': { '3.1': '01' }, 's-locals-delivery': { '6.1': '02 17' }, 's-locals-clinic': { '5.3': '01' }, 's-locals-sick': { '7.4': '01 11', '3.7': '12' },
+  'p-post': { '6.3': '02 05 07 08' }, 'p-bank': { '11.6': '-09', '11.8': '-03' }, 'p-pharmacy': { '1.6': '03 04 05 07 09 10 12 13', '5.6': '-14' },
+  'p-store': { '6.3': '01 03 04 06', '1.1': '-01 -05 -07 -08 -14 -15 -16 -35 -36 -37 -38 -39 -40 -41 -42 -43 -44 -45 -46 -48', '1.2': '', '1.4': '01 07 10 11', '1.8': '', '0.1': '15 21', '0.2': '01', '11.9': '03' },
   'p-diner-out': { '2.1': '01 02 09 12 18 19 20 22 23 24 30', '2.3': '07' },
-  'p-diner': { '2.2': '01 04 08 09 11 14 17 18 23', '2.3': '06 08 12 13', '2.7': '01 02 04 10', '2.8': '01 05 08', '0.1': '16', '0.2': '04', '3.4': '04' },
+  'p-diner': { '2.2': '04 08 09 11 14 17 18 23', '2.3': '06 08 12 13', '2.7': '01 02 04 10', '2.8': '01 05 08', '0.1': '16', '0.2': '04', '3.4': '04' },
   'p-izakaya': { '2.6': '', '2.7': '03 07', '2.8': '11', '3.2': '01 02 03 05 06 13 14 16', '3.8': '09', '9.1': '-19', '9.2': '-05 -12 -15', '9.3': '-04 -06 -08 -11' },
   'p-station': { '4.2': '-03 -05 -07 -12 -19 -20', '4.6': '02 06 08', '4.9': '-04 -08', '0.1': '12 20', '0.2': '12 17' },
   'p-train': { '4.4': '01 02 03 05 06 07 08 09 11 13 15 16 23', '4.6': '01 03', '3.9': '04 05 13 14' },
   'p-street': { '4.1': '02 05 10 12 15 16' },
   'p-clinic': { '5.2': '', '5.5': '', '0.1': '17 22', '0.2': '03', '0.8': '03 04 09' },
-  'p-window': { '11.1': '', '11.2': '', '11.3': '', '11.4': '-07 -09', '11.5': '-01', '11.6': '-09', '11.8': '-03', '11.9': '-03 -05', '0.1': '04 23 28', '0.2': '07 10', '0.8': '01 06 08 10 11 12 14' },
-  'p-home': { '6.1': '01 02 05 06 07 08 12 13 15 16 17', '6.5': '05 06 07 09 11 12', '6.9': '01 06' },
+  'p-window': { '11.1': '', '11.2': '', '11.3': '', '11.4': '-07 -09', '11.5': '-01', '11.9': '-03 -05', '0.1': '04 23 28', '0.2': '07 10', '0.8': '01 06 08 10 11 12 14' },
+  'p-home': { '6.1': '01 05 06 07 08 12 13 15 16', '6.5': '05 06 07 09 11 12', '6.9': '01 06' },
   'p-entry': { '3.1': '03 06 17 31 36', '6.1': '03 10 11', '6.7': '01 02 05 10 11', '6.9': '07' },
   'p-work': { '7.1': '07 09 10 12 15 21 27 30 33 35 41 42 44', '7.2': '-01 -05 -13 -15 -17', '7.3': '-01 -09 -11 -13 -14', '7.4': '03 04 05 08 09 13', '7.5': '02 06 07 08 11 14', '7.9': '01 06 07 10' },
   'p-meeting': { '7.6': '-08 -14 -28 -30', '7.9': '05', '3.4': '09', '3.5': '10', '13.2': '-04 -05 -14 -21 -22 -24 -25 -27', '13.3': '-04 -08', '13.4': '-04 -08', '13.5': '-08', '13.6': '-07', '13.7': '01 02 04 06 08 09 10 11' },
@@ -35,5 +45,13 @@ for (const [art, units] of Object.entries(USE)) for (const [unit, list] of Objec
 }
 /** 一段短对话的画 */
 export const artOf = (id: string): string | undefined => { const w = whole.get(id.split('-')[0]); return one.get(id) ?? (w && !w.but.has(id) ? w.art : undefined); };
+/** 一件事那一页的画：单独写了的；三分之一以上的对话都在同一处的，用那一处；不然就是整个地方的 */
+export function unitArtOf(unit: string): string | undefined {
+  if (UNIT_ART[unit]) return UNIT_ART[unit];
+  const h = UNITS[unit], n = new Map<string, number>(); if (!h) return undefined;
+  for (const c of h.clips) { const a = artOf(c.id); if (a) n.set(a, (n.get(a) ?? 0) + 1); }
+  const [top] = [...n].sort((a, b) => b[1] - a[1]);
+  return top && top[1] * 3 >= h.clips.length ? top[0] : SCENE_ART[h.scene];
+}
 /** 自查用：写到的每一段 */
 export const written = { one, whole };

@@ -1,62 +1,37 @@
-/* 三排加起来约 184。放着的时候大按钮是淡的；停着等他点，才换成实心的 */
-.pl-dock{flex:none;position:relative;z-index:2;background:var(--bar);border-top:1.5px solid var(--pen);padding:6px 0 calc(8px + env(safe-area-inset-bottom));user-select:none;-webkit-user-select:none}
-.pl-dock>div{width:min(100% - 16px,680px);margin:0 auto}
+/* 底下固定的三排。按得到的都有 44 */
+.pl-dock{flex:none;position:relative;z-index:2;background:#fbeed3;border-top:2px solid #b98f60;padding:0 0 calc(12px + env(safe-area-inset-bottom));user-select:none;-webkit-user-select:none}
+.pl-dock>div{width:min(100% - 28px,520px);margin:0 auto}
 
-/* 句子条。看得见的只有二十几像素，按得到的有 44 */
-.pl-strip{position:relative;display:flex;gap:4px;height:28px;margin:0 8px;touch-action:none;cursor:pointer;-webkit-touch-callout:none} .pl-strip::before{content:'';position:absolute;inset:-9px -8px -7px}
-.pl-strip>span:not(.pl-tip){position:relative;flex:1 1 0;min-width:0} .pl-strip>span>i{position:absolute;left:0;right:0;top:3px;height:10px;border-radius:4px;background:var(--them);opacity:.36;transition:opacity .15s} .pl-strip>span>i.me{top:15px;background:var(--me);opacity:.42}
-.pl-strip>span>i:is(.past,.now){opacity:1} .pl-strip>span>i.out{opacity:.16} .pl-strip>span>i.now{box-shadow:0 0 0 1.5px var(--bar),0 0 0 3.5px var(--them)} .pl-strip>span>i.me.now{box-shadow:0 0 0 1.5px var(--bar),0 0 0 3.5px var(--me)}
+/* 句子条：对方在上，你在下。看得见的只有十几像素，按得到的有 44 */
+.pl-line{display:flex;align-items:center;gap:6px;height:34px} .pl-line .iconbtn{flex:none;margin:0 -8px 0 0;color:var(--accent)}
+.pl-strip{position:relative;flex:1;min-width:0;display:flex;gap:4px;height:16px;touch-action:none;cursor:pointer;-webkit-touch-callout:none} .pl-strip::before{content:'';position:absolute;inset:-14px 0}
+.pl-strip>span:not(.pl-tip){position:relative;flex:1 1 0;min-width:0} .pl-strip>span>i{position:absolute;left:0;right:0;top:1px;height:6px;border-radius:3px;background:var(--them);opacity:.34;transition:opacity .15s} .pl-strip>span>i.me{top:9px;background:var(--me);opacity:.42}
+.pl-strip>span>i:is(.past,.now){opacity:1} .pl-strip>span>i.now{box-shadow:0 0 0 1.5px #fbeed3,0 0 0 3px var(--them)} .pl-strip>span>i.me.now{box-shadow:0 0 0 1.5px #fbeed3,0 0 0 3px var(--me)}
 .pl-strip.many{gap:3px} .pl-strip.most{gap:1.5px} .pl-strip.most>span>i{border-radius:2px}
-.pl-strip.plain{align-items:center} .pl-strip.plain b{position:relative;width:100%;height:10px;border-radius:5px;background:var(--light);box-shadow:inset 0 0 0 1px var(--mid);overflow:hidden} .pl-strip.plain b i{display:block;height:100%;background:var(--them)}
-.pl-tip{position:absolute;bottom:calc(100% + 6px);transform:translateX(-50%);padding:5px 12px;border-radius:12px;background:var(--ink);color:#fff;font-size:15px;line-height:1.5;white-space:nowrap;pointer-events:none;z-index:2}
+.pl-strip.plain{align-items:center} .pl-strip.plain b{position:relative;width:100%;height:8px;border-radius:4px;background:#ead7b3;overflow:hidden} .pl-strip.plain b i{display:block;height:100%;background:var(--them)}
+.pl-tip{position:absolute;bottom:calc(100% + 8px);transform:translateX(-50%);padding:5px 12px;border-radius:12px;background:var(--ink);color:#fff;font-size:15px;line-height:1.5;white-space:nowrap;pointer-events:none;z-index:2}
 
-/* 现在该谁、点哪里：紧挨着大按钮 */
-.pl-now{position:relative;pointer-events:none;display:flex;align-items:center;justify-content:center;gap:2px;height:24px;font-size:14px;line-height:1.4;color:var(--muted);font-variant-numeric:tabular-nums;white-space:nowrap}
-.pl-now p{overflow:hidden;text-overflow:ellipsis} .pl-now small{position:absolute;right:8px;font-size:14px;color:var(--muted)}
-.pl-now.you p{color:var(--ink);font-size:16px;font-weight:600} .pl-now.bad p{color:var(--warm);font-weight:600}
-.pl-now button{position:relative;pointer-events:auto;display:grid;place-items:center;width:24px;height:24px;border-radius:50%;background:var(--soft);color:var(--ink)} .pl-now button::before{content:'';position:absolute;inset:-10px}
-.pl-secs{display:none;margin-left:6px}
+.pl-keys{display:grid;grid-template-columns:var(--side,minmax(0,1.32fr)) minmax(0,1fr) minmax(0,1.45fr) minmax(0,1fr) var(--side,minmax(0,1.32fr));align-items:center;gap:9px;padding-bottom:12px}
+.pl-keys :is(.btn,.iconbtn){min-height:52px;padding:0;width:100%} .pl-keys .btn.small{min-height:52px;border-radius:13px;font-size:calc(16px*var(--fz));white-space:nowrap} .pl-keys .iconbtn:disabled{color:var(--edge)} .pl-keys .btn.set{color:var(--accent-press)}
+.pl-keys .pl-main{position:relative;min-height:62px;border-radius:17px;font-size:calc(18px*min(var(--fz),1.24))} .pl-main .spin{animation:pl-spin .9s linear infinite} @keyframes pl-spin{to{transform:rotate(1turn)}}
+/* 该你说了：跟气泡、句子条上「你」的颜色一样 */
+.pl-keys .pl-main.said{background:linear-gradient(#eeb074,#dc9451);border-color:#7a4a20;color:var(--ink);text-shadow:none;box-shadow:inset 0 2px #ffdcb0,0 2px #a86a30,0 4px #69401b;white-space:nowrap}
+/* 一段放完：没听懂还在原处，右边一整条是下一段；底下两个 */
+.pl-keys.pl-end{grid-template-columns:minmax(0,1.32fr) minmax(0,5.2fr)} .pl-keys.pl-end .pl-main{gap:9px;font-size:calc(18px*min(var(--fz),1.12));white-space:nowrap} .pl-end .pl-main>svg{flex:none}
+/* 中间多一个：容易点、难一点 */
+.pl-keys.pl-end.three{grid-template-columns:minmax(0,1.32fr) minmax(0,1.32fr) minmax(0,3.79fr)}
+.pl-pair{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:9px;min-height:57px} .pl-pair .btn{align-self:start;min-height:50px;padding:0 6px;font-size:calc(17px*min(var(--fz),1.24));white-space:nowrap} .pl-pair.thing{grid:auto/minmax(0,1fr) minmax(0,1.55fr)} .pl-to{white-space:normal;line-height:1.2} .pl-to i{display:inline-block;font-style:normal;white-space:nowrap}
+/* 三种放法：格子高一点，按得准 */
+.pl-dock .seg>button{min-height:44px;font-size:calc(15px*var(--fz))}
+/* 字调大了：两头写字的宽一点，中间画图标的让一让；格子也高一点 */
+html[data-size='1'] .pl-keys{--side:minmax(0,1.4fr)} html[data-size='2'] .pl-keys:not(.pl-end){grid-template-columns:minmax(0,1fr) 44px minmax(0,1fr) 44px minmax(0,1fr)} html[data-size='2'] .pl-end{grid-template-columns:78px minmax(0,1fr)} html[data-size='1'] .pl-keys.pl-end.three{grid-template-columns:72px 72px minmax(0,1fr)} html[data-size='2'] .pl-keys.pl-end.three{grid-template-columns:78px 78px minmax(0,1fr)} html[data-size='2'] .pl-keys .btn.small{min-height:56px} html[data-size='2'] .pl-dock .seg>button{min-height:48px}
+/* 倒数（ui/base.css 的 .push）在按钮里面推，字和图标在它上面 */
+.pl-main{overflow:hidden} .pl-main>:not(.push){position:relative}
 
-.pl-keys{display:grid;grid-template-columns:repeat(3,1fr) 78px repeat(3,1fr);align-items:center;gap:0 2px;margin:2px -4px 0}
-.pl-key{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;min-width:0;height:58px;border-radius:14px;color:var(--accent);font-size:13px;line-height:1.3;white-space:nowrap}
-.pl-key svg{width:22px;height:22px} .pl-key b{display:grid;place-items:center;height:22px;font-size:16px;letter-spacing:-.3px;font-variant-numeric:tabular-nums} .pl-key span{color:var(--muted)}
-/* 「放慢」开着：工具收起来以后，也看得出声音为什么慢 */
-.pl-key.slow{background:var(--light);box-shadow:inset 0 0 0 1.5px var(--mid)} .pl-key:is(.set,.slow) span{color:var(--accent);font-weight:600} .pl-key:active{background:var(--soft)} .pl-key:disabled{background:none;color:var(--edge)} .pl-key:disabled span{color:var(--edge)}
-/* 这一段放完了：往下走的那个醒目 */
-.pl-key.lead{height:54px;margin:0 1px;background:var(--accent);color:#fff;border:1.5px solid var(--thick);box-shadow:0 3px 0 var(--thick)} .pl-key.lead span{color:#fff;font-weight:600} .pl-key.lead:active{transform:translateY(2px);box-shadow:0 1px 0 var(--thick)}
+/* 放不出来才说一句，浮在上面 */
+.pl-note{position:absolute;left:0;right:0;bottom:calc(100% + 10px);display:flex;justify-content:center;pointer-events:none} .pl-note span{padding:8px 16px;border-radius:14px;background:var(--ink);color:#fff;font-size:15px;line-height:1.5;box-shadow:var(--float);animation:fade .16s}
 
-.pl-main{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;height:56px;margin:0 3px 3px;border-radius:19px;border:1.5px solid var(--thick);background:var(--accent);color:#fff;box-shadow:0 3px 0 var(--thick);font-size:14px;line-height:1.25;font-weight:600;white-space:nowrap;transition:background .15s,transform .1s}
-.pl-main:active{transform:translateY(2px);box-shadow:0 1px 0 var(--thick)}
-.pl-main:is(.pause,.load),.pl-main.less{background:var(--light);color:var(--accent);border-color:var(--mid);box-shadow:0 3px 0 var(--mid)} .pl-main:is(.pause,.load,.less):active{box-shadow:0 1px 0 var(--mid)}
-/* 该他说了：跟句子条上「你」的颜色一样 */
-.pl-main.you{background:var(--me);color:var(--ink);border-color:var(--pen);box-shadow:0 3px 0 var(--pen)} .pl-main.you:active{box-shadow:0 1px 0 var(--pen)} .pl-main.you.pause{background:var(--warm-soft)}
-.pl-main:is(.next,.said)::after{content:'';position:absolute;inset:-1.5px;border-radius:19px;animation:pl-call 1.8s ease-out infinite;color:var(--accent);pointer-events:none} .pl-main.said::after{color:var(--me)}
-@keyframes pl-call{0%{box-shadow:0 0 0 0;opacity:.55}70%,100%{box-shadow:0 0 0 10px;opacity:0}}
-.pl-main:disabled{background:var(--soft);border-color:var(--edge);box-shadow:none;color:var(--edge)}
-.pl-main .spin{animation:pl-spin .9s linear infinite} @keyframes pl-spin{to{transform:rotate(1turn)}}
-/* 留空的倒数：绕着按钮的一圈慢慢收完 */
-.pl-ring{position:absolute;inset:-1.5px;width:calc(100% + 3px);height:calc(100% + 3px);overflow:visible;pointer-events:none} .pl-ring rect{x:0;y:0;width:100%;height:100%;rx:19px;fill:none;stroke:var(--accent);stroke-width:4;stroke-linecap:round;stroke-dasharray:1;animation:pl-drain var(--secs) linear forwards} .you .pl-ring rect{stroke:var(--me)}
-@keyframes pl-drain{to{stroke-dashoffset:1}}
-@media(prefers-reduced-motion:reduce){.pl-ring{display:none} .pl-secs{display:inline}}
-
-.pl-ways{display:flex;gap:6px;margin-top:5px}
-.pl-ways>div{flex:1;min-width:0;display:flex;border:1.5px solid var(--edge);border-radius:15px;background:var(--card)} .pl-ways>div button:first-child{border-radius:13px 0 0 13px} .pl-ways>div button:last-child{border-radius:0 13px 13px 0}
-.pl-ways button{position:relative;display:flex;align-items:center;justify-content:center;min-height:44px;padding:0 6px;font-size:15px;white-space:nowrap} .pl-ways>div button{flex:1 1 auto;padding:0 4px} .pl-ways>div button+button{border-left:1.5px solid var(--edge)}
-.pl-ways [aria-pressed=true]{background:var(--light);color:var(--accent-press);font-weight:600} .pl-ways button:focus-visible{outline-offset:-3px}
-.pl-fine{flex:none;gap:4px;border:1.5px solid var(--edge);border-radius:15px;background:var(--card)} .pl-fine.set{background:var(--light);border-color:var(--accent);color:var(--accent-press);font-weight:600}
-
-@media(hover:hover){.pl-key:not(:disabled,.lead):hover,.pl-ways button:hover,.pl-now button:hover{background:var(--soft)} .pl-ways [aria-pressed=true]:hover,.pl-fine.set:hover{background:var(--light)}}
-@media(max-width:374px){.pl-keys{grid-template-columns:repeat(3,1fr) 72px repeat(3,1fr)} .pl-key{font-size:12px} .pl-ways button{font-size:14px} .pl-ways>div button{padding:0 2px} .pl-ways{gap:4px} .pl-fine{gap:2px}}
-/* 矮的屏幕：先让给对话 */
-@media(max-height:719px){
-  .pl-dock{padding:3px 0 calc(6px + env(safe-area-inset-bottom))} .pl-strip{height:25px} .pl-strip::before{inset-block:-12px -8px} .pl-now{height:20px;font-size:13px} .pl-now.you p{font-size:15px}
-  .pl-keys{margin-top:0} .pl-key{height:45px;gap:0;font-size:12px;line-height:1.2} .pl-key svg{width:20px;height:20px} .pl-key b{height:20px;font-size:15px} .pl-key.lead{height:43px;margin-bottom:2px}
-  .pl-main{height:44px;gap:0;border-radius:16px;font-size:12px;line-height:1.2} .pl-main:is(.next,.said)::after{border-radius:16px} .pl-ring rect{rx:16px} .pl-main:is(.next,.said,.again,.retry) svg:not(.pl-ring){width:18px;height:18px}
-  .pl-ways{margin-top:4px} .pl-ways button{min-height:33px;font-size:14px} .pl-ways button::before{content:'';position:absolute;inset:-5px 0 -7px} .pl-ways>div,.pl-fine{border-radius:12px} .pl-ways>div button:first-child{border-radius:10px 0 0 10px} .pl-ways>div button:last-child{border-radius:0 10px 10px 0}
-}
-/* 快捷键：鼠标停上去、用键盘走到了，才在按钮上面冒一下。一直摆着会把名字挤到一起 */
-:is(.pl-dock,.pl-show) kbd{display:none}
-@media(hover:hover) and (pointer:fine){
-  :is(.pl-key,.pl-main,.pl-ways button):is(:hover,:focus-visible)>kbd,.pl-show>div:hover kbd{display:block;position:absolute;left:50%;bottom:calc(100% + 2px);transform:translateX(-50%);z-index:3;padding:1px 9px;border-radius:9px;background:var(--ink);color:#fff;font-size:14px;line-height:1.5;opacity:1;white-space:nowrap;pointer-events:none}
-  .pl-key:disabled>kbd{display:none!important}
-}
+@media(max-width:374px){.pl-dock>div{width:calc(100% - 20px)} .pl-keys{gap:7px} }
+@media(max-width:374px){html:not([data-size='1'],[data-size='2']) .pl-keys .btn.small{font-size:15px}}
+/* 矮的屏幕（手机浏览器带着上下两条栏时就是）：先让给对话 */
+@media(max-height:719px){.pl-line{height:27px} .pl-keys{padding-bottom:9px} .pl-keys :is(.btn,.iconbtn),.pl-keys .btn.small{min-height:46px} .pl-keys .pl-main{min-height:52px} .pl-pair{min-height:51px} .pl-pair .btn{min-height:46px} .pl-dock .seg{padding:2px 3px 4px} .pl-dock{padding-bottom:calc(8px + env(safe-area-inset-bottom))}}

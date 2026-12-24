@@ -1,19 +1,18 @@
 import { describe, expect, it } from 'vitest';
 import { fixSaved } from './queue';
 
-const filter = { places: ['5'], levels: [2], fresh: false, order: 'mix' }, ok = { src: { by: 'filter', filter, seed: 3 }, ids: ['5.3-01', '5.3-02'], at: 1, line: 4, t: 9 };
-describe('存着的播放列表', () => {
-  it('好的原样回来', () => expect(fixSaved({ ...ok, end: true, before: { ...ok, loop: 'clip', live: true, once: true } })).toEqual({ ...ok, end: true, before: { src: ok.src, ids: ok.ids, at: 1, line: 4, loop: 'clip', live: true, once: true } }));
-  it('不是列表的、一段都认不出的，当没有', () => expect([null, 3, 'x', [], {}, { ids: [] }, { ids: ['constructor', '9.9-99', 7] }, { ids: '5.3-01' }].map(fixSaved)).toEqual(Array(8).fill(null)));
-  it('src 坏了：不知道是哪儿来的，列表还在', () => {
-    for (const src of [undefined, 1, {}, { by: 'filter' }, { by: 'filter', filter: {} }, { by: 'filter', filter: { places: 5 } }, { by: 'unit' }, { by: 'unit', unit: 'constructor' }, { by: '__proto__' }]) expect(fixSaved({ ...ok, src })).toMatchObject({ src: null, ids: ok.ids, at: 1 });
+const ok = { src: { by: 'unit', unit: '5.3', level: 'easy' }, id: '5.3-02', line: 4, t: 9 };
+describe('存着的「正在放什么」', () => {
+  it('好的原样回来', () => expect(fixSaved({ ...ok, end: true, peek: true, before: { src: { by: 'mix', scene: 1, level: 'easy' }, id: '1.1-01', line: 1, live: true } })).toEqual({ ...ok, end: true, peek: true, before: { src: { by: 'mix', scene: 1, level: 'easy' }, id: '1.1-01', line: 1, live: true } }));
+  it('认不出的，当没有', () => expect([null, 3, 'x', [], {}, { id: 'constructor' }, { id: '9.9-99' }, { id: 7 }, { ids: [] }, { ids: ['book'] }].map(fixSaved)).toEqual(Array(10).fill(null)));
+  it('不知道是从哪放的：就当是从那件事里', () => { for (const src of [undefined, 1, {}, { by: 'unit', unit: 'constructor' }, { by: 'mix', scene: 99 }, { by: '__proto__' }]) expect(fixSaved({ ...ok, src })).toMatchObject({ src: ok.src, id: ok.id }); });
+  it('那张列表里没有这一段：也从那件事里放', () => expect(fixSaved({ ...ok, src: { by: 'mix', scene: 1 } })?.src).toEqual(ok.src));
+  it('旧版存的一整张列表：停在原来那一段、那一句', () => {
+    const old = { src: { by: 'filter', filter: { places: ['5'] }, seed: 0 }, ids: ['5.3-01', '5.3-02'], at: 1, line: 4, t: 9, before: { src: null, ids: ['1.1-01'], at: 0, line: 0, loop: 'list' } };
+    expect(fixSaved(old)).toEqual(ok); expect(fixSaved({ ...old, at: 5 })).toBeNull();
   });
-  it('条件里不认识的去掉', () => expect(fixSaved({ ...ok, src: { by: 'filter', filter: { places: ['5', 'constructor', 8.5], levels: [2, 9], order: 'x' }, seed: 'a' } })?.src).toEqual({ by: 'filter', filter, seed: 0 }));
-  it('撤掉了几段：还停在原来那一段；那一段没了，停在它的位置、从头', () => {
-    expect(fixSaved({ ...ok, ids: ['9.9-99', '5.3-01', '5.3-02'], at: 2 })).toMatchObject({ ids: ok.ids, at: 1, line: 4 });
-    expect(fixSaved({ ...ok, ids: ['5.3-01', '9.9-99', '5.3-02'], at: 1, end: true })).toEqual({ ...ok, at: 1, line: 0 });
-  });
-  it('第几段、第几句写坏了', () => expect(fixSaved({ ...ok, at: 'x', line: -3 })).toMatchObject({ at: 0, line: 0 }));
-  it('before 坏了就当没有插进来过', () => { for (const before of [1, {}, { ids: [] }, { ids: ['x'] }]) expect(fixSaved({ ...ok, before })).toEqual(ok); });
-  it('手帐、问法这些拼起来的也认得', () => expect(fixSaved({ src: { by: 'ask' }, ids: ['ask/1.1-Q1'], at: 0, line: 2, t: 1 })?.ids).toEqual(['ask/1.1-Q1']));
+  it('第几句写坏了', () => expect(fixSaved({ ...ok, line: -3 })?.line).toBe(0));
+  it('before 坏了就当没有', () => { for (const before of [1, {}, { id: 'x' }]) expect(fixSaved({ ...ok, before })).toEqual(ok); });
+  it('分两堆以前存的：看这一段在哪一堆；写着容易的、段却是难的，跟着段走', () => { const hard = { by: 'unit', unit: '1.1', level: 'hard' }; for (const src of [{ by: 'unit', unit: '1.1' }, { by: 'unit', unit: '1.1', level: 'easy' }, { by: 'unit', unit: '1.1', level: 'x' }]) expect(fixSaved({ src, id: '1.1-09', line: 0, t: 1 })?.src).toEqual(hard); });
+  it('拼起来的也认得', () => expect(fixSaved({ id: 'hands/q%3A1.1-Q1', line: 2, t: 1 })).toEqual({ src: { by: 'made' }, id: 'hands/q%3A1.1-Q1', line: 2, t: 1 }));
 });

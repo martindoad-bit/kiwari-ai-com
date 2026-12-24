@@ -1,51 +1,30 @@
-.ca-back{display:inline-flex;align-items:center;gap:6px;min-height:44px;margin:-8px 0 4px;padding-right:10px;color:var(--accent);font-size:calc(15px*var(--fz));font-weight:600}
-.ca-h2{font-size:calc(17px*var(--fz));line-height:1.4;font-weight:600;margin:24px 0 10px}
-.ca-h2 small{margin-left:10px;font-size:calc(14px*var(--fz));font-weight:400;color:var(--muted)}
+/* 字调大了，要按的也跟着大：最多大两成，再大一行放不下。这几页和弹层都用它 */
+:root{--tap:min(var(--fz),1.2)}
+:is(.st,.st-sheet,.bn,.hw,.wen-ok,.wen-bad,.wen-wait,.sr-past,.sr-none,.ca-empty,.ws) .btn{min-height:calc(48px*var(--tap));font-size:calc(16px*var(--tap))} :is(.st-back,.hw,.sr-past,.wen-bad,.wen-wait) .btn{min-height:calc(44px*var(--tap));font-size:calc(15px*var(--tap))}
+:is(.st,.ca-top,.sr-top,.ask,.hw,.dl) .iconbtn{min-width:calc(44px*var(--tap));min-height:calc(44px*var(--tap))} :is(.st,.ca-top,.sr-top,.dl,.ca-tool,.li,.ca-horn) svg{scale:var(--tap)}
+.st .seg>button{min-height:calc(44px*var(--tap));font-size:calc(15px*var(--tap))}
+/* 里面几页的顶上 */
+.ca-top{display:flex;align-items:center;gap:12px;min-height:48px;margin-bottom:18px} .ca-top h1{font-size:calc(22px*min(var(--fz),1.16));line-height:1.3;font-weight:700}
+.ca-h2{margin:22px 4px 10px;font-size:calc(15px*var(--fz));font-weight:700;line-height:1.4;color:var(--muted)}
 .ca-grow{flex:1;min-width:0}
-.ca-list{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:0 14px}
-.ca-list>*+*{border-top:1px solid var(--line)}
 
-.ca-horn{display:grid;place-items:center;width:44px;height:44px;border-radius:50%;flex:none;background:var(--light);color:var(--accent)}
-.ca-horn.on{background:var(--accent);color:#fff}
-.ca-horn.big{width:92px;height:92px}
-.ca-hornbtn{flex:none;border-radius:50%}
-.ca-hornbtn:focus-visible{border-radius:50%}
-.ca-spin{animation:ca-spin .9s linear infinite}
-@keyframes ca-spin{to{transform:rotate(1turn)}}
-
-.ca-unitrow{display:flex;align-items:center;gap:14px;width:100%;min-height:76px;padding:12px 0;text-align:left}
-.ca-unitrow strong{display:block;font-size:calc(17px*var(--fz));font-weight:600;line-height:1.4;text-wrap:balance}
-.ca-unitrow small{display:block;font-size:calc(14px*var(--fz));line-height:1.5;color:var(--muted);margin-top:2px;text-wrap:pretty}
-.ca-unitrow em{display:block;font-style:normal;font-size:calc(14px*var(--fz));color:var(--ink);margin-top:3px}
-.ca-unitrow>svg{flex:none;color:var(--muted)}
-
+/* 喇叭 */
+.ca-horn{display:grid;place-items:center;width:calc(44px*var(--tap));height:calc(44px*var(--tap));border-radius:50%;flex:none;background:var(--light);color:var(--accent)} .ca-horn.on{background:var(--accent);color:#fff}
+.ca-horn.big{width:92px;height:92px} .ca-hornbtn{flex:none;border-radius:50%} .ca-hornbtn:focus-visible{border-radius:50%}
+.ca-spin{animation:ca-spin .9s linear infinite} @keyframes ca-spin{to{transform:rotate(1turn)}}
 /* 点了放录音的一行：字能选中 */
 .ca-say{cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent;user-select:text;-webkit-user-select:text}
 
-/* 一段对话的一行，和列表最下面的「再看 N 段」 */
-.ca-clip{display:flex;align-items:center}
-.ca-clip>a{display:flex;flex-direction:column;justify-content:center;min-height:64px;padding:9px 0;text-align:left}
-.ca-clip strong{font-size:calc(17px*var(--fz));font-weight:600;line-height:1.45;text-wrap:balance}
-.ca-clip>a>em{font-style:normal;font-size:calc(14px*var(--fz));line-height:1.5;color:var(--muted)} .ca-clip>a>small b{font-weight:600;color:var(--ink)}
-.ca-clip small{display:flex;flex-wrap:wrap;gap:0 14px;font-size:calc(14px*var(--fz));line-height:1.5;color:var(--muted)} .ca-clip small span{display:inline-flex;align-items:center;gap:3px} .ca-clip .ok{color:var(--accent)}
-/* 右边的书签：图标跟卡片边对齐，能点的地方往外多一圈 */
-.ca-later,.ca-keep{flex:none;color:var(--muted)} .ca-later{align-self:stretch;min-width:48px;margin-right:-12px} .ca-later.on,.ca-keep.on{color:var(--accent)}
-.ca-more{display:flex;align-items:center;justify-content:center;gap:6px;width:100%;min-height:50px;font-size:calc(15px*var(--fz));font-weight:600;color:var(--accent)} .ca-more[aria-expanded=true] svg{transform:rotate(180deg)}
+/* 收藏 */
+.ca-keep{flex:none;color:var(--muted)} .ca-keep.on{color:var(--accent)}
+.ca-tool{display:inline-flex;align-items:center;gap:6px;min-height:calc(44px*var(--tap));padding:0 13px;border-radius:12px;border:1.5px solid var(--pen);background:var(--cream);box-shadow:var(--up);font-size:calc(15px*var(--tap));font-weight:700;line-height:1.3;white-space:nowrap} .ca-tool:active{transform:translateY(2.5px);box-shadow:var(--down)} .ca-tool.on{color:var(--accent)} .ca-tool svg{flex:none}
 
-/* 想做再做的一行；题的一类 */
-.ca-extra{display:flex;align-items:center;gap:14px;min-height:68px;padding:10px 0} .ca-extra svg{flex:none;color:var(--muted)} .ca-extra>svg:first-child{color:var(--accent)}
-.ca-extra strong{display:block;font-size:calc(17px*var(--fz));font-weight:600;line-height:1.4} .ca-extra small{display:block;font-size:calc(14px*var(--fz));line-height:1.5;color:var(--muted)}
-
-/* 绿色按钮和下面那行字 */
-.ca-start .btn{min-height:58px} .ca-start p{margin-top:8px;font-size:calc(14px*var(--fz));color:var(--muted);text-align:center;text-wrap:balance}
-
-.ca-toggles{flex:none;display:flex;gap:4px;margin-right:-8px}
-.ca-toggles button{display:flex;align-items:center;gap:7px;min-height:44px;padding:0 8px;font-size:calc(15px*var(--fz));color:var(--muted);border-radius:12px;white-space:nowrap}
-.ca-toggles i{display:grid;place-items:center;width:20px;height:20px;border-radius:6px;border:1.5px solid var(--muted);background:var(--card);color:#fff}
-.ca-toggles [aria-pressed=true]{color:var(--ink)} .ca-toggles [aria-pressed=true] i{background:var(--accent);border-color:var(--accent)}
+/* 一行对话 */
+.ca-lost{display:inline-block;margin-left:8px;padding:0 7px;border-radius:7px;background:var(--me-soft);color:var(--me-ink);font-size:calc(13px*var(--fz));font-style:normal;font-weight:700;line-height:1.55;white-space:nowrap}
+.li small{display:block;font-size:calc(14px*var(--fz));line-height:1.5;color:var(--muted)} .li>svg{flex:none} .ca-clip>svg{color:var(--accent)}
+.ca-more{display:flex;align-items:center;justify-content:center;gap:6px;width:100%;min-height:50px;font-size:calc(15px*var(--fz));font-weight:700;color:var(--accent)}
 
 /* 空着的时候。离顶上一样远，不管上面有没有标题、搜索框 */
-.ca-empty{position:absolute;left:0;right:0;top:clamp(160px,24dvh,220px);display:flex;flex-direction:column;align-items:center;gap:18px;padding:0 16px;text-align:center} .ca-empty p,.ca-empty h1{font-size:calc(15px*var(--fz));font-weight:400;max-width:21em;color:var(--muted);text-wrap:balance}
+.ca-empty{position:absolute;left:0;right:0;top:clamp(160px,24dvh,220px);display:flex;flex-direction:column;align-items:center;gap:18px;padding:0 16px;text-align:center} .ca-empty::before,.sr-none:not([role=alert])::before{content:'';width:132px;height:132px;background:url(/art/i-wen-read.webp) 50%/contain no-repeat} .ca-empty:has(.pix)::before{display:none} .ca-empty p,.ca-empty h1{font-size:calc(15px*var(--fz));font-weight:400;max-width:21em;color:var(--muted);text-wrap:balance}
 @media(min-width:781px){.task .ca-empty{top:calc(clamp(160px,24dvh,220px) + 12px)}}
-
-@media(hover:hover){.ca-unitrow:hover strong,.ca-clip>a:hover strong,.ca-extra:hover strong,.ca-more:hover,.ca-back:hover{color:var(--accent-press)}.ca-toggles button:hover{background:var(--soft)}}
+@media(hover:hover){.li:is(a,button):hover{background:color-mix(in srgb,var(--bar) 45%,var(--card))}.ca-tool:hover,.ca-more:hover{filter:brightness(1.04)}}

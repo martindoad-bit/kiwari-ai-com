@@ -1,20 +1,20 @@
 /** 问文桑：点现成的问题，或者自己打字，能接着问。问过的留在这台设备上，下次点同一句还在 */
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { ArrowUp, BookmarkCheck, BookmarkPlus } from 'lucide-react';
+import { ArrowUp, Bookmark } from 'lucide-react';
 import { agreed, askAbout, whyOf, type About, type AiError, type AskKind, type Preset } from '../ai';
 import { asked, ROWS, type Row } from '../ai/box';
 import { bare, flat } from '../ai/ja';
 import { clipIdea, freeIdea } from '../ai/note';
-import { Badge, Consent, graveAt, Line, Oops, Prose, Rec, Say, Signed, useAboveKeys, useHush, Waiting, WenFace } from '../ai/parts';
-import { rateOf } from '../audio';
-import { ai, common } from '../copy';
+import { Badge, Consent, soberAt, Line, Oops, Prose, Rec, Say, Signed, useAboveKeys, useHush, Waiting, WenFace } from '../ai/parts';
+import { rateNow } from '../audio';
+import { ai } from '../copy';
 import { addNote, dropNote, editNote, inBook } from '../engine';
 import { lineNote, ownNote, type NewNote } from '../notes';
+import { KeepIcon } from '../pages/ca-kit';
 import { deck } from '../play/deck';
 import { cx } from '../steps/practice';
-import { getLearn, keep, update, useLearn } from '../store';
-import { Btn, IconBtn, Sheet, toast, who, Zh } from '../ui';
-import { Keep } from '../ui/Keep';
+import { keep, update, useLearn } from '../store';
+import { IconBtn, Sheet, who, Zh } from '../ui';
 import { Tap } from '../ui/Tap';
 import './AskSheet.css';
 
@@ -33,7 +33,7 @@ const keyOf = ({ clip, line = 0, text, word }: About) => (clip ? `${clip.id}/${l
 interface Pending { q: string; own?: true; preset?: Preset; /** 没有：还在等 */ e?: AiError }
 
 export default function AskSheet({ about, note, preset, onClose }: AskSheetProps) {
-  const { clip, word } = about, l = clip?.lines[about.line ?? 0], key = keyOf(about), kind = kindOf(about, note), { speed } = useLearn().prefs, grave = graveAt(clip?.id);
+  const { clip, word } = about, l = clip?.lines[about.line ?? 0], key = keyOf(about), kind = kindOf(about, note);
   const [rows, setRows] = useState<Row[]>(() => asked.get(key)?.v.rows ?? []), [now, setNow] = useState<Pending | null>(null), [want, setWant] = useState<Pending | null>(null), [text, setText] = useState('');
   const ctl = useRef<AbortController | null>(null), box = useRef<HTMLDivElement>(null), input = useRef<HTMLInputElement>(null);
   const busy = !!now && !now.e;
@@ -43,7 +43,7 @@ export default function AskSheet({ about, note, preset, onClose }: AskSheetProps
   const label = (p: Preset) => (p === 'others' ? ai.presets.others(l ? who(l).replace(/ ?[A-Z]$/, '') : '') : ai.presets[p]);
   // 原形跟句子里一样的词，没有「怎么变成这样的」
   const presets = SETS[kind].filter((p) => (p !== 'form' || (!!word?.base && word.base !== word.ja)) && !rows.some((r) => r.q === label(p)) && now?.preset !== p);
-  const save = (xs: Row[]) => { setRows(xs); if (xs.length) asked.put(key, { rows: xs }); else asked.drop(key); };
+  const save = (xs: Row[]) => { setRows(xs); asked.put(key, { rows: xs }); };
   const run = (p: Pending) => {
     const c = new AbortController(); ctl.current = c;
     setWant(null); setText(''); setNow({ ...p, e: undefined });
@@ -76,10 +76,10 @@ export default function AskSheet({ about, note, preset, onClose }: AskSheetProps
   return (
     <Sheet title={ai.title} onClose={onClose}>
       <div className="ask">
-        <p className="ask-head"><WenFace grave={grave} bare /><b>{ai.name}</b><Badge /></p>
+        <p className="ask-head"><WenFace grave={soberAt(clip?.id)} bare /><b>{ai.name}</b><Badge /></p>
         <div className="ask-log" ref={box}>
           <div className="ask-of">
-            {l ? (l.recording ? <Rec recording={l.recording} ja={l.ja} rate={clip!.track ? rateOf(clip!, l.isMe, speed) : speed} /> : <Say j={{ ja: l.ja }} />) : <Say j={{ ja: about.text ?? '' }} />}
+            {l ? (l.recording ? <Rec recording={l.recording} ja={l.ja} rate={rateNow(clip!.track ? clip : null, l.isMe)} /> : <Say j={{ ja: l.ja }} />) : <Say j={{ ja: about.text ?? '' }} />}
             <div>{l && who(l) ? <small>{who(l)}</small> : null}{l ? <Tap line={l} still kana={false} onPick={() => {}} on={at >= 0 ? { s: at, e: at + word!.ja.length } : null} /> : <span lang="ja">{about.text}</span>}</div>
           </div>
           <div className="ask-turns" aria-live="polite">
@@ -87,15 +87,11 @@ export default function AskSheet({ about, note, preset, onClose }: AskSheetProps
             {now ? <section data-last><p className="ask-q"><span>{now.q}</span></p>{now.e ? <Oops e={now.e} onRetry={() => run(now)} /> : <Waiting onStop={cancel} />}</section> : null}
           </div>
           {want ? <div className="ask-want" data-last><Consent onOk={() => run(want)} onNo={() => { if (want.own) setText(want.q); setWant(null); }} /></div>
-            : busy ? null : <>
-              {presets.length ? <div className={cx('ask-qs', !!(rows.length || now) && 'more')} role="group" aria-label={ai.presetsLabel}>{presets.map((p) => <button key={p} type="button" onClick={() => send({ q: label(p), preset: p })}>{label(p)}</button>)}</div> : null}
-              {rows.length ? <Btn kind="text" className="ask-wipe" onClick={() => { save([]); setNow(null); }}>{ai.wipe}</Btn> : null}
-            </>}
+            : busy || !presets.length ? null : <div className={cx('ask-qs', !!(rows.length || now) && 'more')} role="group" aria-label={ai.presetsLabel}>{presets.map((p) => <button key={p} type="button" onClick={() => send({ q: label(p), preset: p })}>{label(p)}</button>)}</div>}
         </div>
         {want ? null : (
           <form className="ask-in" onSubmit={(e) => { e.preventDefault(); send({ q: text.trim(), own: true }); }}>
-            <label htmlFor="ask-box">{rows.length ? ai.followUp : ai.label}</label>
-            <div><input id="ask-box" ref={input} value={text} maxLength={200} enterKeyHint="send" autoComplete="off" onChange={(e) => setText(e.target.value)} /><IconBtn type="submit" label={ai.send} disabled={!text.trim() || busy}><ArrowUp size={22} /></IconBtn></div>
+            <div><input aria-label={ai.label} ref={input} value={text} maxLength={200} enterKeyHint="send" autoComplete="off" onChange={(e) => setText(e.target.value)} /><IconBtn type="submit" label={ai.send} disabled={!text.trim() || busy}><ArrowUp size={22} /></IconBtn></div>
           </form>
         )}
       </div>
@@ -103,12 +99,12 @@ export default function AskSheet({ about, note, preset, onClose }: AskSheetProps
   );
 }
 
-/** 记进手帐的样子：连着问题一起，不然过几天看不懂在答什么；读音的记号去掉 */
+/** 收藏的样子：连着问题一起，不然过几天看不懂在答什么；读音的记号去掉 */
 const wordsOf = ({ q, a }: Row) => [q, bare(a.text), ...a.egs.map((e) => `${e.ja}${e.zh ? `　${e.zh}` : ''}`)].join('\n').replace(/\n{2,}/g, '\n');
 function Answered({ r, about, rows, note }: { r: Row; about: About; rows: Row[]; note: NewNote }) {
   const learn = useLearn(), mine = useRef(false), had = inBook(learn, note.id), words = wordsOf(r), on = !!had?.why?.includes(words);
   const toggle = () => {
-    const first = !learn.book.length, t = Date.now();
+    const t = Date.now();
     update((x) => {
       const n = inBook(x, note.id);
       if (!n) { mine.current = true; return addNote(x, { ...note, ai: true, why: [note.why, words].filter(Boolean).join('\n\n') }, t); }
@@ -118,14 +114,13 @@ function Answered({ r, about, rows, note }: { r: Row; about: About; rows: Row[];
       return editNote(x, n.id, { why: rest || undefined, ai: note.ai || rows.some((o) => o !== r && rest.includes(wordsOf(o))) || undefined });
     });
     keep();
-    if (first && getLearn().book.length) toast(common.keptFirst);
   };
   return (
     <div className="ask-a">
-      {r.a.zh && !about.clip ? <p className="ask-whole"><small>{ai.whole}</small><Zh>{r.a.zh}</Zh></p> : null}
+      {r.a.zh && !about.clip ? <p className="ask-whole"><Zh>{r.a.zh}</Zh></p> : null}
       <Prose text={r.a.text} />
-      {r.a.egs.length ? <ul className="ask-egs" aria-label={ai.examples}>{r.a.egs.map((e) => <li key={e.ja}><Line j={e} zh={e.zh} /><Keep kind="text" note={about.clip && about.clip.lines.length > 1 && !about.clip.id.includes('~') ? clipIdea(about.clip, { j: e, zh: e.zh }) : freeIdea({ j: e, zh: e.zh })} /></li>)}</ul> : null}
-      <div className="ask-foot"><Btn kind={on ? 'text' : 'soft'} small aria-pressed={on} onClick={toggle}>{on ? <BookmarkCheck size={18} /> : <BookmarkPlus size={18} />}{on ? ai.kept : ai.keep}</Btn><Signed /></div>
+      {r.a.egs.length ? <ul className="ask-egs">{r.a.egs.map((e) => <li key={e.ja}><Line j={e} zh={e.zh} /><KeepIcon note={about.clip && about.clip.lines.length > 1 && !about.clip.id.includes('~') ? clipIdea(about.clip, { j: e, zh: e.zh }) : freeIdea({ j: e, zh: e.zh })} /></li>)}</ul> : null}
+      <div className="ask-foot"><button type="button" className={cx('ca-tool', on && 'on')} aria-pressed={on} onClick={toggle}><Bookmark size={20} fill={on ? 'currentColor' : 'none'} aria-hidden="true" />{on ? ai.kept : ai.keep}</button><Signed /></div>
     </div>
   );
 }

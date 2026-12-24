@@ -1,0 +1,21 @@
+.sr-top{position:sticky;top:0;z-index:10;display:flex;align-items:center;gap:10px;margin:calc(-1*env(safe-area-inset-top)) -16px 16px;padding:calc(8px + env(safe-area-inset-top)) 16px 10px;background:var(--paper)}
+.sr-top>.iconbtn{flex:none}
+.sr-box{flex:1;min-width:0;display:flex;align-items:center;gap:8px;min-height:50px;padding:0 2px 0 13px;border-radius:14px;background:var(--card);border:1.6px solid var(--pen);box-shadow:inset 0 2px var(--line);color:var(--muted)} .sr-box:focus-within{outline:2px solid var(--accent);outline-offset:1px}
+.sr-box>svg{flex:none}
+/* 不小于 16px：再小，iPhone 点进去会放大整页 */
+.sr-box input{flex:1;min-width:0;min-height:46px;padding:0;border:0;background:none;color:var(--ink);font-size:calc(17px*var(--fz));appearance:none} .sr-box input:focus{outline:0} .sr-box input::-webkit-search-cancel-button{display:none}
+/* 还没搜过：下面是一排街 */
+.page.sr{display:flex;flex-direction:column} .page.sr:not(:has(.sr-found,.sr-past,.sr-none,[role=alert]))::after{content:'';flex:none;height:102px;margin:auto -16px -40px;background:url(/art/strip.webp) 50% 100%/auto 102px repeat-x;pointer-events:none}
+.sr-past{display:flex;align-items:center;justify-content:space-between;margin:0 -6px 4px 4px} .sr-past h2{font-size:calc(15px*var(--fz));font-weight:700;color:var(--muted)}
+.sr-past+.box .li{min-height:54px} .sr-past+.box svg{color:var(--muted)} .sr-q{overflow-wrap:anywhere;font-size:calc(17px*var(--fz))}
+
+.sr-found{display:flex;flex-direction:column;gap:16px} .sr-found .ca-h2{margin-top:4px} .sr-found .li>svg:last-child{color:var(--muted)} .sr-found .ca-clip>svg:last-child{color:var(--accent)}
+.sr-none{display:flex;flex-direction:column;align-items:center;gap:14px;padding:20px 0;text-align:center;color:var(--muted)}
+.sr-line+.sr-line,.sr-more{border-top:1.5px dashed var(--dash)} .sr-line.open{background:color-mix(in srgb,var(--bar) 45%,var(--card))}
+.sr-say{display:flex;align-items:center;gap:12px;padding:11px 14px} .sr-say>div{overflow-wrap:anywhere}
+.sr-ja{font-size:calc(18px*var(--fz));line-height:1.5;font-weight:500} .sr-zh{font-size:calc(15px*var(--fz));line-height:1.5} .sr-say small{display:block;font-size:calc(14px*var(--fz));line-height:1.5;color:var(--muted)}
+.sr-say mark{color:inherit;background:linear-gradient(transparent 62%,#cfe0a4 62%)}
+.sr-tools{display:flex;flex-wrap:wrap;gap:10px;padding:0 14px 14px calc(26px + 44px*var(--tap))}
+.sr-read{margin-left:10px;color:var(--muted)} .sr-wen{border-top:2px solid var(--wood)}
+/* 电脑上顶栏一直在，贴在它下面 */
+@media(min-width:781px){.sr-top{top:70px} .page.sr::after{-webkit-mask-image:linear-gradient(90deg,#0000,#000 9%,#000 91%,#0000);mask-image:linear-gradient(90deg,#0000,#000 9%,#000 91%,#0000)}}

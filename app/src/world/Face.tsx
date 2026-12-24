@@ -1,19 +1,19 @@
-/** 说话人的头像。能对上角色的用画好的人物，对不上的用素的：职业图标，或者名字的第一个字 */
-import { User } from 'lucide-react';
+/** 说话人的头像：一张脸；机器、广播、电话那头，是一样东西。谁用哪张在 faces.ts */
+import { useState } from 'react';
 import type { Clip, Line } from '../types';
-import { who } from '../ui';
-import { faceOf } from './cast';
-import { iconOf } from './faces';
+import { picOf } from './cast';
 import './Face.css';
 
-/** 画好的一张脸：huahua 花酱、wen 文桑、ting……（site/art/f-名字.webp） */
-export const Head = ({ name, size = 40 }: { name: string; size?: number }) => <span className={`fc is-${name}`} style={{ width: size, height: size }} aria-hidden="true"><img src={`./art/f-${name}.webp`} alt="" width={size} height={size} decoding="async" onError={(e) => { e.currentTarget.hidden = true; }} /></span>;
+/** 读不到的几张：没网，又没下载过。这回打开就不再试了 */
+const lost = new Set<string>();
+if (typeof addEventListener !== 'undefined') addEventListener('online', () => lost.clear());
 
-/** 同一段里两个素的头像，底色不一样 */
-const tint = (s: string) => [...s].reduce((n, c) => n + c.codePointAt(0)!, 0) % 4;
 export function Face({ clip, line, size = 40 }: { clip: Clip; line: Line; size?: number }) {
-  const face = faceOf(clip, line);
-  if (face) return <Head name={face} size={size} />;
-  const name = who(line), Icon = line.isMe ? undefined : name ? iconOf(name) : User, tail = /\s([A-Z])$/.exec(name)?.[1];
-  return <span className={`fc t${line.isMe ? 'me' : tint(name)}`} style={{ width: size, height: size, fontSize: size * .42 }} aria-hidden="true">{Icon ? <Icon size={size * .55} strokeWidth={1.8} /> : tail ?? [...name][0]}</span>;
+  const pic = picOf(clip, line), [, look] = useState(0), gone = lost.has(pic);
+  // 脸铺满；东西四边留一点。图读不到，留一个人影
+  return (
+    <span className={`fc is-${pic}${gone ? ' gone' : pic[0] === 'i' ? ' thing' : ''}`} style={{ width: size, height: size }} aria-hidden="true">
+      {gone ? <svg viewBox="0 0 12 12" width={size} height={size} shapeRendering="crispEdges"><path fill="currentColor" d="M4 2h4v1h1v3H8v1H4V6H3V3h1zM3 8h6v1h1v3H2V9h1z" /></svg> : <img src={`./art/${pic}.webp`} alt="" width={size} height={size} decoding="async" onError={() => { lost.add(pic); look((n) => n + 1); }} />}
+    </span>
+  );
 }

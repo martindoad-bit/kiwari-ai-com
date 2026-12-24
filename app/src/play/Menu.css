@@ -1,0 +1,9 @@
+.pm{margin:0 -20px} .pm .li{padding-inline:22px;min-height:58px} .pm-row>svg{flex:none;color:var(--accent)} .pm-row[aria-pressed=true] b{color:var(--accent-press)}
+/* 开关：凹进去的一条，里面一个木头钮 */
+.pm-sw{flex:none;position:relative;width:52px;height:30px;border-radius:15px;background:#e4d4b6;border:1.5px solid var(--edge);transition:background .15s} .pm-sw::after{content:'';position:absolute;left:2px;top:1px;width:23px;height:23px;border-radius:9px;background:var(--cream);border:1.5px solid var(--pen);box-shadow:0 1.5px 0 #cb9e67;transition:transform .15s}
+[aria-checked=true]>.pm-sw{background:#5c9a64;border-color:#28442c} [aria-checked=true]>.pm-sw::after{transform:translateX(21px)}
+.pm-timer{flex-wrap:wrap;gap:8px 13px;padding-block:12px} .pm-timer:active{background:none} .pm-timer .seg{flex:1 0 100%} .pm-timer .seg>button{font-size:14.5px;flex:1 1 auto}
+.pm-kana:active{background:none} .pm-kana>button{display:grid;place-items:center;min-width:60px;min-height:46px;margin-right:-4px}
+/* 眼睛按下去的小面板 */
+.pm-out{position:fixed;inset:0;z-index:30} .pm-text{position:absolute;top:calc(62px + env(safe-area-inset-top));right:max(14px,calc(50% - 346px));width:min(332px,100% - 28px);padding:12px 12px 4px;box-shadow:var(--box),var(--float);animation:fade .14s;outline:0} .pm-text .li{border-top:0;padding:4px 6px;min-height:54px}
+@media(min-width:781px) and (min-height:901px){.pm-text{top:calc((100dvh - min(900px,100dvh - 64px))/2 + 62px)}}

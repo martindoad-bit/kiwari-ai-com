@@ -1,41 +1,26 @@
 /* 开始之前 */
-.tk-start{display:flex;flex-direction:column;gap:14px}
-.tk-hello{display:flex;align-items:center;gap:14px} .tk-hello img{width:76px;height:auto} .tk-hello h1{flex:1;min-width:0} .tk-hello .wen-ai{margin-left:7px;vertical-align:2px}
-.tk-scene{padding-top:4px} .tk-scene p{font-size:calc(17px*var(--fz));line-height:1.65} .tk-scene p span,.tk-where span{display:inline} .tk-scene>div{display:flex;align-items:center;justify-content:space-between;min-height:44px;margin-right:-10px}
-/* 自己写一件事 */
-.tk-own label{display:block;margin-bottom:6px;font-size:calc(15px*var(--fz));line-height:1.5} .tk-own>div{display:flex;gap:8px} .tk-own input{flex:1;min-width:0;height:48px;padding:0 13px;border:1.5px solid var(--pen);border-radius:14px;background:var(--card);font-size:calc(17px*var(--fz))} .tk-own input:focus{outline:0;border-color:var(--accent)} .tk-own .btn{flex:none;min-height:48px}
-.tk-way{display:block;width:100%;padding:0;text-align:left} button.tk-way,.tk-way>button{min-height:76px;padding:14px 18px;text-align:left;width:100%} .tk-way strong{display:block;font-size:calc(19px*var(--fz));line-height:1.4} .tk-way strong+span{display:block;margin-top:2px;font-size:calc(15px*var(--fz));line-height:1.5;color:var(--muted)}
-button.tk-way:active{background:var(--light)} @media(hover:hover){button.tk-way:hover,.tk-way:not(.open):hover{border-color:var(--accent)}}
-.tk-chips{display:flex;flex-wrap:wrap;gap:8px;padding:2px 18px 16px} .tk-chips button{min-height:46px;padding:0 15px;border:1.5px solid var(--accent);border-radius:14px;background:var(--light);color:var(--accent);font-size:calc(15px*var(--fz));font-weight:600}
-/* 对方的字给到哪：一直在上面 */
-.tk-show{position:sticky;top:0;z-index:5;display:flex;margin:-16px -16px 0;padding:0 12px;background:var(--bar);border-bottom:1px solid var(--line)} .tk-show button{flex:1;min-height:44px;font-size:15px;color:var(--muted);border-bottom:3px solid transparent} .tk-show [aria-pressed=true]{color:var(--accent-press);font-weight:600;border-color:var(--accent)}
+.tk-hello{display:flex;align-items:center;gap:12px} .tk-hello img{width:66px;height:auto} .tk-hello h1{font-size:calc(22px*min(var(--fz),1.2));font-weight:700;line-height:1.35} .tk-title .wen-ai{margin-left:8px;vertical-align:3px}
+.wk-where{position:relative} .tk-other{position:absolute;right:9px;top:9px} .tk-own{align-self:center}
+.tk-mine label{display:block;margin:0 4px 8px;font-size:calc(17px*var(--fz));font-weight:700} .tk-mine input{width:100%;height:56px;padding:0 15px;border:2px solid var(--wood);border-radius:15px;background:#fffdf4;font-size:calc(18px*var(--fz))} .tk-mine input:focus{outline:0;border-color:var(--accent)}
+.tk-told{font-size:calc(15px*var(--fz));line-height:1.55;text-align:center}
 
-/* 在哪儿，前面说到哪儿 */
-.tk-where{font-size:calc(15px*var(--fz));line-height:1.6;color:var(--muted)} .tk-twist{display:inline-block;margin-top:6px;padding:3px 12px;border-radius:10px;background:var(--soft);color:var(--ink);font-weight:600}
-.tk-before{padding:8px 12px 10px;border-radius:16px;background:var(--soft)} .tk-before h3,.tk-seen h3{font-size:calc(14px*var(--fz));font-weight:600;color:var(--muted)}
-.tk-was{display:flex;align-items:center;gap:4px;margin-left:-6px;font-size:calc(15px*var(--fz));line-height:1.55} .tk-was>div{flex:1;min-width:0} .tk-was small{display:block;font-size:calc(14px*var(--fz));line-height:1.35;color:var(--muted)} .tk-was .zh{font-size:calc(14px*var(--fz));color:var(--muted)} .tk-was .wen-say span{background:var(--card)} .tk-was .wen-say.on span{background:var(--accent)}
-
-/* 一来一回 */
+/* 一来一回。名字底下一直挂着 AI 小牌；打字时顶栏收起来了，换到头像上 */
+.task:has(.tk-log) .mid small{width:max-content;margin:1px auto 0;padding:0 6px;border-radius:6px;background:var(--pen);color:#fff;font-size:11px;font-weight:700;line-height:16px} .task:not(.kb) .tk-log .wen-face .wen-ai{display:none}
 .tk-log{display:flex;flex-direction:column;gap:12px} .tk-one{display:flex;flex-direction:column;gap:12px}
-.tk-them{display:flex;align-items:flex-start;gap:12px;max-width:94%} .tk-them>div{min-width:0} .tk-them .wen-wait{flex:1}
-.tk-bubble{border-radius:18px;font-size:calc(17px*var(--fz));line-height:1.55;overflow-wrap:anywhere;text-align:left}
-.tk-them .tk-bubble{display:flex;align-items:center;gap:2px;padding:6px 14px 6px 4px;border:1.5px solid var(--edge);border-top-left-radius:6px;background:var(--card)} .tk-them .tk-bubble>div{min-width:0;padding:5px 0} .tk-them .tk-bubble>div:first-child{padding-left:10px} .tk-bubble .zh{margin-top:2px;font-size:calc(15px*var(--fz));color:var(--muted)}
-.tk-me{align-self:flex-end;max-width:84%;display:flex;flex-direction:column;align-items:flex-end} .tk-me .tk-bubble{min-height:44px;padding:9px 15px;border:1.5px solid var(--me-edge);border-bottom-right-radius:6px;background:var(--me-soft)}
-.tk-acts{display:flex;flex-wrap:wrap;gap:0 2px} .tk-acts button{display:inline-flex;align-items:center;gap:5px;min-height:44px;padding:0 8px;border-radius:12px;font-size:14px;font-weight:600;color:var(--accent)} .tk-acts .btn{padding:0 8px;font-size:14px;gap:5px} .tk-acts .btn svg{width:16px;height:16px} .tk-acts [aria-pressed=true]:not(.btn){background:var(--light)}
-@media(hover:hover){.tk-acts button:hover{background:var(--soft)}}
-.tk-over{align-self:center;padding:4px 14px;border-radius:10px;background:var(--soft);font-size:calc(14px*var(--fz));color:var(--muted)}
-.tk-seen{display:grid;gap:8px;margin-top:4px;grid-template-columns:minmax(0,1fr)} .tk-seen h3{display:flex;align-items:center;gap:6px}
+.tk-them{display:flex;align-items:flex-start;gap:10px;max-width:96%} .tk-them>div{min-width:0} .tk-them .wen-wait{flex:1}
+.tk-bubble{border-radius:18px;font-size:calc(18px*var(--fz));line-height:1.5;overflow-wrap:anywhere;text-align:left} .tk-bubble .ja{font-weight:600}
+.tk-them .tk-bubble{display:flex;align-items:center;gap:2px;min-height:52px;padding:5px 15px 6px 5px;border:2px solid var(--wood);border-top-left-radius:6px;background:#fffdf4} .tk-them .tk-bubble>span:last-child{min-width:0} .tk-them .tk-bubble>span:only-child{padding-left:10px} .tk-bubble .zh{display:block;font-size:calc(15px*var(--fz));color:var(--muted)}
+.tk-them .tk-bubble.on{border-color:var(--accent)} .tk-bubble.on .wk-horn{background:var(--accent);color:#fff}
+.tk-me{align-self:flex-end;max-width:86%;display:flex;flex-direction:column;align-items:flex-end} .tk-me .tk-bubble{min-height:46px;padding:9px 16px;border:2px solid var(--me-edge);border-bottom-right-radius:6px;background:var(--me-soft);font-weight:600}
+.tk-acts,.tk-tools{display:flex;align-items:center;gap:2px} .tk-acts>button:not(.iconbtn),.tk-tools button{display:inline-flex;align-items:center;gap:5px;min-height:44px;padding:0 10px;border-radius:12px;font-size:15px;font-weight:700;color:var(--accent)} .tk-acts .iconbtn{color:var(--accent)} .tk-acts [aria-pressed=true]:not(.iconbtn){background:var(--light)} .tk-tools{justify-content:center;gap:8px} .tk-tools button:disabled{color:var(--muted)}
+.tk-over{align-self:center;padding:4px 14px;border-radius:10px;background:var(--soft);font-size:calc(15px*var(--fz));color:var(--muted)}
+.tk-seen{display:grid;gap:8px;grid-template-columns:minmax(0,1fr)} .tk-seen h3{font-size:calc(17px*var(--fz));font-weight:700}
 .tk-end{height:1px;margin-top:-13px;scroll-margin-bottom:20px}
 
-/* 底下：提示，框，三个按钮 */
-.tk-foot{display:flex;flex-direction:column;gap:8px} .taskfoot:has(.tk-foot){padding:10px 0 calc(6px + env(safe-area-inset-bottom))}
-.tk-foot label{display:block;margin-bottom:5px;font-size:calc(14px*var(--fz));line-height:1.4;color:var(--muted)}
-.tk-in{display:flex;align-items:flex-end;gap:4px;padding:3px;border:1.5px solid var(--edge);border-radius:20px;background:var(--card)} .tk-in:focus-within,.tk-in.on{border-color:var(--accent)}
-.tk-in textarea{flex:1;min-width:0;min-height:44px;max-height:132px;padding:9px 6px;border:0;outline:0;background:none;resize:none;font:inherit;font-size:calc(17px*var(--fz));line-height:1.55;color:var(--ink)} .tk-in textarea:first-child{padding-left:12px}
-.tk-in .iconbtn{flex:none;color:var(--accent)} .tk-in .hot{background:var(--warm-soft);color:var(--warm)} .tk-in .go{background:var(--accent);color:#fff} .tk-in .go:disabled{background:var(--soft);color:var(--muted)}
-.tk-note{margin-top:5px;font-size:calc(14px*var(--fz));line-height:1.45;color:var(--muted)}
-.tk-tools{display:flex;justify-content:space-between;gap:2px;margin:0 -6px} .tk-tools button{display:inline-flex;align-items:center;gap:5px;min-height:44px;padding:0 7px;border-radius:12px;font-size:14px;font-weight:600;color:var(--accent);white-space:nowrap} .tk-tools button:disabled{color:var(--muted);font-weight:400} .tk-tools [aria-pressed=true]{background:var(--light)}
-@media(hover:hover){.tk-tools button:not(:disabled):hover{background:var(--soft)}}
-.tk-hint{display:grid;gap:8px;justify-items:start;padding:10px 14px;border-radius:16px;background:var(--light)} .tk-hint>p{font-size:calc(17px*var(--fz));line-height:1.5} .tk-hint small{margin-right:8px;font-size:calc(14px*var(--fz));color:var(--muted)} .tk-hint .btn.soft{background:var(--card)} .tk-hint .wen-line{width:100%} .tk-hint .wen-say span{background:var(--card)} .tk-hint .wen-say.on span{background:var(--accent)} .tk-hint .tk-acts{margin:-6px 0 -6px -8px}
-.kb .tk-tools{display:none}
-@media(max-width:374px){.tk-tools button{padding:0 4px;gap:3px;font-size:14px} .tk-tools svg{display:none}}
+/* 底下：提示，框，发出去 */
+.tk-foot{display:flex;flex-direction:column;gap:9px} .tk-foot form{display:grid;grid-template-columns:auto 1fr auto;gap:9px;align-items:end} .tk-foot .iconbtn.up{width:50px;height:50px} .tk-foot .iconbtn.up[aria-pressed=true]{background:var(--light)}
+.tk-in{display:flex;align-items:flex-end;min-width:0;padding:2px 3px;border:2px solid var(--wood);border-radius:15px;background:#fffdf4} .tk-in:focus-within,.tk-in.on{border-color:var(--accent)}
+.tk-in textarea{flex:1;min-width:0;min-height:44px;max-height:132px;padding:9px 4px 9px 11px;border:0;outline:0;background:none;resize:none;font:inherit;font-size:calc(17px*var(--fz));line-height:1.5;color:var(--ink)}
+.tk-in .iconbtn{flex:none;color:var(--accent)} .tk-in .hot{background:var(--warm-soft);color:var(--warm)} .tk-send{width:54px;min-height:50px;padding:0} .taskfoot .tk-send::after{display:none}
+.tk-note{font-size:calc(14px*var(--fz));line-height:1.45;color:var(--muted)}
+.tk-hint{display:grid;gap:8px;justify-items:start;padding:11px 14px;border-radius:15px;background:var(--light)} .tk-hint>p{font-size:calc(17px*var(--fz));font-weight:700;line-height:1.5} .tk-hint .wen-line{width:100%}

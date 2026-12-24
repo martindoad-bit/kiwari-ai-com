@@ -1,21 +1,38 @@
+import { signs } from './copy/place';
 import catalog from './data/catalog.json';
+import places from './data/places.json';
 import type { Clip, LongHead, Say, SceneHead, Unit, UnitHead, Word } from './types';
 
 const data = catalog as unknown as { scenes: SceneHead[]; units: Record<string, UnitHead>; longs?: LongHead[] };
-export const SCENES = data.scenes;
+/**
+ * 一件事摆在他人站着的那个地方，只摆一处。内容里有几件分在别的大场景：银行的在窗口办手续里，点酒加菜在吃饭里。写进 data/places.json 的搬过去，原来那处不再摆。
+ * 银行（16）、药店（17）、邮局（18）是内容里没有的地方，自己开门，跟在它原来那处后面
+ */
+const moved = new Map(Object.entries(places).flatMap(([no, us]) => us.filter((u) => data.units[u]).map((u) => [u, Number(no)] as const)));
+const into = (no: number) => [...moved].filter(([, x]) => x === no).map(([u]) => u), had = (no: number) => data.scenes.some((s) => s.no === no);
+/** 有哪些地方、各有哪几件事。搬来的排在前面 */
+export const SCENES: SceneHead[] = data.scenes.flatMap((s) => [{ ...s, units: [...into(s.no), ...s.units.filter((u) => !moved.has(u))] },
+  ...[...new Set(s.units.flatMap((u) => moved.get(u) ?? []))].filter((no) => !had(no)).map((no) => ({ ...s, no, name: signs[no], units: into(no) }))]).filter((s) => s.units.length);
 /** 不带原型：地址里写的 constructor 这些，查出来是没有，不会当成一处 */
-export const UNITS: Record<string, UnitHead> = Object.assign(Object.create(null) as Record<string, UnitHead>, data.units);
-/** 长对话的目录 */
-export const LONGS = data.longs ?? [];
+export const UNITS: Record<string, UnitHead> = Object.assign(Object.create(null) as Record<string, UnitHead>, data.units, Object.fromEntries([...moved].map(([u, scene]) => [u, { ...data.units[u], scene }])));
+/** 长对话的目录。串着几件事，算头一件的那个地方 */
+export const LONGS: LongHead[] = (data.longs ?? []).map((l) => ({ ...l, scene: moved.get(l.units.find((u) => data.units[u]?.scene === l.scene) ?? '') ?? l.scene }));
 export const SHELVES = ['每天用', '住在日本', '上班', '基本功'] as const;
 /** 目录里的先后顺序 */
 export const UNIT_ORDER = SCENES.flatMap((s) => s.units);
 
 export const unitOf = (clipOrAskId: string) => clipOrAskId.split('-')[0];
-export const sceneOf = (unitId: string) => SCENES.find((s) => s.no === UNITS[unitId]?.scene);
+/** 内容里分在哪个大场景：借错选项、搜索认字用它。界面上摆在哪，看 UNITS[…].scene */
+export const sceneOf = (unitId: string) => data.scenes.find((s) => s.units.includes(unitId));
+/** 一个地方在旧版本里是哪一处：它们只认得内容里原来的号 */
+export const wasAt = (scene: number): number => (had(scene) ? scene : sceneOf(into(scene)[0])?.no ?? scene);
+/** 哪几件从哪儿搬到了哪儿 */
+export const MOVES: { from: number; to: number; units: string[] }[] = Object.keys(places).map(Number).flatMap((to) => { const us = into(to); return [...new Set(us.map((u) => sceneOf(u)!.no))].map((from) => ({ from, to, units: us.filter((u) => sceneOf(u)!.no === from) })); });
+/** 只有一件事的地方（药店、邮局）：不用先进那一页，点了直接是那件事 */
+export const soloIn = (scene: number): string | undefined => { const us = SCENES.find((s) => s.no === scene)?.units; return us?.length === 1 ? us[0] : undefined; };
 
 /** 内容文件的版本，内容或格式变了就加一，免得用到旧缓存 */
-export const V = '16.0';
+export const V = '17.0';
 const cache = new Map<string, Promise<Unit>>();
 /** 读一个小节的完整内容。失败时不缓存，可以重试。 */
 export function getUnit(id: string): Promise<Unit> {

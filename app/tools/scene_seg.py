@@ -34,8 +34,9 @@ def seg(s):
     return '|'.join(r)
 if __name__ == '__main__':
     res = {}
+    FIX = json.load(open(ROOT + '/tools/scene-fix.json'))   # 改过的场合先盖上：不用等 npm run data 写进内容
     for f in glob.glob(ROOT + '/site/content/[0-9]*.json'):
-        for c in json.load(open(f))['clips']: res[c['id']] = seg(c['scene'])
+        for c in json.load(open(f))['clips']: res[c['id']] = seg(FIX.get(c['id'], c['scene']))
     if os.path.exists(ROOT + '/tools/long.json'):
         for x in json.load(open(ROOT + '/tools/long.json')): res[x['id']] = seg(x['scene'])
     json.dump(dict(sorted(res.items())), open(ROOT + '/tools/scene-seg.json', 'w'), ensure_ascii=False, indent=0)

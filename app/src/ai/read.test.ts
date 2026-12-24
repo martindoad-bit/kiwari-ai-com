@@ -23,7 +23,7 @@ describe('日语怎么说', () => {
   it('看不懂他写的：没有说法，但说了为什么，算答了；什么都没说不算', () => { expect(waysOf(s({ ways: [], note: '看不出想说什么' }))).toEqual({ ways: [], note: '看不出想说什么' }); expect(waysOf(s({ ways: [], note: '' }))).toBeNull(); });
   it('给了几种，一种都读不懂：不算', () => { expect(waysOf(s({ ways: [w('不用袋子')], note: '注意' }))).toBeNull(); });
 });
-describe('接着聊', () => {
+describe('和文桑聊', () => {
   it('一句日文、一句中文、完没完', () => { expect(replyOf(s({ ja: '{保険証|ほけんしょう}はお{持|も}ちですか？', zh: '带保险证了吗？', end: false }))).toMatchObject({ ja: '保険証はお持ちですか？', end: false }); expect(replyOf(s({ ja: 'お{大事|だいじ}に。', zh: '保重。', end: true }))?.end).toBe(true); });
   it('说了中文、没给中文意思、长得不像一句话的，不要', () => { for (const x of [{ ja: '你好，请坐', zh: '你好' }, { ja: 'はい。' }, { ja: 'はい。'.repeat(80), zh: '好' }]) expect(replyOf(s(x))).toBeNull(); });
 });
@@ -33,7 +33,7 @@ describe('看看哪几句能更自然', () => {
   it('明写着没有，就是没有；写了几条一条都对不上，是没答好', () => { expect(reviewOf(s({ fixes: [] }), mine)).toEqual([]); expect(reviewOf(s({ fixes: [{ ...fix, n: 9 }] }), mine)).toBeNull(); expect(reviewOf(s({ fixes: [{ ...fix, n: 2, better: '一枚、ください。' }] }), mine)).toBeNull(); });
   it('同一句只要一次，没说为什么的不要', () => { expect(reviewOf(s({ fixes: [fix, fix, { ...fix, n: 2, better: '一枚お願いします', why: '' }] }), mine)).toHaveLength(1); });
 });
-describe('讲一遍', () => {
+describe('复述', () => {
   const text = '昨日、病院に行きました。喉が痛いから薬をくれました。', fix = { said: '薬をくれました', hard: true, better: '{薬|くすり}をもらいました', zh: '拿了药', why: '「くれる」要说谁给的' };
   const good = { reached: 'part', got: '昨天去医院，有人给了药', fixes: [{ ...fix, said: '喉が痛いから', better: '{喉|のど}が{痛|いた}くて', hard: false }, fix], better: { ja: '{昨日|きのう}、{病院|びょういん}に{行|い}きました。', zh: '昨天去了医院。' } };
   it('会听不懂的排在前面', () => { const f = feedbackOf(s(good), text)!; expect(f.reached).toBe('part'); expect(f.fixes.map((x) => x.said)).toEqual(['薬をくれました', '喉が痛いから']); expect(f.better?.ja).toBe('昨日、病院に行きました。'); });
