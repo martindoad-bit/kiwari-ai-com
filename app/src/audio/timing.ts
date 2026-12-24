@@ -1,4 +1,5 @@
 /** 由时间算行号、倍速、停止点。都是纯函数，测试在 timing.test.ts */
+import { common } from '../copy';
 import type { Clip } from '../types';
 
 /**
@@ -49,7 +50,7 @@ export function pickMime(can: (type: string) => boolean, apple: boolean): string
 }
 /** 麦克风打不开时的说明，按浏览器给的错误名 */
 export function micMessage(name: string): string {
-  if (name === 'NotFoundError' || name === 'OverconstrainedError') return '没找到麦克风，不录也行，直接说';
-  if (name === 'NotReadableError' || name === 'AbortError') return '麦克风被别的 App 占着，不录也行，直接说';
-  return '麦克风没开。去浏览器设置里允许，或者不录，直接说';
+  if (name === 'NotFoundError' || name === 'OverconstrainedError') return common.mic.none;
+  if (name === 'NotReadableError' || name === 'AbortError') return common.mic.busy;
+  return common.mic.denied;
 }

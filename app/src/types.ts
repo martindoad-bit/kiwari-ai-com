@@ -18,7 +18,13 @@ export interface Line {
   ruby?: string;
   /** 相对 audio/ 的路径 */
   recording: string;
+  /** 能点的词：[起, 止, 词]。词是 words.json 的键 */
+  w?: [number, number, string][];
+  /** 说法：[起, 止, 说法号]，画虚线；末尾带 1 的太常见，点得开、不画线。号是 grammar.json 的键 */
+  g?: [number, number, string, 1?][];
 }
+/** 编辑挑好的「值得记的」：line 行里的 ja 这一截 */
+export interface Pick1 { line: number; ja: string; base: string; zh: string; why: string; /** 从第几个字开始 */ s: number; /** 对得上的词、说法 */ w?: string; g?: string }
 export interface Clip {
   id: string; title: string; use: Use;
   /** 场合。播放前必须显示 */
@@ -37,7 +43,13 @@ export interface Clip {
   point: string;
   /** 只听类：听完你该怎么做。有它才问「你该怎么做」 */
   todo?: string;
+  picks?: Pick1[];
+  /** 长对话：由哪几段接成。from 是从第几句开始，gap 是换地方时的一句过场 */
+  parts?: { id: string; from: number; gap?: string }[];
 }
+/** 词典 */
+export interface Word { read: string; zh: string; note?: string; pos?: string }
+export interface Say { ja: string; zh: string; note: string; ex?: { ja: string; zh: string }; /** 几乎都是对方（店员、医生）在说，自己用不上 */ heard?: 1 }
 export interface Phrase { ja: string; zh: string; kana: string; ruby?: string; recording?: string }
 export interface Variant extends Phrase {
   lv: Level;
@@ -72,7 +84,9 @@ export interface Unit {
 }
 
 /* ---------- 目录（src/data/catalog.json，打包进 App） ---------- */
-export interface ClipHead { id: string; title: string; lv: Level; use: Use }
+export interface ClipHead { id: string; title: string; lv: Level; use: Use; /** 大约几秒 */ sec?: number }
+/** 长对话的目录 */
+export interface LongHead extends ClipHead { scene: number; units: string[]; /** 由哪几段接成 */ parts?: string[] }
 export interface UnitHead {
   id: string; scene: number; name: string; type: UnitType; canDo: string;
   /** 大图：图片名，或「i:图标名」 */
@@ -83,107 +97,86 @@ export interface UnitHead {
 }
 export interface SceneHead { no: number; name: string; shelf: string; art: string; units: string[] }
 
-/* ---------- 学习记录 ---------- */
-/** 听完的感觉：0 没听懂 / 1 大概懂 / 2 全懂了 */
-export type Feel = 0 | 1 | 2;
-/** 说的结果：0 还不行 / 1 看了提示才说出来 / 2 自己说得出 */
-export type Spoke = 0 | 1 | 2;
+/* ---------- 学习记录（V15） ---------- */
+/** 想听多难的。long = 长对话 */
+export type Want = Level | 'long';
+export const WANTS: Want[] = [1, 2, 3, 4, 'long'];
+/** 现在在听哪里：一个大场景，或者只要其中一个小节 */
+export interface Range { scene: number; unit: string | null; want: Want }
 
-export interface UnitState {
-  /** 现在听第几档 */
-  listen: Level;
-  /** 在这一节里一共听过几段（用来找位置） */
-  listens: number;
-  /** 正数：连着几段全懂；负数：连着几段没听懂 */
-  streak: number;
-  /** 用户自己指定了从哪一档练 */
-  pinned?: boolean;
-  /** 自己指定之前听到第几档、听过几段：没听就改回自动，照原样还回去 */
-  before?: { listen: Level; listens: number };
-  at: number;
-}
 export interface ClipState {
+  /** 听过几遍 */
   heard: number;
-  feel?: Feel;
-  /** 听的时候开着原文，这次的「全懂了」不用来升档 */
-  aided?: boolean;
-  /** 最近一次是放慢了听的 */
-  slow?: boolean;
-  /** 最近一次没有自己听懂（没听懂、大概懂、看了原文或放慢才懂）是什么时候。后来听懂了也留着 */
-  stuck?: number;
-  /** 以前没听懂，后来不看原文、正常速度全听懂了：第一次做到的时间 */
-  won?: number;
   at: number;
-  spoke?: Spoke;
-  /** 最近一次开口是刚听完、给了中文的 */
-  cued?: boolean;
-  /** 最近一次开口点开过中文或原文 */
-  peeked?: boolean;
-  /** 自己说出来过几次（决定下次隔多久） */
-  step?: number;
-  spokeAt?: number;
-  /** 下次该再说一遍的时间 */
-  due?: number;
+  /** 没听完就跳过了，什么时候 */
+  passed?: number;
+  /** 标了「回头再听」 */
+  later?: number;
+  /** 打开过细学 */
+  studied?: number;
+  /** 最近一次「只说你那几句」，一共几次 */
+  said?: number; saidN?: number;
+}
+/** 学习本里的一条。word 单词，say 说法，line 整句 */
+export interface Note {
+  /** w:書く ／ g:teoku ／ s:〜もらえますか ／ l:5.3-01/2 */
+  id: string;
+  kind: 'word' | 'say' | 'line';
+  /** 句子里的那一截（変わってません），中文是这一截的意思。原形、套路写在 base（変わる、〜といて），对得上才不会学错 */
+  ja: string; base?: string; ruby?: string; read?: string; zh: string;
+  /** 一两句说明（词典的用法、编辑写的、AI 答的） */
+  why?: string;
+  /** 自己写的 */
+  mine?: string;
+  /** 记的时候是哪一句 */
+  from: { clip: string; line: number; ja: string; zh: string; ruby?: string; recording: string };
+  at: number;
+  /** 记住了，什么时候点的 */
+  known?: number;
+  /** 后来在别的对话里又听到几次 */
+  again: number;
 }
 export interface AskState { lv: Level; right: number; wrong: number; streak: number; at: number }
 export interface TestState { first: boolean; last: boolean; at: number }
 export interface BankState { right: number; wrong: number; last: boolean; ms: number; at: number }
-/** ruby、isMe 是后来加的：以前收藏的，等读到那一节的内容再补上（fillSaved） */
-export interface SavedLine { clip: string; line: number; ja: string; zh: string; kana: string; ruby?: string; isMe?: boolean; recording: string; at: number; why: 'saved' | 'missed' }
+/** 一天做了多少：听了几段、几秒，细学几段，记了几条 */
+export interface Day { clips: number; secs: number; study: number; notes: number }
 
-/** 看日文的几个地方，中文各记各的：lost 没听懂以后的原文；check 其他时候看的原文；list 常用说法、收藏 */
-export type ZhPlace = 'lost' | 'check' | 'list';
+/** 细学时原文先给到哪：藏着 ／ 日文 ／ 日文和中文 */
+export type Show = 'none' | 'ja' | 'zh';
 export interface Prefs {
-  /** 汉字上面标不标读音：到处一样 */
+  /** 汉字上面标不标读音 */
   kana: boolean;
-  zh: Record<ZhPlace, boolean>;
-  /** 用户自己的倍速，乘在段落本身的快慢上 */
+  /** 列表里（常用说法、学习本）给不给中文 */
+  zh: boolean;
+  show: Show;
   speed: number;
-  /** 嘈杂的段落放人声背景 */
+  /** 吵的场合放背景人声 */
   noise: boolean;
 }
 export interface Learn {
-  v: 14;
-  /** 正在练的小节 */
-  unit: string | null;
-  recent: string[];
-  units: Record<string, UnitState>;
+  v: 15;
+  /** 在听哪里、多难的。null = 第一次用，还没选 */
+  range: Range | null;
+  /** 最近选过的范围，新的在前 */
+  recent: { scene: number; unit: string | null }[];
   clips: Record<string, ClipState>;
-  /** key: 问题 id，例如 1.1-Q1 */
+  book: Note[];
   asks: Record<string, AskState>;
   tests: Record<string, TestState>;
   bank: Record<string, BankState>;
-  saved: SavedLine[];
+  /** 键是第几天（早上 4 点换天） */
+  days: Record<string, Day>;
   prefs: Prefs;
 }
 
-/* ---------- 一组练习 ---------- */
+/* ---------- 想做才做的练习 ---------- */
 export interface QuickItem { ask: string; variant: number; lv: Level }
 export type Step =
-  | { kind: 'listen'; unit: string; clip: string; lv: Level; why: string; /** 对方的话放慢（没听懂，又没有更简单的了） */ slow?: true }
-  | { kind: 'speak'; unit: string; clip: string; from: 'fresh' | 'review'; why: string }
   | { kind: 'quick'; unit: string; items: QuickItem[]; why: string }
   | { kind: 'check'; unit: string; tests: string[]; why: string }
   | { kind: 'bank'; unit: string; items: string[]; why: string };
-
 export type StepResult =
-  | { kind: 'listen'; clip: string; feel: Feel; aided: boolean; slow?: true; /** 录音放不出来，跳过了 */ skipped?: true }
-  | { kind: 'speak'; clip: string; spoke: Spoke; said: number[]; /** 这段一共要说几句 */ total?: number; /** 点开过中文或原文的那几句 */ hinted?: number[]; /** 想不起来、没说好的那几句 */ bad?: number[]; skipped?: boolean }
   | { kind: 'quick'; answers: { ask: string; variant: number; lv: Level; ok: boolean; ms: number }[] }
   | { kind: 'check'; answers: { test: string; lv: Level; ok: boolean }[] }
   | { kind: 'bank'; answers: { item: string; ok: boolean; ms: number }[] };
-
-/** 听完选了懂没懂、还没点下一步：刷新或被系统清掉以后，回到选好的样子。at：第一次选的时间 */
-export interface Pending { clip: string; feel: Feel; aided: boolean; at: number }
-/** 一问一答、自测、题库做到一半：做的是哪几句（题），做完了前 at 句，答了什么。看了原文的不在 answers 里 */
-export interface Half<K extends 'quick' | 'check' | 'bank' = 'quick' | 'check' | 'bank'> { step: Extract<Step, { kind: K }>; at: number; answers: Extract<StepResult, { kind: K }>['answers'] }
-/** 说到一半：轮到第几轮（从 0 数），前面几句说得怎么样，说之前点开过中文的是哪几句。at 等于一共几轮，就是说完了、还没点下一步 */
-export interface Talk { step: Extract<Step, { kind: 'speak' }>; at: number; marks: Record<number, boolean>; looked: number[] }
-export interface Session {
-  unit: string;
-  startedAt: number;
-  done: { step: Step; result: StepResult }[];
-  /** 开始这一组时听到第几档，小结里用来对比 */
-  from: Level;
-  pending?: Pending | Half | Talk;
-}

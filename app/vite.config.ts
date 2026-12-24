@@ -6,5 +6,6 @@ export default defineConfig({
   base: './',
   publicDir: 'site',
   plugins: [react()],
+  server: { watch: { ignored: ['**/site/**'] } }, // 录音有一万多个，盯着它们会把系统的名额占满
   build: { copyPublicDir: false, outDir: 'dist', target: 'es2021', chunkSizeWarningLimit: 900 },
 });

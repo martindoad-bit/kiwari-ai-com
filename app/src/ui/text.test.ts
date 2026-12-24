@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { chunksOf, lapOf, levelWord, plainOf, readingOf, readingStyle, rubyParts, type Marked } from './text';
+import { chunksOf, segsOf, lapOf, plainOf, readingOf, readingStyle, rubyParts, type Marked } from './text';
 
 describe('标在汉字上的读音', () => {
   it('拆成汉字和读音，别的字原样留着', () => {
@@ -67,6 +67,16 @@ describe('读音怎么给', () => {
   });
 });
 
-it('档位条右边写什么', () => {
-  expect([levelWord(2, true), levelWord(0, true), levelWord(0)]).toEqual(['常见', '刚开始', '还没开始']);
+describe('一句切成一个个能点的词', () => {
+  const show = (l: Parameters<typeof segsOf>[0]) => segsOf(l).map((c) => c.map((x) => x.ja + (x.w ? `<${x.w}>` : '') + (x.g ? `(${x.g})` : '')).join('|'));
+  it('词、说法、别的字分开，字一个不少', () => {
+    const l = { ja: 'お名前を書いといてください。', ruby: 'お{名前|なまえ}を\u200b{書|か}いといて\u200bください。', w: [[0, 3, '名前'], [4, 9, '書く'], [9, 13, 'くださる']] as [number, number, string][], g: [[6, 9, 'teoku']] as [number, number, string][] };
+    expect(show(l)).toEqual(['お名前<名前>|を', '書い<書く>|といて<書く>(teoku)', 'ください<くださる>|。']);
+    expect(segsOf(l).flat().map((x) => x.ja).join('')).toBe(l.ja);
+    expect(segsOf(l).flat().every((x) => l.ja.slice(x.s, x.e) === x.ja)).toBe(true);
+  });
+  it('词的边界落在一块汉字中间：整块归占得多的', () => {
+    expect(show({ ja: '中央線です', ruby: '{中央線|ちゅうおうせん}です', w: [[0, 2, '中央'], [2, 3, '線']] })).toEqual(['中央線<中央>|です']);
+  });
+  it('没有读音、没有词的也不出错', () => { expect(show({ ja: 'はい。' })).toEqual(['はい。']); });
 });

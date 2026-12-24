@@ -1,25 +1,26 @@
-# Kiwari V14
+# Kiwari V15
 
-在日本生活的中国人练听和说。用户选场景，产品安排怎么练。
+在日本生活的中国人练听和说。用户自己选场景、选难度、定每一段学多深；产品把合适的下一段递过来，把学到的留在学习本里。
 
-先读 `docs/产品设计.md`（为什么这么做，哪些不能动）和 `docs/难度规则.md`（档位怎么定）。
+先读 `docs/产品设计.md`（为什么这么做，哪些不能动）、`docs/文案.md`（字怎么写）、`docs/难度规则.md`（难度怎么定）。
 
 ## 目录
 
 | 位置 | 内容 |
 |---|---|
-| `src/engine/` | 学习引擎：下一步练什么、什么时候变难变简单、隔几天再来。纯函数，有测试和模拟 |
-| `src/store/` | 学习记录，存在本机 `kiwari.14`；第一次打开会搬 V13 的记录 |
-| `src/audio/` | 播放、快慢、背景人声、录音 |
-| `src/steps/` | 听、说、一问一答、自测、题库五种练习 |
-| `src/pages/` | 首页、一组练习、目录、小节、常用说法、收藏、记录、设置 |
-| `src/ui/` | 公共零件、颜色字号（`base.css`）、日文注音和中文断行 |
+| `src/engine/` | 下一段给什么、记录怎么改。纯函数，有测试 |
+| `src/queue.ts` | 现在听到哪一段、列表里的下一段 |
+| `src/store/` | 学习记录，存在本机 `kiwari.15`；第一次打开会搬 V14 或 V13 的记录 |
+| `src/notes.ts` | 往学习本里记 |
+| `src/audio/` | 播放、单句循环和放慢、一段接一段放（锁屏也放）、录音、手机自带的发音和听写 |
+| `src/ai/` | 问 AI、看复述。走 Cloudflare 代理，提示词在 `prompts.ts` |
+| `src/copy/` | 全部界面文字，一页一个文件 |
+| `src/pages/`、`src/study/`、`src/steps/` | 页面；原文、词卡、问 AI、复述；一问一答和做题 |
+| `src/ui/` | 公共零件、颜色字号（`base.css`）、每个词能点的一句（`Tap.tsx`） |
 | `src/data/` | 自动生成的目录和图标，不要手改 |
-| `levels/` | 每个小节的难度标注，改难度改这里 |
+| `levels/` | 每个小节的难度标注 |
 | `tools/` | 内容加工，见下 |
 | `site/` | 指向仓库根目录的 `content`、`audio`、`art`（本地软链接，不提交） |
-| `docs/打磨/` | 颜色、文案、显示、手感四份细则和理由 |
-| `docs/内容缺口.md`、`docs/待重配.md`、`docs/音高.csv` | 接下来要补的内容、要重录的句子 |
 
 ## 内容怎么改
 
@@ -32,6 +33,13 @@
 | `tools/scene-fix.json` | 场合。改完跑 `python3 tools/scene_seg.py`（切好换行的地方） |
 | `tools/kana.json` | 假名，`python3 tools/kana.py` 生成；再跑 `tools/ruby.py --write tools/ruby.json`、`tools/ruby_break.py`（标到汉字上、切好换行，题库的在 `bank-lines.json`） |
 | `tools/reply-*.json`、`variant-replies.json` | 每一句问法配哪一句示范。`reply-fix-3.json` 是最后逐对审过的，优先 |
+| `tools/words.json`、`words-fix.json` | 词典；切词切错的怎么改、补写的词（后者优先） |
+| `tools/says.json` | 说法表：写法、意思、怎么找到它、画不画虚线、是不是店员专用 |
+| `tools/picks.json` | 每段「可以记的」 |
+| `tools/numbers.mjs` | 7時、4日、3階 这些数字怎么念、什么意思 |
+| `tools/long.json` | 长对话由哪几段接成。改完跑 `node tools/build-long.mjs`（要 ffmpeg）接录音 |
+| `tools/long-new.json` | 新写的 30 条长对话，还没配音。配音照 `kana` 念 |
+| `tools/tok.json` | 台词切词，`python3 tools/words.py` 生成 |
 | `tools/shared-off.json`、`quick.json`、`intents.json`、`bank-why.json`、`todo.json`、`speakers.json`、`icons.json` | 不适合这个场合的公共问法、不能互相当错项的说法、问题名、题库解释、只听类该怎么做、说话人中文名、小节图标 |
 
 Python 工具要 `pip install pyopenjtalk sudachipy sudachidict_core budoux jieba`，只在做数据时用。

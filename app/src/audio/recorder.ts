@@ -1,5 +1,6 @@
 /** 录自己的声音，只在本机回放，离开就删 */
 import { useEffect, useState } from 'react';
+import { common } from '../copy';
 import { forget, rest, start as sound, stopAll, type Job } from './engine';
 import { micMessage, pickMime } from './timing';
 
@@ -9,8 +10,8 @@ type View = Pick<Recorder, 'state' | 'error' | 'seconds'>;
 const LONGEST = 45;
 /** 不能录音的原因；能录是 null */
 function blocked(): string | null {
-  if (!window.isSecureContext) return '这个网址不是 https，不能录音。直接开口说就行';
-  if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === 'undefined') return '这个浏览器不能录音。直接开口说就行';
+  if (!window.isSecureContext) return common.mic.cannot;
+  if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === 'undefined') return common.mic.cannot;
   return null;
 }
 function mime(): string | null {
@@ -28,7 +29,7 @@ class Mic implements Job {
   private clock = 0;
   private src = '';
 
-  constructor() { this.view = { state: 'idle', error: this.blocked, seconds: 0 }; }
+  constructor(private longest = LONGEST) { this.view = { state: 'idle', error: this.blocked, seconds: 0 }; }
   private set(v: Partial<View>) { this.view = { ...this.view, ...v }; this.draw(this.view); }
   /** 放开麦克风：浏览器上的录音标志会灭，iPhone 的声音也会回到扬声器 */
   private hangUp() {
@@ -72,7 +73,7 @@ class Mic implements Job {
       rec.onstop = () => {
         if (turn !== this.turn) return;
         this.hangUp();
-        if (!parts.length) { this.set({ state: 'error', error: '没录到声音，再录一次', seconds: 0 }); return; }
+        if (!parts.length) { this.set({ state: 'error', error: common.mic.empty, seconds: 0 }); return; }
         this.src = URL.createObjectURL(new Blob(parts, { type: rec.mimeType || type || undefined }));
         this.set({ state: 'ready' });
       };
@@ -81,9 +82,9 @@ class Mic implements Job {
       rec.start();
       const began = performance.now();
       this.clock = window.setInterval(() => {
-        const s = Math.min(LONGEST, Math.floor((performance.now() - began) / 1000));
+        const s = Math.min(this.longest, Math.floor((performance.now() - began) / 1000));
         if (s !== this.view.seconds) this.set({ seconds: s });
-        if (s >= LONGEST) this.finish();
+        if (s >= this.longest) this.finish();
       }, 100);
       this.set({ state: 'recording' });
     }).catch(lost);
@@ -108,9 +109,9 @@ class Mic implements Job {
   failed(error: string) { this.set({ state: 'ready', error }); }
 }
 
-/** 录自己的声音，只在本机回放，离开就删。最长 45 秒 */
-export function useRecorder(): Recorder {
-  const [mic] = useState(() => new Mic());
+/** 录自己的声音，只在本机回放，离开就删。最长 45 秒，讲一整段的可以写长一点（秒） */
+export function useRecorder(longest?: number): Recorder {
+  const [mic] = useState(() => new Mic(longest));
   const [view, draw] = useState(mic.view);
   useEffect(() => { mic.draw = draw; draw(mic.view); return mic.close; }, [mic]);
   return { supported: !mic.blocked, ...view, start: mic.start, stop: mic.stop, play: mic.play, clear: mic.clear };

@@ -1,109 +1,92 @@
-/** 首页：正在练的小节，一个大按钮。第一次打开时，先选一件最近会遇到的事。 */
-import { useEffect, useMemo, useState } from 'react';
-import { ChevronRight, Headphones, LayoutGrid, LayoutList, Repeat2 } from 'lucide-react';
-import { LEVEL_NAME, type UnitHead } from '../types';
-import { UNITS, getUnit, sceneOf } from '../content';
-import { bankProgress, canSpeak, dueElsewhere, easedTo, progress, ranOut, suggest } from '../engine';
-import { chooseUnit, useLearn } from '../store';
-import { Btn, Cover, LevelBar, Link, Sheet, UnitIcon, Zh } from '../ui';
+/** 首页「听」：选好的场景和难度，一点就开始放。第一次打开，先选一件最近会遇到的事 */
+import { useEffect, useMemo, useState, type ReactNode } from 'react';
+import { Bookmark, ChevronDown, ChevronRight, ListMusic, MessageCircle, NotebookPen } from 'lucide-react';
+import { getHas, SCENES, UNITS } from '../content';
+import { common, home } from '../copy';
+import { countOf, dayNo, fitWant, lastNotes, laterClips, poolOf, sayAgain, setRange } from '../engine';
+import { current, openFrom, remember } from '../queue';
+import { go } from '../router';
+import { Kbd } from '../steps/practice';
+import { getLearn, update, useLearn } from '../store';
+import type { Range, Want } from '../types';
+import { Btn, Cover, Link, Zh } from '../ui';
 import InstallHint from '../ui/InstallHint';
-import { enough } from '../steps/practice';
-import { halfway, Start, startUnit } from './ca-kit';
+import { useKeys } from '../ui/keys';
+import { warm } from './Listen';
+import { LevelSheet, PlaceSheet, placeName, type Place } from './RangeSheet';
 import './Home.css';
 
-const START = ['1.1', '2.2', '3.1', '5.3', '6.1', '7.4'];
-
 export default function Home() {
-  const learn = useLearn();
-  const head = learn.unit ? UNITS[learn.unit] : undefined;
-  return head ? <Going key={head.id} head={head} /> : <First />;
+  const { range } = useLearn();
+  // 第一次选完、还没换到下一页的那一瞬间，别闪一下另一种首页
+  const [first] = useState(!range);
+  return first || !range ? <First /> : <Going range={range} />;
 }
 
-/** 还没选过小节 */
+/** 第一次打开看到的六个 */
+const START = [1, 2, 3, 5, 6, 7];
 function First() {
+  const [place, setPlace] = useState<Place | null>(null), [all, setAll] = useState(false);
+  // 先去再存：弹层垫的那条返回记录让给下一页，返回时直接回到这里
+  const start = (want: Want) => { go('/listen'); update((l) => setRange(l, { ...place!, want })); };
   return (
-    <main className="page pr-first">
-      <h1 className="h1">最近会遇到哪件事？</h1>
-      <p className="how">先听，听懂了自己说；听不懂就放慢、换一段</p>
-      <ul>{START.map((id) => UNITS[id]).filter(Boolean).map((u) => (
-        <li key={u.id}><button type="button" className="card" onClick={() => startUnit(u.id)}><Cover art={u.art} size={36} /><strong><Zh>{u.name}</Zh></strong></button></li>
+    <main className="page hm-first">
+      <h1 className="h1">{home.first.title}</h1>
+      <p className="muted">{home.first.about}</p>
+      <ul>{START.map((no) => SCENES.find((s) => s.no === no)!).map((s) => (
+        <li key={s.no}><button type="button" className="card" onClick={() => setPlace({ scene: s.no, unit: null })}><Cover art={s.art} /><strong>{s.name}</strong></button></li>
       ))}</ul>
-      <Link className="btn secondary wide" to="/scenes"><LayoutGrid size={20} />看全部场景</Link>
+      <Btn wide onClick={() => setAll(true)}>{home.first.others}</Btn>
+      {all ? <PlaceSheet first onPick={(p) => { setAll(false); setPlace(p); }} onClose={() => setAll(false)} /> : null}
+      {place ? <LevelSheet first place={place} onPick={start} onClose={() => setPlace(null)} /> : null}
     </main>
   );
 }
 
-/** 正在练某一节 */
-function Going({ head }: { head: UnitHead }) {
-  const learn = useLearn();
-  const [sheet, setSheet] = useState(false);
-  useEffect(() => { void getUnit(head.id).catch(() => {}); }, [head.id]); // 先读好这一节，点了「开始」不用等
-  const p = useMemo(() => progress(learn, head), [learn, head]);
-  const half = useMemo(() => halfway(head.id), [head.id, learn]); // eslint-disable-line react-hooks/exhaustive-deps
-  const ran = useMemo(() => ranOut(learn, head), [learn, head]);
-  const eased = easedTo(learn, head.id);
-  /** 别的小节里到期该再说的，最多列两节 */
-  const due = useMemo(() => dueElsewhere(learn, head.id, Date.now()).slice(0, 2), [learn, head.id]);
-  const others = useMemo(() => (p.done || ran ? suggest(learn, Date.now(), 3).filter((u) => u.id !== head.id && !due.some((d) => d.head.id === u.id)) : []), [learn, head.id, p.done, ran, due]);
+function Going({ range }: { range: Range }) {
+  const learn = useLearn(), [sheet, setSheet] = useState<'place' | 'level' | null>(null);
+  /** 想听的难度这里没有时，先放最近的那个 */
+  const fit = useMemo(() => fitWant(range), [range]), { all, heard } = countOf(learn, fit), name = placeName(range), level = common.levels[fit.want].name;
+  const start = () => go('/listen');
+  useKeys({ Enter: all > 0 && start });
+  // 先把要放的那一段读好，点了马上出声
+  useEffect(() => {
+    let on = true;
+    void getHas().catch(() => undefined).then((has) => { const x = on && poolOf(fit).length ? current(getLearn(), fit, Date.now(), has) : null; if (x) void warm(x.id); });
+    return () => { on = false; };
+  }, [fit]);
   return (
-    <main className="page pr-home">
-      <section className="card top" aria-label="正在练">
-        <Cover art={head.art} size={64} className="art" />
-        <div className="tx">
-          <p className="muted small">{sceneOf(head.id)?.name}</p>
-          <h1 className="h1"><Zh>{head.name}</Zh></h1>
-          <p className="can"><Zh>{head.canDo}</Zh></p>
-          <div className="lvs">
-            {head.bank ? <Bank {...bankProgress(learn, head)} /> : null}
-            {head.clips.length ? <LevelBar label="听" value={p.listen} tried={p.heard > 0} /> : null}
-            {canSpeak(head) ? <LevelBar label="说" value={p.speak} tried={p.tried} /> : null}
+    <main className="page hm">
+      <section className="card hm-top">
+        <Cover art={(range.unit && UNITS[range.unit]?.art) || SCENES.find((s) => s.no === range.scene)?.art || ''} className="art" size={64} />
+        <div className="in">
+          <h1><button type="button" className="hm-place" aria-haspopup="dialog" aria-label={home.changePlace(name)} onClick={() => setSheet('place')}><Zh>{name}</Zh><ChevronDown size={24} aria-hidden="true" /></button></h1>
+          <div className="hm-lv">
+            <button type="button" aria-haspopup="dialog" aria-label={home.changeLevel(level)} onClick={() => setSheet('level')}>{level}<ChevronDown size={20} aria-hidden="true" /></button>
+            <p>{home.count(all, heard)}</p>
           </div>
-          {eased && !half ? <p className="enough"><Zh>{`自测错得多，先听「${LEVEL_NAME[eased]}」的`}</Zh></p> : p.done && !half ? <p className="enough">{enough(head.type)}</p> : ran && !half ? <p className="enough"><Zh>这一档都听懂了，接着练，或者换一节</Zh></p> : null}
-          <Start head={head} learn={learn} now={Date.now()} />
+          {fit.want !== range.want ? <p className="hm-moved"><Zh>{home.levelMoved(common.levels[range.want].name, level)}</Zh></p> : null}
+          <Btn kind="primary" wide data-main disabled={!all} onClick={start}>{home.start}<Kbd>↵</Kbd></Btn>
+          <Link className="hm-stream" to="/stream"><ListMusic size={22} aria-hidden="true" /><span><strong>{home.stream}</strong><small>{home.streamAbout}</small></span><ChevronRight size={20} aria-hidden="true" /></Link>
         </div>
       </section>
-      {due.length ? (
-        <section className="card due" aria-labelledby="pr-due">
-          <h2 id="pr-due">该再说一遍的</h2>
-          {due.map((d) => <button key={d.head.id} type="button" onClick={() => startUnit(d.head.id)}><UnitIcon head={d.head} /><strong><Zh>{d.head.name}</Zh></strong><span>{d.n} 段</span><ChevronRight size={20} aria-hidden="true" /></button>)}
-        </section>
-      ) : null}
-      {others.length ? (
-        <section className="more" aria-label="也可以练这些">
-          <h2 className="h3">也可以练这些</h2>
-          {others.map((u) => <Pick key={u.id} u={u} onClick={() => { chooseUnit(u.id); scrollTo(0, 0); }} />)}
-        </section>
-      ) : null}
+      <More />
       <InstallHint />
-      <div className="side">
-        <Btn small onClick={() => setSheet(true)}><Repeat2 size={18} />换一节</Btn>
-        <Link className="btn secondary small" to={`/unit/${head.id}`}>{head.clips.length ? <><Headphones size={18} />全部对话</> : <><LayoutList size={18} />全部题目</>}</Link>
-      </div>
-      {sheet ? <Switch now={head.id} onClose={() => setSheet(false)} /> : null}
+      {sheet === 'place' ? <PlaceSheet now={range} onClose={() => setSheet(null)} /> : null}
+      {sheet === 'level' ? <LevelSheet place={range} now={fit.want} onClose={() => setSheet(null)} /> : null}
     </main>
   );
 }
 
-/** 题库没有档，只看答对了多少 */
-const Bank = ({ total, right }: { total: number; right: number }) => (
-  <div className="bank"><span className="track" aria-hidden="true"><i style={{ width: `${total ? (right / total) * 100 : 0}%` }} /></span><b>{total} 题{right ? `，对 ${right} 题` : ''}</b></div>
-);
-
-function Switch({ now, onClose }: { now: string; onClose: () => void }) {
-  const learn = useLearn();
-  const recent = learn.recent.filter((id) => id !== now && UNITS[id] && progress(learn, UNITS[id]).started).slice(0, 5);
-  const list = recent.length ? recent : START.filter((id) => id !== now);
-  return (
-    <Sheet title="换一节" onClose={onClose}>
-      <div className="stack pr-switch">
-        <p className="muted small">{recent.length ? '最近练过的' : '可以从这些开始'}</p>
-        {list.map((id) => <Pick key={id} u={UNITS[id]} onClick={() => { onClose(); chooseUnit(id); }} />)}
-        <Link className="btn secondary wide" to="/scenes"><LayoutGrid size={20} />看全部场景</Link>
-      </div>
-    </Sheet>
-  );
+/** 有才出，最多两行：前几天记的、回头再听的、复述过的 */
+function More() {
+  const learn = useLearn(), now = Date.now(), today = dayNo(now);
+  /** 写「昨天」就得真的是昨天；不是同一天的写「前几天」 */
+  const when = (ats: number[]) => { const ds = new Set(ats.map((t) => today - dayNo(t))), [n] = ds; return ds.size > 1 ? common.day.lately : n === 1 ? common.day.yesterday : common.day.ago(n); };
+  const notes = lastNotes(learn, now), later = laterClips(learn), said = sayAgain(learn, now), rows: ReactNode[] = [];
+  const row = (icon: ReactNode, text: string, onClick: () => void) => <li key={text}><button type="button" onClick={onClick}>{icon}<span><Zh>{text}</Zh></span><ChevronRight size={20} aria-hidden="true" /></button></li>;
+  if (notes.length) rows.push(row(<NotebookPen size={22} aria-hidden="true" />, home.notes(when(notes.map((n) => n.at)), notes.length), () => go('/stream?from=notes&show=last')));
+  if (later.length) rows.push(row(<Bookmark size={22} aria-hidden="true" />, home.later(later.length), () => openFrom(later, later[0])));
+  if (said.length) rows.push(row(<MessageCircle size={22} aria-hidden="true" />, home.sayAgain(when(said.map((id) => learn.clips[id].said!)), said.length), () => { remember(said); go(`/play/${said[0]}/say`); }));
+  return rows.length ? <ul className="card hm-more">{rows.slice(0, 2)}</ul> : null;
 }
-
-const Pick = ({ u, onClick }: { u: UnitHead; onClick: () => void }) => (
-  <button type="button" className="card pr-pick" onClick={onClick}><UnitIcon head={u} /><span><small>{sceneOf(u.id)?.name}</small><strong><Zh>{u.name}</Zh></strong></span><ChevronRight size={20} className="muted" /></button>
-);

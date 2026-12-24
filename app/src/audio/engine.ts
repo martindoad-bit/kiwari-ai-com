@@ -3,9 +3,11 @@
  * iPhone 只允许「被点击触发过的那个元素」以后自己接着放，所以不能每条录音新建一个。
  * start() 里的 play() 是同步调用的，点击处理函数直接调用它就算用户触发。
  */
-export const BLOCKED = '没放出来，再点一次';
-export const BROKEN = '刚才断了，再点一次';
-export const UNLOADED = '录音没放出来，看看网络再试';
+import { common } from '../copy';
+
+export const BLOCKED = common.sound.blocked;
+export const BROKEN = common.sound.cut;
+export const UNLOADED = common.sound.failed;
 /** 点了以后这么久还没有声音，算没打开 */
 const PATIENCE = 12_000;
 /** 比这更快出声的，不用说「正在读录音」，免得一闪 */
@@ -145,6 +147,8 @@ export function rest(me: Job): number | null {
   halt();
   return lastAt;
 }
+/** 现在没有别的声音 */
+export const idle = () => job === null;
 /** 停掉所有声音 */
 export function stopAll() { halt()?.stopped(lastAt); }
 /** 放的过程中改倍速 */

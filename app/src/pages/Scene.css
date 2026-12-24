@@ -1,2 +1,2 @@
-.ca-scene header{display:flex;align-items:baseline;justify-content:space-between;flex-wrap:wrap;gap:2px 12px;margin-bottom:14px}
+.ca-scene .ca-start{margin:14px 0 20px}
 .ca-scene .ca-unitrow{align-items:flex-start;padding:15px 0} .ca-scene .ca-unitrow>svg{align-self:center}

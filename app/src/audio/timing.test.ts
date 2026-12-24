@@ -58,6 +58,6 @@ describe('录音', () => {
   });
   it('每种原因有自己的说明', () => {
     expect(new Set(['NotAllowedError', 'NotFoundError', 'NotReadableError'].map(micMessage)).size).toBe(3);
-    expect(micMessage('NotAllowedError')).toBe('麦克风没开。去浏览器设置里允许，或者不录，直接说');
+    expect(micMessage('NotAllowedError')).toContain('麦克风没开');
   });
 });

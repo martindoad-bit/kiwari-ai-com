@@ -36,6 +36,8 @@ if __name__ == '__main__':
     res = {}
     for f in glob.glob(ROOT + '/site/content/[0-9]*.json'):
         for c in json.load(open(f))['clips']: res[c['id']] = seg(c['scene'])
+    if os.path.exists(ROOT + '/tools/long.json'):
+        for x in json.load(open(ROOT + '/tools/long.json')): res[x['id']] = seg(x['scene'])
     json.dump(dict(sorted(res.items())), open(ROOT + '/tools/scene-seg.json', 'w'), ensure_ascii=False, indent=0)
     import random; random.seed(3)
     print(len(res), '段'); [print(res[k]) for k in random.sample(sorted(res), 30)]

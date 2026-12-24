@@ -1,5 +1,4 @@
 /** 台词和档位怎么写出来。纯函数，测试在 text.test.ts */
-import { LEVEL_NAME, type Level } from '../types';
 
 /** 「{袋|ふくろ}ご{利用|りよう}」→ [['袋','ふくろ'], 'ご', ['利用','りよう']] */
 export const rubyParts = (s: string): (string | [string, string])[] =>
@@ -49,5 +48,25 @@ export function readingStyle(p: { ja: string; kana?: string; ruby?: string }, ka
   return p.ruby ? (p.ruby.includes('{') ? 'mark' : null) : p.kana && /[\u4e00-\u9fff々0-9]/.test(p.ja) ? 'line' : null;
 }
 
-/** 档位条右边写什么。tried：开过口，但还没有自己说出来过 */
-export const levelWord = (value: Level | 0, tried = false) => (value ? LEVEL_NAME[value] : tried ? '刚开始' : '还没开始');
+
+/** 能点的一截。w 是词（words.json 的键），g 是说法号；都没有的是标点、助词这些，点不了 */
+export interface Seg { s: number; e: number; /** 这一截原样的字 */ ja: string; parts: (string | Marked)[]; w?: string; g?: string; /** 太常见的说法：点得开，不画线 */ quiet?: true }
+/**
+ * 一句台词切成一截一截，好让每个词都能点：外层是能换行的块，里层是词。
+ * 读音标在整块汉字上，词的边界落在一块汉字中间时，整块归给占得多的那个词。
+ */
+export function segsOf(l: { ja: string; ruby?: string; w?: [number, number, string][]; g?: [number, number, string, 1?][] }): Seg[][] {
+  const loud = new Set(l.g?.filter((x) => !x[3]).map((x) => x[2]));
+  const at = (xs: [number, number, string, 1?][] | undefined, s: number, e: number) => { let best: string | undefined, most = 0; for (const [a, b, id] of xs ?? []) { const n = Math.min(b, e) - Math.max(a, s); if (n > most) { most = n; best = id; } } return best; };
+  let pos = 0;
+  return chunksOf(l.ruby ?? l.ja).map((chunk) => {
+    const out: Seg[] = [];
+    const add = (part: string | Marked, len: number) => {
+      const s = pos, e = pos + len, w = at(l.w, s, e), g = at(l.g, s, e), last = out.at(-1), text = typeof part === 'string' ? part : part.base;
+      pos = e;
+      if (last && last.w === w && last.g === g) { last.e = e; last.ja += text; const tail = last.parts.at(-1); if (typeof part === 'string' && typeof tail === 'string') last.parts[last.parts.length - 1] = tail + part; else last.parts.push(part); } else out.push({ s, e, ja: text, parts: [part], ...(w ? { w } : {}), ...(g ? { g, ...(loud.has(g) ? {} : { quiet: true as const }) } : {}) });
+    };
+    for (const p of chunk) if (typeof p === 'string') for (const c of p) add(c, c.length); else add(p, p.base.length);
+    return out;
+  });
+}

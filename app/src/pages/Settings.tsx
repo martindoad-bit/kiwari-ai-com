@@ -1,131 +1,133 @@
-/** 设置 /settings */
+/** 设置 /settings：原文、声音、问 AI、记录 */
 import { useRef, useState } from 'react';
 import { Download, Trash2, Upload } from 'lucide-react';
-import type { Learn } from '../types';
-import { clearAll, exportBackup, readBackup, restoreBackup, setPrefs, useLearn, useLost } from '../store';
-import { unitIds } from '../store/shape';
+import { forgetAnswers } from '../ai/client';
+import { settings, study } from '../copy';
+import { dayNo } from '../engine';
+import { BackupError, clearAll, exportBackup, heardCount, readBackup, restoreBackup, setPrefs, useLearn, useLost } from '../store';
+import type { Show } from '../types';
 import { Btn, Sheet, toast, Zh } from '../ui';
 import { InstallHelp } from '../ui/InstallHint';
-import { dayText } from './qzDate';
+import { dayLabel } from './book-kit';
 import './Settings.css';
 
-const SPEEDS = [0.8, 0.9, 1, 1.1, 1.25];
+const SPEEDS = [0.8, 0.9, 1, 1.1, 1.25], SHOWS: Show[] = ['none', 'ja', 'zh'];
 type Backup = Awaited<ReturnType<typeof readBackup>>;
 
 function saveFile() {
-  const d = new Date(); const two = (n: number) => String(n).padStart(2, '0');
+  const d = new Date(), two = (n: number) => String(n).padStart(2, '0');
   const url = URL.createObjectURL(exportBackup());
   const a = document.createElement('a');
-  a.href = url; a.download = `Kiwari备份 ${d.getFullYear()}-${two(d.getMonth() + 1)}-${two(d.getDate())}.json`;
+  a.href = url; a.download = settings.records.fileName(d.getFullYear(), two(d.getMonth() + 1), two(d.getDate()));
   document.body.append(a); a.click(); a.remove();
   // 手机上另存要等一会儿，晚一点再释放
   setTimeout(() => URL.revokeObjectURL(url), 60000);
+  toast(settings.records.saved);
 }
+/** 问过 AI、答案还存着 */
+const answered = () => { try { return Object.keys(JSON.parse(localStorage.getItem('kiwari.ai') ?? '{}')).length > 0; } catch { return false; } };
 
 const Toggle = ({ on, onChange, title, children }: { on: boolean; onChange: (v: boolean) => void; title: string; children?: string }) => (
   <button type="button" role="switch" aria-checked={on} className="st-row" onClick={() => onChange(!on)}>
     <span className="st-tx"><b>{title}</b>{children ? <small><Zh>{children}</Zh></small> : null}</span>
-    <span className="st-state" aria-hidden="true">{on ? '开' : '关'}</span><span className="st-switch" aria-hidden="true"><i /></span>
+    <span className="st-state" aria-hidden="true">{on ? settings.on : settings.off}</span><span className="st-switch" aria-hidden="true"><i /></span>
   </button>
+);
+/** 几个里选一个 */
+const Pick = <T extends string | number>({ name, title, about, all, now, label, onPick }: { name: string; title: string; about?: string; all: T[]; now: T; label: (x: T) => string; onPick: (x: T) => void }) => (
+  <fieldset className="st-pick">
+    <legend><b>{title}</b>{about ? <small>{about}</small> : null}</legend>
+    <div style={{ gridTemplateColumns: `repeat(${all.length},1fr)` }}>{all.map((x) => <label key={x}><input type="radio" name={name} checked={now === x} onChange={() => onPick(x)} /><span>{label(x)}</span></label>)}</div>
+  </fieldset>
 );
 
 export default function Settings() {
-  const learn = useLearn(), lost = useLost();
-  const p = learn.prefs;
+  const learn = useLearn(), lost = useLost(), p = learn.prefs, { text, sound, ai, records, restoreSheet, clearSheet } = settings;
   const file = useRef<HTMLInputElement>(null);
-  const [backup, setBackup] = useState<Backup | null>(null);
-  const [error, setError] = useState('');
-  const [clearing, setClearing] = useState(false);
+  const [backup, setBackup] = useState<Backup | null>(null), [error, setError] = useState(''), [clearing, setClearing] = useState(false), [asked, setAsked] = useState(answered);
 
   const choose = async (f: File | undefined) => {
     if (!f) return;
     setError('');
-    try { setBackup(await readBackup(f)); } catch (e) { setError(e instanceof Error && e.message ? e.message : '这个文件读不出来'); }
+    try { setBackup(await readBackup(f)); } catch (e) { setError(settings.backupErrors[e instanceof BackupError ? e.why : 'read']); }
   };
-  const here = count(learn);
-  const nothing = !here.saved && [learn.units, learn.clips, learn.asks, learn.tests, learn.bank].every((x) => !Object.keys(x).length);
+  const heard = heardCount(learn), notes = learn.book.length, nothing = !notes && [learn.clips, learn.asks, learn.tests, learn.bank].every((x) => !Object.keys(x).length);
   return (
     <main className="page st-page">
-      <h1 className="h1">设置</h1>
+      <h1 className="h1">{settings.title}</h1>
 
       <section>
-        <h2 className="h3">原文</h2>
+        <h2 className="h3">{text.title}</h2>
         <div className="card st-card">
-          <Toggle on={p.kana} onChange={(kana) => setPrefs({ kana })} title="显示假名">标在汉字上面</Toggle>
+          <Pick name="show" title={text.show} all={SHOWS} now={p.show} label={(x) => study.show[x]} onPick={(show) => setPrefs({ show })} />
+          <Toggle on={p.kana} onChange={(kana) => setPrefs({ kana })} title={text.kana}>{text.kanaAbout}</Toggle>
+          <Toggle on={p.zh} onChange={(zh) => setPrefs({ zh })} title={text.zh}>{text.zhAbout}</Toggle>
         </div>
       </section>
 
       <section>
-        <h2 className="h3">声音</h2>
+        <h2 className="h3">{sound.title}</h2>
         <div className="card st-card">
-          <fieldset className="st-speed">
-            <legend><b>倍速</b><small>所有录音一起变快、变慢</small></legend>
-            <div>{SPEEDS.map((s) => (
-              <label key={s}><input type="radio" name="speed" checked={p.speed === s} onChange={() => setPrefs({ speed: s })} /><span>{s}×</span></label>
-            ))}</div>
-          </fieldset>
-          <Toggle on={p.noise} onChange={(noise) => setPrefs({ noise })} title="背景人声">店里、车站的对话，后面有人在说话</Toggle>
+          <Pick name="speed" title={sound.speed} about={sound.speedAbout} all={SPEEDS} now={p.speed} label={(x) => `${x}×`} onPick={(speed) => setPrefs({ speed })} />
+          <Toggle on={p.noise} onChange={(noise) => setPrefs({ noise })} title={sound.noise}>{sound.noiseAbout}</Toggle>
         </div>
       </section>
 
       <section>
-        <h2 className="h3">练习记录</h2>
+        <h2 className="h3">{records.title}</h2>
         <div className="card st-card st-data">
-          <p><Zh>记录只存在这台设备的浏览器里。换设备，或者清理浏览器数据之前，先导出一份备份。</Zh></p>
-          {lost ? <p className="st-error">记录存不进这台设备，关掉页面就没了。先导出备份。</p> : null}
+          <p><Zh>{records.about}</Zh></p>
           <InstallHelp />
           <div className="st-acts">
-            <Btn onClick={() => { saveFile(); toast('备份已导出'); }} disabled={nothing}><Download size={20} />导出备份</Btn>
-            <Btn onClick={() => file.current?.click()}><Upload size={20} />从备份恢复</Btn>
+            <Btn onClick={saveFile} disabled={nothing}><Download size={20} />{records.save}</Btn>
+            <Btn onClick={() => file.current?.click()}><Upload size={20} />{records.restore}</Btn>
           </div>
-          <input ref={file} type="file" accept=".json,application/json" className="vh" tabIndex={-1} aria-label="选备份文件" onChange={(e) => { void choose(e.target.files?.[0]); e.target.value = ''; }} />
-          {error ? <p className="st-error" role="alert">没有恢复：{error}</p> : null}
-          <Btn kind="text" className="st-clear" onClick={() => setClearing(true)} disabled={nothing}><Trash2 size={18} />清空记录</Btn>
+          <input ref={file} type="file" accept=".json,application/json" className="vh" tabIndex={-1} aria-label={records.pick} onChange={(e) => { void choose(e.target.files?.[0]); e.target.value = ''; }} />
+          {error ? <p className="st-error" role="alert"><Zh>{error}</Zh></p> : null}
+          {lost ? <p className="st-error">{records.lost}</p> : null}
+          <Btn kind="text" className="st-clear" onClick={() => setClearing(true)} disabled={nothing}><Trash2 size={18} />{records.clear}</Btn>
+        </div>
+      </section>
+
+      <section>
+        <h2 className="h3">{ai.title}</h2>
+        <div className="card st-card st-data">
+          <p><Zh>{ai.about}</Zh></p>
+          <p className="muted"><Zh>{ai.dictate}</Zh></p>
+          {asked ? <Btn kind="text" className="st-forget" onClick={() => { forgetAnswers(); setAsked(false); toast(ai.forgot); }}>{ai.forget}</Btn> : null}
         </div>
       </section>
 
       {backup ? (
-        <Sheet title="从备份恢复" onClose={() => setBackup(null)}>
+        <Sheet title={restoreSheet.title} onClose={() => setBackup(null)}>
           <div className="st-sheet">
-            <p><Zh>{`${backup.at ? `这份备份是${spaced(dayText(backup.at))}导出的。` : ''}恢复以后，本机的记录会整个换成备份里的。`}</Zh></p>
+            <p><Zh>{`${backup.at ? restoreSheet.when(dayLabel(dayNo(backup.at), dayNo(Date.now()))) : ''}${restoreSheet.about}`}</Zh></p>
             <table className="st-table">
-              <thead><tr><th scope="col"><span className="vh">项目</span></th><th scope="col">备份里</th><th scope="col">本机现在</th></tr></thead>
+              <thead><tr><td /><th scope="col">{restoreSheet.inBackup}</th><th scope="col">{restoreSheet.here}</th></tr></thead>
               <tbody>
-                <tr><th scope="row">练过的小节</th><td>{backup.units}</td><td>{here.units}</td></tr>
-                <tr><th scope="row">听过的对话</th><td>{backup.clips}</td><td>{here.clips}</td></tr>
-                <tr><th scope="row">收藏的句子</th><td>{backup.saved}</td><td>{here.saved}</td></tr>
+                <tr><th scope="row">{restoreSheet.heard}</th><td>{restoreSheet.clips(backup.heard)}</td><td>{restoreSheet.clips(heard)}</td></tr>
+                <tr><th scope="row">{restoreSheet.notes}</th><td>{restoreSheet.entries(backup.notes)}</td><td>{restoreSheet.entries(notes)}</td></tr>
               </tbody>
             </table>
-            {backup.clips < here.clips ? <p className="st-error">备份里的记录比本机少。</p> : null}
-            <Btn kind="primary" wide onClick={() => { restoreBackup(backup.learn); setBackup(null); toast('已恢复'); }}>用备份替换</Btn>
-            <Btn wide onClick={() => setBackup(null)}>不恢复</Btn>
+            {backup.heard < heard || backup.notes < notes ? <p className="st-error">{restoreSheet.fewer}</p> : null}
+            <Btn kind="primary" wide onClick={() => { restoreBackup(backup.learn); setBackup(null); toast(restoreSheet.done); }}>{restoreSheet.ok}</Btn>
+            <Btn wide onClick={() => setBackup(null)}>{restoreSheet.no}</Btn>
           </div>
         </Sheet>
       ) : null}
 
       {clearing ? (
-        <Sheet title="清空记录" onClose={() => setClearing(false)}>
+        <Sheet title={clearSheet.title} onClose={() => setClearing(false)}>
           <div className="st-sheet">
-            <p>会从这台设备上删掉：</p>
-            <ul className="st-what">
-              <li>{here.units} 个小节练到哪一档</li>
-              <li>{here.clips} 段听过、说过的记录</li>
-              <li>一问一答、自测和题库的结果</li>
-              <li>收藏的和没听清的 {here.saved} 句</li>
-              <li>上面的设置，会变回最初的样子</li>
-            </ul>
-            <p>删掉以后找不回来。想留着，先导出一份备份。</p>
-            <Btn wide onClick={() => { saveFile(); toast('备份已导出'); }}><Download size={20} />先导出备份</Btn>
-            <Btn wide className="st-danger" onClick={() => { clearAll(); setClearing(false); toast('记录已清空'); }}>清空</Btn>
-            <Btn wide kind="text" onClick={() => setClearing(false)}>不清空</Btn>
+            <p>{clearSheet.about}</p>
+            <ul className="st-what">{clearSheet.items(heard, notes).map((x) => <li key={x}>{x}</li>)}</ul>
+            <p>{clearSheet.warn}</p>
+            <Btn wide onClick={saveFile}><Download size={20} />{clearSheet.saveFirst}</Btn>
+            <Btn wide className="st-danger" onClick={() => { clearAll(); forgetAnswers(); setAsked(false); setClearing(false); toast(clearSheet.done); }}>{clearSheet.ok}</Btn>
+            <Btn wide kind="text" onClick={() => setClearing(false)}>{clearSheet.no}</Btn>
           </div>
         </Sheet>
       ) : null}
     </main>
   );
 }
-
-/** 数字开头的，前面空一格：「是 12 月 3 日」「是今天」 */
-const spaced = (s: string) => (/^\d/.test(s) ? ` ${s}` : s);
-/** 和 readBackup 用同一种数法，两边才能比 */
-const count = (l: Learn) => ({ units: unitIds(l).size, clips: Object.values(l.clips).filter((c) => c.heard > 0).length, saved: l.saved.length });

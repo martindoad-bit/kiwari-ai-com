@@ -2,4 +2,3 @@
 .card.qk-reply{background:var(--soft);border:0} .qk-reply .qz-mini{background:var(--card)}
 .qk-reply>.qz-item{padding:0;border:0} .qk-reply>.btn{align-self:flex-start;margin:-4px 0 -6px -16px}
 .qk-foot{display:flex;gap:10px} .qk-foot .btn{flex:1 1 auto;width:auto;padding:0 8px} .qk-foot .btn.secondary{flex:none;font-size:15px;min-width:96px}
-.qk-wait{align-self:center;color:var(--muted)}

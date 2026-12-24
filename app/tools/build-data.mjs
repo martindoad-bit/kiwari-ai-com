@@ -2,6 +2,7 @@
 // 用法：node tools/build-data.mjs [原始内容 json 的路径]
 import fs from 'node:fs';
 import path from 'node:path';
+import { buildLong, markLine, picksOf, writeStudy } from './build-study.mjs';
 const ROOT = path.resolve(import.meta.dirname, '..');
 const C = path.join(ROOT, 'site/content'), LV = path.join(ROOT, 'levels');
 const scenes = JSON.parse(fs.readFileSync(path.join(ROOT, 'tools/scenes.json'), 'utf8'));
@@ -56,6 +57,7 @@ function replyOf(a, v, i) {
   if (!r) badReply.push(key);
   return r ?? null;
 }
+const SEC = opt('sec.json');
 const units = {}, search = [];
 let missing = 0;
 for (const s of scenes) for (const id of s.units) {
@@ -68,7 +70,8 @@ for (const s of scenes) for (const id of s.units) {
     c.title = you(c.title); c.scene = you(c.scene).replace(/京你线/g, '京王线'); c.note = you(c.note);
     const seg = SCENE_SEG[c.id]; if (seg && seg.replaceAll('|', '') === c.scene) c.seg = seg; else { delete c.seg; staleSeg.push(c.id); }
     if (TODO[c.id]) c.todo = TODO[c.id];
-    for (const [i, l] of c.lines.entries()) { l.zh = PATCH.lines[`${c.id}/${i}`] ?? PATCH.lines[l.ja] ?? l.zh; l.zh = solid(l.zh); l.speaker = SPEAKERS[l.speaker] ?? l.speaker; kana(l); }
+    for (const [i, l] of c.lines.entries()) { l.zh = PATCH.lines[`${c.id}/${i}`] ?? PATCH.lines[l.ja] ?? l.zh; l.zh = solid(l.zh); l.speaker = SPEAKERS[l.speaker] ?? l.speaker; kana(l); markLine(l); }
+    const picks = picksOf(c.id, c.lines); if (picks.length) c.picks = picks; else delete c.picks;
     const k = L.clips[c.id]; if (!k) missing++;
     c.lv = k?.lv ?? 2; c.pace = k?.pace ?? 0; c.noise = k?.noise ?? 0; c.point = you(k?.point ?? '');
     c.lines.forEach((l, i) => search.push([c.id, i, l.ja, l.zh, l.ruby?.includes('{') ? l.ruby : l.kana]));
@@ -86,7 +89,7 @@ for (const s of scenes) for (const id of s.units) {
   for (const b of u.bank) { b.why = BANK_WHY[b.id] ?? PATCH.bankWhy[b.id] ?? b.why; b.group = PATCH.bank[b.id] ?? b.group; b.lv = L.groups?.[b.group] ?? 2; delete b.ruby; delete b.kana; const z = BANK_LINES[b.id]; if (z && z[0].replaceAll('\u200b', '') === b.audio) { if (z[0] !== b.audio) b.ruby = z[0]; if (z[1]) b.kana = z[1]; } }
   units[id] = {
     id, scene: s.no, name: u.name, type: u.type, canDo: u.canDo, art: artOf(id, s.no), icon: ICONS[id],
-    clips: u.clips.map((c) => ({ id: c.id, title: c.title, lv: c.lv, use: c.use })),
+    clips: u.clips.map((c) => ({ id: c.id, title: c.title, lv: c.lv, use: c.use, sec: SEC[c.track.path] ?? Math.round((c.track.starts.at(-1) ?? 0) + 2) })),
     asks: u.asks.length, tests: u.tests.length, bank: u.bank.length,
   };
 }
@@ -101,7 +104,9 @@ for (const u of Object.values(raw)) {
 if (badReply.length) { console.error('示范对不上：', badReply); process.exitCode = 1; }
 if (staleSeg.length) console.error('场合改过，要重跑 tools/scene_seg.py：', staleSeg.length, staleSeg.slice(0, 5));
 if (noKana.size) console.error('没有核对过的假名：', noKana.size, [...noKana].slice(0, 5));
-fs.writeFileSync(path.join(ROOT, 'src/data/catalog.json'), JSON.stringify({ scenes: scenes.map((s) => ({ ...s, art: SCENE_ART[s.no] })), units }));
+const longs = buildLong(C, raw, SCENE_SEG);
+const study = writeStudy(C, [...Object.values(raw).flatMap((u) => u.clips), ...longs]);
+fs.writeFileSync(path.join(ROOT, 'src/data/catalog.json'), JSON.stringify({ scenes: scenes.map((s) => ({ ...s, art: SCENE_ART[s.no] })), units, longs: longs.map((l) => ({ id: l.id, title: l.title, lv: l.lv, use: l.use, sec: Math.round(l.sec), scene: l.scene_no, units: l.units, parts: (l.parts ?? []).map((p) => p.id).filter(Boolean) })) }));
 const names = [...new Set([...Object.values(ICONS), ...Object.values(SCENE_ART).filter((a) => a.startsWith('i:')).map((a) => a.slice(2))])].sort();
 fs.writeFileSync(path.join(ROOT, 'src/data/icons.ts'), `/* 由 tools/build-data.mjs 生成，不要手改 */\nexport { ${names.join(', ')} } from 'lucide-react';\n`);
 // 常用说法、自测的听力句也能搜到。跟对话里一模一样的不重复放，没有录音的不放
@@ -116,4 +121,5 @@ fs.writeFileSync(path.join(ROOT, 'src/data/icons.ts'), `/* 由 tools/build-data.
   }
 }
 fs.writeFileSync(path.join(C, 'search.json'), JSON.stringify(search));
+console.log('学习', study, '长对话', longs.length);
 console.log('小节', Object.keys(units).length, '缺难度', missing, '搜索句', search.length);

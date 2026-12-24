@@ -1,12 +1,11 @@
 /* 答题共用 */
 .qz-place{background:var(--soft);border-radius:16px;padding:12px 14px;font-size:15px;line-height:1.5}
-.qz-why{font-size:14px;color:var(--muted)}
 
 .qz-listen{padding:14px}
 .qz-listen-row{display:flex;align-items:center;gap:14px;min-height:108px}
 .qz-playbtn{flex:none;width:68px;height:68px;border-radius:50%;display:grid;place-items:center;background:var(--accent);color:#fff;transition:background .15s,transform .1s}
 .qz-playbtn:active{transform:scale(.96)} .qz-playbtn:focus-visible{border-radius:50%}
-.qz-listen[data-state=playing] .qz-playbtn{box-shadow:0 0 0 7px #0069541a}
+.qz-listen[data-state=playing] .qz-playbtn{box-shadow:0 0 0 7px #2f78482e}
 .qz-listen[data-state=done] .qz-playbtn{background:var(--light);color:var(--accent)}
 .qz-listen[data-state=failed] .qz-playbtn{background:var(--warm-soft);color:var(--warm)}
 .qz-listen-tx{flex:1;min-width:0;overflow-wrap:anywhere}
@@ -48,15 +47,13 @@ button.qz-opt:active{background:var(--light);border-color:var(--accent)}
 
 /* 开始页和结果 */
 .qz-intro{display:flex;flex-direction:column;gap:10px;padding:12px 0}
-/* 开始页（一问一答、自测）只有几行字：放在中间 */
+/* 开始页只有几行字：放在中间 */
 div.qz-intro{flex:1;justify-content:center;text-align:center;padding-bottom:10%}
-.qz-list{display:flex;flex-direction:column} .card.pad.qz-list{padding:0;overflow:hidden} .qz-list>.qz-item{padding:14px 16px}
+.qz-list{display:flex;flex-direction:column} .card.pad.qz-list{padding:0;overflow:hidden} .qz-list>.qz-item{gap:12px;padding:12px 4px 12px 12px}
+.qz-info>.btn{align-self:flex-start}
 .qz-item{display:flex;align-items:flex-start;gap:10px;padding:12px 0;border-top:1px solid var(--line)} .qz-item:first-child{border-top:0}
-.qz-item>svg{flex:none;margin-top:4px} .qz-item[data-ok=true]>svg{color:var(--accent)} .qz-item[data-ok=false]>svg{color:var(--warm)}
 .qz-item>kbd,.bk-line>kbd{align-self:center} .qz-item .qz-said{flex:1;min-width:0;overflow-wrap:anywhere} .qz-item .qz-said .ja{font-size:17px}
 .qz-item .qz-ans{display:block;margin-top:2px;font-size:15px} .qz-item .qz-ans .ja{display:inline;font-size:inherit;font-weight:inherit}
-.qz-item[data-now=true]{background:var(--light);box-shadow:inset 3px 0 var(--accent)}
-.qz-stats{display:flex;flex-wrap:wrap;gap:4px 18px;font-size:15px}
 .qz-col{display:flex;flex-direction:column;gap:14px;flex:1}
 /* 选项靠着底部，手不用上下跑；答完的说明出现在中间的空处 */
 .qz-col>.qz-opts{margin-top:auto} .qz-more:empty{display:none}

@@ -19,7 +19,7 @@ export const go = (path: string) => {
   const from = get();
   if (from === path) return;
   // 从弹层里点走的，占掉弹层那一条，返回时不会多停一次
-  if (mark().layer) { history.replaceState({ d: depth(), from }, '', '#' + path); dispatchEvent(new HashChangeEvent('hashchange')); return; }
+  if (mark().layer) { layers.length = 0; history.replaceState({ d: depth(), from }, '', '#' + path); dispatchEvent(new HashChangeEvent('hashchange')); return; }
   const d = depth() + 1;
   location.hash = path;
   history.replaceState({ d, from }, '');
@@ -33,11 +33,19 @@ export const up = (path: string) => { if (cameFrom()?.split('?')[0] === path) hi
 /** 上一页是哪；直接打开的是 null */
 export const cameFrom = () => (depth() > 0 ? mark().from ?? null : null);
 
-/** 弹层打开时垫一条返回记录：手机上按返回、往右滑，关的是弹层，不是离开这一页。返回的函数在弹层关掉时调用 */
+/** 弹层打开时垫一条返回记录：手机上按返回、往右滑，关的是弹层，不是离开这一页。可以叠着开，一次只关最上面的。返回的函数在弹层关掉时调用 */
+const layers: (() => void)[] = [];
+let skip = 0;
+if (typeof addEventListener !== 'undefined') addEventListener('popstate', () => { if (skip) { skip--; return; } layers.pop()?.(); });
 export function layer(close: () => void): () => void {
   history.pushState({ ...mark(), d: depth() + 1, layer: true }, '');
   let open = true;
-  const pop = () => { if (!open) return; open = false; removeEventListener('popstate', pop); close(); };
-  addEventListener('popstate', pop);
-  return () => { if (!open) return; open = false; removeEventListener('popstate', pop); if (mark().layer) history.back(); };
+  const pop = () => { if (!open) return; open = false; close(); };
+  layers.push(pop);
+  return () => {
+    if (!open) return;
+    open = false;
+    const i = layers.lastIndexOf(pop); if (i >= 0) layers.splice(i, 1);
+    if (mark().layer) { skip++; history.back(); }
+  };
 }

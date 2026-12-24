@@ -8,3 +8,5 @@ export { useClipPlayer, type ClipPlayer } from './clipPlayer';
 export { BLOCKED, stopAll, wake } from './engine';
 export { playOne, preload, useLoading, usePlaying, whyFailed } from './one';
 export { useRecorder, type Recorder } from './recorder';
+export { useStream, type Stream, type StreamItem } from './stream';
+export { say, useCanSay, useDictation, type Dictation } from './voice';

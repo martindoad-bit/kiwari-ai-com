@@ -1,9 +1,13 @@
-/** 答题共用的零件：放音、选项、外框。问法快答、自测、题库、自测页都用。 */
+/** 答题共用的零件：放音、选项、外框、最后的对错。一问一答、选择题、题库都用。 */
 import { useCallback, useEffect, useRef, useState, type ReactNode, type Ref } from 'react';
 import { Check, Eye, Play, RotateCcw, TriangleAlert, Volume2, X } from 'lucide-react';
 import { BLOCKED, playOne, stopAll, useLoading, whyFailed } from '../audio';
+import { common, practice } from '../copy';
+import { toggleNote, useKept, type NewNote } from '../notes';
+import { KeepIcon } from '../pages/ca-kit';
+import { getLearn } from '../store';
 import type { Phrase } from '../types';
-import { Btn, IconBtn, Ja, Task, Words, type Along } from '../ui';
+import { Btn, IconBtn, Ja, Task, toast, Words, Zh } from '../ui';
 import { Kbd, SpeedBtn } from './practice';
 import './qz.css';
 
@@ -14,7 +18,6 @@ export const hasKana = (s: string) => /[ぁ-んァ-ヶ]/.test(s);
 export const useSalt = () => useState(() => String(Math.random()))[0];
 /** 离开座位再回来的时间不算数，最多记一分钟 */
 export const clampMs = (ms: number) => Math.round(Math.min(60000, Math.max(0, ms)));
-export const seconds = (ms: number) => `${(ms / 1000).toFixed(1)} 秒`;
 
 /* ---------- 放音 ---------- */
 export type VoiceState = 'idle' | 'playing' | 'done' | 'failed';
@@ -50,49 +53,50 @@ export const Said = ({ p, kana, zh, children }: { p: Pick<Phrase, 'ja' | 'zh' | 
   <span className="qz-said"><Words p={p} kana={kana} zh={zh} />{children}</span>
 );
 /** 选项的字：日文标读音，中文照写 */
-export const Choice = ({ text, ruby, ja, kana }: { text: string; ruby?: string; ja?: boolean; kana?: boolean }) => (ja || hasKana(text) ? <Ja p={{ ja: text, ruby }} kana={kana} /> : <span>{text}</span>);
-interface FrameProps {
-  title: string; /** 顶栏右边的倍速按钮 */ speed: number; sub?: string; progress?: Along & { label?: string };
-  /** 做完了几题、一共几题。单独练时没有 progress，细线就只算这几题 */
-  count?: [number, number]; /** 现在这一题也答完了 */ answered?: boolean;
-  free?: boolean; onClose: () => void; foot?: ReactNode; children: ReactNode;
+export const Choice = ({ text, ruby, ja, kana }: { text: string; ruby?: string; ja?: boolean; kana?: boolean }) => (ja || hasKana(text) ? <Ja p={{ ja: text, ruby }} kana={kana} /> : <Zh>{text}</Zh>);
+export interface FrameProps {
+  title: string; /** 顶栏右边的倍速按钮 */ speed: number; sub?: string;
+  /** 做完了几题、一共几题；answered：现在这一题也答完了 */
+  count?: [number, number]; answered?: boolean;
+  /** 做完了：左上角从叉换成返回箭头 */
+  over?: boolean;
+  onClose: () => void; foot?: ReactNode; children: ReactNode;
 }
-export const Frame = ({ title, speed, sub, progress, count, answered, free, onClose, foot, children }: FrameProps) => {
-  const part = count ? (count[0] + (answered ? 1 : 0)) / Math.max(1, count[1]) : 0;
-  return (
-    <Task title={title} sub={[progress?.label, sub].filter(Boolean).join('，')} along={progress ? { ...progress, part } : count ? { at: 1, of: 1, part } : undefined} onClose={onClose} closeIcon={free ? 'back' : 'x'} right={<SpeedBtn speed={speed} />} foot={foot}>
-      {children}
-    </Task>
-  );
-};
+export type FrameArgs = Omit<FrameProps, 'children' | 'foot'>;
+export const Frame = ({ title, speed, sub, count, answered, over, onClose, foot, children }: FrameProps) => (
+  <Task title={title} sub={sub} along={count && !over ? { at: 1, of: 1, part: (count[0] + (answered ? 1 : 0)) / Math.max(1, count[1]), label: practice.place(Math.min(count[0] + 1, count[1]), count[1]) } : undefined} onClose={onClose} closeIcon={over ? 'back' : 'x'} right={<SpeedBtn speed={speed} />} foot={foot}>
+    {children}
+  </Task>
+);
 
 /** 场合：播放前就要看得到 */
 export const Place = ({ children }: { children: ReactNode }) => <p className="qz-place">{children}</p>;
 
 interface ListenProps {
   voice: Voice; /** 这条录音在 voice 里的名字 */ name: string; onPlay: () => void;
-  /** 放不出来时「看原文作答」；不给就只有「再试一次」 */
+  /** 放不出来时「看着字答」；不给就是「再试一次」 */
   onPeek?: () => void;
-  /** 答完（或看原文）以后显示的台词。没有就显示放音状态 */
+  /** 答完以后（或者看着字答时）显示的句子。没有就显示放音状态 */
   children?: ReactNode;
   btnRef?: Ref<HTMLButtonElement>;
 }
-const PLAY_TEXT: Record<VoiceState, string> = { idle: '点一下，放录音', playing: '正在放…', done: '放完了', failed: '没放出来' };
+const words = practice.sound;
+const PLAY_TEXT: Record<VoiceState, string> = { idle: words.play, playing: words.playing, done: words.again, failed: words.failed };
 export const Listen = ({ voice, name, onPlay, onPeek, children, btnRef }: ListenProps) => {
   const state = voice.stateOf(name), loading = useLoading();
   const Icon = state === 'playing' ? Volume2 : state === 'done' ? RotateCcw : state === 'failed' ? TriangleAlert : Play;
   return (
     <div className="card qz-listen" data-state={state}>
       <div className="qz-listen-row">
-        <button type="button" className="qz-playbtn" onClick={onPlay} ref={btnRef} aria-label={state === 'idle' ? '放录音' : state === 'playing' ? '正在放，点一下从头放' : state === 'failed' ? '再试一次' : '再听一遍'}><Icon size={28} /></button>
-        <div className="qz-listen-tx">{children ?? <span className="qz-listen-state" aria-live="polite">{state === 'playing' && loading ? '录音加载中…' : PLAY_TEXT[state]}</span>}</div>
+        <button type="button" className="qz-playbtn" onClick={onPlay} ref={btnRef} aria-label={state === 'idle' ? words.play : state === 'failed' ? common.retry : words.again}><Icon size={28} /></button>
+        <div className="qz-listen-tx">{children ?? <span className="qz-listen-state" aria-live="polite">{state === 'playing' && loading ? common.sound.loading : PLAY_TEXT[state]}</span>}</div>
       </div>
       {state === 'failed' ? (
         <div className="qz-fail" role="alert">
-          <p className="small">{voice.why ?? '录音没放出来'}</p>
+          {voice.why && voice.why !== words.failed ? <p className="small">{voice.why}</p> : null}
           <div className="row">
-            <Btn small onClick={onPlay}><RotateCcw size={18} />再试一次</Btn>
-            {onPeek ? <Btn small kind="text" onClick={onPeek}><Eye size={18} />看原文答</Btn> : null}
+            {/* 还没答时，底部已经有「再试一次」 */}
+            {onPeek ? <Btn small onClick={onPeek}><Eye size={18} />{words.readInstead}</Btn> : <Btn small onClick={onPlay}><RotateCcw size={18} />{common.retry}</Btn>}
           </div>
         </div>
       ) : null}
@@ -102,7 +106,7 @@ export const Listen = ({ voice, name, onPlay, onPeek, children, btnRef }: Listen
 
 /** 小的放音按钮，用在示范、错句列表里。space：空格也是它，旁边写上 */
 export const MiniPlay = ({ state, onPlay, label, space }: { state: VoiceState; onPlay: () => void; label: string; space?: boolean }) => (
-  <>{space ? <Kbd>空格</Kbd> : null}<IconBtn className="qz-mini" label={state === 'playing' ? '正在放' : state === 'failed' ? '没放出来，再试一次' : label} data-state={state} onClick={onPlay}>
+  <>{space ? <Kbd>{common.spaceKey}</Kbd> : null}<IconBtn className="qz-mini" label={state === 'playing' ? words.playing : state === 'failed' ? `${words.failed} · ${label}` : label} data-state={state} onClick={onPlay}>
     {state === 'failed' ? <TriangleAlert size={20} /> : <Volume2 size={20} />}
   </IconBtn></>
 );
@@ -128,8 +132,8 @@ export const Choices = ({ opts, picked, onPick, covered, kana, voice }: ChoicesP
         <li key={i} className="qz-opt" data-state={st}>
           {st === 'right' ? <Check size={22} aria-hidden="true" /> : st === 'wrong' ? <X size={22} aria-hidden="true" /> : null}
           <span className="qz-opt-tx">{words}{o.zh && o.zh !== o.text ? <small>{o.zh}</small> : null}</span>
-          {st !== 'rest' ? <em className={o.zh ? 'vh' : undefined}>{st === 'wrong' ? '你选的' : i === picked ? '选对了' : '正确答案'}</em> : null}
-          {o.right && o.recording && voice ? <MiniPlay state={voice.stateOf('answer')} label="听正确答案" onPlay={() => void voice.play(o.recording!, 'answer')} /> : null}
+          {st !== 'rest' ? <em className={o.zh ? 'vh' : undefined}>{st === 'wrong' ? practice.yours : i === picked ? practice.picked : practice.answer}</em> : null}
+          {o.right && o.recording && voice ? <MiniPlay state={voice.stateOf('answer')} label={practice.hearAnswer} onPlay={() => void voice.play(o.recording!, 'answer')} /> : null}
         </li>
       );
     })}
@@ -165,8 +169,45 @@ export function useAfter(answered: boolean) {
 /** 换到下一题：回到最上面。不返回东西：新的 Chrome 里 scrollTo 会返回 Promise，被 useEffect 当成清理函数就白屏了 */
 export const toTop = (el: HTMLElement | null) => { el?.closest('.taskbody')?.scrollTo(0, 0); };
 /** 答题前底部放「再听一遍」：手边就能重放，答完换成主按钮时高度也不变 */
-export const Replay = ({ voice, onClick }: { voice: Voice; onClick: () => void }) => { const st = voice.stateOf('q'); return <Btn wide onClick={onClick}>{st === 'idle' ? '放录音' : st === 'failed' ? '再试一次' : '再听一遍'}<Kbd>空格</Kbd></Btn>; };
+export const Replay = ({ voice, onClick }: { voice: Voice; onClick: () => void }) => { const st = voice.stateOf('q'); return <Btn wide onClick={onClick}>{st === 'idle' ? words.play : st === 'failed' ? common.retry : words.again}<Kbd>{common.spaceKey}</Kbd></Btn>; };
 /** Btn 不转发 ref，主按钮要拿焦点，所以单独写一个同样式的 */
 export const MainBtn = ({ children, onClick, r, disabled }: { children: ReactNode; onClick: () => void; r?: Ref<HTMLButtonElement>; disabled?: boolean }) => (
   <button type="button" className="btn primary wide" onClick={onClick} ref={r} disabled={disabled} data-main>{children}</button>
 );
+
+/* ---------- 做完 ---------- */
+/** 做过的一题。ok：null 是看着字答的，不算对错 */
+export interface Done { id: string; ok: boolean | null; p: Pick<Phrase, 'ja' | 'zh' | 'ruby' | 'recording'> & { kana?: string }; note: NewNote; /** 没答对时，下面再写一行正确答案 */ answer?: ReactNode }
+interface ResultProps { frame: FrameArgs; title: string; done: Done[]; kana: boolean | 'line'; /** 两组的名字；第一组的名字就是标题时不写 */ bad?: string; good: string; again: { label: string; run: () => void } | null }
+/** 最后一页：对错，没答对的列在前面，每一句都能再听、能记下来。底下是再来几题和返回 */
+export function Result({ frame, title, done, kana, bad: badName, good: goodName, again }: ResultProps) {
+  const voice = useVoice(frame.speed), kept = useKept(), main = useRef<HTMLButtonElement>(null), top = useRef<HTMLDivElement>(null);
+  useEffect(() => { toTop(top.current); main.current?.focus({ preventScroll: true }); }, []);
+  const bad = done.filter((x) => x.ok !== true), good = done.filter((x) => x.ok), left = bad.filter((x) => !kept(x.note.id));
+  const keepAll = () => { const first = !getLearn().book.length; left.forEach((x) => toggleNote(x.note)); if (first) toast(practice.result.kept); };
+  const list = (xs: Done[]) => (
+    <ul className="card pad qz-list">{xs.map((x) => (
+      <li key={x.id} className="qz-item">
+        {x.p.recording ? <MiniPlay state={voice.stateOf(x.id)} label={common.hear(x.p.ja)} onPlay={() => void voice.play(x.p.recording!, x.id)} /> : null}
+        <Said p={x.p} kana={kana} zh>{x.ok ? null : x.answer}</Said>
+        <KeepIcon note={x.note} />
+      </li>
+    ))}</ul>
+  );
+  return (
+    <Frame {...frame} over foot={again ? <>
+      <MainBtn r={main} onClick={again.run}>{again.label}</MainBtn>
+      <Btn wide onClick={frame.onClose}>{practice.end}</Btn>
+    </> : <MainBtn r={main} onClick={frame.onClose}>{practice.end}</MainBtn>}>
+      <div ref={top} className="qz-col">
+        <h1 className="h1" role="status">{title}</h1>
+        {bad.length ? <section className="qz-info">
+          {badName ? <h2 className="h3">{badName}</h2> : null}
+          {list(bad)}
+          {left.length > 1 ? <Btn kind="soft" small onClick={keepAll}>{practice.result.keep(left.length)}</Btn> : null}
+        </section> : null}
+        {good.length ? <section className="qz-info"><h2 className="h3">{goodName}</h2>{list(good)}</section> : null}
+      </div>
+    </Frame>
+  );
+}

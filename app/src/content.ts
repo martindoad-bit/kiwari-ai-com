@@ -1,9 +1,11 @@
 import catalog from './data/catalog.json';
-import type { SceneHead, Unit, UnitHead } from './types';
+import type { Clip, LongHead, Say, SceneHead, Unit, UnitHead, Word } from './types';
 
-const data = catalog as unknown as { scenes: SceneHead[]; units: Record<string, UnitHead> };
+const data = catalog as unknown as { scenes: SceneHead[]; units: Record<string, UnitHead>; longs?: LongHead[] };
 export const SCENES = data.scenes;
 export const UNITS = data.units;
+/** 长对话的目录 */
+export const LONGS = data.longs ?? [];
 export const SHELVES = ['每天用', '住在日本', '上班', '基本功'] as const;
 /** 目录里的先后顺序 */
 export const UNIT_ORDER = SCENES.flatMap((s) => s.units);
@@ -12,7 +14,7 @@ export const unitOf = (clipOrAskId: string) => clipOrAskId.split('-')[0];
 export const sceneOf = (unitId: string) => SCENES.find((s) => s.no === UNITS[unitId]?.scene);
 
 /** 内容文件的版本，内容或格式变了就加一，免得用到旧缓存 */
-const V = '14.4';
+const V = '15.0';
 const cache = new Map<string, Promise<Unit>>();
 /** 读一个小节的完整内容。失败时不缓存，可以重试。 */
 export function getUnit(id: string): Promise<Unit> {
@@ -26,6 +28,39 @@ export function getUnit(id: string): Promise<Unit> {
     cache.set(id, p);
   }
   return p;
+}
+
+/** 读一次就留着，失败了可以重试 */
+function once<T>(name: string): () => Promise<T> {
+  let p: Promise<T> | null = null;
+  return () => {
+    p ??= fetch(`./content/${name}.json?v=${V}`).then((r) => { if (!r.ok) throw new Error(`${name} ${r.status}`); return r.json() as Promise<T>; });
+    p.catch(() => { p = null; });
+    return p;
+  };
+}
+const getLongs = once<Clip[]>('long');
+/** 一段对话，长的短的都行。没有这一段返回 null */
+export async function getClip(id: string): Promise<Clip | null> {
+  if (/\.L\d+$/.test(id)) return (await getLongs()).find((c) => c.id === id) ?? null;
+  const u = unitOf(id); if (!UNITS[u]) return null;
+  return (await getUnit(u)).clips.find((c) => c.id === id) ?? null;
+}
+/** 词典：词 → 读音、意思、用法 */
+export const getWords = once<Record<string, Word>>('words');
+/** 说法表：说法号 → 写法、意思、用法 */
+export const getSays = once<Record<string, Say>>('grammar');
+/** 词、说法出现在哪些句子里：键「w:書く」「g:teoku」→ ["5.3-01/2", …] */
+export const getRefs = once<Record<string, string[]>>('index');
+let clipKeys: Promise<Map<string, Set<string>>> | null = null;
+/** 出现得比这还多的不算「又碰到」：「すみません」「けど」段段都有，提醒了等于没提醒 */
+const COMMON = 20;
+/** 反过来：一段对话里有哪些词和说法。长对话是短的接起来的，合着算 */
+export function getHas(): Promise<(clip: string) => ReadonlySet<string>> {
+  clipKeys ??= getRefs().then((refs) => { const m = new Map<string, Set<string>>(); for (const [k, xs] of Object.entries(refs)) if (new Set(xs.map((x) => x.split('/')[0])).size <= COMMON) for (const x of xs) { const c = x.split('/')[0]; let s = m.get(c); if (!s) m.set(c, s = new Set()); s.add(k); } for (const l of LONGS) if (l.parts) m.set(l.id, new Set(l.parts.flatMap((p) => [...m.get(p) ?? []]))); return m; });
+  clipKeys.catch(() => { clipKeys = null; });
+  const none = new Set<string>();
+  return clipKeys.then((m) => (c) => m.get(c) ?? none);
 }
 
 /**

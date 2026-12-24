@@ -1,0 +1,40 @@
+/* 展开的原文。左边一列是喇叭：点空白的地方放这一句；字上面点的是词 */
+.sc{display:flex;flex-direction:column;gap:10px;min-width:0}
+/* 开关一直贴在顶上；往下看时收起来，往回滚一点就出来 */
+.sc-bar{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:6px;margin:0 -4px;padding:6px 4px;background:var(--paper);transition:transform .16s} .sc-bar.away:not(:focus-within){transform:translateY(-105%)}
+.sc-show{flex:none;display:flex;padding:3px;border-radius:14px;background:var(--soft)}
+.sc-show button{min-height:38px;padding:0 11px;border-radius:11px;font-size:14px;font-weight:600;color:var(--muted);white-space:nowrap;position:relative} .sc-show button::after{content:'';position:absolute;inset:-3px 0}
+.sc-show [aria-pressed=true]{background:var(--card);color:var(--accent);box-shadow:0 0 0 1px var(--line)}
+.sc-kana{flex:none;min-height:44px;padding:0 10px;border-radius:14px;font-size:14px;font-weight:600;color:var(--muted);white-space:nowrap} .sc-kana[aria-pressed=true]{color:var(--accent);background:var(--light)}
+.btn.sc-say{flex:none;margin-left:auto;padding:0 2px 0 8px;font-size:14px;gap:2px}
+.sc-tip{font-size:14px;color:var(--muted)}
+.sc-lines{overflow:clip}
+/* 连着点几下是想多听几遍，不是放大页面 */
+.sc-line,.sc-picks li{touch-action:manipulation}
+.sc-line{position:relative;display:grid;grid-template-columns:44px minmax(0,1fr);cursor:pointer;border-left:3px solid transparent;-webkit-tap-highlight-color:transparent} .sc-line+.sc-line{border-top:1px solid var(--line)}
+.sc-line.me{background:var(--paper)} .sc-line.now{background:var(--light);border-left-color:var(--accent)}
+.sc-horn{display:grid;justify-items:center;align-content:start;width:44px;min-height:44px;padding-top:7px;color:var(--mid)} .sc-horn span{display:grid;place-items:center;width:30px;height:30px;border-radius:50%} .sc-horn.on span{background:var(--accent);color:#fff}
+.sc-line:active .sc-horn:not(.on) span{background:var(--light)}
+.sc-spin{animation:sc-spin 1s linear infinite} @keyframes sc-spin{to{transform:rotate(1turn)}}
+.sc-tx{min-width:0;padding:9px 14px 9px 0;user-select:text;-webkit-user-select:text}
+.sc-who{display:block;font-size:14px;line-height:22px;color:var(--muted);user-select:none;-webkit-user-select:none}
+.sc-tx .ja{display:block;font-size:19px;line-height:1.55;font-weight:500} .sc-tx .ja.rb{line-height:1.8}
+.sc-zh,.sc-tx .zh{display:block;margin-top:2px;font-size:15px;line-height:1.55;color:var(--muted)}
+.sc-err{display:block;margin-top:4px;font-size:14px;color:var(--warm)}
+/* 词的底色：放着的那句是浅绿，用白的 */
+.sc-line.now .tap.lit .tw:not(.on){background-color:var(--card)}
+.sc-veil{display:block;padding:4px 0;font-size:15px} .sc-veil>span{display:flex;align-items:center;justify-content:center;gap:6px;height:26px;border-radius:8px;background:var(--soft);color:var(--accent);font-weight:600;font-size:14px} .sc-line.me .sc-veil>span{background:#e3e9df} .sc-line.now .sc-veil>span{background:var(--card)}
+button.sc-veil{width:100%;min-height:44px;margin:-2px 0 -8px} .sc-line.open .sc-veil>span{height:32px;background:var(--card);box-shadow:inset 0 0 0 1px var(--edge)}
+.sc-tools{grid-column:1/-1;display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);margin:0 8px 8px 5px;border:1px solid var(--line);border-radius:14px;background:var(--card);cursor:default}
+.sc-tools button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:54px;border-radius:13px;font-size:14px;line-height:1.3;white-space:nowrap;color:var(--ink)}
+.sc-tools [aria-pressed=true]{background:var(--light);color:var(--accent);font-weight:600} .sc-tools button:disabled{color:var(--edge)}
+.sc-tools button:active{background:var(--soft)}
+.sc-follow{grid-column:1/-1} .sc-follow .sc-tools{margin-bottom:0} .sc-note{margin:0 14px;padding-bottom:8px;font-size:14px;color:var(--muted)} .sc-note:not(:empty){padding-top:6px}
+.sc-tools .sc-rec{color:var(--accent);font-weight:600} .sc-tools .sc-rec.going{background:var(--accent);color:#fff}
+.sc-gap{padding:12px 16px;text-align:center;font-size:15px;color:var(--muted);background:var(--soft);border-block:1px solid var(--line)} .sc-gap+.sc-line{border-top:0}
+.sc-todo{padding:14px 18px;border-radius:16px;background:var(--light)} .sc-todo h2{font-size:14px;font-weight:600;color:var(--accent)} .sc-todo p{font-size:17px;line-height:1.55}
+.sc-picks header{display:flex;align-items:center;justify-content:space-between;min-height:44px;margin-top:6px}
+.sc-picks li{display:grid;grid-template-columns:44px minmax(0,1fr) auto;align-items:start;padding:3px 8px 6px 3px;cursor:pointer} .sc-picks li+li{border-top:1px solid var(--line)} .sc-picks .sc-tx{padding-right:8px} .sc-picks .ja{font-size:17px} .sc-picks .btn{margin-top:4px;padding:0 10px}
+.sc-picks .sc-tx{padding-bottom:0} .sc-why{grid-column:2/-1;padding:2px 6px 6px 0;font-size:14px;line-height:1.55;color:var(--muted)} .sc-why b{margin-right:8px;color:var(--ink);font-weight:600}
+@media(hover:hover){.sc-line:not(.now):hover,.sc-picks li:hover{background:var(--soft)}.sc-tools button:not(:disabled):not(.going):hover{background:var(--soft)}.sc-show button:not([aria-pressed=true]):hover,.sc-kana:hover{color:var(--ink)}}
+@media(max-width:359px){.sc-show button{padding:0 7px}.sc-bar{gap:2px}.sc-kana{padding:0 6px}.btn.sc-say{padding:0}}

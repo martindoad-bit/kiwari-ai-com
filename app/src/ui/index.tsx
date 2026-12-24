@@ -1,11 +1,12 @@
 /** 公共界面零件。新零件先看这里有没有，没有再加在自己的文件里。 */
 import { Fragment, useEffect, useLayoutEffect, useRef, useState, type AnchorHTMLAttributes, type ButtonHTMLAttributes, type CSSProperties, type ReactNode } from 'react';
 import { ArrowLeft, X, type LucideIcon } from 'lucide-react';
+import { common } from '../copy';
 import * as icons from '../data/icons';
 import { go, layer } from '../router';
 import { useKeys } from './keys';
 import { LEVEL_NAME, LEVELS, type Level, type Line, type Phrase, type UnitHead } from '../types';
-import { BREAK, chunksOf, levelWord, plainOf, readingStyle, type Marked } from './text';
+import { BREAK, chunksOf, plainOf, readingStyle, type Marked } from './text';
 import { chunks } from './zh';
 
 const ICONS = icons as Record<string, LucideIcon | undefined>;
@@ -57,17 +58,8 @@ export const UnitIcon = ({ head }: { head: Pick<UnitHead, 'icon'> }) => <Cover a
 const Steps = ({ lv }: { lv: Level | 0 }) => <span className="steps" aria-hidden="true">{LEVELS.map((l) => <i key={l} className={l <= lv ? 'on' : ''} />)}</span>;
 export const LevelTag = ({ lv }: { lv: Level }) => <span className="lv"><Steps lv={lv} />{LEVEL_NAME[lv]}</span>;
 
-/** 「听 ▂▄▁▁ 常见」。tried：开过口，还没有自己说出来过 */
-export const LevelBar = ({ label, value, tried }: { label: string; value: Level | 0; tried?: boolean }) => (
-  <div className="lvbar" role="img" aria-label={`${label}：${levelWord(value, tried)}`}>
-    <span>{label}</span>
-    <Steps lv={value} />
-    <b>{levelWord(value, tried)}</b>
-  </div>
-);
-
 /** 做到第几步（从 1 数起），part 是这一步里做完了多少（0–1）。画成顶栏底边的一条细线，写的是做完了多少，刚开始是 0。全 App 只有「做到哪了」用这个形状 */
-export interface Along { at: number; of: number; part?: number }
+export interface Along { at: number; of: number; part?: number; /** 读屏念什么 */ label?: string }
 const doneOf = ({ at, of, part = 0 }: Along) => Math.min(1, Math.max(0, (at - 1 + part) / of));
 
 type Text = Pick<Phrase, 'ja' | 'ruby'> & { kana?: string };
@@ -102,7 +94,7 @@ export const Words = ({ p, kana, zh }: { p: Text & Pick<Phrase, 'zh'>; kana?: bo
   <span className="tx"><Ja p={p} kana={kana} />{zh ? <span className="zh"><Zh>{p.zh}</Zh></span> : null}</span>
 );
 /** 说话人。自己这一方一律叫「你」 */
-export const who = (l: Pick<Line, 'isMe' | 'speaker'>) => (l.isMe ? '你' : l.speaker);
+export const who = (l: Pick<Line, 'isMe' | 'speaker'>) => (l.isMe ? common.you : l.speaker);
 
 /** 整页练习的外框：关闭 / 标题 / 右侧按钮，内容区可滚动，底部固定操作 */
 export const Task = ({ title, sub, along, onClose, right, foot, children, closeIcon = 'x' }: { title: string; sub?: string; along?: Along; onClose: () => void; right?: ReactNode; foot?: ReactNode; children: ReactNode; closeIcon?: 'x' | 'back' }) => {
@@ -114,10 +106,10 @@ export const Task = ({ title, sub, along, onClose, right, foot, children, closeI
   return (
   <div className="task" ref={box}>
     <header className="taskbar"><div>
-      <IconBtn label={closeIcon === 'x' ? '退出' : '返回'} onClick={onClose}>{closeIcon === 'x' ? <X /> : <ArrowLeft />}</IconBtn>
+      <IconBtn label={closeIcon === 'x' ? common.exit : common.back} onClick={onClose}>{closeIcon === 'x' ? <X /> : <ArrowLeft />}</IconBtn>
       <div className="mid"><strong role="heading" aria-level={1} ref={name}>{title}</strong>{sub ? <small>{sub}</small> : null}</div>
       <div>{right}</div>
-    </div>{along ? <span className="along" role="img" aria-label={`做了 ${Math.round(doneOf(along) * 100)}%`}><i style={{ width: `${doneOf(along) * 100}%` }} /></span> : null}</header>
+    </div>{along ? <span className="along" role="img" aria-label={along.label}><i style={{ width: `${doneOf(along) * 100}%` }} /></span> : null}</header>
     <main className="taskbody"><div className="in">{children}</div></main>
     {foot ? <footer className="taskfoot"><div className="in">{foot}</div></footer> : null}
   </div>
@@ -125,6 +117,8 @@ export const Task = ({ title, sub, along, onClose, right, foot, children, closeI
   );
 };
 
+/** 开着的弹层，最后一个在最上面。叠着开时，Esc 只关最上面的；全关了，后面的页面才能滚 */
+const sheets: object[] = [];
 export const Sheet = ({ title, onClose, children }: { title: string; onClose: () => void; children: ReactNode }) => {
   const box = useRef<HTMLDivElement>(null);
   const close = useRef(onClose); close.current = onClose;
@@ -135,10 +129,12 @@ export const Sheet = ({ title, onClose, children }: { title: string; onClose: ()
     return () => { here.current = false; queueMicrotask(() => { if (!here.current) { off.current?.(); off.current = null; } }); };
   }, []);
   useEffect(() => {
+    const me = {}; sheets.push(me);
     const prev = document.activeElement as HTMLElement | null, byKey = prev?.matches(':focus-visible');
     box.current?.focus();
     const key = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') { onClose(); return; }
+      if (sheets.at(-1) !== me) return;
+      if (e.key === 'Escape') { close.current(); return; }
       if (e.key !== 'Tab' || !box.current) return;
       const f = [...box.current.querySelectorAll<HTMLElement>('button:not(:disabled),input,select,a[href]')];
       if (!f.length) return;
@@ -147,13 +143,13 @@ export const Sheet = ({ title, onClose, children }: { title: string; onClose: ()
     };
     addEventListener('keydown', key);
     document.body.style.overflow = 'hidden';
-    return () => { removeEventListener('keydown', key); document.body.style.overflow = ''; if (byKey) prev?.focus?.(); };
+    return () => { removeEventListener('keydown', key); sheets.splice(sheets.indexOf(me), 1); if (!sheets.length) document.body.style.overflow = ''; if (byKey) prev?.focus?.(); };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   return (
     <div className="scrim" onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}>
       <div className="sheet" role="dialog" aria-modal="true" aria-label={title} tabIndex={-1} ref={box}>
-        <header><h2 className="h2">{title}</h2><IconBtn label="关闭" onClick={onClose}><X /></IconBtn></header>
+        <header><h2 className="h2">{title}</h2><IconBtn label={common.close} onClick={onClose}><X /></IconBtn></header>
         {children}
       </div>
     </div>
@@ -169,7 +165,7 @@ export const Toaster = () => {
   return <div aria-live="polite">{s ? <div className="toast">{s}</div> : null}</div>;
 };
 
-export const Loading = ({ text = '加载中…' }: { text?: string }) => <p className="muted" role="status" style={{ padding: '48px 0', textAlign: 'center' }}>{text}</p>;
+export const Loading = ({ text = common.loading }: { text?: string }) => <p className="muted" role="status" style={{ padding: '48px 0', textAlign: 'center' }}>{text}</p>;
 export const Failed = ({ retry }: { retry: () => void }) => (
-  <div style={{ padding: '48px 0', textAlign: 'center' }} role="alert"><p style={{ marginBottom: 14 }}>没加载出来，看看网络再试</p><Btn onClick={retry}>再试一次</Btn></div>
+  <div style={{ padding: '48px 0', textAlign: 'center' }} role="alert"><p style={{ marginBottom: 14 }}>{common.failed}</p><Btn onClick={retry}>{common.retry}</Btn></div>
 );

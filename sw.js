@@ -1,9 +1,10 @@
-/* Kiwari V14：App 外壳先缓存，内容优先用新的，录音和配图用过就留着（最多 800 条）。 */
-const VERSION = '8357756215';
+/* Kiwari V15：App 外壳先缓存，内容优先用新的，录音和配图用过就留着（最多 800 条）。 */
+const VERSION = '36d3459578';
 /** 录音和配图用过就一直用存下来的那份。换了录音或配图、文件名没变时，这里加 1，旧的才会丢掉重新读 */
 const MEDIA_VERSION = 1;
-const SHELL = 'k14-shell-' + VERSION, DATA = 'k14-data', MEDIA = 'k14-media-' + MEDIA_VERSION, MAX_MEDIA = 800;
-const FILES = ["./index.html","./mark.svg","./manifest.webmanifest","./assets/crowd-6-PmKYYmqD.mp3","./assets/crowd-9-DdK6unvb.mp3","./assets/index--NlHuD6A.js","./assets/index-zdyxI6XD.css"];
+// 录音的仓库名字沿用上一版，已经存在手机里的不用重下
+const SHELL = 'k15-shell-' + VERSION, DATA = 'k15-data', MEDIA = 'k14-media-' + MEDIA_VERSION, MAX_MEDIA = 800;
+const FILES = ["./index.html","./mark.svg","./manifest.webmanifest","./assets/crowd-6-PmKYYmqD.mp3","./assets/crowd-9-DdK6unvb.mp3","./assets/index-B1l1fPqH.css","./assets/index-BmBDfVcS.js"];
 
 // 名字不带版本的（index.html 等）要绕过浏览器自己的缓存去拿，不然刚发布时会把旧页面当成新外壳存下来
 const fresh = (f) => new Request(f, { cache: f.includes('/assets/') ? 'default' : 'reload' });

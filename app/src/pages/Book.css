@@ -1,0 +1,61 @@
+.bk-head{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:48px;margin-top:-6px} .bk-tools{display:flex;margin-right:-10px}
+.bk.has-play{padding-bottom:96px}
+
+/* 五个分类：字多的宽一点 */
+.bk-tabs{display:flex;gap:2px;padding:4px;margin-top:8px;border-radius:16px;background:var(--soft)}
+.bk-tabs button{flex:1 1 auto;min-height:44px;padding:0 6px;border-radius:12px;font-size:15px;font-weight:600;color:var(--muted);white-space:nowrap} .bk-tabs [aria-pressed=true]{background:var(--card);color:var(--accent);box-shadow:0 1px 4px #10372522}
+.bk-moved{margin-top:12px;font-size:15px;color:var(--muted)} .bk-none{padding:40px 0;text-align:center;color:var(--muted)}
+
+/* 一天一页 */
+.bk-day{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:44px;margin-top:10px} .bk-day h2{font-size:17px;font-weight:600;white-space:nowrap}
+.bk-part{padding:0 14px} .bk-part+.bk-part{margin-top:10px} .bk-part>.bk-row+.bk-row,.bk-part>.ca-clip+.bk-row{border-top:1px solid var(--line)}
+.bk-src{display:flex;align-items:center;gap:6px;width:100%;min-height:44px;margin-bottom:-6px;font-size:14px;color:var(--muted);text-align:left} .bk-src span:first-child{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap} .bk-src svg{flex:none}
+.bk-row{scroll-margin:120px 0 150px;display:flex;align-items:center;gap:10px;padding:4px 0}
+.bk-open{display:block;min-height:56px;padding:8px 0;text-align:left;border-radius:12px}
+.bk-ja{display:block;font-size:19px;line-height:1.5;font-weight:500;overflow-wrap:anywhere} .bk-row.line .bk-ja{font-size:17px} .bk-ja .kana{display:block;font-size:14px;font-weight:400;line-height:1.5;color:var(--muted)}
+.bk-read{display:inline-block;margin-left:10px;font-size:14px;font-weight:400;color:var(--muted)}
+.bk-zh{display:block;font-size:15px;line-height:1.5;color:var(--muted)}
+.bk-mine{display:flex;gap:5px;margin-top:3px;font-size:14px;line-height:1.5} .bk-mine svg{flex:none;margin-top:4px;color:var(--mid)} .bk-mine span{min-width:0;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;white-space:pre-line}
+.bk-again{display:block;margin-top:2px;font-size:14px;font-weight:600;color:var(--accent)}
+.bk-row.off{min-height:64px} .bk-row.off .bk-ja{color:var(--muted);text-decoration:line-through;text-decoration-color:var(--edge)}
+.bk-known{margin-top:22px} .bk-known .bk-ja{color:var(--muted)}
+
+/* 「听一遍」浮在底部，翻到哪都够得着 */
+.bk-play{position:fixed;left:0;right:0;bottom:calc(70px + env(safe-area-inset-bottom));z-index:15;display:flex;justify-content:center;pointer-events:none} .bk-play .btn{pointer-events:auto;min-height:48px;padding:0 20px;box-shadow:var(--float)}
+@media(min-width:781px){.bk-play{bottom:24px}}
+body:has(.bk-play) .toast{bottom:calc(136px + env(safe-area-inset-bottom))} body:has(.bk-foot) .toast{bottom:calc(92px + env(safe-area-inset-bottom))}
+
+/* 找 */
+.bk-find{flex:1;min-width:0;display:flex;align-items:center;gap:8px;min-height:48px;padding-left:14px;border:1px solid var(--edge);border-radius:16px;background:var(--card)} .bk-find:focus-within{border-color:var(--accent)} .bk-find>svg{flex:none;color:var(--muted)}
+.bk-find input{flex:1;min-width:0;height:46px;border:0;padding:0;background:none;font-size:17px;outline:0;-webkit-appearance:none;appearance:none} .bk-find input::-webkit-search-cancel-button{display:none}
+.bk-places{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px} .bk-places button{min-height:44px;padding:0 14px;border:1px solid var(--edge);border-radius:16px;background:var(--card);font-size:15px}
+
+/* 点开的一条。高度固定，翻的时候底下的按钮不跳 */
+.sheet:has(.bk-entry){display:flex;flex-direction:column;height:86dvh;padding-bottom:0}
+.bk-entry{flex:1 0 auto;display:flex;flex-direction:column;gap:18px;padding-bottom:20px}
+.bk-entry h3{display:flex;align-items:center;justify-content:space-between;font-size:14px;font-weight:600;color:var(--muted)} .bk-entry h3 span{font-weight:400}
+.bk-top{display:flex;flex-direction:column;gap:4px}
+.bk-word{display:flex;flex-wrap:wrap;align-items:center;gap:0 10px;min-height:44px} .bk-word .ja{font-size:26px;line-height:1.4;font-weight:600} .bk-word .bk-read{margin:6px 0 0;font-size:15px} .bk-word .iconbtn{color:var(--accent);margin:0 -8px}
+.bk-mean{font-size:17px;line-height:1.5} .bk-why{font-size:15px;color:var(--muted)}
+.bk-line{display:flex;gap:12px;align-items:flex-start} .bk-who{display:block;font-size:14px;font-weight:600;color:var(--muted)} .bk-said .ja{font-size:19px;line-height:1.55;font-weight:500} .bk-said .kana{display:block;font-size:14px;color:var(--muted)} .bk-szh{font-size:15px;color:var(--muted)}
+/* 记的那一截，连成一整块 */
+.bk-said .tap .on{box-shadow:none;outline:0;border-radius:0;background-color:var(--light)} .bk-from .tap .on{background-color:#d3e3b0}
+.bk-horns{flex:none;display:flex;flex-direction:column;align-items:center} .bk-slow{min-width:44px;min-height:44px;font-size:14px;font-weight:600;color:var(--accent);border-radius:12px} .bk-slow[aria-pressed=true]{background:var(--light)}
+.bk-from{display:flex;flex-direction:column;gap:10px;padding:14px;border-radius:16px;background:var(--paper)}
+.bk-scene{font-size:15px;color:var(--muted)} .bk-line+.bk-scene{padding-top:10px;border-top:1px solid var(--line)} .bk-scene.wait{min-height:58px}
+.bk-go{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:44px;margin:-4px 0 -8px;text-align:left;font-size:15px} .bk-go span{min-width:0} .bk-go b{flex:none;display:inline-flex;align-items:center;gap:2px;color:var(--accent)}
+.bk-more p{margin-top:6px;font-size:15px;line-height:1.7;white-space:pre-line;overflow-wrap:anywhere} .bk-more p+p{margin-top:12px;padding-top:12px;border-top:1px solid var(--line)}
+.bk-asks{display:flex;align-items:center;justify-content:space-between;gap:12px} .bk-asks p{font-size:14px;color:var(--muted);text-align:right} .bk-asks p b{display:block;color:var(--accent)}
+.bk-memo textarea{display:block;width:100%;min-height:48px;margin-top:6px;padding:10px 12px;border:1px solid var(--edge);border-radius:12px;background:var(--card);font:inherit;font-size:17px;line-height:1.5;color:inherit;resize:none;overflow:hidden} .bk-memo textarea::placeholder{color:var(--muted)} .bk-memo textarea:focus{outline:0;border-color:var(--accent)}
+.bk-else .bk-line{padding:10px 0} .bk-else .bk-line+.bk-line{border-top:1px solid var(--line)} .bk-else .tx{display:block} .bk-else .ja{font-size:17px;font-weight:500} .bk-else .zh{display:block;font-size:15px;color:var(--muted)}
+.bk-at{display:flex;align-items:center;gap:8px;max-width:100%;min-height:44px;margin-bottom:-10px;font-size:14px;color:var(--muted);text-align:left} .bk-at span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap} .bk-at b{flex:none;color:var(--accent)} .bk-at svg{flex:none}
+.btn.bk-drop{align-self:flex-start;margin:-6px -10px 0;color:var(--muted);font-weight:400}
+.bk-gone{display:flex;flex-direction:column;align-items:center;gap:10px;padding:64px 0;text-align:center;color:var(--muted)} .bk-gone p:first-child{font-size:19px;color:var(--ink)}
+.bk-foot{position:sticky;bottom:0;z-index:1;display:grid;grid-template-columns:44px 1fr 1fr;gap:10px;margin:0 -20px;padding:12px 20px calc(12px + env(safe-area-inset-bottom));background:var(--card);border-top:1px solid var(--line)} .bk-foot .btn{padding:0 8px} .bk-foot .iconbtn{min-height:52px} .bk-foot .iconbtn:disabled{color:var(--edge);background:none}
+
+/* 复制成文字 */
+.bk-copy{display:flex;flex-direction:column;gap:14px} .bk-spans{display:flex;gap:2px;padding:4px;border-radius:16px;background:var(--soft)} .bk-spans button{flex:1;min-height:44px;border-radius:12px;font-size:15px;font-weight:600;color:var(--muted)} .bk-spans [aria-pressed=true]{background:var(--card);color:var(--accent);box-shadow:0 1px 4px #10372522}
+.bk-copy pre{margin:0;max-height:34dvh;overflow:auto;padding:12px 14px;border:1px solid var(--line);border-radius:12px;background:var(--paper);font-size:14px;line-height:1.7;white-space:pre-wrap;overflow-wrap:anywhere;user-select:text;-webkit-user-select:text} .bk-copy pre>div{padding-left:1em;text-indent:-1em} .bk-copy pre>div+div{margin-top:4px}
+
+@media(hover:hover){.bk-open:hover .ja,.bk-src:hover,.bk-at:hover span{color:var(--accent-press)}.bk-tabs button:not([aria-pressed=true]):hover,.bk-spans button:not([aria-pressed=true]):hover{color:var(--ink)}.bk-places button:hover{background:var(--soft)}}
+@media(max-width:340px){.bk-tabs button{padding:0 2px;font-size:14px}}

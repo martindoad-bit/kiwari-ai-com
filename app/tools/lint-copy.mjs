@@ -1,118 +1,112 @@
 #!/usr/bin/env node
 /**
- * Kiwari Copywriting Guardrail (npm run lint:copy)
+ * 查界面文字（npm run lint:copy）。规矩见 docs/文案.md，「不写」的词以这里的 BANNED 为准。
  *
- * Mechanically enforces docs/COPYWRITING.md across all user-facing strings in src/.
- * Strips single-line & multi-line comments and explicitly excludes SearchSheet's
- * bilingual search synonym dictionary (e.g. "刷卡").
+ * 1. src/copy/ 里不能有「不写」的词，中文和数字、英文之间要空一格。有就报错。
+ * 2. src/copy/ 以外的 .ts、.tsx 不能写死中文界面文字。旧页面还没换完，现在只数一数；换完把 STRICT 改成 true。
+ *    想先看看打开以后的样子：node tools/lint-copy.mjs --strict。想看每一处在哪：--all
  */
-import fs from "node:fs";
-import path from "node:path";
-import { fileURLToPath } from "node:url";
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { parseAst } from 'vite';
 
-const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const SRC_DIR = path.resolve(__dirname, '../src');
+/** 旧页面都换完以后改成 true */
+const STRICT = true;
 
-/**
- * Forbidden rhetoric, metaphors, homework pressure, and internal jargon in UI copy.
- * Keep in sync with docs/COPYWRITING.md.
- */
-const BANNED_TERMS = [
-  // Metaphors & slang
-  { term: "硬骨头", reason: "禁止口语比喻，改用「较难」或「近期要办」" },
-  { term: "打穿", reason: "禁止游戏化口号，改用「熟悉 / 已听完」" },
-  { term: "接住了", reason: "禁止不自然比喻，改用「说出来了」" },
-  { term: "没接住", reason: "禁止不自然比喻，改用「还没有，加入复习」" },
-  { term: "保命", reason: "禁止过度戏剧化修辞，改用「常用回应」" },
-  { term: "换换口味", reason: "禁止食物比喻，改用「也可以试试这些」" },
-  { term: "练耳朵", reason: "禁止身体比喻，改用「听对话」" },
-  { term: "磨耳朵", reason: "禁止身体比喻，改用「多听几遍」" },
-  { term: "抓瞎", reason: "禁止俗语，改用「偏难」" },
-  { term: "鸡肋", reason: "禁止俗语" },
-  { term: "毕业", reason: "禁止游戏化/应试口号，改用「已完成」" },
-  { term: "通关", reason: "禁止游戏化口号，改用「已完成」" },
-  { term: "拿下", reason: "禁止口号化表达，改用「已听完 / 有把握」" },
-  { term: "刷一遍", reason: "禁止应试刷题语气，改用「听一遍」" },
-  { term: "就很棒", reason: "禁止教练式夸奖，改用平实陈述（如「即可」）" },
-  { term: "太棒了", reason: "禁止教练式夸奖" },
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const strict = STRICT || process.argv.includes('--strict'), all = strict || process.argv.includes('--all');
 
-  // Homework / punch-in pressure
-  { term: "今天任务", reason: "禁止每日作业打卡语气" },
-  { term: "打卡", reason: "禁止打卡压力语气" },
-  { term: "连胜", reason: "禁止游戏化连胜压力" },
-
-  // Internal algorithm / engineering jargon
-  { term: "舒适区", reason: "禁止把算法术语暴露到 UI，改用「当前基准 / 推荐难度基准」" },
-  { term: "顺势升阶", reason: "禁止算法术语，改用「进阶一点」" },
-  { term: "复用句型", reason: "禁止算法术语，改用「换个场景」" },
-  { term: "跨场景复用", reason: "禁止算法术语，改用「在不同场合通用」" },
-  { term: "L4 长对话", reason: "已废弃旧分层名，改用「L4 实战」" },
-  { term: "挑战", reason: "改用平实说法" },
-  { term: "加油", reason: "不哄人" },
-  { term: "恭喜", reason: "不哄人" },
-  { term: "难点", reason: "改用「新在哪」" },
-  { term: "算法", reason: "内部用词" },
-  { term: "升阶", reason: "内部用词" },
-  { term: "升档", reason: "内部用词，说「下一段会难一点」" },
-  { term: "VOICEVOX", reason: "禁止在 UI 提及音频合成引擎" },
+/** [词或正则, 为什么 ／ 改成什么] */
+const BANNED = [
+  // 口气
+  [/[!！]/, '不用感叹号'], [/我/, '界面上只有「你」'], [/您|请(?!假)/, '不客套，直接说'],
+  [/恭喜|加油|太棒|很棒|真棒|厉害|继续努力|别灰心/, '不哄人'],
+  [/打卡|挑战|连胜|通关|拿下|毕业|任务|闯关|坚持|连续 ?(\d+|\$\{\}) ?天/, '不催、不比赛'],
+  [/抱歉|对不起|遗憾|糟糕|哎呀|出错了|失败/, '不道歉也不吓人，说怎么办'],
+  [/应该|你该|该[^。，]{1,8}了|必须|务必|需要|建议|推荐|最好|记得|别忘|赶紧|快来/, '不替用户下判断、不催'],
+  [/[哦啦哟呀嘛]/, '不撒娇'],
+  // 广告腔、AI 腔
+  [/轻松|助你|开启|沉浸|赋能|提升|高效|快速|解锁|探索|旅程|精准|地道|量身|专属|全新|智能|一键|畅|尽情|掌握|夯实|巩固|强化|魅力|不仅|不但|让你/, '广告腔'],
+  [/舒适区|硬骨头|打穿|保命|磨耳朵|练耳朵|抓瞎|鸡肋|换换口味|刷一遍|刷题/, '不用比喻俗语'],
+  // 做产品的人的词
+  [/段落|材料|素材|本节|模块|当前|档|到期|范围|系统|后台|引擎|算法|数据|缓存|同步|初始化|参数|配置|版本|TTS|VOICEVOX|合成|i\+1/i, '做产品的人的词'],
+  [/语法|句型|词汇量|中级|初级|高级|\bN[1-5]\b|水平|难点|考点|升阶|薄弱/, '考试的词'],
+  [/点击|进行|查看|选择|输入|立即|成功|完成|暂无|操作/, '说明书的词：点、看、选、打字、做完、还没有'],
+  // 一样东西一个名字（见 docs/文案.md 的名字表）
+  [/连着听|连着放(?!一遍)/, '叫「泛听」'], [/细学|精听|逐句/, '叫「看原文」'], [/跟读|影子/, '叫「跟着念」'],
+  [/收藏(?!的句子都在这里)|生词本|单词本|笔记/, '叫「学习本」「备注」'], [/常用说法|常用表达/, '叫「常用句」'], [/自测|题库|测验|测试/, '叫「做题」'],
+  [/小节|\d ?节/, '写出它的名字，或者叫「场景」'], [/台词/, '叫「原文」「句子」'], [/假名/, '叫「读音」'], [/学习记录/, '叫「练习记录」'],
 ];
 
-// Files where legacy v3 code or search synonym dictionaries live (exempt specific lines/files)
-const EXEMPT_FILES = new Set([
-  "src/v3/SearchSheet.tsx", // bilingual user-query synonym table
-]);
+/** 整个不查的文件：测试、内容、搜索的同义词表、发给 AI 的话、中文断行用的词表。都不显示在界面上 */
+const NOT_UI = ['src/pages/ca-search.ts', 'src/ai/prompts.ts', 'src/ui/zh.ts', 'src/study/SayKeys.ts'];
+const SKIP = (f) => f.startsWith('src/data/') || /\.test\.tsx?$/.test(f) || NOT_UI.includes(f);
+/** 文件里不查的变量：内容里本来就有的名字 */
+const SKIP_VARS = { 'src/types.ts': ['LEVEL_NAME'], 'src/content.ts': ['SHELVES'] };
 
-function walk(dir) {
-  const out = [];
-  for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
-    const full = path.join(dir, entry.name);
-    if (entry.isDirectory()) out.push(...walk(full));
-    else if (/\.(ts|tsx)$/.test(entry.name)) out.push(full);
-  }
-  return out;
-}
+const HAN = /[\u4e00-\u9fff]/, HAN_END = /[\u4e00-\u9fff]$/, HAN_START = /^[\u4e00-\u9fff]/, TIGHT = /[\u4e00-\u9fff][A-Za-z0-9]|[A-Za-z0-9][\u4e00-\u9fff]/;
+const files = (dir) => fs.readdirSync(dir, { withFileTypes: true }).flatMap((e) => { const f = path.join(dir, e.name); return e.isDirectory() ? files(f) : /\.tsx?$/.test(e.name) ? [f] : []; });
 
-/** Strip block & line comments while preserving line count for accurate reporting. */
-function stripComments(src) {
-  let out = src.replace(/\/\*[\s\S]*?\*\//g, (m) => m.replace(/[^\n]/g, " "));
-  out = out.replace(/(^|[^:\\])\/\/.*$/gm, "$1");
-  return out;
-}
-
-const violations = [];
-
-for (const file of walk(SRC_DIR)) {
-  const rel = path.relative(path.resolve(__dirname, ".."), file).replace(/\\/g, "/");
-  if (EXEMPT_FILES.has(rel)) continue;
-  const raw = fs.readFileSync(file, "utf8");
-  const stripped = stripComments(raw);
-  const lines = stripped.split("\n");
-
-  for (let i = 0; i < lines.length; i++) {
-    const line = lines[i];
-    // Only inspect lines that contain CJK characters or VOICEVOX
-    if (!/[\u4e00-\u9fff]|VOICEVOX/.test(line)) continue;
-    for (const rule of BANNED_TERMS) {
-      if (line.includes(rule.term)) {
-        violations.push({
-          file: rel,
-          line: i + 1,
-          term: rule.term,
-          reason: rule.reason,
-          snippet: line.trim().slice(0, 100),
-        });
-      }
+/** 走一遍语法树，把写着中文的字都交给 found。注释不在树里 */
+function texts(src, file, found) {
+  const skipVars = SKIP_VARS[file] ?? [], nums = []; // nums：现在这几层函数里，哪些参数是数字
+  const walk = (n, up, key) => {
+    if (!n || typeof n !== 'object') return;
+    if (Array.isArray(n)) { n.forEach((x) => walk(x, up, key)); return; }
+    // 类型不会显示出来
+    if (n.type?.startsWith('TS') && !['TSAsExpression', 'TSSatisfiesExpression', 'TSNonNullExpression'].includes(n.type)) return;
+    if (n.type === 'VariableDeclarator' && skipVars.includes(n.id?.name)) return;
+    if (n.type === 'Literal') {
+      // 跟内容里的字比一比（item.mode === '听'），或者拿它当键，不是界面文字
+      const compare = up?.type === 'BinaryExpression' && /^[!=]==?$/.test(up.operator), isKey = up?.type === 'Property' && key === 'key', isCase = up?.type === 'SwitchCase' && key === 'test';
+      if (typeof n.value === 'string' && HAN.test(n.value) && !compare && !isKey && !isCase) found({ text: n.value, at: n.start });
+      return;
     }
+    if (n.type === 'JSXText') { if (HAN.test(n.value)) found({ text: n.value.trim(), at: n.start + n.value.search(/\S/) }); return; }
+    if (n.type === 'TemplateLiteral') {
+      const said = n.quasis.map((q) => q.value.cooked ?? '');
+      if (said.some((s) => HAN.test(s))) {
+        // 紧挨着中文的变量是数字，也要空一格
+        const tight = n.expressions.some((e, i) => e.type === 'Identifier' && nums.flat().includes(e.name) && (HAN_END.test(said[i]) || HAN_START.test(said[i + 1])));
+        found({ text: said.join('${}'), at: n.start, tight });
+      }
+      walk(n.expressions, n, 'expressions');
+      return;
+    }
+    const fn = /^(ArrowFunctionExpression|FunctionExpression|FunctionDeclaration)$/.test(n.type);
+    if (fn) nums.push((n.params ?? []).filter((p) => p.typeAnnotation?.typeAnnotation?.type === 'TSNumberKeyword').map((p) => p.name));
+    for (const [k, v] of Object.entries(n)) if (v && typeof v === 'object') walk(v, n, k);
+    if (fn) nums.pop();
+  };
+  walk(parseAst(src, { lang: file.endsWith('x') ? 'tsx' : 'ts' }).body, null, '');
+}
+
+const wrong = [], hard = [];
+let checked = 0;
+for (const full of files(path.join(ROOT, 'src'))) {
+  const file = path.relative(ROOT, full).replaceAll('\\', '/'), copy = file.startsWith('src/copy/');
+  if (!copy && SKIP(file)) continue;
+  const src = fs.readFileSync(full, 'utf8'), list = [];
+  try { texts(src, file, (t) => list.push(t)); } catch (e) { wrong.push({ file, line: 0, text: String(e.message ?? e).split('\n')[0], why: '读不懂这个文件' }); continue; }
+  for (const t of list) {
+    const at = { file, line: src.slice(0, t.at).split('\n').length, text: t.text.replace(/\s+/g, ' ').slice(0, 60) };
+    if (!copy) { hard.push(at); continue; }
+    checked++;
+    for (const [re, why] of BANNED) { const m = re.exec(t.text); if (m) wrong.push({ ...at, why: `「${m[0]}」${why}` }); }
+    if (t.tight || TIGHT.test(t.text.replace('Kiwari备份', ''))) wrong.push({ ...at, why: '中文和数字、英文之间空一格' });
   }
 }
 
-if (violations.length > 0) {
-  console.error(`\n[lint:copy] Found ${violations.length} copywriting violation(s) (see docs/COPYWRITING.md):\n`);
-  for (const v of violations) {
-    console.error(`  ${v.file}:${v.line}  banned "${v.term}" -> ${v.reason}`);
-    console.error(`    ${v.snippet}\n`);
-  }
-  process.exit(1);
+if (hard.length) {
+  const by = new Map(); hard.forEach((h) => by.set(h.file, [...(by.get(h.file) ?? []), h]));
+  console.log(`\n写死在 src/copy/ 外面的中文：${hard.length} 处，${by.size} 个文件${strict ? '' : '（先不算错，换完打开 STRICT）'}`);
+  for (const [f, xs] of [...by].sort((a, b) => b[1].length - a[1].length)) { console.log(`  ${String(xs.length).padStart(3)}  ${f}`); if (all) xs.forEach((x) => console.log(`         ${x.line}: ${x.text}`)); }
 }
-
-console.log("[lint:copy] OK — zero copywriting violations across src/.");
+if (wrong.length) {
+  console.error(`\n${wrong.length} 处要改：`);
+  wrong.forEach((w) => console.error(`  ${w.file}:${w.line}  ${w.why}\n      ${w.text}`));
+}
+const bad = wrong.length > 0 || (strict && hard.length > 0);
+console.log(bad ? '\n没过。' : `\n过了。src/copy/ 查了 ${checked} 条。`);
+process.exitCode = bad ? 1 : 0;

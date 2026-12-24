@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { SearchRow } from '../content';
-import { findLines, findUnits, has, heard, indexOf, placeOf, plain, terms, unitsByLines } from './ca-search';
+import { findClips, findLines, findUnits, has, heard, indexOf, placeOf, plain, terms } from './ca-search';
 
 const B = '\u200b';
 const rows: SearchRow[] = [
@@ -42,7 +42,7 @@ describe('搜句子：写法宽一点', () => {
   it('只打一个假名先不找', () => { expect(find('か')).toEqual([]); });
 });
 
-describe('相关小节', () => {
+describe('场景', () => {
   const top = (q: string, n = 1) => findUnits(terms(q)).slice(0, n).map((u) => u.head.name);
   it('名字和说明里对上的词越多越前', () => {
     expect(top('预约改时间')).toEqual(['改约和取消']);
@@ -53,15 +53,29 @@ describe('相关小节', () => {
     expect(top('结账')).toEqual(['便利店和超市结账']);
   });
   it('对不上的不列', () => { expect(findUnits(terms('火星语'))).toEqual([]); });
-  it('只有句子里有的，写有几句', () => { expect(unitsByLines([rows[0], rows[1], rows[2], rows[3]], []).map((u) => [u.head.id, u.lines])).toEqual([['1.1', 3]]); });
+  it('打「数字」，找得到价格、日期；打「价格」不会带出电话号码', () => {
+    expect(top('数字', 4)).toEqual(expect.arrayContaining(['价格', '时间和日期', '数量和人数', '电话号码和地址']));
+    expect(top('价格', 9)).not.toContain('电话号码和地址');
+  });
+});
+
+describe('对话', () => {
+  it('按标题找，长对话也在里面；两个词要对上一半', () => {
+    const ids = (q: string) => findClips(terms(q)).map((c) => c.id);
+    expect(ids('居酒屋')).toEqual(expect.arrayContaining(['2.L2', '2.L3']));
+    expect(ids('三明治')[0]).toBe('1.1-02');
+    expect(ids('火星语')).toEqual([]);
+  });
 });
 
 describe('点了去哪', () => {
-  it('对话、常用说法、自测', () => {
+  it('对话、常用句、题', () => {
     expect(placeOf(['1.1-01', 3])).toEqual({ kind: 'clip', to: '/play/1.1-01/3' });
     expect(placeOf(['1.1-Q1', 3])).toEqual({ kind: 'phrase', to: '/unit/1.1/phrases?at=1.1-Q1%2F3' });
     expect(placeOf(['1.1-Q1/r', 0])).toEqual({ kind: 'phrase', to: '/unit/1.1/phrases?at=1.1-Q1%2Fr%2F0' });
     expect(placeOf(['3.9-say', 0]).kind).toBe('phrase');
     expect(placeOf(['1.1-T4', 0])).toEqual({ kind: 'test', to: '/unit/1.1/test?at=T4' });
+    expect(placeOf(['0.3-001', 0])).toEqual({ kind: 'bank', to: '/unit/0.3/bank' });
+    expect(placeOf(['5.L1', 2])).toEqual({ kind: 'clip', to: '/play/5.L1/2' });
   });
 });

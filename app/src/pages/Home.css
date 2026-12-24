@@ -1,21 +1,24 @@
-.pr-first .how{font-size:15px;color:var(--muted);margin-bottom:16px} .pr-first h1{margin-bottom:6px}
-.pr-first ul{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:16px}
-.pr-first li button{display:flex;flex-direction:column;width:100%;height:100%;overflow:hidden;text-align:left;border-radius:20px;transition:transform .1s} .pr-first li button:active{transform:scale(.985)}
-.pr-first .cover{width:100%;height:clamp(84px,13dvh,124px)} .pr-first strong{padding:9px 12px 11px;font-size:15px;line-height:1.35;font-weight:600;text-wrap:balance}
-@media(max-width:340px){.pr-first .how{font-size:14px}}
-@media(hover:hover){.pr-first li button:hover{border-color:var(--edge)}}
-@media(min-width:640px){.pr-first ul{grid-template-columns:repeat(3,1fr)} .pr-first .cover{height:132px}}
+/* 第一次打开：六张图 */
+.hm-first .h1{margin-bottom:4px} .hm-first>p{margin-bottom:16px}
+.hm-first>ul{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:16px}
+.hm-first>ul button{display:block;width:100%;overflow:hidden;text-align:left;transition:transform .1s} .hm-first>ul button:active{transform:scale(.985)}
+.hm-first>ul .cover{height:clamp(84px,14dvh,128px)} .hm-first>ul strong{display:block;padding:9px 14px 11px;font-size:17px;line-height:1.35}
+@media(min-width:640px){.hm-first>ul{grid-template-columns:repeat(3,1fr)} .hm-first>ul .cover{height:140px}}
 
-.pr-home{display:flex;flex-direction:column;gap:14px} .pr-home .top{overflow:hidden}
-.pr-home .art{height:clamp(120px,25dvh,250px)} .pr-home:has(.due) .art{height:clamp(110px,18dvh,200px)}
-.pr-home .tx{padding:14px 18px 16px} .pr-home h1{margin:1px 0 4px;text-wrap:balance} .pr-home .can{color:var(--ink);font-size:15px;line-height:1.55;text-wrap:pretty}
-.pr-home .lvs{margin:12px 0 16px}
-.pr-home .enough{background:var(--soft);border-radius:16px;padding:10px 14px;margin-bottom:12px;font-size:15px}
-.pr-home .due{overflow:hidden;padding-bottom:4px} .pr-home .due h2{padding:12px 14px 2px;font-size:14px;font-weight:400;color:var(--muted)}
-.pr-home .due button{display:flex;align-items:center;gap:12px;width:100%;min-height:60px;padding:6px 14px;text-align:left} .pr-home .due strong{flex:1;min-width:0;font-size:17px;line-height:1.35;text-wrap:balance} .pr-home .due span:not(.cn){flex:none;font-size:15px} .pr-home .due svg{flex:none} .pr-home .due button>svg{color:var(--muted)}
-.pr-home .due button:focus-visible{outline-offset:-3px}
-.pr-home .side{display:grid;grid-template-columns:1fr 1fr;gap:10px} .pr-home .side .btn{padding:0 8px}
-.pr-home .more{display:grid;gap:8px} .pr-switch{gap:10px;padding-bottom:4px} .pr-switch .btn{margin-top:4px}
-.pr-home .bank{display:flex;align-items:center;gap:10px;width:100%;font-size:15px} .pr-home .bank .track{flex:1;height:3px;background:var(--line)} .pr-home .bank i{display:block;height:100%;background:var(--accent)} .pr-home .bank b{font-weight:600;font-variant-numeric:tabular-nums}
-@media(min-width:640px){.pr-home .art{height:clamp(200px,25dvh,250px)} .pr-home:has(.due) .art{height:clamp(200px,20dvh,220px)}}
-@media(hover:hover){.pr-home .due button:hover{background:var(--soft)}}
+/* 一张大卡片：场景、难度、开始听 */
+.hm{display:flex;flex-direction:column;gap:14px}
+.hm-top{overflow:hidden} .hm-top .art{height:clamp(96px,22dvh,240px)} .hm-top .in{padding:8px 18px 6px}
+.hm-place{display:flex;align-items:center;gap:6px;max-width:100%;min-height:48px;margin:0 -8px;padding:4px 8px;border-radius:12px;font-size:26px;line-height:1.3;font-weight:600;letter-spacing:-.4px;text-align:left} .hm-place svg{flex:none;color:var(--accent)} .hm-place:active{background:var(--soft)}
+.hm h1{font-size:26px;line-height:1.3}
+.hm-lv{display:flex;align-items:center;gap:12px;margin:2px 0 14px} .hm-lv p{font-size:15px;color:var(--muted)}
+.hm-lv button{flex:none;display:flex;align-items:center;gap:4px;min-height:44px;padding:0 10px 0 14px;border:1px solid var(--edge);border-radius:12px;font-size:17px;font-weight:600} .hm-lv svg{color:var(--accent)} .hm-lv button:active{background:var(--soft)}
+.hm-moved{margin:-6px 0 14px;font-size:14px;color:var(--muted)}
+.hm-top .btn{min-height:56px}
+.hm-stream,.hm-more button{display:flex;align-items:center;gap:12px;width:100%;min-height:56px;text-align:left} .hm-stream{margin-top:4px;min-height:60px}
+.hm-stream span,.hm-more span:not(.cn){flex:1;min-width:0} .hm-stream strong{display:block;font-size:17px;line-height:1.35} .hm-stream small{display:block;font-size:14px;line-height:1.4;color:var(--muted)}
+.hm-stream>svg:first-child,.hm-more svg:first-child{flex:none;color:var(--accent)} .hm-stream>svg:last-child,.hm-more svg:last-child{flex:none;color:var(--muted)}
+/* 下面最多两行 */
+.hm-more{padding:0 18px} .hm-more li+li{border-top:1px solid var(--line)} .hm-more button{padding:6px 0;font-size:17px;line-height:1.4}
+@media(max-width:340px){.hm-top .in{padding-inline:14px} .hm-more{padding-inline:14px} .hm-stream strong,.hm-more button{font-size:15px}}
+@media(max-height:600px){.hm-top .art{height:72px}}
+@media(hover:hover){.hm-first>ul button:hover{border-color:var(--edge)} .hm-place:hover,.hm-lv button:hover{background:var(--soft)} .hm-stream:hover strong,.hm-more button:hover{color:var(--accent-press)}}
