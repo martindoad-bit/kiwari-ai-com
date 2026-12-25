@@ -14,4 +14,5 @@ export { askName, phrases } from './phrases';
 export { practice } from './practice';
 export { records } from './records';
 export { settings } from './settings';
+export { atlas } from './atlas';
 export { title } from './title';

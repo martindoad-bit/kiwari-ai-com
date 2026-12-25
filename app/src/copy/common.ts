@@ -3,6 +3,8 @@
 const names = {
   /* 词表：docs/产品设计.md 第 1 节。一样东西只有一个名字，别的叫法一律不用 */
   review: '复习', me: '我的', search: '搜索', settings: '设置', download: '下载',
+  /** 「我的」里的一行，点了是那张地图；那一页的标题也是它。下面不带小字 */
+  atlas: '图鉴',
   keep: '收藏', kept: '已收藏',
   start: '开始听', resume: '接着听', mix: '随便听听', heard: '听过的', known: '会了的', half: '没听完的', /** 一件事的两堆对话。全 App 一个开关，拨在哪就放哪一堆 */ easy: '容易的', hard: '难一点的',
   listen: '听', echo: '跟读', role: '换你说', stopEach: '每句停一下', loop: '循环这段', timer: '定时停', retell: '复述',
