@@ -24,7 +24,7 @@
 | `src/ui/` | 按钮、卡片、分段条、颜色字号（照 GPT 的美术包）；每个词能点的一句（`Tap.tsx`）；换了意思的按钮 0.4 秒不接点按（`settle.tsx`） |
 | `src/data/` | 大多是生成的（`npm run data`）。手写的：`first.ts` 每件事先放哪几段，`pairs.json` 逐对看过的问和答，`near.json` 听着像、意思不一样的错选项 |
 | `levels/` | 每件事的难度标注 |
-| `tools/` | 内容加工，见下；出图三步，按顺序跑，后面跟美术包目录：`python3 tools/make-art.py ../bobo`、`python3 tools/art-stand-ins.py ../bobo`（还没画的小图先顶着）、`python3 tools/make-faces.py ../bobo`（人像：换色变出来的课长、前台、警察……，要 numpy）；`make-voices.py`、`brand/` |
+| `tools/` | 内容加工，见下；出图三步，按顺序跑，后面跟美术包目录：`python3 tools/make-art.py <v2 包> --v3 <v3 包>`、`python3 tools/art-stand-ins.py <v2 包> --v3 <v3 包>`（还没画的小图先顶着）、`python3 tools/make-faces.py <v2 包> <v3 包>`、`python3 tools/make-atlas.py <v3 包>`（图鉴的地图）。美术包是仓库的 `art-bobo-island-v2`、`-v3` 两个分支，检出到仓库外面。各工具文件头写着怎么跑。原来的写法：`python3 tools/make-faces.py ../bobo`（人像：换色变出来的课长、前台、警察……，要 numpy）；`make-voices.py`、`brand/` |
 | `site/` | 指向仓库根目录的 `content`、`audio`、`art`（本地软链接，不提交） |
 
 ## 内容怎么改
@@ -66,7 +66,9 @@ npm run lint:copy
 npm run check     # 上面几样一起跑，再报这次改动碰了哪几个系统
 node tools/scope.mjs --only 记忆   # 说好只动一个系统：碰了别的就报错
 node tools/release.mjs ..   # 构建并放到仓库根目录，推到 main 就上线
-node tools/release.mjs .. --source   # 只同步说明、检查和工具，不出新包
+node tools/release.mjs .. --source   # 源码不在仓库的 app/ 里时：只同步说明、检查和工具，不出新包
+node tools/scope.mjs --who src/play/deck.ts   # 这个文件归哪个系统
+node tools/back.mjs --list             # 从上一个标记到现在动过哪些系统；node tools/back.mjs 画 演练退回
 ```
 
 内容或格式变了，把 `src/content.ts` 里的 `V` 加一；换了录音，把 `tools/sw.template.js` 里录音缓存的版本加一。
