@@ -1,6 +1,12 @@
 {
- "说明": "每个文件归哪个系统，从上往下第一条对得上的算数。规矩见 docs/系统.md。layer：1 素材 2 记录 3 规则 4 能力 5 零件和导航 6 页面 7 外壳；只许数字大的引用数字小的。　仓库根目录的东西写成 ../art/… ：图归画，录音归录音，别的（生成的内容、出的包、根目录的说明）归检查发布。",
+ "说明": "每个文件归哪个系统：从上往下，第一条对得上的算。新文件、新文件夹先在这里写清归谁（src 里没写的会报「没归属」）。layer：下层不拿上层，同层不互相拿；0 不参加。「生成的」是 npm run data 和出包写出来的，不算任何系统，也不手改。测试跟着它测的那个文件走。仓库根目录的东西写成 ../art/… ：图归画，录音归录音。",
  "systems": [
+  {
+   "name": "生成的",
+   "group": "守门",
+   "layer": 0,
+   "paths": "^\\.\\./(content/|index\\.html$|404\\.html$|assets/|sw\\.js$)|^src/data/(catalog|leads|turns|sizes|small|homophones)\\.json$"
+  },
   {
    "name": "检查发布",
    "group": "守门",
@@ -23,7 +29,7 @@
    "name": "导航",
    "group": "界面",
    "layer": 5,
-   "paths": "^src/(router|moved|title)\\.ts|^src/pages/more-tabs"
+   "paths": "^src/(router|moved|title)\\.ts"
   },
   {
    "name": "台词",
@@ -61,14 +67,14 @@
    "name": "出题",
    "group": "规则",
    "layer": 3,
-   "paths": "^src/steps/[a-z]+\\.ts$",
+   "paths": "^src/steps/[^/]+\\.ts$",
    "ask": "核心循环的一部分：改用户感觉得到的规矩，先出方案"
   },
   {
    "name": "记忆",
    "group": "规则",
    "layer": 3,
-   "paths": "^src/review/[a-z]+\\.ts$|^src/pages/(known|lost-in|half)",
+   "paths": "^src/review/[^/]+\\.ts$|^src/pages/(known|lost-in|half)",
    "ask": "核心循环的一部分：改用户感觉得到的规矩，先出方案"
   },
   {
@@ -87,7 +93,7 @@
    "name": "查词搜索",
    "group": "能力",
    "layer": 4,
-   "paths": "^src/study/(WordSheet|cut|SayKeys)|^src/pages/(Search|ca-search|search-)|^src/data/aka"
+   "paths": "^src/study/(WordSheet|cut|SayKeys)|^src/pages/(Search|ca-search|ca-sound|search-)|^src/data/aka"
   },
   {
    "name": "文桑",
@@ -99,7 +105,7 @@
    "name": "播放",
    "group": "能力",
    "layer": 4,
-   "paths": "^src/audio/|^src/play/([a-z]+)\\.ts$|^src/play/line/[a-z]+\\.ts$|^src/pages/ca-sound|^src/quiet",
+   "paths": "^src/audio/|^src/play/[^/]+\\.ts$|^src/play/line/[^/]+\\.ts$|^src/quiet",
    "ask": "核心循环的一部分：改用户感觉得到的规矩，先出方案"
   },
   {
@@ -112,7 +118,7 @@
    "name": "星级",
    "group": "规则",
    "layer": 3,
-   "paths": "^src/atlas/[a-z]+\\.ts$",
+   "paths": "^src/atlas/[^/]+\\.ts$",
    "ask": "图鉴的规矩：得过的只升不降；改规矩要升 RULE，先出方案"
   },
   {
@@ -164,13 +170,13 @@
    "name": "页·我的",
    "group": "界面",
    "layer": 6,
-   "paths": "^src/pages/(Me|Records|Settings|Download|Brok|save-as|more-|day)"
+   "paths": "^src/pages/(Me|Records|Settings|Download|Brok|save-as|day)"
   },
   {
    "name": "外壳",
    "group": "界面",
    "layer": 7,
-   "paths": "^src/|^index\\.html"
+   "paths": "^src/(App|main)\\.tsx$|^src/pages/more-(tabs|work)\\.ts$|^index\\.html$|^src/vite-env"
   }
  ],
  "planned": [
@@ -200,8 +206,8 @@
   "tools"
  ],
  "debt": {
-  "wrongWay": 116,
+  "wrongWay": 102,
   "writes": 44,
-  "说明": "只许变少。少了就把数改小；想改大，先问用户"
+  "说明": "只许变少。少了就把数改小；想改大，先问用户。116→102 是把三个文件的归属写对了（装页面的包归外壳、搜索的声音归查词搜索），不是还了账"
  }
 }

@@ -18,11 +18,11 @@ if (bad.length) { console.error(`没有这个系统：${bad.join('、')}`); proc
 /** 从标记到现在变了的文件：[状态, 仓库里的路径, 归谁] */
 const changed = (top) => [...git(`diff --name-status --no-renames ${tag}`, top).map((l) => l.split('\t')), ...git('ls-files -o --exclude-standard', top).map((f) => ['A', f])]
   .map(([st, f]) => ({ st, f, sys: homeOf(rel(f))?.name ?? '没归属' }));
-const all = changed(TOP), touched = [...new Set(all.map((c) => c.sys))].filter((s) => s !== '检查发布');
+const all = changed(TOP), touched = [...new Set(all.map((c) => c.sys))].filter((s) => s !== '生成的');
 if (LIST || !want.length) {
   console.log(`从 ${tag} 到现在，动过 ${touched.length} 个系统：`);
   for (const s of touched) console.log(`  ${s}　${all.filter((c) => c.sys === s).length} 个文件`);
-  console.log(`  （说明、检查、生成的：${all.filter((c) => c.sys === '检查发布').length} 个文件，不算）`);
+  console.log(`  （生成的：${all.filter((c) => c.sys === '生成的').length} 个文件，不算。退了素材要重新生成：npm run data）`);
   process.exit(0);
 }
 /** 在 top 这份里，把这几个系统的文件换回标记的样子 */
@@ -57,7 +57,7 @@ try {
     if (!more.size && tsc.status === 0) {
       const out = path.join(tmp, 'vitest.json'); run('npx', ['vitest', 'run', '--exclude', 'src/systems.test.ts', '--reporter=json', `--outputFile=${out}`], app);
       const res = fs.existsSync(out) ? JSON.parse(fs.readFileSync(out, 'utf8')) : { testResults: [], success: false }, stuck = [];
-      for (const t of res.testResults.filter((t) => t.status !== 'passed')) { const f = path.relative(app, t.name).replace(/\\/g, '/'), s = homeOf(f)?.name; if (s && !set.has(s) && s !== '检查发布') { more.add(s); if (!why.has(s)) why.set(s, `${f} 不过`); } else stuck.push(f); }
+      for (const t of res.testResults.filter((t) => t.status !== 'passed')) { const f = path.relative(app, t.name).replace(/\\/g, '/'), s = homeOf(f)?.name; if (s && !set.has(s) && s !== '生成的') { more.add(s); if (!why.has(s)) why.set(s, `${f} 不过`); } else stuck.push(f); }
       if (!more.size) { verdict = stuck.length || !res.success ? `退不了：退完以后这些检查不过 ${stuck.join('、') || '（测试没跑起来）'}` : 'ok'; break; }
     } else if (!more.size) { verdict = `退不了：退完以后类型检查不过\n${(tsc.stdout + tsc.stderr).split('\n').slice(0, 6).join('\n')}`; break; }
     for (const s of more) set.add(s);
