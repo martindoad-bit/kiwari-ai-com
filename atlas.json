@@ -1,0 +1,136 @@
+{
+  "areas": [
+    {
+      "name": "樱川",
+      "background": "atlas/riverside",
+      "spots": [
+        {
+          "id": "landmarks/station",
+          "x": 25,
+          "base": 42.5,
+          "width": 28
+        },
+        {
+          "id": "landmarks/diner",
+          "x": 72,
+          "base": 42.5,
+          "width": 28
+        },
+        {
+          "id": "atlas/store-1",
+          "x": 25,
+          "base": 64,
+          "width": 29
+        },
+        {
+          "id": "landmarks/park",
+          "x": 72,
+          "base": 64,
+          "width": 28
+        },
+        {
+          "id": "landmarks/home",
+          "x": 25,
+          "base": 85.5,
+          "width": 28
+        },
+        {
+          "id": "landmarks/clinic",
+          "x": 72,
+          "base": 85.5,
+          "width": 28
+        }
+      ]
+    },
+    {
+      "name": "灯塔港",
+      "background": "atlas/harbor",
+      "spots": [
+        {
+          "id": "landmarks/post",
+          "x": 27,
+          "base": 42.5,
+          "width": 28
+        },
+        {
+          "id": "landmarks/bank",
+          "x": 74,
+          "base": 42.5,
+          "width": 28
+        },
+        {
+          "id": "landmarks/police",
+          "x": 27,
+          "base": 64,
+          "width": 28
+        },
+        {
+          "id": "landmarks/pharmacy",
+          "x": 74,
+          "base": 64,
+          "width": 28
+        },
+        {
+          "id": "landmarks/izakaya",
+          "x": 27,
+          "base": 85.5,
+          "width": 28
+        },
+        {
+          "id": "landmarks/salon",
+          "x": 74,
+          "base": 85.5,
+          "width": 28
+        }
+      ]
+    },
+    {
+      "name": "银杏站前",
+      "background": "atlas/business",
+      "spots": [
+        {
+          "id": "landmarks/office",
+          "x": 25,
+          "base": 42.5,
+          "width": 28
+        },
+        {
+          "id": "landmarks/meeting",
+          "x": 72,
+          "base": 42.5,
+          "width": 28
+        },
+        {
+          "id": "landmarks/agency",
+          "x": 25,
+          "base": 64,
+          "width": 28
+        },
+        {
+          "id": "landmarks/civic",
+          "x": 72,
+          "base": 64,
+          "width": 28
+        },
+        {
+          "id": "landmarks/phonebooth",
+          "x": 25,
+          "base": 85.5,
+          "width": 28
+        },
+        {
+          "id": "landmarks/switchboard",
+          "x": 72,
+          "base": 85.5,
+          "width": 28
+        }
+      ]
+    }
+  ],
+  "levels": [
+    "atlas/fog",
+    "atlas/store-1",
+    "atlas/store-2",
+    "atlas/store-3"
+  ]
+}
