@@ -83,6 +83,10 @@ describe('头像', () => {
     const at = (id: string, me: boolean) => { const c = by.get(id)!; return picOf(c, c.lines.find((l) => !!l.isMe === me)!); };
     expect([at('5.3-01', false), at('5.3-01', true), at('5.3-12', false), at('7.4-01', true), at('8.2-01', false), at('8.2-03', false), at('8.2-01', true)]).toEqual(['f-doctor', 'f-huahua', 'f-rabbit', 'f-huahua', 'f-police-f', 'f-police-m', 'f-you']);
   });
+  it('火灾报警器是天花板上那只喇叭：路上的三角警示牌（i-warning）是交通事故的，不当气泡用', () => {
+    const c = by.get('8.5-14')!; expect(picOf(c, c.lines.find((l) => l.speaker === '火灾报警器')!)).toBe('i-speaker');
+    for (const x of THINGS) expect(x.pic, x.who).not.toBe('i-warning');
+  });
   it('最上面摆小图的，气泡旁边不是同一张小图', () => {
     for (const c of clips) if (!clipArt(c)) for (const [who, l] of people(c)) expect(picOf(c, l), `${c.id} ${who}`).not.toBe(`i-${thing(unitOf(c.id)).icon}`);
   });

@@ -77,11 +77,12 @@ export const BEASTS: Rule[] = [{ who: '老板娘', face: 'calico' }, { who: '店
 /**
  * 不是人在说话，或者电话那头看不见是谁：用物件（site/art/i-*.webp）。从上往下，第一条对得上的算数。打给认识的人（课长、朋友），还是用脸。
  * 没有画的对话，最上面摆着那件事的小图（things.ts），这里别跟它同一张（world.test.ts 会查）。
+ * 火灾报警器（走廊里喊「火事です」的那只）跟广播用同一张 i-speaker：正式图画的是天花板上一只圆喇叭，往下出声。不用 i-warning：那张的正式图是路上立的三角警示牌，是交通事故的。
  */
 export interface Stand { who: string; at?: string; pic: string }
 export const THINGS: Stand[] = [
   { who: '119接线员 对方 田中 铃木 咨询员', at: '8.1 10.5', pic: 'i-phone' }, { who: '119接线员 接线员 咨询员 管理中心 燃气公司 保险公司 开锁师傅 打电话的人', pic: 'i-phone-call' }, { who: '对方', at: '10', pic: 'i-phone-call' }, { who: '自动语音', pic: 'i-phone' },
-  { who: '收银机 ATM语音 机器语音', pic: 'i-ic' }, { who: '叫号', pic: 'i-tickets' }, { who: '火灾报警器', pic: 'i-warning' }, { who: '店内广播', pic: 'i-store' }, { who: '车内广播', at: '8.5', pic: 'i-train' }, { who: '车站广播', at: '4.6-10 8.5', pic: 'i-train' }, { who: '车内广播（英语）', pic: 'i-train' }, { who: '电视', pic: 'i-tower' }, { who: '防灾广播 馆内广播 广播', pic: 'i-speaker' },
+  { who: '收银机 ATM语音 机器语音', pic: 'i-ic' }, { who: '叫号', pic: 'i-tickets' }, { who: '店内广播', pic: 'i-store' }, { who: '车内广播', at: '8.5', pic: 'i-train' }, { who: '车站广播', at: '4.6-10 8.5', pic: 'i-train' }, { who: '车内广播（英语）', pic: 'i-train' }, { who: '电视', pic: 'i-tower' }, { who: '火灾报警器 防灾广播 馆内广播 广播', pic: 'i-speaker' },
 ];
 /** 复习里换过说法的句子，没写是谁说的：用这件事里最常站在对面的那位。跑 SHOW=1 npx vitest run src/world 会打出来 */
 export const USUAL: Record<string, string> = {
