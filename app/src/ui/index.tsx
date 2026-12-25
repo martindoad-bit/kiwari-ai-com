@@ -1,3 +1,4 @@
+// 【系统：零件】这里不认识任何一页。先读 docs/系统.md。
 /** 公共界面零件。新零件先看这里有没有，没有再加在自己的文件里。 */
 import { Fragment, useEffect, useLayoutEffect, useRef, useState, type AnchorHTMLAttributes, type ButtonHTMLAttributes, type ReactNode } from 'react';
 import { ChevronLeft, X, type LucideIcon } from 'lucide-react';

@@ -1,3 +1,4 @@
+// 【系统：记忆｜核心循环】改用户感觉得到的规矩，先出方案。先读 docs/系统.md。
 /** 今天这一组有哪些、先后怎么排；哪一问会了、哪件事熟了。纯函数，规则见 docs/产品设计.md 第 3、4 节 */
 import { UNITS, unitOf } from '../content';
 import { dayNo } from '../engine/day';

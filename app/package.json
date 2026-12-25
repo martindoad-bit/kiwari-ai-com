@@ -10,6 +10,8 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "lint:copy": "node tools/lint-copy.mjs",
+    "scope": "node tools/scope.mjs",
+    "check": "tsc --noEmit && vitest run && node tools/lint-copy.mjs && node tools/scope.mjs",
     "build": "npm run lint:copy && tsc --noEmit && vite build",
     "preview": "vite preview --port 5190 --host 127.0.0.1"
   },

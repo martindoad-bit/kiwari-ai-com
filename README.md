@@ -7,6 +7,8 @@
 | 位置 | 内容 |
 |---|---|
 | `app/` | 源码和说明，从 [app/README.md](./app/README.md) 看起 |
+| `app/docs/系统.md` | **先读。** 七条纪律和系统地图：每次只改一个系统，好的碰不到 |
+| `AGENTS.md`（这里、`app/` 和每个文件夹里） | 给 AI 的提醒。几家 AI 读同一份，所以没有 `CLAUDE.md` |
 | `app/docs/产品设计.md` | 每一页有什么、叫什么、复习的规矩、上限 |
 | `app/docs/裁决.md` | 为什么这么定，吵过什么、谁输了 |
 | `app/docs/审查员守则.md` | 改完找谁来挑错、怎么挑 |
@@ -25,8 +27,8 @@
 git pull
 cd app && npm install
 # 改 src/、levels/ 或 tools/ 里的东西
-npm test
-node tools/release.mjs ..     # 检查文案、检查类型、构建，放到仓库根目录
+npm run check                  # 类型、测试、文案，再报这次改动碰了哪几个系统
+node tools/release.mjs ..     # 构建，放到仓库根目录。只改了说明和工具：加 --source，不出新包
 cd .. && git add -A && git commit && git push
 ```
 

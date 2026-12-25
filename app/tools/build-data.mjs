@@ -1,3 +1,4 @@
+// 【系统：素材的加工】改稿不改程序；台词是上游，改日文先记 docs/待重配.md。先读 docs/系统.md。
 // 把 levels/*.json 并进 site/content/*.json，生成目录 src/data/catalog.json 和搜索用的 site/content/search.json。
 // 用法：node tools/build-data.mjs [原始内容 json 的路径]
 import fs from 'node:fs';

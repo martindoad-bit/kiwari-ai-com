@@ -2,7 +2,9 @@
 
 给住在日本、说中文的人练听和说。挑一件生活里的事，听到跟得上，说得出口，隔几天还会。
 
-先读 `docs/产品设计.md`（有哪些页面、叫什么、上限），`docs/裁决.md`（为什么这么定、谁输了），`docs/文案.md`（字怎么写），`docs/审查员守则.md`（改完找谁来骂）。改内容再看 `docs/难度规则.md`，画图看 `docs/画图清单.md`。
+**先读 `docs/系统.md`**：七条纪律和系统地图。每次只改一个系统，好的碰不到。每个文件夹里的 `AGENTS.md` 写着那一块最容易弄坏的地方；哪个文件归哪个系统，以 `tools/systems.json` 为准。
+
+再读 `docs/产品设计.md`（有哪些页面、叫什么、上限），`docs/裁决.md`（为什么这么定、谁输了），`docs/文案.md`（字怎么写），`docs/审查员守则.md`（改完找谁来骂）。改内容再看 `docs/难度规则.md`，画图看 `docs/画图清单.md`。
 
 ## 目录
 
@@ -61,7 +63,10 @@ npm run data      # 改了 levels/ 或 tools/*.json 以后跑
 npm run dev       # http://127.0.0.1:5189
 npm test
 npm run lint:copy
+npm run check     # 上面几样一起跑，再报这次改动碰了哪几个系统
+node tools/scope.mjs --only 记忆   # 说好只动一个系统：碰了别的就报错
 node tools/release.mjs ..   # 构建并放到仓库根目录，推到 main 就上线
+node tools/release.mjs .. --source   # 只同步说明、检查和工具，不出新包
 ```
 
 内容或格式变了，把 `src/content.ts` 里的 `V` 加一；换了录音，把 `tools/sw.template.js` 里录音缓存的版本加一。

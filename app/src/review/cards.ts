@@ -1,3 +1,4 @@
+// 【系统：记忆｜核心循环】改用户感觉得到的规矩，先出方案。先读 docs/系统.md。
 /** 复习里的一样东西：放进来、拿掉、答一次、排下次哪天。纯函数，规则见 docs/产品设计.md 第 3 节 */
 import { dayNo } from '../engine/day';
 import type { Asked, Card, From, Learn, Line, Note, Pace, Tried } from '../types';

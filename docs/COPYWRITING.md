@@ -1,3 +1,5 @@
+> **已过时（V9–V10），只作参考，不要照着做。** 现在的规矩在 [app/docs/系统.md](../app/docs/系统.md)，文案在 `app/docs/文案.md`，难度在 `app/docs/难度规则.md`。
+
 # Kiwari 文案规范（Copywriting Style Guide）
 
 > **所有开发者与 AI Agent 在新增或修改任何用户可见文案前必须通读本文件。**

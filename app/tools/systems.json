@@ -1,0 +1,203 @@
+{
+ "说明": "每个文件归哪个系统，从上往下第一条对得上的算数。规矩见 docs/系统.md。layer：1 素材 2 记录 3 规则 4 能力 5 零件和导航 6 页面 7 外壳；只许数字大的引用数字小的。",
+ "systems": [
+  {
+   "name": "检查发布",
+   "group": "守门",
+   "layer": 0,
+   "paths": "\\.test\\.tsx?$|fixture|^tools/(release|lint-copy|preview|check-|blind|try-search|dump)|^blind/|^vite|^tsconfig|^package|^docs/|^AGENTS|^README|^审查报告|^\\.git|AGENTS\\.md$|^tools/(systems|scope)|^\\.gitignore"
+  },
+  {
+   "name": "题库",
+   "group": "素材",
+   "layer": 1,
+   "paths": "^src/data/(quiz\\.ts|near|tries|pairs|leads|turns|easy|small)|^src/steps/clash|^src/review/(sole|small)|^tools/(intents|bank-|leads|turns|numbers|line-ask|line-reply|variant-replies|reply-|say-more|shared|ask-edit)|^levels/0\\."
+  },
+  {
+   "name": "词和说法",
+   "group": "素材",
+   "layer": 1,
+   "paths": "^tools/(words|says|picks|tok|kana|ruby|test_kana|homophones|build-study)|^src/data/homophones|^src/engine/word"
+  },
+  {
+   "name": "导航",
+   "group": "界面",
+   "layer": 5,
+   "paths": "^src/(router|moved|title)\\.ts|^src/pages/more-tabs"
+  },
+  {
+   "name": "台词",
+   "group": "素材",
+   "layer": 1,
+   "paths": "^src/world/(index|names)|^levels/|^tools/(scene|labels|long|build-|patches|quick|sec|todo|speakers)|^src/data/catalog|^src/content\\.ts|^src/useContent|^src/useUnit|^src/data/(first|places)"
+  },
+  {
+   "name": "录音",
+   "group": "素材",
+   "layer": 1,
+   "paths": "^tools/make-voices|^src/world/voices|^src/audio/(crowd.*mp3|make-crowd)"
+  },
+  {
+   "name": "画",
+   "group": "素材",
+   "layer": 1,
+   "paths": "^tools/(make-art|make-faces|art-stand|icons|brand)|^src/data/(icons|pictures)|^src/world/(art|faces|cast|things|town)\\.ts|^src/review/pics"
+  },
+  {
+   "name": "学习记录",
+   "group": "记录",
+   "layer": 2,
+   "paths": "^src/(store/|types|broken\\.ts|notes)|^src/engine/|^src/review/move",
+   "ask": "最不能坏：只加不改；动之前先出方案，用户点头再改"
+  },
+  {
+   "name": "选段",
+   "group": "规则",
+   "layer": 3,
+   "paths": "^src/play/(list|level|queue)\\.ts",
+   "ask": "核心循环的一部分：改用户感觉得到的规矩，先出方案"
+  },
+  {
+   "name": "出题",
+   "group": "规则",
+   "layer": 3,
+   "paths": "^src/steps/[a-z]+\\.ts$",
+   "ask": "核心循环的一部分：改用户感觉得到的规矩，先出方案"
+  },
+  {
+   "name": "记忆",
+   "group": "规则",
+   "layer": 3,
+   "paths": "^src/review/[a-z]+\\.ts$|^src/pages/(known|lost-in|half)",
+   "ask": "核心循环的一部分：改用户感觉得到的规矩，先出方案"
+  },
+  {
+   "name": "离线",
+   "group": "能力",
+   "layer": 4,
+   "paths": "^src/offline|^tools/(sw\\.|offline)|^src/world/saved|^src/data/sizes|^src/pages/packs"
+  },
+  {
+   "name": "录音听写",
+   "group": "能力",
+   "layer": 4,
+   "paths": "^src/audio/recorder|^src/play/line/(Record|Dictate|match|readings|Answer|Tool)"
+  },
+  {
+   "name": "查词搜索",
+   "group": "能力",
+   "layer": 4,
+   "paths": "^src/study/(WordSheet|cut|SayKeys)|^src/pages/(Search|ca-search|search-)|^src/data/aka"
+  },
+  {
+   "name": "文桑",
+   "group": "能力",
+   "layer": 4,
+   "paths": "^src/ai/|^src/study/AskSheet|^src/pages/(Talk|Tell|HowToSay)"
+  },
+  {
+   "name": "播放",
+   "group": "能力",
+   "layer": 4,
+   "paths": "^src/audio/|^src/play/([a-z]+)\\.ts$|^src/play/line/[a-z]+\\.ts$|^src/pages/ca-sound|^src/quiet",
+   "ask": "核心循环的一部分：改用户感觉得到的规矩，先出方案"
+  },
+  {
+   "name": "文案",
+   "group": "素材",
+   "layer": 1,
+   "paths": "^src/copy/"
+  },
+  {
+   "name": "零件",
+   "group": "界面",
+   "layer": 5,
+   "paths": "^src/ui/|^src/App\\.css|^src/world/(Blossom|Face|ScenePic)|^src/steps/Bits|^src/steps/bits|^src/pages/ca-kit|^src/steps/practice"
+  },
+  {
+   "name": "页·播放",
+   "group": "界面",
+   "layer": 6,
+   "paths": "^src/play/|^src/pages/Play",
+   "ask": "核心循环的一部分：改用户感觉得到的规矩，先出方案"
+  },
+  {
+   "name": "页·练习",
+   "group": "界面",
+   "layer": 6,
+   "paths": "^src/steps/|^src/pages/(Drill|Try|BankPage)",
+   "ask": "核心循环的一部分：改用户感觉得到的规矩，先出方案"
+  },
+  {
+   "name": "页·复习",
+   "group": "界面",
+   "layer": 6,
+   "paths": "^src/review/|^src/pages/(Review|Known)",
+   "ask": "核心循环的一部分：改用户感觉得到的规矩，先出方案"
+  },
+  {
+   "name": "页·首页",
+   "group": "界面",
+   "layer": 6,
+   "paths": "^src/pages/Home|^src/world/Town"
+  },
+  {
+   "name": "页·地方和事",
+   "group": "界面",
+   "layer": 6,
+   "paths": "^src/pages/(Place|Unit|Ask|Say|place-kit)"
+  },
+  {
+   "name": "页·我的",
+   "group": "界面",
+   "layer": 6,
+   "paths": "^src/pages/(Me|Records|Settings|Download|Brok|save-as|more-|day)"
+  },
+  {
+   "name": "外壳",
+   "group": "界面",
+   "layer": 7,
+   "paths": "^src/|^index\\.html"
+  }
+ ],
+ "planned": [
+  {
+   "name": "同步",
+   "group": "记录",
+   "layer": 2
+  },
+  {
+   "name": "星级",
+   "group": "规则",
+   "layer": 3
+  },
+  {
+   "name": "页·图鉴",
+   "group": "界面",
+   "layer": 6
+  }
+ ],
+ "notes": [
+  "src/store",
+  "src/engine",
+  "src/review",
+  "src/steps",
+  "src/play",
+  "src/audio",
+  "src/world",
+  "src/copy",
+  "src/ui",
+  "src/pages",
+  "src/ai",
+  "src/study",
+  "src/data",
+  "tools",
+  "levels",
+  "docs"
+ ],
+ "debt": {
+  "wrongWay": 116,
+  "writes": 44,
+  "说明": "只许变少。少了就把数改小；想改大，先问用户"
+ }
+}

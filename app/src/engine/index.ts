@@ -1,3 +1,4 @@
+// 【系统：学习记录｜最不能坏】只加不改；动之前读 docs/系统.md，先出方案，用户点头再改。
 /** 听过哪段、收藏了什么、停在哪，怎么记。纯函数，不碰浏览器，时间由参数传入。复习怎么排在 src/review/，放哪几段在 src/play/list.ts */
 import { LONGS, SCENES, UNITS, UNIT_ORDER, unitOf } from '../content';
 import { clipKey, noteKey, put as putCard, take } from '../review/cards';

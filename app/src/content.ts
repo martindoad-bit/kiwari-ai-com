@@ -1,3 +1,4 @@
+// 【系统：台词的名册】别的系统靠这里的编号找东西，编号不改。先读 docs/系统.md。
 import { signs } from './copy/place';
 import catalog from './data/catalog.json';
 import places from './data/places.json';

@@ -1,11 +1,23 @@
-// 构建并放进仓库：node tools/release.mjs <仓库目录>
+// 【系统：出包】出包就是准备上线，要用户同意。只同步说明用 --source。先读 docs/系统.md。
+// 构建并放进仓库：node tools/release.mjs <仓库目录>　　只同步说明和工具、不出新包：加 --source
 // 只写 index.html、404.html、assets/、sw.js，内容和录音在仓库里原地不动。源码放进 app/。
 import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
 import { execSync } from 'node:child_process';
-const ROOT = path.resolve(import.meta.dirname, '..'), REPO = path.resolve(process.argv[2] ?? '');
+const ARGS = process.argv.slice(2), SOURCE = ARGS.includes('--source');
+const ROOT = path.resolve(import.meta.dirname, '..'), REPO = path.resolve(ARGS.find((x) => !x.startsWith('--')) ?? '');
 if (!fs.existsSync(path.join(REPO, 'audio'))) throw new Error('仓库目录不对：' + REPO);
+// 把源码、说明、工具抄进仓库的 app/。源码本来就在那里时，不用抄，更不能删
+function source() {
+  const APP = path.join(REPO, 'app');
+  if (fs.realpathSync(ROOT) !== (fs.existsSync(APP) ? fs.realpathSync(APP) : '')) fs.rmSync(APP, { recursive: true, force: true });
+  if (!fs.existsSync(APP)) for (const x of ['src', 'docs', 'tools', 'levels', 'index.html', 'package.json', 'package-lock.json', 'tsconfig.json', 'vite.config.ts', 'README.md', 'AGENTS.md', '.gitignore']) {
+    const p = path.join(ROOT, x); if (fs.existsSync(p)) fs.cpSync(p, path.join(APP, x), { recursive: true, filter: (f) => !/__pycache__|\.pyc$/.test(f) });
+  }
+}
+// --source：只同步说明、检查和工具，不出新包。用户手机上的 App 不变
+if (SOURCE) { source(); console.log('只同步了 app/，没有出新包'); process.exit(0); }
 execSync('npm run build', { cwd: ROOT, stdio: 'inherit' });
 // 从已经上线的那一版出发：没提交的旧包先还原，不然「上一版」会认成自己刚打的那一包，线上那版的脚本被删掉，手里还是旧首页的人就是白屏
 const git = (a) => execSync(`git ${a}`, { cwd: REPO, stdio: 'pipe' });
@@ -29,10 +41,5 @@ fs.writeFileSync(path.join(REPO, 'index.html'), html);
 fs.writeFileSync(path.join(REPO, '404.html'), html);
 fs.writeFileSync(path.join(REPO, 'sw.js'), fs.readFileSync(path.join(ROOT, 'tools/sw.template.js'), 'utf8').replace('__VERSION__', version).replace('__FILES__', JSON.stringify(files)).replace('__LATER__', JSON.stringify(later)).replace('__CONTENT__', content));
 for (const f of ['registerSW.js', ...fs.readdirSync(REPO).filter((x) => x.startsWith('workbox-'))]) fs.rmSync(path.join(REPO, f), { force: true });
-const APP = path.join(REPO, 'app');
-// 源码本来就在仓库的 app/ 里时，不用抄，更不能删
-if (fs.realpathSync(ROOT) !== (fs.existsSync(APP) ? fs.realpathSync(APP) : '')) fs.rmSync(APP, { recursive: true, force: true });
-if (!fs.existsSync(APP)) for (const x of ['src', 'docs', 'tools', 'levels', 'index.html', 'package.json', 'package-lock.json', 'tsconfig.json', 'vite.config.ts', 'README.md', 'AGENTS.md', '.gitignore']) {
-  const p = path.join(ROOT, x); if (fs.existsSync(p)) fs.cpSync(p, path.join(APP, x), { recursive: true, filter: (f) => !/__pycache__|\.pyc$/.test(f) });
-}
+source();
 console.log('版本', version, '文件', files.length);

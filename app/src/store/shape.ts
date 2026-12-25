@@ -1,3 +1,4 @@
+// 【系统：学习记录｜最不能坏】只加不改；动之前读 docs/系统.md，先出方案，用户点头再改。
 /** 检查存下来的数据：坏的字段用默认值补，坏的条目扔掉，绝不让界面白屏。上两版的记录也从这里搬过来。 */
 import { wordName } from '../engine/word';
 import { LONGS, SCENES, sceneOf, UNITS, unitOf, wasAt } from '../content';

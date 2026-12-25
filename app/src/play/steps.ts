@@ -1,3 +1,4 @@
+// 【系统：播放｜核心循环】改用户感觉得到的规矩，先出方案。先读 docs/系统.md。
 /** 一句放完以后接下来做什么。纯函数，测试在 steps.test.ts */
 import { tiny } from '../engine';
 import type { Clip, Line, Way } from '../types';
