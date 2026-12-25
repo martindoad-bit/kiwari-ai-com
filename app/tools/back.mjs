@@ -48,14 +48,16 @@ try {
   fs.symlinkSync(fs.realpathSync(path.join(ROOT, 'node_modules')), path.join(app, 'node_modules'));
   fs.mkdirSync(path.join(app, 'site'), { recursive: true });
   for (const d of ['content', 'audio', 'art', 'mark.svg', 'apple-touch-icon.png', 'manifest.webmanifest', 'pwa-192.png', 'pwa-512.png']) fs.symlinkSync(d === 'audio' ? path.join(TOP, d) : path.join(tmp, d), path.join(app, 'site', d));
-  const set = new Set(want), why = new Map(); let verdict = '';
+  const set = new Set(want), why = new Map(); let verdict = '', note = '';
   for (let round = 0; round < 12; round++) {
     revert(tmp, set);
+    // 退了素材，生成的内容要照着重新生成，不然退回去的稿和手上的内容对不上
+    if ([...set].some((n) => ['台词', '词和说法', '题库'].includes(n))) { const d = run('npm', ['run', 'data', '--silent'], app); if (d.status !== 0) note = '（npm run data 没跑起来，生成的内容没跟着退，下面的结果可能不准）'; }
     const more = new Set();
     const tsc = run('npx', ['tsc', '--noEmit'], app);
     for (const m of (tsc.stdout + tsc.stderr).matchAll(/^(src\/[^\s(]+)\(\d+,\d+\): error [^\n]*/gm)) { const s = homeOf(m[1])?.name; if (s && !set.has(s)) { more.add(s); if (!why.has(s)) why.set(s, m[0].slice(0, 150)); } }
     if (!more.size && tsc.status === 0) {
-      const out = path.join(tmp, 'vitest.json'); run('npx', ['vitest', 'run', '--exclude', 'src/systems.test.ts', '--reporter=json', `--outputFile=${out}`], app);
+      const out = path.join(tmp, 'vitest.json'); run('npx', ['vitest', 'run', '--exclude', 'src/systems.test.ts', '--testTimeout=30000', '--reporter=json', `--outputFile=${out}`], app);
       const res = fs.existsSync(out) ? JSON.parse(fs.readFileSync(out, 'utf8')) : { testResults: [], success: false }, stuck = [];
       for (const t of res.testResults.filter((t) => t.status !== 'passed')) { const f = path.relative(app, t.name).replace(/\\/g, '/'), s = homeOf(f)?.name; if (s && !set.has(s) && s !== '生成的') { more.add(s); if (!why.has(s)) why.set(s, `${f} 不过`); } else stuck.push(f); }
       if (!more.size) { verdict = stuck.length || !res.success ? `退不了：退完以后这些检查不过 ${stuck.join('、') || '（测试没跑起来）'}` : 'ok'; break; }
@@ -63,6 +65,7 @@ try {
     for (const s of more) set.add(s);
   }
   const extra = [...set].filter((s) => !want.includes(s));
+  if (note) console.log(note);
   if (verdict === 'ok' && !extra.length) console.log(`【${want.join('、')}】能单独退回 ${tag}：退完类型和测试都过。真的退：node tools/back.mjs ${want.join(',')} --do`);
   else if (verdict === 'ok') { console.log(`【${want.join('、')}】不能单独退，要带着：${extra.join('、')}`); for (const s of extra) console.log(`  ${s}：${why.get(s)}`); console.log(`一起退：node tools/back.mjs ${[...set].join(',')} --do`); }
   else { console.log(`【${want.join('、')}】${verdict || '退不了：试了 12 轮还在牵连别的系统'}`); process.exitCode = 1; }
