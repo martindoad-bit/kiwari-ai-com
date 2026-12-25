@@ -9,8 +9,10 @@ import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { ROOT, TOP, PRE, map, homeOf, rel, git } from './systems.mjs';
 const args = process.argv.slice(2), DO = args.includes('--do'), LIST = args.includes('--list');
-const tag = args.find((a) => /^v\d/.test(a)) ?? (() => { try { return git('describe --tags --abbrev=0 --match "v*"')[0]; } catch { return null; } })();
-if (!tag) { console.error('还没有版本标记。上线的时候打一个：git tag v17.1'); process.exit(2); }
+const tags = () => { try { return git('tag --list "v*" --sort=-creatordate'); } catch { return []; } };
+/** 最近的标记；它跟手上的一模一样（刚打完标记），就用再前一个 */
+const tag = args.find((a) => /^v\d/.test(a)) ?? tags().find((t) => git(`diff --name-only ${t}`).length || git('ls-files -o --exclude-standard').length) ?? null;
+if (!tag) { console.error('没有可以退回去的版本标记（要有一个比手上旧的 v 开头的标记）'); process.exit(2); }
 const want = args.filter((a) => !a.startsWith('--') && a !== tag).flatMap((a) => a.split(/[,，]/)).filter(Boolean);
 const bad = want.filter((n) => !map.systems.some((s) => s.name === n));
 if (bad.length) { console.error(`没有这个系统：${bad.join('、')}`); process.exit(2); }
@@ -35,6 +37,8 @@ function revert(top, systems) {
   return n;
 }
 if (DO) {
+  const dirty = [...git('diff --name-only HEAD'), ...git('ls-files -o --exclude-standard')];
+  if (dirty.length) { console.error(`手上还有没提交的改动（${dirty.length} 个文件），先提交或者收起来再退，不然会一起被换掉：\n  ${dirty.slice(0, 6).join('\n  ')}`); process.exit(1); }
   const set = new Set(want), n = revert(TOP, set);
   console.log(`退了 ${[...set].join('、')}：${n} 个文件回到 ${tag}。还没提交。\n接下来：npm run data（动了素材的话）→ npm run check → 出包 → 提交，标题【${[...set][0]}】退回 ${tag}`);
   process.exit(0);

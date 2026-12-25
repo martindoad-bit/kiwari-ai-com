@@ -18,6 +18,22 @@ function source() {
 }
 // --source：只同步说明、检查和工具，不出新包。用户手机上的 App 不变
 if (SOURCE) { source(); console.log('只同步了 app/，没有出新包'); process.exit(0); }
+// 出包之前先过检查：不过就不出。--no-check 只给救急用，用了要在交账里写明
+if (!ARGS.includes('--no-check')) {
+  const step = (name, cmd) => { console.log(`检查：${name}`); try { execSync(cmd, { cwd: ROOT, stdio: 'inherit' }); } catch { console.error(`\n没过：${name}。先修好再出包。`); process.exit(1); } };
+  step('类型', 'npx tsc --noEmit');
+  step('测试', 'npx vitest run --testTimeout=30000');
+  step('文案', 'node tools/lint-copy.mjs');
+  if (fs.existsSync(path.join(REPO, '.git'))) {
+    // 生成的内容要和稿对得上：重新生成一遍，不许有变化（有人手改了内容，或者改了稿没重新生成）
+    step('重新生成内容', 'npm run data --silent');
+    const top = execSync('git rev-parse --show-toplevel', { cwd: ROOT, encoding: 'utf8' }).trim();
+    const drift = execSync('git status --porcelain -- content', { cwd: top, encoding: 'utf8' }).trim() + execSync('git status --porcelain -- src/data', { cwd: ROOT, encoding: 'utf8' }).trim();
+    if (drift) { console.error(`\n没过：生成的内容和稿对不上。看一眼是不是该有的变化，提交了（标题【生成】……）再出包：\n${drift.split('\n').slice(0, 8).join('\n')}`); process.exit(1); }
+    let tag = ''; try { tag = execSync('git describe --tags --abbrev=0 --match "v*"', { cwd: ROOT, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim(); } catch { /* 还没有标记 */ }
+    if (tag) step(`从 ${tag} 起，一个提交只属于一个系统`, `node tools/scope.mjs --commits ${tag}`);
+  }
+}
 execSync('npm run build', { cwd: ROOT, stdio: 'inherit' });
 // 从已经上线的那一版出发：没提交的旧包先还原，不然「上一版」会认成自己刚打的那一包，线上那版的脚本被删掉，手里还是旧首页的人就是白屏
 const git = (a) => execSync(`git ${a}`, { cwd: REPO, stdio: 'pipe' });

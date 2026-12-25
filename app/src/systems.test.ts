@@ -24,9 +24,9 @@ export function wrongWay(): string[] {
   const out: string[] = [];
   for (const p of code) {
     const a = sysOf(p)!;
-    for (const m of readFileSync(p, 'utf8').matchAll(/(?:import|export)\s+(type\s+)?([^;'"]*?)\s*from\s+'(\.[^']+)'/g)) {
+    for (const m of readFileSync(p, 'utf8').matchAll(/(?:import|export)\s+(type\s+)?([^;'"]*?)\s*from\s*['"](\.[^'"]+)['"]|import\s*\(\s*['"](\.[^'"]+)['"]\s*\)|import\s+['"](\.[^'"]+)['"]/g)) {
       if (m[1]) continue;
-      const q = target(p, m[3]), b = q && sysOf(q);
+      const q = target(p, m[3] ?? m[4] ?? m[5]), b = q && sysOf(q);
       if (b && a.name !== b.name && a.layer && b.layer && a.layer <= b.layer && !(a.layer === 1 && b.layer === 1)) out.push(`${a.name} → ${b.name}　${p} 拿了 ${q}`);
     }
   }
@@ -34,7 +34,7 @@ export function wrongWay(): string[] {
 }
 /** 学习记录外面，直接改它的地方 */
 export function writes(): string[] {
-  return code.filter((p) => sysOf(p)!.name !== '学习记录').flatMap((p) => [...readFileSync(p, 'utf8').matchAll(/(?<![\w.])(?:update|setPrefs|replaceAll)\(/g)].map(() => p));
+  return code.filter((p) => sysOf(p)!.name !== '学习记录').flatMap((p) => [...readFileSync(p, 'utf8').matchAll(/(?<![\w.])(?:update|setPrefs|replaceAll)\(|\b(?:update|setPrefs|replaceAll)\s+as\s/g)].map(() => p));
 }
 const tally = (xs: string[], key: (x: string) => string) => Object.entries(xs.reduce<Record<string, number>>((m, x) => ({ ...m, [key(x)]: (m[key(x)] ?? 0) + 1 }), {})).sort((a, b) => b[1] - a[1]).map(([k, n]) => `${n}　${k}`).join('\n');
 

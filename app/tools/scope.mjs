@@ -18,7 +18,7 @@ if (args.includes('--list')) {
 if (who >= 0) { for (const f of args.slice(who + 1)) console.log(`${f}　${name(f.replace(/^\.\//, ''))}`); process.exit(0); }
 const bad = (only ?? []).filter((n) => !map.systems.some((s) => s.name === n));
 if (bad.length) { console.error(`没有这个系统：${bad.join('、')}。用 --list 看有哪些`); process.exit(2); }
-const given = args.find((a, i) => !a.startsWith('--') && i !== at + 1);
+const given = args.find((a, i) => !a.startsWith('--') && (at < 0 || i !== at + 1) && (who < 0 || i < who));
 /** 没说从哪儿比：从 main 分出来的地方。就在 main 上，比上一次提交 */
 const base = given ?? (() => { try { const b = git('merge-base HEAD main')[0], h = git('rev-parse HEAD')[0]; return b === h ? 'HEAD' : b; } catch { return 'HEAD'; } })();
 const group = (files) => { const by = new Map(); for (const f of files) { const k = name(f); if (k === '没归属' && !fs.existsSync(path.resolve(ROOT, f))) continue; by.set(k, [...(by.get(k) ?? []), f]); } return by; };
@@ -28,7 +28,7 @@ if (args.includes('--commits')) {
   for (const c of git(`log --reverse --format=%H ${base}..HEAD`)) {
     const title = git(`log -1 --format=%s ${c}`)[0] ?? '', said = /^【(.+?)】/.exec(title)?.[1];
     const real = [...group(git(`show --no-renames --name-only --format= ${c}`).map(rel)).keys()].filter((k) => k !== FREE);
-    const ok = real.length <= 1 && (real[0] ?? said) === said || said === '出包' && !real.length;
+    const ok = real.length <= 1 && !!said && (real[0] ?? said) === said;   // 只有生成的内容：标题有【】就行
     if (!ok) wrong++;
     console.log(`${ok ? '　' : '✗'} ${c.slice(0, 8)} ${title.slice(0, 50)}${ok ? '' : `　← 实际碰了：${real.join('、') || '只有生成的'}`}`);
   }

@@ -1,11 +1,11 @@
 {
- "说明": "每个文件归哪个系统：从上往下，第一条对得上的算。新文件、新文件夹先在这里写清归谁（src 里没写的会报「没归属」）。layer：下层不拿上层，同层不互相拿；0 不参加。「生成的」是 npm run data 和出包写出来的，不算任何系统，也不手改。测试跟着它测的那个文件走。仓库根目录的东西写成 ../art/… ：图归画，录音归录音。",
+ "说明": "每个文件归哪个系统：从上往下，第一条对得上的算。新文件、新文件夹先在这里写清归谁（src 里没写的会报「没归属」）。layer：下层不拿上层，同层不互相拿；0 不参加。「生成的」是 npm run data 写出来的内容，不算任何系统，也不手改（出包前会重新生成一遍，对不上就不让出）。出的包（根目录的 index.html、assets、sw.js）归检查发布。测试跟着它测的那个文件走。仓库根目录的东西写成 ../art/… ：图归画，录音归录音。",
  "systems": [
   {
    "name": "生成的",
    "group": "守门",
    "layer": 0,
-   "paths": "^\\.\\./(content/|index\\.html$|404\\.html$|assets/|sw\\.js$)|^src/data/(catalog|leads|turns|sizes|small|homophones)\\.json$"
+   "paths": "^\\.\\./content/|^src/data/(catalog|leads|turns|sizes|small|homophones)\\.json$"
   },
   {
    "name": "检查发布",
@@ -47,7 +47,7 @@
    "name": "画",
    "group": "素材",
    "layer": 1,
-   "paths": "^tools/(make-art|make-faces|make-atlas|art-stand|icons|brand)|^src/data/(icons|pictures)|^src/world/(art|faces|cast|things|town|atlas)\\.ts|^src/review/pics|^\\.\\./art/"
+   "paths": "^tools/(make-art|make-faces|make-atlas|art-stand|icons|brand)|^src/data/(icons|pictures)|^src/world/(art|faces|cast|things|town|atlas|world)\\.ts|^src/review/pics|^\\.\\./art/"
   },
   {
    "name": "学习记录",
@@ -206,8 +206,8 @@
   "tools"
  ],
  "debt": {
-  "wrongWay": 102,
+  "wrongWay": 104,
   "writes": 44,
-  "说明": "只许变少。少了就把数改小；想改大，先问用户。116→102 是把三个文件的归属写对了（装页面的包归外壳、搜索的声音归查词搜索），不是还了账"
+  "说明": "只许变少。少了就把数改小；想改大，先问用户。116→102 是把三个文件的归属写对了（装页面的包归外壳、搜索的声音归查词搜索），不是还了账；102→104 是检查变严了（认双引号和 import()），不是新伸的手"
  }
 }
