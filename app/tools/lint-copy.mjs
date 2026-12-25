@@ -55,7 +55,7 @@ const SKIP = (f) => f.startsWith('src/data/') || /\.test\.tsx?$/.test(f) || NOT_
 const SKIP_VARS = { 'src/types.ts': ['LEVEL_NAME'], 'src/content.ts': ['SHELVES'] };
 
 const HAN = /[\u4e00-\u9fff]/, HAN_END = /[\u4e00-\u9fff]$/, HAN_START = /^[\u4e00-\u9fff]/, TIGHT = /[\u4e00-\u9fff][A-Za-z0-9]|[A-Za-z0-9][\u4e00-\u9fff]/;
-const files = (dir) => fs.readdirSync(dir, { withFileTypes: true }).flatMap((e) => { const f = path.join(dir, e.name); return e.isDirectory() ? files(f) : /\.tsx?$/.test(e.name) ? [f] : []; });
+const files = (dir) => fs.readdirSync(dir, { withFileTypes: true }).flatMap((e) => { const f = path.join(dir, e.name); return e.isDirectory() ? files(f) : /\.tsx?$/.test(e.name) && !/\.(test|fixture)\.tsx?$/.test(e.name) ? [f] : []; });   // 测试里的字不上屏幕
 
 /** 走一遍语法树，把写着中文的字都交给 found。注释不在树里 */
 function texts(src, file, found) {
