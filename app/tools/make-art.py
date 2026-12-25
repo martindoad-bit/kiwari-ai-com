@@ -87,12 +87,12 @@ HEAD = {
     'sparrow': ('neighbors/sparrow', 118, 88, 138), 'station': ('neighbors/station', 124, 96, 142), 'tanuki': ('neighbors/tanuki', 104, 76, 150),
     'rabbit': ('neighbors/rabbit', 122, 90, 148),
 }
-CALM = ('you', 'police-f', 'police-m', 'driver-calm')   # 真出事的用这几张（画图清单.md），出 a-*，不跟平常的脸混
+# 这里只出上面这十九张平常的脸，都是 f-*。出事、报警的段落用的那几张（you、police-f、police-m、名字-calm）不在这里：在 make-faces.py，名字以 src/world/faces.ts 的 CALM 为准，也是 f-*（f-名字-calm），仓库里没有 a-* 这种图
 for name, (p, x, y, s) in HEAD.items():
     im = src(f'assets/{p}.png').convert('RGBA'); k = im.width / 240
     box = Image.new('RGBA', (round(s * k),) * 2)
     box.paste(im, (-round((x - s / 2) * k), -round((y - s / 2) * k)))
-    save(box.resize((96, 96), Image.LANCZOS), f"{'a' if name in CALM else 'f'}-{name}.webp", quality=88, method=6)
+    save(box.resize((96, 96), Image.LANCZOS), f'f-{name}.webp', quality=88, method=6)
 
 # 兔子医生（戴眼镜、有胡子的那位）：只在「看病」那张画里有，从那里裁头，后面的紫墙、窗框、药架抠掉
 im = src('assets/locals/clinic.png').convert('RGBA'); px = im.load(); seen, todo = set(), [(300, 20), (445, 20), (520, 30), (300, 260)]
