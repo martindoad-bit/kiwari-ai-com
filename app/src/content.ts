@@ -3,6 +3,7 @@ import { signs } from './copy/place';
 import catalog from './data/catalog.json';
 import places from './data/places.json';
 import type { Clip, LongHead, Say, SceneHead, Unit, UnitHead, Word } from './types';
+import { V } from './version';
 
 const data = catalog as unknown as { scenes: SceneHead[]; units: Record<string, UnitHead>; longs?: LongHead[] };
 /**
@@ -32,8 +33,8 @@ export const MOVES: { from: number; to: number; units: string[] }[] = Object.key
 /** 只有一件事的地方（药店、邮局）：不用先进那一页，点了直接是那件事 */
 export const soloIn = (scene: number): string | undefined => { const us = SCENES.find((s) => s.no === scene)?.units; return us?.length === 1 ? us[0] : undefined; };
 
-/** 内容文件的版本，内容或格式变了就加一，免得用到旧缓存 */
-export const V = '17.1';
+/** 内容文件的版本。数写在 ./version（归检查和发布，只升不降），这里不改它，照样从这儿往外给：取内容的网址、「存到手机」都用它 */
+export { V };
 const cache = new Map<string, Promise<Unit>>();
 /** 读一个小节的完整内容。失败时不缓存，可以重试。 */
 export function getUnit(id: string): Promise<Unit> {
