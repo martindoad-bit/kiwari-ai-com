@@ -1,14 +1,26 @@
 """替身：docs/画图清单.md 里还没画的几张，先从现有的画里裁、改，或者照着像素格子画一个。做进 site/art。
-美术包里有了同名的正式图（assets/essentials/bulb.png），这里就跳过，用正式的。用法跟 make-art.py 一样，在它后面、make-faces.py 前面跑：
-python3 tools/art-stand-ins.py [美术包目录]"""
-import colorsys, math, os, sys
+正式图到了的不再画：美术包里有同名的（v2、v3 两包的 assets/essentials、neighbors 小图，everyday、extras、places 场合），或者写在下面 FORMAL 里的，都跳过，不会把正式的盖回去。
+v3 包（art-bobo-island-v3）到了以后，这里只剩五张从地方的画里裁的小画片（koban、desk、office、hair、till）还会出；七张像素小图、邮局银行药店三张都已经是正式的，画法留着备查。
+用法跟 make-art.py 一样，在它后面、make-faces.py 前面跑：
+python3 tools/art-stand-ins.py [v2 目录] [--v3 v3 目录] [--only 名字…] [--out 目录]      --only：只出点到的（i-koban），别的一个字节都不动"""
+import colorsys, fnmatch, math, os, sys
 from PIL import Image, ImageDraw, ImageFilter
 
-SRC = sys.argv[1] if len(sys.argv) > 1 else '../bobo'
-OUT = os.path.join(os.path.dirname(__file__), '..', 'site', 'art')
+A = sys.argv[1:]
+def opt(flag, many=False):
+    if flag not in A: return [] if many else None
+    i = A.index(flag); j = next((k for k in range(i + 1, len(A)) if A[k].startswith('--')), len(A)) if many else i + 2
+    v = A[i + 1:j]; del A[i:j]; return v if many else (v[0] if v else None)
+V3, ONLY, TO = opt('--v3'), opt('--only', True), opt('--out')
+SRC = A[0] if A else '../bobo'
+OUT = TO or os.path.join(os.path.dirname(__file__), '..', 'site', 'art')
 src = lambda p: Image.open(os.path.join(SRC, 'assets', p + '.png'))
-drawn = lambda name: any(os.path.exists(os.path.join(SRC, 'assets', d, name + '.png')) for d in ('essentials', 'neighbors'))
+# 正式图已经交了、已经在 site/art 里的（v3 包）。写死在这里：哪天忘了带 --v3，也不会拿替身把正式的盖掉
+FORMAL = set('speaker clipboard phone-call bulb warning calendar clock post bank pharmacy'.split())
+has = lambda name, dirs: name in FORMAL or any(os.path.exists(os.path.join(pack, 'assets', d, name + '.png')) for pack in (SRC, V3) if pack for d in dirs)
+drawn = lambda name: has(name, ('essentials', 'neighbors'))
 def save(im, name, q=86):
+    if ONLY and not any(fnmatch.fnmatch(name, x) for x in ONLY): return
     p = os.path.join(OUT, name + '.webp'); im.save(p, quality=q, method=6); print(name, im.size, os.path.getsize(p) // 1024, 'KB')
 
 # ---------- 小画片 i-*：没有合适的东西能画的几件事，用那个地方的一角，圆角、深棕边。左、上、边长（原图像素） ----------
@@ -18,7 +30,7 @@ for name, (p, x, y, s) in PLACE.items():
     im = Image.new('RGBA', (264, 264)); D = ImageDraw.Draw(im); D.rounded_rectangle((10, 10, 253, 253), 46, fill=(64, 43, 34, 255)); hole = Image.new('L', (224, 224)); ImageDraw.Draw(hole).rounded_rectangle((0, 0, 223, 223), 38, fill=255)
     im.paste(src(p).convert('RGB').crop((x, y, x + s, y + s)).resize((224, 224), Image.LANCZOS), (20, 20), hole); save(im, 'i-' + name, 84)
 
-# ---------- 三个地方 p-*：邮局、银行、药店还没有自己的画，拿办事窗口、诊所前台改：换椅子和柜台的颜色，搬一只邮筒、一台取款机来，玻璃后面换成药架。没有人，也没有玩偶 ----------
+# ---------- 三个地方 p-*（v3 包里已经有正式的，这一段现在不出图）：邮局、银行、药店还没有自己的画，拿办事窗口、诊所前台改：换椅子和柜台的颜色，搬一只邮筒、一台取款机来，玻璃后面换成药架。没有人，也没有玩偶 ----------
 def tint(im, box, pick, to):
     """框里颜色在 pick(h,s,v) 里的，换成 to(h,s,v)"""
     px=im.load()
@@ -77,10 +89,10 @@ def pharmacy():
     canopy=lambda h,s,v:(.96,s*.8,min(1,v*1.38)); tint(im,(286,0,421,96),lambda h,s,v:.2<h<.49 and s>.1,canopy); tint(im,(286,0,615,294),lambda h,s,v:.27<h<.49 and s>.18 and v<.8,canopy); tint(im,(0,232,150,406),seat,lambda h,s,v:(.96,s*.62,v))
     put(im,src('essentials/medicine').convert('RGBA'),506,204,54,False); return im
 for name, f in {'post': post, 'bank': bank, 'pharmacy': pharmacy}.items():
-    if any(os.path.exists(os.path.join(SRC, 'assets', d, name + '.png')) for d in ('everyday', 'extras')): continue
+    if has(name, ('everyday', 'extras', 'places')): continue
     save(f(), 'p-' + name, 76)
 
-# ---------- 小图 i-*：66 格的像素画，深棕描边 ----------
+# ---------- 小图 i-*（v3 包里已经有正式的，这一段现在不出图）：66 格的像素画，深棕描边 ----------
 N, INK = 66, (64, 43, 34, 255)
 RED, RED2, RED3, GREEN, GREEN2, GREEN3, WHITE, SHADE, STEEL, STEEL2 = (214, 70, 62, 255), (240, 128, 112, 255), (168, 44, 42, 255), (70, 150, 92, 255), (134, 198, 128, 255), (43, 107, 68, 255), (255, 248, 232, 255), (228, 214, 186, 255), (176, 184, 190, 255), (120, 130, 140, 255)
 def phone_call(im, d):   # 老式座机：听筒横在上面，身子上一个圆拨盘

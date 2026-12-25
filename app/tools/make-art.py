@@ -1,15 +1,54 @@
-"""把 GPT 画的波波岛（art-bobo-island-v2 分支）压成 App 用的小图，放进 site/art。重画了、换了图，再跑一次。
-用法：python3 tools/make-art.py [art-bobo-island-v2 分支检出来的目录]
-名字：town 街区地图；p-* 一个地方的画；f-* 头像。旧图不动。"""
-import os, sys
+"""把 GPT 画的波波岛压成 App 用的小图，放进 site/art。重画了、换了图，再跑一次。
+美术包有两包，都在 kiwari-ai-com 仓库的分支上，各检出到一个目录：
+  v2（art-bobo-island-v2）：地图、室内、人物、小图。这个脚本原来就是照它写的。
+  v3（art-bobo-island-v3）：这里只接它的 essentials（小图 24 张 → i-*）和 places（场合背景 12 张 → p-*）。表情、街坊人像、图鉴地图不在这里出。
+用法：python3 tools/make-art.py [v2 目录] [--v3 v3 目录] [--only 名字…] [--skip-v2] [--out 目录]
+  只接 v3 的图，旧图一个字节都不动（平常用这一条）：
+    python3 tools/make-art.py --v3 ../bobo3 --skip-v2                      v3 的 36 张全出
+    python3 tools/make-art.py --v3 ../bobo3 --skip-v2 --only i-trash 'p-*'  只出点到的；名字不带 .webp，可以用 *
+  整套重出：python3 tools/make-art.py ../bobo --v3 ../bobo3，后面接着跑 art-stand-ins.py、make-faces.py。
+    两百多张旧图会全部重新压一遍，Pillow 换了版本字节就不一样：跑完看 git status --short ../art，没打算动的 git checkout 回去。
+  --out：先出到别的目录看一眼，不碰 site/art。
+名字：town 街区地图；p-* 一个地方的画；f-* 头像；i-* 小图；s-* 有人物的画。旧图不改名、不删。
+哪件事用哪张小图在 src/world/things.ts，哪段对话配哪张画在 src/world/art.ts：这里只出图。"""
+import fnmatch, glob, os, sys
 from PIL import Image
 
-SRC = sys.argv[1] if len(sys.argv) > 1 else '../bobo'
-OUT = os.path.join(os.path.dirname(__file__), '..', 'site', 'art')
+A = sys.argv[1:]
+def opt(flag, many=False):
+    """--v3 目录 这样带一个值的；many：--only 后面一直到下一个 -- 开头的都算"""
+    if flag not in A: return [] if many else None
+    i = A.index(flag); j = next((k for k in range(i + 1, len(A)) if A[k].startswith('--')), len(A)) if many else i + 2
+    v = A[i + 1:j]; del A[i:j]; return v if many else (v[0] if v else None)
+V3, ONLY, TO = opt('--v3'), opt('--only', True), opt('--out')
+SKIP2 = '--skip-v2' in A
+if SKIP2: A.remove('--skip-v2')
+SRC = A[0] if A else '../bobo'
+OUT = TO or os.path.join(os.path.dirname(__file__), '..', 'site', 'art')
 src = lambda p: Image.open(os.path.join(SRC, p))
+want = lambda name: not ONLY or any(fnmatch.fnmatch(name.rsplit('.', 1)[0], p) for p in ONLY)
 def save(im, name, **k):
+    if not want(name): return
     p = os.path.join(OUT, name); im.save(p, **k); print(name, im.size, os.path.getsize(p) // 1024, 'KB')
+def icon(f):
+    """一张透明底的图 → i-名字.webp：裁到内容，补成方的，缩到 264×264。手机上 48 是 144 个像素，练完那张 148 是 444 个：132 的会糊"""
+    im = Image.open(f).convert('RGBA'); box = im.getbbox(); im = im.crop(box); n = max(im.size)
+    sq = Image.new('RGBA', (n, n)); sq.paste(im, ((n - im.width) // 2, (n - im.height) // 2))
+    save(sq.resize((264, 264), Image.LANCZOS), 'i-' + os.path.basename(f)[:-4] + '.webp', quality=84, method=6)
 
+# ---------- v3 包：小图和场合背景。放在最前面：手上没有 v2 包，也能只接新图 ----------
+# 小图：essentials 里有什么出什么，名字就是文件名。跟 art-stand-ins.py 画的替身同名的（speaker、calendar、clock、phone-call、clipboard、bulb、warning），正式的盖上去，那边不再画
+NEW = sorted(glob.glob(os.path.join(V3, 'assets', 'essentials', '*.png'))) if V3 else []
+for f in NEW: icon(f)
+# 场合背景：不是 places 目录里有什么就出什么，一张一张写在这里，名字要跟 src/world/art.ts 对得上。没有人，也没有玩偶。
+# 跟下面 ROOM 一样大（615×406）：原图 1200×800，上下各裁 4 行再缩。邮局、银行、药店原来是 art-stand-ins.py 拿别的画改的替身，同名盖上去
+ROOM3 = {'post': 'places/post', 'bank': 'places/bank', 'pharmacy': 'places/pharmacy', 'supermarket': 'places/supermarket', 'selfcheckout': 'places/selfcheckout', 'platform': 'places/platform', 'taxi': 'places/taxi', 'cafe': 'places/cafe', 'exam-room': 'places/exam-room', 'front-door': 'places/front-door', 'phonebooth': 'places/phonebooth', 'switchboard': 'places/switchboard'}
+for name, p in ROOM3.items() if V3 else ():
+    im = Image.open(os.path.join(V3, 'assets', p + '.png')).convert('RGB'); h = round(im.width * 406 / 615); top = (im.height - h) // 2
+    save(im.crop((0, top, im.width, top + h)).resize((615, 406), Image.LANCZOS), f'p-{name}.webp', quality=74, method=6)
+if SKIP2 or (V3 and not A and not os.path.isdir(os.path.join(SRC, 'originals'))): sys.exit()   # 说了不出 v2 的；或者只给了 v3、默认的 ../bobo 又不在
+
+# ---------- v2 包 ----------
 town = src('originals/tokyo.png').convert('RGB')
 # 新一点的浏览器用 avif：一样大小，格子清楚得多。旧的退到 webp
 save(town, 'town.avif', quality=54, speed=1)
@@ -54,15 +93,13 @@ while todo:
 box = Image.new('RGBA', (240, 240)); [box.putpixel((x - 293, y - 4), px[x, y]) for x, y in doctor]
 save(box.resize((96, 96), Image.LANCZOS), 'f-doctor.webp', quality=88, method=6)
 
-# 像素小图：i-*。按钮、底下三个标签、每件事用的。街坊只要这几位：别的只用头像，消防员不用（出事、报警的不放玩偶）
-import glob
+# 像素小图：i-*。按钮、底下三个标签、每件事用的。街坊只要这几位：别的只用头像，消防员不用（出事、报警的不放玩偶）。v3 包里有同名的，用 v3 的
 NEIGHBORS = ('bear', 'colleague', 'driver', 'friend', 'otter', 'sparrow', 'station', 'tanuki')
 for d in ('core', 'essentials', 'pair', 'reactions', 'local', 'neighbors'):
     for f in sorted(glob.glob(os.path.join(SRC, 'assets', d, '*.png'))):
         if d == 'neighbors' and os.path.basename(f)[:-4] not in NEIGHBORS: continue
-        im = Image.open(f).convert('RGBA'); box = im.getbbox(); im = im.crop(box); n = max(im.size)
-        sq = Image.new('RGBA', (n, n)); sq.paste(im, ((n - im.width) // 2, (n - im.height) // 2))
-        sq.resize((264, 264), Image.LANCZOS).save(os.path.join(OUT, 'i-' + os.path.basename(f)[:-4] + '.webp'), quality=84, method=6)   # 手机上 48 是 144 个像素，练完那张 148 是 444 个：132 的会糊
+        if os.path.basename(f) in {os.path.basename(x) for x in NEW}: continue
+        icon(f)
 # 樱花枝里单独一朵：名牌上「这里有会了的问」用。从花心往外找粉的黄的，碰到深色描边为止，再把描边带上
 from PIL import ImageFilter
 im = src('assets/local/spring.png').convert('RGBA'); px = im.load(); seen, todo = set(), [(157, 100)]
@@ -73,12 +110,12 @@ while todo:
 mask = Image.new('L', im.size); [mask.putpixel(p, 255) for p in seen]; mask = mask.filter(ImageFilter.MaxFilter(11))
 one = Image.new('RGBA', im.size); one.paste(im, (0, 0), mask); one = one.crop(one.getbbox()); n = max(one.size)
 sq = Image.new('RGBA', (n, n)); sq.paste(one, ((n - one.width) // 2, (n - one.height) // 2))
-sq.resize((96, 96), Image.LANCZOS).save(os.path.join(OUT, 'i-flower.webp'), quality=88, method=6)
+save(sq.resize((96, 96), Image.LANCZOS), 'i-flower.webp', quality=88, method=6)
 # 有人物的几张画：s-*。便利店结账、手帐、复习用
 for d in ('first', 'second', 'streets', 'locals', 'bakery', 'postcards'):
     for f in sorted(glob.glob(os.path.join(SRC, 'assets', d, '*.png'))):
         im = Image.open(f).convert('RGB'); im.thumbnail((900, 900), Image.LANCZOS)
-        im.save(os.path.join(OUT, f's-{d}-' + os.path.basename(f)[:-4] + '.webp'), quality=74, method=6)
+        save(im, f's-{d}-' + os.path.basename(f)[:-4] + '.webp', quality=74, method=6)
 
 # 街上的一排房子：strip。只有房子，不放人和玩偶：诊所、报警的练完了也用它。练完、还没搜的时候垫在页面最下面；左右接得上，宽的屏幕上一直排过去。地面一格 4 像素
 W, H, PX = 1120, 204, 4

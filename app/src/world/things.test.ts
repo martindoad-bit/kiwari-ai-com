@@ -15,6 +15,9 @@ it('每件事都有短名和小图；名字两到六个字，图真的在', () =
 it('同一个地方里，名字和图都不重样', () => {
   for (const s of SCENES) for (const k of ['name', 'icon'] as const) { const xs = tilesOf(s.no).map((u) => thing(u)[k]); expect(new Set(xs).size, `${s.no} ${k} ${xs}`).toBe(xs.length); }
 });
+it('认得出事：垃圾袋和购物袋、取号和小票、自助机和有人收银、收快递和没收到，各是各的图', () => {
+  for (const [a, b] of [['6.7', '1.1'], ['6.7', '0.12'], ['11.1', '1.7'], ['0.8', '5.5'], ['0.8', '1.7'], ['1.3', '1.1'], ['6.2', '6.1'], ['8.1', '5.1']]) expect(thing(a).icon, `${a} ${b}`).not.toBe(thing(b).icon);
+});
 it('报警、出急事的不放人和玩偶', () => {
   const people = /^(huahua|ting|wen|qiang|caretaker|bear|colleague|driver|friend|otter|sparrow|station|tanuki)\b/;
   for (const u of UNIT_ORDER) if (plain(u)) expect(thing(u).icon, u).not.toMatch(people);
