@@ -26,8 +26,10 @@ describe('画', () => {
     for (const a of new Set([...written.one.values(), ...[...written.whole.values()].map((w) => w.art), ...Object.values(SCENE_ART)])) expect(pic(a), a).toBe(true);
     for (const [id] of written.one) { const w = written.whole.get(unitOf(id)); expect(w && !w.but.has(id), id).toBeFalsy(); }
   });
-  it('超市、公交车、电话里的不放', () => {
-    for (const id of ['1.1-07', '1.1-37', '4.4-10', '11.8-03', '13.6-07', '10.1-01', '4.3-01', '1.6-02', '6.3-09']) expect(clipArt({ id }), id).toBeNull();
+  it('晚上的超市、公交车、电话里的不放', () => {
+    for (const id of ['1.1-07', '4.4-10', '11.8-03', '13.6-07', '10.1-01', '4.3-01', '1.6-02', '6.3-09']) expect(clipArt({ id }), id).toBeNull();
+    // 超市原来一律不放：那时候只有便利店的画，地点对不上。现在有超市收银的画（大白天）：常去的超市（1.1-37，没说是晚上）放它；晚上去的（1.1-07）还是不放
+    expect(clipArt({ id: '1.1-37' })).toBe('./art/p-supermarket.webp');
     // 寄东西：在便利店寄的是便利店，在邮局寄的是邮局，那件事最上面是邮局，不是一栋住宅
     expect([clipArt({ id: '6.3-01' }), clipArt({ id: '6.3-02' }), unitArtOf('6.3'), unitArtOf('1.6'), unitArtOf('11.6'), unitArtOf('6.1')]).toEqual(['./art/p-store.webp', './art/p-post.webp', 'p-post', 'p-pharmacy', 'p-bank', 's-locals-delivery']);
     expect(clipArt({ id: '1.1-02' })).toBe('./art/p-store.webp');
