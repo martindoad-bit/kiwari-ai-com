@@ -1,5 +1,5 @@
 /**
- * 说话的人用哪张脸。改头像只改这里。图是 site/art/f-名字.webp：GPT 画好的那几位（tools/make-art.py 裁的），和拿他们换了头发、帽子、衣服变出来的（tools/make-faces.py）。
+ * 说话的人用哪张脸。改头像只改这里。图是 site/art/f-名字.webp：GPT 画好的（美术包 v2 的那些是 tools/make-art.py 裁的；v3 的九位 reception-f chief-m clerk-m clerk-f counter-m counter-f client-m client-f station-m 是 tools/make-faces.py 裁的），和拿 v2 那七个人换了头发、帽子、衣服变出来顶着的（也是 make-faces.py）。
  * 人说话就得有脸。人分男女，只配对得上的声音（voices.json）；动物不分。只有机器、广播、电话那头看不见的人，用物件（THINGS）。
  */
 export type Voice = 'f' | 'm';
@@ -55,16 +55,20 @@ export const FACES: Rule[] = [
 /** 上面一条都对不上的，按声音挑一个普通人；声音也听不出男女的，用动物 */
 export const ANYONE: Record<Voice | 'none', string> = { m: 'neighbor-m client-m staff-m', f: 'neighbor-f client-f staff-f', none: 'otter bear tanuki' };
 
-/** 真出事的：报警急救、家里出急事、地震、台风停运、警察打来的。不放玩偶、不放动物，只用下面这几位，都不笑开。「你」也换成一个普通人。看病、买药、请病假照平常 */
+/**
+ * 真出事的：报警急救、家里出急事、地震、台风停运、警察打来的。不放玩偶、不放动物，只用下面这几位，都不笑开。「你」也换成一个普通人。看病、买药、请病假照平常。
+ * 名字-calm 是同一个角色出事时用的那一张。v3 正式的九位嘴角带笑，美术交代了「紧急场景不要自动替换」：平常的换了，出事的没跟着换，站务员、店员、窗口、客户这七位在这里用 -calm。
+ * 沉着的正式图还没画，-calm 现在还是原来顶着的那一张（tools/make-faces.py）。v3 那九张不写进 GRAVE、NEARBY、CALM（cast.test.ts 会查）；make-faces.py 也照 CALM 认：写在 CALM 里的脸，正式的来了不自动换
+ */
 export const PLAIN = new Set('8 6.10 1.9-07 1.9-12 4.1-13 4.6-10 10.5-09 10.5-13'.split(' '));
 export const GRAVE: Rule[] = [
-  { who: '警察', voice: 'm', face: 'police-m' }, { who: '警察', voice: 'f', face: 'police-f' }, { who: '站务员', voice: 'm', face: 'station-m' }, { who: '司机', voice: 'm', face: 'driver-calm' }, { who: '孩子', face: 'child' },
-  { who: '管理员 管理公司', voice: 'm', face: 'guard-m' }, { who: '管理员', voice: 'f', face: 'caretaker-f' }, { who: '工作人员 管理公司', voice: 'f', face: 'counter-f' }, { who: '工作人员', voice: 'm', face: 'counter-m' },
-  { who: '店员', voice: 'm', face: 'clerk-m' }, { who: '店员', voice: 'f', face: 'clerk-f' }, { who: '乘客 新闻播音员', voice: 'm', face: 'client-m' }, { who: '车主 新闻播音员', voice: 'f', face: 'client-f' },
+  { who: '警察', voice: 'm', face: 'police-m' }, { who: '警察', voice: 'f', face: 'police-f' }, { who: '站务员', voice: 'm', face: 'station-m-calm' }, { who: '司机', voice: 'm', face: 'driver-calm' }, { who: '孩子', face: 'child' },
+  { who: '管理员 管理公司', voice: 'm', face: 'guard-m' }, { who: '管理员', voice: 'f', face: 'caretaker-f' }, { who: '工作人员 管理公司', voice: 'f', face: 'counter-f-calm' }, { who: '工作人员', voice: 'm', face: 'counter-m-calm' },
+  { who: '店员', voice: 'm', face: 'clerk-m-calm' }, { who: '店员', voice: 'f', face: 'clerk-f-calm' }, { who: '乘客 新闻播音员', voice: 'm', face: 'client-m-calm' }, { who: '车主 新闻播音员', voice: 'f', face: 'client-f-calm' },
 ];
-export const NEARBY: Record<Voice | 'none', string> = { m: 'neighbor-m client-m', f: 'neighbor-f client-f', none: 'client-m' };
+export const NEARBY: Record<Voice | 'none', string> = { m: 'neighbor-m client-m-calm', f: 'neighbor-f client-f-calm', none: 'client-m-calm' };
 /** 出事的时候旁边能站的人：神情平静 */
-export const CALM = new Set('you police-m police-f station-m driver-calm child guard-m caretaker-f counter-m counter-f clerk-m clerk-f client-m client-f neighbor-m neighbor-f'.split(' '));
+export const CALM = new Set('you police-m police-f station-m-calm driver-calm child guard-m caretaker-f counter-m-calm counter-f-calm clerk-m-calm clerk-f-calm client-m-calm client-f-calm neighbor-m neighbor-f'.split(' '));
 
 /** 录音跟说的那个人对不上：写的是老爷爷、女前辈，声音是反过来的。重配以前用动物，动物不分男女 */
 export const ODD = new Set('1.1-44 2.2-14 2.7-04 3.1-04 3.1-10 3.1-11 3.1-19 3.1-33 3.3-10 3.4-13 3.4-20 3.5-06 3.5-17 3.7-09 3.9-04 3.9-05 4.1-04 4.1-12 7.2-02 7.4-02 7.4-06 7.4-13 7.5-03 7.6-04 7.7-03 7.7-09 7.9-01 7.9-02'.split(' '));

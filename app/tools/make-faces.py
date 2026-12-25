@@ -1,7 +1,19 @@
-"""人像：美术包里只有七个人，课长、前台、药剂师、警察……都没有。先拿那七个人换头发、帽子、衣服、表情，变出来顶着，做进 site/art/f-名字.webp。
-正式的画好了（docs/画图清单.md「人像」），同名放进美术包 assets/neighbors/名字.png，这里就改裁那一张。谁用哪张脸写在 src/world/faces.ts。
-用法跟 make-art.py 一样，在它和 art-stand-ins.py 后面跑：python3 tools/make-faces.py [美术包目录] [--sheet 总表.png]"""
-import os, sys
+"""人像，做进 site/art/f-名字.webp（96 见方，透明底）。谁用哪张脸写在 src/world/faces.ts。
+美术包 v2 里只有七个人，课长、前台、药剂师、警察……都没有：先拿那七个人换头发、帽子、衣服、表情，变出来顶着。
+正式的画好了（docs/画图清单.md「人像」），同名放进美术包 assets/neighbors/名字.png，这里就改裁那一张：**美术包里有正式的就用正式的，没有才换色。**
+v3 交了头九位：reception-f chief-m clerk-m counter-f clerk-f client-f counter-m client-m station-m。每张裁哪一块写在下面的 REAL。
+
+怎么跑：在 app/ 里，跟在 make-art.py、art-stand-ins.py 后面。要 numpy 和 Pillow。
+    python3 tools/make-faces.py [v2 包] [v3 包] [以后再交的包……] [--sheet 总表.png]
+美术包都是网站仓库的分支，不合进 main。各检出到**仓库外面**的一个目录（放在仓库里，git add -A 会把整包原稿带进网站），目录写在命令后面：
+    git worktree add ~/bobo  origin/art-bobo-island-v2     # v2：七个底子在里面。不写就找 ../bobo
+    git worktree add ~/bobo3 origin/art-bobo-island-v3     # v3：正式的九位在里面。不写就找 ../bobo3
+    python3 tools/make-faces.py ~/bobo ~/bobo3
+正式的图只认 assets/neighbors/名字.png，从后写的包往前找，最后找 v2。--sheet 出一张总表：每张 96 和 42 各一遍。
+跑完看 git status --short ../art：同一套 Pillow 跑出来每个字节都一样，没换的图不该出现在里面；出现了就 git checkout 回去。
+没带 v3 包：已经换成正式的那几张不动，不会拿换色的盖回去。
+出事的段落也在用的脸（src/world/faces.ts 的 CALM）不自动换：见下面「出事的段落」。"""
+import os, re, sys
 import numpy as np
 from PIL import Image, ImageDraw, ImageFilter
 
@@ -9,6 +21,7 @@ args = [a for a in sys.argv[1:] if not a.startswith('--')]
 SHEET = sys.argv[sys.argv.index('--sheet') + 1] if '--sheet' in sys.argv else None
 if SHEET in args: args.remove(SHEET)
 SRC = args[0] if args else '../bobo'
+NEW = args[1:] or ['../bobo3']
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'site', 'art')
 INK, SKIN = (38, 20, 18), (253, 213, 176)
 
@@ -220,14 +233,41 @@ def station_m():
     f = Elder().badge(); hair(f, 'salt'); f.tone(f.cap, ((22, 78, 72), (38, 118, 100), (88, 168, 140))).tone(f.jacket, ((22, 78, 72), (38, 118, 100), (88, 168, 140))); return f.wear(tie='wine').mouth(138, 176), 0
 
 FACES = {n.replace('_', '-'): f for n, f in list(globals().items()) if callable(f) and getattr(f, '__module__', None) == '__main__' and n.islower() and n != 'hair'}
-made = []
+# ---------- 出事的段落：正式的不自动换上 ----------
+# 美术包的 ART.md 交代了「日常角色嘴角偏柔和，紧急场景不要自动替换」。出事的段落用哪些脸，以 src/world/faces.ts 的 CALM 为准，这里直接读它。
+# 一、v3 那九位里有七位出事时也在（站务员、店员、窗口、客户）。平常的换成正式的；出事的不跟着换，另用 f-名字-calm：
+#    沉着的那一版还没画，没画以前就是原来顶着的那一张，一个像素不变。
+# 二、写在 CALM 里的名字（名字-calm、neighbor-m、you、police-f……），包里来了正式的也不换，留着原来那张，跑完报出来。
+#    人看过了、嘴是合着不笑的：把名字加进 SEEN 再跑。带笑的：照上面七位的办法，faces.ts 里出事的改用 名字-calm，平常的照换。
+for n in 'station-m clerk-m clerk-f counter-m counter-f client-m client-f'.split(): FACES[n + '-calm'] = FACES[n]
+CALM = re.search(r"export const CALM = new Set\('([^']+)'", open(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'src', 'world', 'faces.ts'), encoding='utf8').read())
+assert CALM, '在 src/world/faces.ts 里没找到 CALM：出事的段落用哪些脸读不到，先别出图'
+CALM, SEEN = set(CALM.group(1).split()), set()
+
+# ---------- 正式的：640 见方的全身像，只裁头和领口。中心 x、y 和边长，按整张图宽 640 算 ----------
+# 头发、帽子、发髻、头巾的结都不切，两边各留十来个像素，领口留一截：App 里四角是圆的（Face.css），最小 42 像素。
+# 以后新交的、没写在这里的，用 ANY：照画图清单「头占图高的一半，头顶离上边 4%」画的都合适。换了要缩到 42 亲眼看一遍（--sheet）
+REAL = {'reception-f': (324, 192, 364), 'chief-m': (320, 190, 356), 'clerk-m': (320, 194, 368), 'counter-f': (320, 196, 376), 'clerk-f': (320, 196, 378), 'client-f': (320, 196, 376), 'counter-m': (320, 190, 356), 'client-m': (320, 190, 356), 'station-m': (320, 194, 368)}
+ANY = (320, 592 / 3, 1136 / 3)
+def formal(name):
+    """正式的那一张在哪个包里。没有是 None"""
+    for d in (*NEW[::-1], SRC):
+        p = os.path.join(d, 'assets', 'neighbors', name + '.png')
+        if os.path.exists(p): return p
+
+made, real, kept, held = [], [], [], []
 for name, f in FACES.items():
-    real = os.path.join(SRC, 'assets', 'neighbors', name + '.png')
-    if os.path.exists(real): im = Image.open(real).convert('RGBA'); k = im.width / 240; x, y, s = 120 * k, 74 * k, 142 * k
-    else:
-        fig, flip = f(); im = fig.image(flip); x, y, s = fig.crop; x = im.width - x if flip else x
-    box = Image.new('RGBA', (round(s),) * 2); box.paste(im, (-round(x - s / 2), -round(y - s / 2))); im = box.resize((96, 96), Image.LANCZOS); p = os.path.join(OUT, f'f-{name}.webp'); im.save(p, quality=90, method=6); made.append((name, im))
+    p = os.path.join(OUT, f'f-{name}.webp'); src = formal(name)
+    hold = bool(src) and name in CALM and name not in SEEN
+    if hold: held.append(name)
+    if src and not hold: im = Image.open(src).convert('RGBA'); k = im.width / 640; x, y, s = (v * k for v in REAL.get(name, ANY)); real.append(name)
+    elif (hold or name in REAL) and os.path.exists(p): hold or kept.append(name); made.append((name, Image.open(p).convert('RGBA'))); continue   # 出事时也用的先不换；正式的已经在 art 里、这回没带那一包的也不动
+    else: fig, flip = f(); im = fig.image(flip); x, y, s = fig.crop; x = im.width - x if flip else x
+    box = Image.new('RGBA', (round(s),) * 2); box.paste(im, (-round(x - s / 2), -round(y - s / 2))); im = box.resize((96, 96), Image.LANCZOS); im.save(p, quality=90, method=6); made.append((name, im))
 print(len(made), '张脸：', ' '.join(n for n, _ in made))
+print('其中正式的', len(real), '张：', ' '.join(real) or '没有', '　别的是换色顶着的')
+if kept: print(f'!! 这回带的包（{" ".join(NEW)}）里没有这 {len(kept)} 张。它们已经是正式的，没动：', ' '.join(kept))
+if held: print(f'!! 这 {len(held)} 张来了正式的，可是出事的段落也在用（faces.ts 的 CALM），没有自动换上，还是原来那张：', ' '.join(held), '　怎么办看文件里「出事的段落」那一段')
 if SHEET:
     from PIL import ImageFont
     n = 11; W = Image.new('RGB', (n * 112 + 8, -(-len(made) // n) * 168 + 8), (243, 235, 217)); D = ImageDraw.Draw(W)
