@@ -4,6 +4,7 @@
  */
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { dirname, join, normalize } from 'node:path';
+import { createHash } from 'node:crypto';
 import { expect, it } from 'vitest';
 import map from '../tools/systems.json';
 
@@ -54,4 +55,18 @@ it('每个文件夹门口都有提醒（AGENTS.md），仓库里没有 CLAUDE.md
   expect(map.notes.filter((d) => !existsSync(`${d}/AGENTS.md`))).toEqual([]);
   expect(existsSync('AGENTS.md')).toBe(true);
   expect([...files, ...readdirSync('.')].filter((f) => /(^|\/)CLAUDE(\.local)?\.md$/i.test(f))).toEqual([]);
+});
+
+it('改了纪律就要升一版：docs/系统.md「七条」末尾的版本加一、换暗号，再把 tools/systems.json 的 rules 里加上新版的印', () => {
+  const doc = readFileSync('docs/系统.md', 'utf8'), no = /^纪律版本：第 (\d+) 版 · \S+$/m.exec(doc)?.[1];
+  const part = (h: string) => { const i = doc.indexOf(`\n## ${h}\n`); expect(i, `少了「${h}」一节`).toBeGreaterThan(-1); return doc.slice(i, doc.indexOf('\n## ', i + 4)); };
+  const mark = createHash('sha256').update(['先报到', '七条', '谁干什么', '干活：五步'].map(part).join('')).digest('hex').slice(0, 8);
+  expect({ [no!]: mark }).toEqual({ [no!]: (map.rules as Record<string, string>)[no!] });
+  expect(Math.max(...Object.keys(map.rules).map(Number))).toBe(Number(no));
+});
+it('暗号只写在 docs/系统.md：别处写了，没读过的也报得出来', () => {
+  const word = /^纪律版本：(第 \d+ 版 · (\S+))$/m.exec(readFileSync('docs/系统.md', 'utf8'))!;
+  const notes = [...files, 'AGENTS.md', 'README.md', '../AGENTS.md', '../README.md', '../art/AGENTS.md', '../audio/AGENTS.md', '../content/AGENTS.md'].filter((f) => /\.(md|json|mjs)$/.test(f) && f !== 'docs/系统.md' && existsSync(f));
+  expect(notes.filter((f) => readFileSync(f, 'utf8').includes(word[1]))).toEqual([]);
+  expect(notes.filter((f) => f.endsWith('AGENTS.md') && !readFileSync(f, 'utf8').includes('报到'))).toEqual([]);
 });

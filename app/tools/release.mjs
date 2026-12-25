@@ -31,7 +31,7 @@ if (!ARGS.includes('--no-check')) {
     const drift = execSync('git status --porcelain -- content', { cwd: top, encoding: 'utf8' }).trim() + execSync('git status --porcelain -- src/data', { cwd: ROOT, encoding: 'utf8' }).trim();
     if (drift) { console.error(`\n没过：生成的内容和稿对不上。看一眼是不是该有的变化，提交了（标题【生成】……）再出包：\n${drift.split('\n').slice(0, 8).join('\n')}`); process.exit(1); }
     const { releases } = await import('./systems.mjs'), last = releases()[0];
-    if (last) step(`从 ${last[0]} 起，一个提交只属于一个系统`, `node tools/scope.mjs --commits ${last[1]}`);
+    if (last) step(`从 ${last[0]} 起，每个提交只属于一个系统、报过到`, `node tools/scope.mjs --commits ${last[1]}`);
   }
 }
 execSync('npm run build', { cwd: ROOT, stdio: 'inherit' });
