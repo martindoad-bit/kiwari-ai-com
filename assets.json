@@ -1,0 +1,338 @@
+[
+  {
+    "id": "riverside",
+    "category": "districts",
+    "webp": "assets/districts/riverside.webp",
+    "png": "assets/districts/riverside.png"
+  },
+  {
+    "id": "harbor",
+    "category": "districts",
+    "webp": "assets/districts/harbor.webp",
+    "png": "assets/districts/harbor.png"
+  },
+  {
+    "id": "business",
+    "category": "districts",
+    "webp": "assets/districts/business.webp",
+    "png": "assets/districts/business.png"
+  },
+  {
+    "id": "snow",
+    "category": "districts",
+    "webp": "assets/districts/snow.webp",
+    "png": "assets/districts/snow.png"
+  },
+  {
+    "id": "fuji",
+    "category": "districts",
+    "webp": "assets/districts/fuji.webp",
+    "png": "assets/districts/fuji.png"
+  },
+  {
+    "id": "fog",
+    "category": "effects",
+    "webp": "assets/effects/fog.webp",
+    "png": "assets/effects/fog.png"
+  },
+  {
+    "id": "store-1",
+    "category": "buildings",
+    "webp": "assets/buildings/store-1.webp",
+    "png": "assets/buildings/store-1.png"
+  },
+  {
+    "id": "store-2",
+    "category": "buildings",
+    "webp": "assets/buildings/store-2.webp",
+    "png": "assets/buildings/store-2.png"
+  },
+  {
+    "id": "store-3",
+    "category": "buildings",
+    "webp": "assets/buildings/store-3.webp",
+    "png": "assets/buildings/store-3.png"
+  },
+  {
+    "id": "agency",
+    "category": "buildings",
+    "webp": "assets/buildings/agency.webp",
+    "png": "assets/buildings/agency.png"
+  },
+  {
+    "id": "bank",
+    "category": "buildings",
+    "webp": "assets/buildings/bank.webp",
+    "png": "assets/buildings/bank.png"
+  },
+  {
+    "id": "civic",
+    "category": "buildings",
+    "webp": "assets/buildings/civic.webp",
+    "png": "assets/buildings/civic.png"
+  },
+  {
+    "id": "clinic",
+    "category": "buildings",
+    "webp": "assets/buildings/clinic.webp",
+    "png": "assets/buildings/clinic.png"
+  },
+  {
+    "id": "diner",
+    "category": "buildings",
+    "webp": "assets/buildings/diner.webp",
+    "png": "assets/buildings/diner.png"
+  },
+  {
+    "id": "home",
+    "category": "buildings",
+    "webp": "assets/buildings/home.webp",
+    "png": "assets/buildings/home.png"
+  },
+  {
+    "id": "izakaya",
+    "category": "buildings",
+    "webp": "assets/buildings/izakaya.webp",
+    "png": "assets/buildings/izakaya.png"
+  },
+  {
+    "id": "meeting",
+    "category": "buildings",
+    "webp": "assets/buildings/meeting.webp",
+    "png": "assets/buildings/meeting.png"
+  },
+  {
+    "id": "office",
+    "category": "buildings",
+    "webp": "assets/buildings/office.webp",
+    "png": "assets/buildings/office.png"
+  },
+  {
+    "id": "park",
+    "category": "buildings",
+    "webp": "assets/buildings/park.webp",
+    "png": "assets/buildings/park.png"
+  },
+  {
+    "id": "pharmacy",
+    "category": "buildings",
+    "webp": "assets/buildings/pharmacy.webp",
+    "png": "assets/buildings/pharmacy.png"
+  },
+  {
+    "id": "phonebooth",
+    "category": "buildings",
+    "webp": "assets/buildings/phonebooth.webp",
+    "png": "assets/buildings/phonebooth.png"
+  },
+  {
+    "id": "police",
+    "category": "buildings",
+    "webp": "assets/buildings/police.webp",
+    "png": "assets/buildings/police.png"
+  },
+  {
+    "id": "post",
+    "category": "buildings",
+    "webp": "assets/buildings/post.webp",
+    "png": "assets/buildings/post.png"
+  },
+  {
+    "id": "salon",
+    "category": "buildings",
+    "webp": "assets/buildings/salon.webp",
+    "png": "assets/buildings/salon.png"
+  },
+  {
+    "id": "station",
+    "category": "buildings",
+    "webp": "assets/buildings/station.webp",
+    "png": "assets/buildings/station.png"
+  },
+  {
+    "id": "switchboard",
+    "category": "buildings",
+    "webp": "assets/buildings/switchboard.webp",
+    "png": "assets/buildings/switchboard.png"
+  },
+  {
+    "id": "bank1",
+    "category": "buildings",
+    "webp": "assets/buildings/bank1.webp",
+    "png": "assets/buildings/bank1.png"
+  },
+  {
+    "id": "bank3",
+    "category": "buildings",
+    "webp": "assets/buildings/bank3.webp",
+    "png": "assets/buildings/bank3.png"
+  },
+  {
+    "id": "cable",
+    "category": "concepts",
+    "webp": "assets/concepts/cable.webp",
+    "png": "assets/concepts/cable.png"
+  },
+  {
+    "id": "cafe",
+    "category": "concepts",
+    "webp": "assets/concepts/cafe.webp",
+    "png": "assets/concepts/cafe.png"
+  },
+  {
+    "id": "dango",
+    "category": "concepts",
+    "webp": "assets/concepts/dango.webp",
+    "png": "assets/concepts/dango.png"
+  },
+  {
+    "id": "diner1",
+    "category": "buildings",
+    "webp": "assets/buildings/diner1.webp",
+    "png": "assets/buildings/diner1.png"
+  },
+  {
+    "id": "diner3",
+    "category": "buildings",
+    "webp": "assets/buildings/diner3.webp",
+    "png": "assets/buildings/diner3.png"
+  },
+  {
+    "id": "dog",
+    "category": "effects",
+    "webp": "assets/effects/dog.webp",
+    "png": "assets/effects/dog.png"
+  },
+  {
+    "id": "florist",
+    "category": "concepts",
+    "webp": "assets/concepts/florist.webp",
+    "png": "assets/concepts/florist.png"
+  },
+  {
+    "id": "flowers",
+    "category": "effects",
+    "webp": "assets/effects/flowers.webp",
+    "png": "assets/effects/flowers.png"
+  },
+  {
+    "id": "hotel",
+    "category": "concepts",
+    "webp": "assets/concepts/hotel.webp",
+    "png": "assets/concepts/hotel.png"
+  },
+  {
+    "id": "izakaya1",
+    "category": "buildings",
+    "webp": "assets/buildings/izakaya1.webp",
+    "png": "assets/buildings/izakaya1.png"
+  },
+  {
+    "id": "izakaya3",
+    "category": "buildings",
+    "webp": "assets/buildings/izakaya3.webp",
+    "png": "assets/buildings/izakaya3.png"
+  },
+  {
+    "id": "kimono",
+    "category": "concepts",
+    "webp": "assets/concepts/kimono.webp",
+    "png": "assets/concepts/kimono.png"
+  },
+  {
+    "id": "lamp",
+    "category": "effects",
+    "webp": "assets/effects/lamp.webp",
+    "png": "assets/effects/lamp.png"
+  },
+  {
+    "id": "matcha",
+    "category": "concepts",
+    "webp": "assets/concepts/matcha.webp",
+    "png": "assets/concepts/matcha.png"
+  },
+  {
+    "id": "onsen",
+    "category": "concepts",
+    "webp": "assets/concepts/onsen.webp",
+    "png": "assets/concepts/onsen.png"
+  },
+  {
+    "id": "pharmacy1",
+    "category": "buildings",
+    "webp": "assets/buildings/pharmacy1.webp",
+    "png": "assets/buildings/pharmacy1.png"
+  },
+  {
+    "id": "pharmacy3",
+    "category": "buildings",
+    "webp": "assets/buildings/pharmacy3.webp",
+    "png": "assets/buildings/pharmacy3.png"
+  },
+  {
+    "id": "salon1",
+    "category": "buildings",
+    "webp": "assets/buildings/salon1.webp",
+    "png": "assets/buildings/salon1.png"
+  },
+  {
+    "id": "salon3",
+    "category": "buildings",
+    "webp": "assets/buildings/salon3.webp",
+    "png": "assets/buildings/salon3.png"
+  },
+  {
+    "id": "souvenir",
+    "category": "concepts",
+    "webp": "assets/concepts/souvenir.webp",
+    "png": "assets/concepts/souvenir.png"
+  },
+  {
+    "id": "tram",
+    "category": "concepts",
+    "webp": "assets/concepts/tram.webp",
+    "png": "assets/concepts/tram.png"
+  },
+  {
+    "id": "headphones",
+    "category": "nav",
+    "webp": "assets/nav/headphones.webp",
+    "png": "assets/nav/headphones.png"
+  },
+  {
+    "id": "map",
+    "category": "nav",
+    "webp": "assets/nav/map.webp",
+    "png": "assets/nav/map.png"
+  },
+  {
+    "id": "notebook",
+    "category": "nav",
+    "webp": "assets/nav/notebook.webp",
+    "png": "assets/nav/notebook.png"
+  },
+  {
+    "id": "satchel",
+    "category": "nav",
+    "webp": "assets/nav/satchel.webp",
+    "png": "assets/nav/satchel.png"
+  },
+  {
+    "id": "huahua",
+    "category": "cast",
+    "webp": "assets/cast/huahua.webp",
+    "png": "assets/cast/huahua.png"
+  },
+  {
+    "id": "ting",
+    "category": "cast",
+    "webp": "assets/cast/ting.webp",
+    "png": "assets/cast/ting.png"
+  },
+  {
+    "id": "wen",
+    "category": "cast",
+    "webp": "assets/cast/wen.webp",
+    "png": "assets/cast/wen.png"
+  }
+]

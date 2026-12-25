@@ -1,0 +1,324 @@
+[
+  {
+    "id": "sakura",
+    "title": "樱川商店街",
+    "map": "riverside",
+    "concept": false,
+    "slots": [
+      {
+        "id": "store",
+        "name": "便利店",
+        "example": "结账",
+        "stages": [
+          "store-1",
+          "store-2",
+          "store-3"
+        ]
+      },
+      {
+        "id": "diner",
+        "name": "定食屋",
+        "example": "点餐",
+        "stages": [
+          "diner1",
+          "diner",
+          "diner3"
+        ]
+      },
+      {
+        "id": "salon",
+        "name": "理发店",
+        "example": "剪头发",
+        "stages": [
+          "salon1",
+          "salon",
+          "salon3"
+        ]
+      },
+      {
+        "id": "pharmacy",
+        "name": "药店",
+        "example": "取药",
+        "stages": [
+          "pharmacy1",
+          "pharmacy",
+          "pharmacy3"
+        ]
+      },
+      {
+        "id": "izakaya",
+        "name": "居酒屋",
+        "example": "加菜",
+        "stages": [
+          "izakaya1",
+          "izakaya",
+          "izakaya3"
+        ]
+      },
+      {
+        "id": "bank",
+        "name": "银行",
+        "example": "开户",
+        "stages": [
+          "bank1",
+          "bank",
+          "bank3"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "port",
+    "title": "灯塔港",
+    "map": "harbor",
+    "concept": false,
+    "slots": [
+      {
+        "id": "home",
+        "name": "家里",
+        "example": "收快递",
+        "stages": [
+          "home",
+          "home",
+          "home"
+        ]
+      },
+      {
+        "id": "park",
+        "name": "街坊",
+        "example": "打招呼",
+        "stages": [
+          "park",
+          "park",
+          "park"
+        ]
+      },
+      {
+        "id": "clinic",
+        "name": "诊所",
+        "example": "看医生",
+        "stages": [
+          "clinic",
+          "clinic",
+          "clinic"
+        ]
+      },
+      {
+        "id": "post",
+        "name": "邮局",
+        "example": "寄包裹",
+        "stages": [
+          "post",
+          "post",
+          "post"
+        ]
+      },
+      {
+        "id": "agency",
+        "name": "不动产",
+        "example": "找房子",
+        "stages": [
+          "agency",
+          "agency",
+          "agency"
+        ]
+      },
+      {
+        "id": "police",
+        "name": "交番",
+        "example": "报失",
+        "stages": [
+          "police",
+          "police",
+          "police"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "station",
+    "title": "银杏站前",
+    "map": "business",
+    "concept": false,
+    "slots": [
+      {
+        "id": "station",
+        "name": "车站",
+        "example": "坐电车",
+        "stages": [
+          "station",
+          "station",
+          "station"
+        ]
+      },
+      {
+        "id": "civic",
+        "name": "役所",
+        "example": "搬家登记",
+        "stages": [
+          "civic",
+          "civic",
+          "civic"
+        ]
+      },
+      {
+        "id": "office",
+        "name": "公司",
+        "example": "上班第一天",
+        "stages": [
+          "office",
+          "office",
+          "office"
+        ]
+      },
+      {
+        "id": "phonebooth",
+        "name": "电话亭",
+        "example": "打电话",
+        "stages": [
+          "phonebooth",
+          "phonebooth",
+          "phonebooth"
+        ]
+      },
+      {
+        "id": "meeting",
+        "name": "会议室",
+        "example": "开会",
+        "stages": [
+          "meeting",
+          "meeting",
+          "meeting"
+        ]
+      },
+      {
+        "id": "switchboard",
+        "name": "公司电话",
+        "example": "接电话",
+        "stages": [
+          "switchboard",
+          "switchboard",
+          "switchboard"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "hill",
+    "title": "雪灯坂",
+    "map": "snow",
+    "concept": true,
+    "slots": [
+      {
+        "id": "tram",
+        "name": "山城电车",
+        "example": "坐电车",
+        "stages": [
+          "tram",
+          "tram",
+          "tram"
+        ]
+      },
+      {
+        "id": "hotel",
+        "name": "旅馆",
+        "example": "办理入住",
+        "stages": [
+          "hotel",
+          "hotel",
+          "hotel"
+        ]
+      },
+      {
+        "id": "cafe",
+        "name": "咖啡店",
+        "example": "点咖啡",
+        "stages": [
+          "cafe",
+          "cafe",
+          "cafe"
+        ]
+      },
+      {
+        "id": "cable",
+        "name": "缆车站",
+        "example": "买票",
+        "stages": [
+          "cable",
+          "cable",
+          "cable"
+        ]
+      },
+      {
+        "id": "souvenir",
+        "name": "伴手礼店",
+        "example": "买伴手礼",
+        "stages": [
+          "souvenir",
+          "souvenir",
+          "souvenir"
+        ]
+      },
+      null
+    ]
+  },
+  {
+    "id": "spring",
+    "title": "藤见温泉",
+    "map": "fuji",
+    "concept": true,
+    "slots": [
+      {
+        "id": "onsen",
+        "name": "温泉",
+        "example": "泡温泉",
+        "stages": [
+          "onsen",
+          "onsen",
+          "onsen"
+        ]
+      },
+      {
+        "id": "matcha",
+        "name": "茶屋",
+        "example": "点茶",
+        "stages": [
+          "matcha",
+          "matcha",
+          "matcha"
+        ]
+      },
+      {
+        "id": "dango",
+        "name": "和果子店",
+        "example": "买点心",
+        "stages": [
+          "dango",
+          "dango",
+          "dango"
+        ]
+      },
+      {
+        "id": "kimono",
+        "name": "和服店",
+        "example": "租和服",
+        "stages": [
+          "kimono",
+          "kimono",
+          "kimono"
+        ]
+      },
+      {
+        "id": "florist",
+        "name": "花店",
+        "example": "订花",
+        "stages": [
+          "florist",
+          "florist",
+          "florist"
+        ]
+      },
+      null
+    ]
+  }
+]
