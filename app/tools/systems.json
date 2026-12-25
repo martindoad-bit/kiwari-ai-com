@@ -11,7 +11,7 @@
    "name": "检查发布",
    "group": "守门",
    "layer": 0,
-   "paths": "\\.test\\.tsx?$|fixture|^tools/(release|lint-copy|preview|check-|blind|try-search|dump)|^blind/|^vite|^tsconfig|^package|^docs/|^AGENTS|^README|^审查报告|^\\.git|AGENTS\\.md$|^tools/(systems|scope|back)|^src/flags\\.ts|^\\.gitignore|^\\.\\./(?!art/|audio/)|^src/systems\\."
+   "paths": "\\.test\\.tsx?$|fixture|^tools/(release|lint-copy|preview|check-|blind|try-search|dump)|^blind/|^vite|^tsconfig|^package|^docs/|^AGENTS|^README|^审查报告|^\\.git|AGENTS\\.md$|^tools/(systems|scope|back)|^src/(flags|version)\\.ts|^\\.gitignore|^\\.\\./(?!art/|audio/)|^src/systems\\."
   },
   {
    "name": "题库",

@@ -42,7 +42,7 @@ const D = path.join(ROOT, 'dist');
 const assets = fs.readdirSync(path.join(D, 'assets'));
 // 背景人声一份 180 KB，装的时候不下，用到再下
 const isLater = (a) => a.endsWith('.mp3'), files = ['./index.html', './mark.svg', './manifest.webmanifest', ...assets.filter((a) => !isLater(a)).map((a) => './assets/' + a)], later = assets.filter(isLater).map((a) => './assets/' + a);
-const content = /export const V = '([^']+)'/.exec(fs.readFileSync(path.join(ROOT, 'src/content.ts'), 'utf8'))[1];
+const content = /export const V = '([^']+)'/.exec(fs.readFileSync(path.join(ROOT, 'src/version.ts'), 'utf8'))[1];
 const version = crypto.createHash('sha1').update(assets.join() + fs.readFileSync(path.join(D, 'index.html'))).digest('hex').slice(0, 10);
 // 上一版的 assets 留着：正开着旧页面的人还要用。再往前的删掉。哪些是上一版的，看仓库里现在的 sw.js
 const OUT = path.join(REPO, 'assets'), SW = path.join(REPO, 'sw.js'), old = fs.existsSync(SW) ? fs.readFileSync(SW, 'utf8') : '';
