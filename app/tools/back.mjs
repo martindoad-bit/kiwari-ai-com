@@ -1,0 +1,71 @@
+// 退回一个系统：把它的文件换回上一个版本标记的样子。规矩见 docs/系统.md。
+//   node tools/back.mjs --list [v17.0]     从那个标记到现在，动过哪些系统
+//   node tools/back.mjs 画 [v17.0]         演练：在副本里退，跑检查，报告能不能单独退、要带着谁
+//   node tools/back.mjs 画 --do [v17.0]    真的退：只改文件，不提交、不上线
+// 不写标记，就是最近的一个 v 开头的标记。一个文件只归一个系统（tools/systems.json），测试跟着它测的系统走。
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { spawnSync } from 'node:child_process';
+import { ROOT, TOP, PRE, map, homeOf, rel, git } from './systems.mjs';
+const args = process.argv.slice(2), DO = args.includes('--do'), LIST = args.includes('--list');
+const tag = args.find((a) => /^v\d/.test(a)) ?? (() => { try { return git('describe --tags --abbrev=0 --match "v*"')[0]; } catch { return null; } })();
+if (!tag) { console.error('还没有版本标记。上线的时候打一个：git tag v17.1'); process.exit(2); }
+const want = args.filter((a) => !a.startsWith('--') && a !== tag).flatMap((a) => a.split(/[,，]/)).filter(Boolean);
+const bad = want.filter((n) => !map.systems.some((s) => s.name === n));
+if (bad.length) { console.error(`没有这个系统：${bad.join('、')}`); process.exit(2); }
+
+/** 从标记到现在变了的文件：[状态, 仓库里的路径, 归谁] */
+const changed = (top) => [...git(`diff --name-status --no-renames ${tag}`, top).map((l) => l.split('\t')), ...git('ls-files -o --exclude-standard', top).map((f) => ['A', f])]
+  .map(([st, f]) => ({ st, f, sys: homeOf(rel(f))?.name ?? '没归属' }));
+const all = changed(TOP), touched = [...new Set(all.map((c) => c.sys))].filter((s) => s !== '检查发布');
+if (LIST || !want.length) {
+  console.log(`从 ${tag} 到现在，动过 ${touched.length} 个系统：`);
+  for (const s of touched) console.log(`  ${s}　${all.filter((c) => c.sys === s).length} 个文件`);
+  console.log(`  （说明、检查、生成的：${all.filter((c) => c.sys === '检查发布').length} 个文件，不算）`);
+  process.exit(0);
+}
+/** 在 top 这份里，把这几个系统的文件换回标记的样子 */
+function revert(top, systems) {
+  const mine = changed(top).filter((c) => systems.has(c.sys)); let n = 0;
+  for (const { st, f } of mine) {
+    if (st === 'A') fs.rmSync(path.join(top, f), { force: true }); else spawnSync('git', ['checkout', tag, '--', f], { cwd: top });
+    n++;
+  }
+  return n;
+}
+if (DO) {
+  const set = new Set(want), n = revert(TOP, set);
+  console.log(`退了 ${[...set].join('、')}：${n} 个文件回到 ${tag}。还没提交。\n接下来：npm run data（动了素材的话）→ npm run check → 出包 → 提交，标题【${[...set][0]}】退回 ${tag}`);
+  process.exit(0);
+}
+// ---------- 演练：另开一份，不碰手上的 ----------
+const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'back-')), app = path.join(tmp, PRE);
+const run = (cmd, a, cwd) => spawnSync(cmd, a, { cwd, encoding: 'utf8', maxBuffer: 64 << 20 });
+try {
+  run('git', ['worktree', 'add', '--detach', '--no-checkout', tmp, 'HEAD'], TOP);
+  run('git', ['sparse-checkout', 'set', '--no-cone', '/*', '!/audio/'], tmp); run('git', ['checkout', '-q', 'HEAD'], tmp);
+  fs.symlinkSync(fs.realpathSync(path.join(ROOT, 'node_modules')), path.join(app, 'node_modules'));
+  fs.mkdirSync(path.join(app, 'site'), { recursive: true });
+  for (const d of ['content', 'audio', 'art', 'mark.svg', 'apple-touch-icon.png', 'manifest.webmanifest', 'pwa-192.png', 'pwa-512.png']) fs.symlinkSync(d === 'audio' ? path.join(TOP, d) : path.join(tmp, d), path.join(app, 'site', d));
+  const set = new Set(want), why = new Map(); let verdict = '';
+  for (let round = 0; round < 12; round++) {
+    revert(tmp, set);
+    const more = new Set();
+    const tsc = run('npx', ['tsc', '--noEmit'], app);
+    for (const m of (tsc.stdout + tsc.stderr).matchAll(/^(src\/[^\s(]+)\(\d+,\d+\): error [^\n]*/gm)) { const s = homeOf(m[1])?.name; if (s && !set.has(s)) { more.add(s); if (!why.has(s)) why.set(s, m[0].slice(0, 150)); } }
+    if (!more.size && tsc.status === 0) {
+      const out = path.join(tmp, 'vitest.json'); run('npx', ['vitest', 'run', '--exclude', 'src/systems.test.ts', '--reporter=json', `--outputFile=${out}`], app);
+      const res = fs.existsSync(out) ? JSON.parse(fs.readFileSync(out, 'utf8')) : { testResults: [], success: false }, stuck = [];
+      for (const t of res.testResults.filter((t) => t.status !== 'passed')) { const f = path.relative(app, t.name).replace(/\\/g, '/'), s = homeOf(f)?.name; if (s && !set.has(s) && s !== '检查发布') { more.add(s); if (!why.has(s)) why.set(s, `${f} 不过`); } else stuck.push(f); }
+      if (!more.size) { verdict = stuck.length || !res.success ? `退不了：退完以后这些检查不过 ${stuck.join('、') || '（测试没跑起来）'}` : 'ok'; break; }
+    } else if (!more.size) { verdict = `退不了：退完以后类型检查不过\n${(tsc.stdout + tsc.stderr).split('\n').slice(0, 6).join('\n')}`; break; }
+    for (const s of more) set.add(s);
+  }
+  const extra = [...set].filter((s) => !want.includes(s));
+  if (verdict === 'ok' && !extra.length) console.log(`【${want.join('、')}】能单独退回 ${tag}：退完类型和测试都过。真的退：node tools/back.mjs ${want.join(',')} --do`);
+  else if (verdict === 'ok') { console.log(`【${want.join('、')}】不能单独退，要带着：${extra.join('、')}`); for (const s of extra) console.log(`  ${s}：${why.get(s)}`); console.log(`一起退：node tools/back.mjs ${[...set].join(',')} --do`); }
+  else { console.log(`【${want.join('、')}】${verdict || '退不了：试了 12 轮还在牵连别的系统'}`); process.exitCode = 1; }
+} finally {
+  run('git', ['worktree', 'remove', '--force', tmp], TOP); fs.rmSync(tmp, { recursive: true, force: true });
+}

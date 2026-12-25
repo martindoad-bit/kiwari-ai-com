@@ -1,11 +1,11 @@
 {
- "说明": "每个文件归哪个系统，从上往下第一条对得上的算数。规矩见 docs/系统.md。layer：1 素材 2 记录 3 规则 4 能力 5 零件和导航 6 页面 7 外壳；只许数字大的引用数字小的。",
+ "说明": "每个文件归哪个系统，从上往下第一条对得上的算数。规矩见 docs/系统.md。layer：1 素材 2 记录 3 规则 4 能力 5 零件和导航 6 页面 7 外壳；只许数字大的引用数字小的。　仓库根目录的东西写成 ../art/… ：图归画，录音归录音，别的（生成的内容、出的包、根目录的说明）归检查发布。",
  "systems": [
   {
    "name": "检查发布",
    "group": "守门",
    "layer": 0,
-   "paths": "\\.test\\.tsx?$|fixture|^tools/(release|lint-copy|preview|check-|blind|try-search|dump)|^blind/|^vite|^tsconfig|^package|^docs/|^AGENTS|^README|^审查报告|^\\.git|AGENTS\\.md$|^tools/(systems|scope)|^\\.gitignore"
+   "paths": "\\.test\\.tsx?$|fixture|^tools/(release|lint-copy|preview|check-|blind|try-search|dump)|^blind/|^vite|^tsconfig|^package|^docs/|^AGENTS|^README|^审查报告|^\\.git|AGENTS\\.md$|^tools/(systems|scope|back)|^src/flags\\.ts|^\\.gitignore|^\\.\\./(?!art/|audio/)|^src/systems\\."
   },
   {
    "name": "题库",
@@ -35,13 +35,13 @@
    "name": "录音",
    "group": "素材",
    "layer": 1,
-   "paths": "^tools/make-voices|^src/world/voices|^src/audio/(crowd.*mp3|make-crowd)"
+   "paths": "^tools/make-voices|^src/world/voices|^src/audio/(crowd.*mp3|make-crowd)|^\\.\\./audio/"
   },
   {
    "name": "画",
    "group": "素材",
    "layer": 1,
-   "paths": "^tools/(make-art|make-faces|art-stand|icons|brand)|^src/data/(icons|pictures)|^src/world/(art|faces|cast|things|town)\\.ts|^src/review/pics"
+   "paths": "^tools/(make-art|make-faces|make-atlas|art-stand|icons|brand)|^src/data/(icons|pictures)|^src/world/(art|faces|cast|things|town|atlas)\\.ts|^src/review/pics|^\\.\\./art/"
   },
   {
    "name": "学习记录",
@@ -109,6 +109,13 @@
    "paths": "^src/copy/"
   },
   {
+   "name": "星级",
+   "group": "规则",
+   "layer": 3,
+   "paths": "^src/atlas/[a-z]+\\.ts$",
+   "ask": "图鉴的规矩：得过的只升不降；改规矩要升 RULE，先出方案"
+  },
+  {
    "name": "零件",
    "group": "界面",
    "layer": 5,
@@ -134,6 +141,12 @@
    "layer": 6,
    "paths": "^src/review/|^src/pages/(Review|Known)",
    "ask": "核心循环的一部分：改用户感觉得到的规矩，先出方案"
+  },
+  {
+   "name": "页·图鉴",
+   "group": "界面",
+   "layer": 6,
+   "paths": "^src/atlas/"
   },
   {
    "name": "页·首页",
@@ -165,35 +178,26 @@
    "name": "同步",
    "group": "记录",
    "layer": 2
-  },
-  {
-   "name": "星级",
-   "group": "规则",
-   "layer": 3
-  },
-  {
-   "name": "页·图鉴",
-   "group": "界面",
-   "layer": 6
   }
  ],
  "notes": [
-  "src/store",
+  "docs",
+  "levels",
+  "src/ai",
+  "src/atlas",
+  "src/audio",
+  "src/copy",
+  "src/data",
   "src/engine",
+  "src/pages",
+  "src/play",
   "src/review",
   "src/steps",
-  "src/play",
-  "src/audio",
-  "src/world",
-  "src/copy",
-  "src/ui",
-  "src/pages",
-  "src/ai",
+  "src/store",
   "src/study",
-  "src/data",
-  "tools",
-  "levels",
-  "docs"
+  "src/ui",
+  "src/world",
+  "tools"
  ],
  "debt": {
   "wrongWay": 116,
