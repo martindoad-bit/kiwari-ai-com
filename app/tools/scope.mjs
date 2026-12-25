@@ -1,13 +1,13 @@
 // 这次改动碰了哪几个系统。规矩见 docs/系统.md。
 //   node tools/scope.mjs                 这条分支上的改动（从 main 分出来以后的，加上还没提交的）
 //   node tools/scope.mjs --only 记忆     只许碰这一个系统（领头的可以写几个，逗号隔开），碰了别的就报错
-//   node tools/scope.mjs <提交>          从那个提交到现在
+//   node tools/scope.mjs <提交或版本>     从那个提交（或 v17.0 这样的版本）到现在
 //   node tools/scope.mjs --commits [提交] 逐个提交核对：一个提交只属于一个系统，标题是【系统名】……
 //   node tools/scope.mjs --who 路径      这个文件归哪个系统
 //   node tools/scope.mjs --list          列出所有系统
 import fs from 'node:fs';
 import path from 'node:path';
-import { ROOT, map, homeOf, rel, git } from './systems.mjs';
+import { ROOT, map, homeOf, rel, git, releases } from './systems.mjs';
 const args = process.argv.slice(2), at = args.indexOf('--only'), who = args.indexOf('--who');
 const only = at < 0 ? null : (args[at + 1] ?? '').split(/[,，]/).filter(Boolean);
 const FREE = '生成的', name = (f) => homeOf(f)?.name ?? '没归属';
@@ -20,7 +20,7 @@ const bad = (only ?? []).filter((n) => !map.systems.some((s) => s.name === n));
 if (bad.length) { console.error(`没有这个系统：${bad.join('、')}。用 --list 看有哪些`); process.exit(2); }
 const given = args.find((a, i) => !a.startsWith('--') && (at < 0 || i !== at + 1) && (who < 0 || i < who));
 /** 没说从哪儿比：从 main 分出来的地方。就在 main 上，比上一次提交 */
-const base = given ?? (() => { try { const b = git('merge-base HEAD main')[0], h = git('rev-parse HEAD')[0]; return b === h ? 'HEAD' : b; } catch { return 'HEAD'; } })();
+const base = releases().find(([v]) => v === given)?.[1] ?? given ?? (() => { try { const b = git('merge-base HEAD main')[0], h = git('rev-parse HEAD')[0]; return b === h ? 'HEAD' : b; } catch { return 'HEAD'; } })();
 const group = (files) => { const by = new Map(); for (const f of files) { const k = name(f); if (k === '没归属' && !fs.existsSync(path.resolve(ROOT, f))) continue; by.set(k, [...(by.get(k) ?? []), f]); } return by; };
 
 if (args.includes('--commits')) {

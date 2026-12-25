@@ -1,19 +1,20 @@
 // 退回一个系统：把它的文件换回上一个版本标记的样子。规矩见 docs/系统.md。
-//   node tools/back.mjs --list [v17.0]     从那个标记到现在，动过哪些系统
+//   node tools/back.mjs --list [v17.0]     从那一版到现在，动过哪些系统
 //   node tools/back.mjs 画 [v17.0]         演练：在副本里退，跑检查，报告能不能单独退、要带着谁
 //   node tools/back.mjs 画 --do [v17.0]    真的退：只改文件，不提交、不上线
-// 不写标记，就是最近的一个 v 开头的标记。一个文件只归一个系统（tools/systems.json），测试跟着它测的系统走。
+// 版本写 v17.0 这样的名字；不写，就是最近上线的那一版（刚上线完、手上没改过，就是再前一版）。一个文件只归一个系统（tools/systems.json），测试跟着它测的系统走。
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
-import { ROOT, TOP, PRE, map, homeOf, rel, git } from './systems.mjs';
+import { ROOT, TOP, PRE, map, homeOf, rel, git, releases } from './systems.mjs';
 const args = process.argv.slice(2), DO = args.includes('--do'), LIST = args.includes('--list');
-const tags = () => { try { return git('tag --list "v*" --sort=-creatordate'); } catch { return []; } };
-/** 最近的标记；它跟手上的一模一样（刚打完标记），就用再前一个 */
-const tag = args.find((a) => /^v\d/.test(a)) ?? tags().find((t) => git(`diff --name-only ${t}`).length || git('ls-files -o --exclude-standard').length) ?? null;
-if (!tag) { console.error('没有可以退回去的版本标记（要有一个比手上旧的 v 开头的标记）'); process.exit(2); }
-const want = args.filter((a) => !a.startsWith('--') && a !== tag).flatMap((a) => a.split(/[,，]/)).filter(Boolean);
+const all_ = releases(), named = args.find((a) => /^v\d/.test(a));
+/** 退回到哪一版：说了名字就用它；没说，用最近的一版——它跟手上的一模一样（刚上线完），就用再前一版 */
+const rel_ = named ? all_.find(([v]) => v === named) : all_.find(([, h]) => git(`diff --name-only ${h}`).length || git('ls-files -o --exclude-standard').length);
+const name = rel_?.[0] ?? named ?? '', tag = rel_?.[1] ?? null;
+if (!tag) { console.error(`没有可以退回去的版本${named ? `：不认识 ${named}` : ''}。上线过的：${all_.map(([v]) => v).join('、') || '还没有'}`); process.exit(2); }
+const want = args.filter((a) => !a.startsWith('--') && a !== named).flatMap((a) => a.split(/[,，]/)).filter(Boolean);
 const bad = want.filter((n) => !map.systems.some((s) => s.name === n));
 if (bad.length) { console.error(`没有这个系统：${bad.join('、')}`); process.exit(2); }
 
@@ -22,7 +23,7 @@ const changed = (top) => [...git(`diff --name-status --no-renames ${tag}`, top).
   .map(([st, f]) => ({ st, f, sys: homeOf(rel(f))?.name ?? '没归属' }));
 const all = changed(TOP), touched = [...new Set(all.map((c) => c.sys))].filter((s) => s !== '生成的');
 if (LIST || !want.length) {
-  console.log(`从 ${tag} 到现在，动过 ${touched.length} 个系统：`);
+  console.log(`从 ${name} 到现在，动过 ${touched.length} 个系统：`);
   for (const s of touched) console.log(`  ${s}　${all.filter((c) => c.sys === s).length} 个文件`);
   console.log(`  （生成的：${all.filter((c) => c.sys === '生成的').length} 个文件，不算。退了素材要重新生成：npm run data）`);
   process.exit(0);
@@ -40,7 +41,7 @@ if (DO) {
   const dirty = [...git('diff --name-only HEAD'), ...git('ls-files -o --exclude-standard')];
   if (dirty.length) { console.error(`手上还有没提交的改动（${dirty.length} 个文件），先提交或者收起来再退，不然会一起被换掉：\n  ${dirty.slice(0, 6).join('\n  ')}`); process.exit(1); }
   const set = new Set(want), n = revert(TOP, set);
-  console.log(`退了 ${[...set].join('、')}：${n} 个文件回到 ${tag}。还没提交。\n接下来：npm run data（动了素材的话）→ npm run check → 出包 → 提交，标题【${[...set][0]}】退回 ${tag}`);
+  console.log(`退了 ${[...set].join('、')}：${n} 个文件回到 ${name}。还没提交。\n接下来：npm run data（动了素材的话）→ npm run check → 出包 → 提交，标题【${[...set][0]}】退回 ${name}`);
   process.exit(0);
 }
 // ---------- 演练：另开一份，不碰手上的 ----------
@@ -70,7 +71,7 @@ try {
   }
   const extra = [...set].filter((s) => !want.includes(s));
   if (note) console.log(note);
-  if (verdict === 'ok' && !extra.length) console.log(`【${want.join('、')}】能单独退回 ${tag}：退完类型和测试都过。真的退：node tools/back.mjs ${want.join(',')} --do`);
+  if (verdict === 'ok' && !extra.length) console.log(`【${want.join('、')}】能单独退回 ${name}：退完类型和测试都过。真的退：node tools/back.mjs ${want.join(',')} --do`);
   else if (verdict === 'ok') { console.log(`【${want.join('、')}】不能单独退，要带着：${extra.join('、')}`); for (const s of extra) console.log(`  ${s}：${why.get(s)}`); console.log(`一起退：node tools/back.mjs ${[...set].join(',')} --do`); }
   else { console.log(`【${want.join('、')}】${verdict || '退不了：试了 12 轮还在牵连别的系统'}`); process.exitCode = 1; }
 } finally {

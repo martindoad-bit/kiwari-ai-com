@@ -68,7 +68,7 @@ node tools/scope.mjs --only 记忆   # 说好只动一个系统：碰了别的�
 node tools/release.mjs ..   # 构建并放到仓库根目录，推到 main 就上线
 node tools/release.mjs .. --source   # 源码不在仓库的 app/ 里时：只同步说明、检查和工具，不出新包
 node tools/scope.mjs --who src/play/deck.ts   # 这个文件归哪个系统
-node tools/back.mjs --list             # 从上一个标记到现在动过哪些系统；node tools/back.mjs 画 演练退回
+node tools/back.mjs --list             # 从上一版到现在动过哪些系统；node tools/back.mjs 画 演练退回
 ```
 
 内容或格式变了，把 `src/content.ts` 里的 `V` 加一；换了录音，把 `tools/sw.template.js` 里录音缓存的版本加一。

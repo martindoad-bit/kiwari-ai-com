@@ -30,8 +30,8 @@ if (!ARGS.includes('--no-check')) {
     const top = execSync('git rev-parse --show-toplevel', { cwd: ROOT, encoding: 'utf8' }).trim();
     const drift = execSync('git status --porcelain -- content', { cwd: top, encoding: 'utf8' }).trim() + execSync('git status --porcelain -- src/data', { cwd: ROOT, encoding: 'utf8' }).trim();
     if (drift) { console.error(`\n没过：生成的内容和稿对不上。看一眼是不是该有的变化，提交了（标题【生成】……）再出包：\n${drift.split('\n').slice(0, 8).join('\n')}`); process.exit(1); }
-    let tag = ''; try { tag = execSync('git describe --tags --abbrev=0 --match "v*"', { cwd: ROOT, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim(); } catch { /* 还没有标记 */ }
-    if (tag) step(`从 ${tag} 起，一个提交只属于一个系统`, `node tools/scope.mjs --commits ${tag}`);
+    const { releases } = await import('./systems.mjs'), last = releases()[0];
+    if (last) step(`从 ${last[0]} 起，一个提交只属于一个系统`, `node tools/scope.mjs --commits ${last[1]}`);
   }
 }
 execSync('npm run build', { cwd: ROOT, stdio: 'inherit' });
@@ -59,3 +59,4 @@ fs.writeFileSync(path.join(REPO, 'sw.js'), fs.readFileSync(path.join(ROOT, 'tool
 for (const f of ['registerSW.js', ...fs.readdirSync(REPO).filter((x) => x.startsWith('workbox-'))]) fs.rmSync(path.join(REPO, f), { force: true });
 source();
 console.log('版本', version, '文件', files.length);
+console.log('提交的标题写：【检查发布】出包 V' + content + '（工具靠这个标题认版本，退回的时候用）');

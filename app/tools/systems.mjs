@@ -19,3 +19,14 @@ export const rel = (f) => (!PRE ? f : f.startsWith(PRE + '/') ? f.slice(PRE.leng
 /** 反过来 */
 export const abs = (p) => (!PRE ? p : p.startsWith('../') ? p.slice(3) : PRE + '/' + p);
 export const git = (a, cwd = TOP) => sh(`git -c core.quotepath=off ${a}`, cwd).split('\n').filter(Boolean);
+/**
+ * 上线过的版本：[名字, 提交]，新的在前。认两样：提交标题「【检查发布】出包 V17.1」，和 tools/releases.json 里记的老版本。
+ * 不靠 git 标记：有的环境推不了标记，别人的副本里也不一定有。
+ */
+export const releases = () => {
+  const out = [];
+  for (const l of git('log --format=%H%x09%s --grep="^【检查发布】出包"')) { const [h, t] = l.split('\t'), m = /出包\s*[Vv]([\d.]+)/.exec(t ?? ''); if (m && !out.some((x) => x[0] === 'v' + m[1])) out.push(['v' + m[1], h]); }
+  const old = JSON.parse(fs.readFileSync(path.join(ROOT, 'tools/releases.json'), 'utf8'));
+  for (const [v, h] of Object.entries(old)) if (/^v\d/.test(v) && !out.some((x) => x[0] === v)) out.push([v, h]);
+  return out;
+};
