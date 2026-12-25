@@ -33,7 +33,7 @@ export const MOVES: { from: number; to: number; units: string[] }[] = Object.key
 export const soloIn = (scene: number): string | undefined => { const us = SCENES.find((s) => s.no === scene)?.units; return us?.length === 1 ? us[0] : undefined; };
 
 /** 内容文件的版本，内容或格式变了就加一，免得用到旧缓存 */
-export const V = '17.0';
+export const V = '17.1';
 const cache = new Map<string, Promise<Unit>>();
 /** 读一个小节的完整内容。失败时不缓存，可以重试。 */
 export function getUnit(id: string): Promise<Unit> {
