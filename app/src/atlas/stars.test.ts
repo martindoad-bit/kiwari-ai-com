@@ -1,6 +1,7 @@
 /**
  * 星级的规矩（atlas/stars.ts）：造几份假记录，看算出来几星。
- * 最要紧的三样：骗不过（当天的、同一句的、自己点的都不算）；加了内容老记录的星不掉；只读记录，同样的进去同样的出来。
+ * 最要紧的四样：骗不过（当天的、同一句的、自己点的、碰对一回的都不算）；老实练的人不卡住、不被告诉到不了；加了内容老记录的星不掉；只读记录，同样的进去同样的出来。
+ * 照几种用法走几个星期、各有多少人到，是拿 App 自己的出题模拟的：脚本不在仓库里，数写在那回改动的交账里。这里只留看得懂的几个例子。
  */
 import { readFileSync } from 'node:fs';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -30,11 +31,11 @@ const BAG = '1.1-Q1', CARD = '1.1-Q2', WARM = '1.2-Q1';
 const PAIR = TASKS['1'].hear[0] as Extract<Ask1, { a: readonly number[] }>;
 /** 来过便利店：1 号听完一段 */
 const came = () => heard(emptyLearn(), '1.1-01');
-/** 二星刚好够：1 号都练过一种，4 号各换一种没考过的答对，5 号「带袋子了吗」考答はい还是いえ答对 */
+/** 二星刚好够：1 号都练过一种；4 号、5 号各连着两种没考过的答对；5 号「带袋子了吗」考答はい还是いえ答对 */
 const two = () => cards(came(), {
-  [BAG]: card(1, [t(1, 0), t(4, 2), t(5, 6, true, 'yes')]),
-  [CARD]: card(1, [t(1, 0), t(4, 3)]),
-  [WARM]: card(1, [t(1, 0), t(4, 1, true, 'yes')]),
+  [BAG]: card(1, [t(1, 0), t(4, 2), t(4, 3, true, 'yes'), t(5, 6, true, 'yes')]),
+  [CARD]: card(1, [t(1, 0), t(4, 3), t(4, 4, true, 'yes')]),
+  [WARM]: card(1, [t(1, 0), t(4, 1, true, 'yes'), t(5, 2)]),
 });
 const three = () => done(two(), '1.1', '1.3');
 const at = (l: Learn, place = '1') => starsOf(l, place);
@@ -77,91 +78,170 @@ describe('一星：来过', () => {
   });
 });
 
-describe('二星：隔天，没考过的问法，听得出', () => {
+describe('二星：隔天，连着两种没考过的问法都听得出', () => {
+  /** 积分卡这一问：1 号练过第 0 种，后面照 xs */
+  const card2 = (...xs: Tried[]) => got(cards(came(), { [CARD]: card(1, [t(1, 0), ...xs]) }), CARD).done;
   it('当天就答对，不算', () => {
-    const l = cards(came(), { [CARD]: card(1, [t(1, 0), t(1, 3), t(1, 4, true, 'yes')]) });
-    expect(got(l, CARD).done).toBe(false);
+    expect(card2(t(1, 3), t(1, 4, true, 'yes'), t(1, 5))).toBe(false);
   });
   it('隔天答对同一种问法，不算', () => {
-    const l = cards(came(), { [CARD]: card(1, [t(1, 0), t(2, 0), t(5, 0, true, 'yes')]) });
-    expect(got(l, CARD).done).toBe(false);
+    expect(card2(t(1, 1), t(2, 0), t(2, 1), t(5, 0, true, 'yes'), t(5, 1, true, 'yes'))).toBe(false);
   });
-  it('隔天答对没考过的问法，才算', () => {
-    const l = cards(came(), { [CARD]: card(1, [t(1, 0), t(2, 3)]) });
-    expect(got(l, CARD).done).toBe(true);
+  it('隔天答对没考过的问法：一种不够，连着两种才算；同一天、不同天都行', () => {
+    expect(card2(t(2, 3))).toBe(false);
+    expect(card2(t(2, 3), t(2, 4))).toBe(true);
+    expect(card2(t(2, 3), t(5, 4, true, 'yes'))).toBe(true);
+  });
+  it('得是两种说法：同一种对两回，算一回', () => {
+    expect(card2(t(2, 3), t(3, 3), t(4, 3, true, 'yes'))).toBe(false);
   });
   it('考过的不管对错都算考过：昨天错的那句，今天对了也不算', () => {
-    const l = cards(came(), { [CARD]: card(1, [t(1, 0), t(2, 3, false), t(3, 3)]) });
-    expect(got(l, CARD).done).toBe(false);
+    expect(card2(t(2, 3, false), t(3, 3), t(3, 4))).toBe(false);
+    expect(card2(t(2, 3, false), t(3, 3), t(3, 4), t(3, 5))).toBe(true);
   });
-  it('只认那天头一回：先错了一句、看过答案，再换一句补对的不算；换一天头一回就对的算', () => {
-    const l = cards(came(), { [CARD]: card(1, [t(1, 0), t(2, 3, false), t(2, 4)]) });
-    expect(got(l, CARD).done).toBe(false);
-    expect(got(cards(l, { [CARD]: card(1, [t(1, 0), t(2, 3, false), t(2, 4), t(3, 5)]) }), CARD).done).toBe(true);
+  it('不用是当天头一回考：先考到练过的说法（答对了），后面连着两种没考过的也对，算', () => {
+    // 从「积分卡」那一页点练一练，一组里这一问来三回，头一回常常是练过的
+    expect(card2(t(1, 1, true, 'yes'), t(2, 1, true, 'yes'), t(2, 8, true, 'yes'), t(2, 6, true, 'yes'))).toBe(true);
+  });
+  it('当天这一问先错了，后面再对的不算（看过答案了）；换一天连着两种对的算', () => {
+    expect(card2(t(2, 3, false), t(2, 4), t(2, 5))).toBe(false);
+    expect(card2(t(2, 0, false), t(2, 4), t(2, 5))).toBe(false);
+    expect(card2(t(2, 3, false), t(2, 4), t(2, 5), t(3, 6), t(3, 7))).toBe(true);
+  });
+  it('要连着：两回中间这一问错过，前面攒的不算，从头数', () => {
+    expect(card2(t(2, 3), t(3, 4, false), t(4, 5))).toBe(false);
+    expect(card2(t(2, 3), t(3, 4, false), t(4, 5), t(4, 6))).toBe(true);
+    // 错在练过的说法上、点了「没听懂」、慢着听错的，一样
+    expect(card2(t(2, 3), t(3, 0, false), t(4, 5))).toBe(false);
+    expect(card2(t(2, 3), t(3, 0, false, 'hear', { how: 'self' }), t(4, 5))).toBe(false);
+    expect(card2(t(2, 3), t(3, 0, false, 'yes', { pace: 'slow' }), t(4, 5))).toBe(false);
+    // 当天对了一种，接着就错：那一种也不算了
+    expect(card2(t(2, 3), t(2, 4, false), t(3, 5))).toBe(false);
+    // 错的那回日子写坏了，也是错过
+    expect(card2(t(2, 3), { ...t(3, 4, false), day: undefined as unknown as number }, t(3, 5))).toBe(false);
+    expect(card2(t(2, 3), { ...t(3, 4), day: undefined as unknown as number }, t(3, 5))).toBe(true);
+  });
+  it('中间夹着答对了、可是不算数的（练过的说法、慢着听的、自己点的），不碍事', () => {
+    expect(card2(t(2, 3), t(3, 0), t(3, 9, true, 'intent', { pace: 'slow' }), t(3, 8, true, 'hear', { how: 'self' }), t(4, 5))).toBe(true);
+  });
+  it('到过的不收回：后来又错了，还是到了', () => {
+    expect(card2(t(2, 3), t(2, 4), t(3, 5, false), t(4, 6, false))).toBe(true);
   });
   it('自己点的不算机器判的；点过的那句也算考过了', () => {
-    const self = t(2, 3, true, 'hear', { how: 'self' });
-    expect(got(cards(came(), { [CARD]: card(1, [t(1, 0), self]) }), CARD).done).toBe(false);
-    expect(got(cards(came(), { [CARD]: card(1, [t(1, 0), self, t(3, 3)]) }), CARD).done).toBe(false);
-    expect(got(cards(came(), { [CARD]: card(1, [t(1, 0), self, t(3, 4)]) }), CARD).done).toBe(true);
+    const self = (d: number, v: number) => t(d, v, true, 'hear', { how: 'self' });
+    expect(card2(self(2, 3), self(2, 4))).toBe(false);
+    expect(card2(self(2, 3), t(3, 3), t(3, 4))).toBe(false);
+    expect(card2(self(2, 3), t(3, 4), t(3, 5))).toBe(true);
   });
   it('慢着听的不算；考数字的不算', () => {
-    expect(got(cards(came(), { [CARD]: card(1, [t(1, 0), t(2, 3, true, 'intent', { pace: 'slow' })]) }), CARD).done).toBe(false);
-    expect(got(cards(came(), { [CARD]: card(1, [t(1, 0), t(2, 3, true, 'intent', { pace: 'fast' })]) }), CARD).done).toBe(true);
-    expect(sides(cards(came(), { [BAG]: card(1, [t(1, 0), t(2, 9, true, 'number')]) }))).toEqual([false, false]);
-    expect(sides(cards(came(), { [BAG]: card(1, [t(1, 0), t(2, 9)]) }))).toEqual([true, false]);
+    const slow = (d: number, v: number) => t(d, v, true, 'intent', { pace: 'slow' }), fast = (d: number, v: number) => t(d, v, true, 'intent', { pace: 'fast' });
+    expect(card2(slow(2, 3), slow(2, 4))).toBe(false);
+    expect(card2(slow(2, 3), slow(2, 4), t(3, 3), t(3, 4))).toBe(false);
+    expect(card2(fast(2, 3), fast(2, 4))).toBe(true);
+    expect(sides(cards(came(), { [BAG]: card(1, [t(1, 0), t(2, 9, true, 'number'), t(2, 2)]) }))).toEqual([false, false]);
+    expect(sides(cards(came(), { [BAG]: card(1, [t(1, 0), t(2, 9), t(2, 2)]) }))).toEqual([true, false]);
   });
-  it('听的时候按了「没听懂」，那天算头一回碰；隔天换个问法答对，算', () => {
-    const l = lost(came(), '1.1-01', 0, on(1));
+  it('听的时候按了「没听懂」，那天算头一回碰；隔天换两种问法答对，算', () => {
+    const l = lost(came(), '1.1-01', 0, on(1)), q = (x: Learn, d: number, v: number) => answer(x, `q:${BAG}`, { ok: true, how: 'pick', kind: 'intent', v, pace: 'normal' }, on(d));
     expect(l.cards[`q:${BAG}`].tried).toHaveLength(1);
-    expect(sides(answer(l, `q:${BAG}`, { ok: true, how: 'pick', kind: 'intent', v: 1, pace: 'normal' }, on(1)))).toEqual([false, false]);
-    expect(sides(answer(l, `q:${BAG}`, { ok: true, how: 'pick', kind: 'intent', v: 1, pace: 'normal' }, on(2)))).toEqual([true, false]);
+    expect(sides(q(q(l, 1, 1), 1, 2))).toEqual([false, false]);
+    expect(sides(q(q(l, 2, 1), 2, 2))).toEqual([true, false]);
   });
   it('V16 里练过的问法，也算考过', () => {
-    const l = cards({ ...came(), asks: { [`${CARD}/3`]: { lv: 1, right: 1, wrong: 0, streak: 1, at: on(1) } } }, { [CARD]: card(1, [t(2, 3)]) });
-    expect(got(l, CARD).done).toBe(false);
-    expect(got(cards(l, { [CARD]: card(1, [t(2, 3), t(3, 4)]) }), CARD).done).toBe(true);
+    const l = { ...came(), asks: { [`${CARD}/3`]: { lv: 1 as const, right: 1, wrong: 0, streak: 1, at: on(1) } } };
+    expect(got(cards(l, { [CARD]: card(1, [t(2, 3), t(2, 4)]) }), CARD).done).toBe(false);
+    expect(got(cards(l, { [CARD]: card(1, [t(2, 3), t(2, 4), t(2, 5)]) }), CARD).done).toBe(true);
   });
   it('放的是哪种问法，写在 at 里的也认（1.1-Q2/3）；别的问的、对话里的原句不认', () => {
-    const by = (at: string) => got(cards(came(), { [CARD]: card(1, [t(1, 0), { day: D(2), ok: true, how: 'pick', kind: 'intent', at, pace: 'normal' }]) }), CARD).done;
+    const by = (at: string) => card2(t(2, 4), { day: D(2), ok: true, how: 'pick', kind: 'intent', at, pace: 'normal' });
     expect([by(`${CARD}/3`), by(`${CARD}/0`), by(`${BAG}/3`), by('1.1-05/2'), by(`${CARD}/r/1`)]).toEqual([true, false, false, false, false]);
   });
+  it('一种说法三个星期没再考，再碰到又算没考过的；不到三个星期不算', () => {
+    expect(card2(t(1, 1), t(21, 0), t(21, 1))).toBe(false);
+    expect(card2(t(1, 1), t(22, 0), t(22, 1))).toBe(true);
+    // 中间又考过，从那回起重新算
+    expect(card2(t(1, 1), t(10, 0), t(22, 0), t(22, 1))).toBe(false);
+  });
 
-  describe('袋子：两种问都要听得出', () => {
+  describe('没考过的说法用光了的：连着五种说法都听得出，也算', () => {
+    /** 积分卡十种说法，1 号全练过了 */
+    const all = Array.from({ length: 10 }, (_, v) => t(1, v)), worn = (...xs: Tried[]) => got(cards(came(), { [CARD]: card(1, [...all, ...xs]) }), CARD).done;
+    it('改天连着五种都对，到；四种不到；同一天、跨几天都行', () => {
+      expect(worn(t(2, 0), t(2, 1), t(2, 2), t(2, 3))).toBe(false);
+      expect(worn(t(2, 0), t(2, 1), t(2, 2), t(2, 3), t(2, 4, true, 'yes'))).toBe(true);
+      expect(worn(t(2, 0), t(2, 1), t(3, 2), t(3, 3), t(5, 4, true, 'reply'))).toBe(true);
+    });
+    it('得是五种：同一种对几回算一种', () => {
+      expect(worn(t(2, 0), t(2, 1), t(3, 0), t(3, 1), t(4, 0), t(4, 2), t(5, 1), t(5, 3))).toBe(false);
+    });
+    it('要连着：中间错一回，从头数', () => {
+      expect(worn(t(2, 0), t(2, 1), t(2, 2), t(3, 3, false), t(4, 4), t(4, 5))).toBe(false);
+      expect(worn(t(2, 0), t(2, 1), t(2, 2), t(3, 3, false), t(4, 4), t(4, 5), t(5, 6), t(5, 7), t(5, 8))).toBe(true);
+      // 当天先错了，那天后面对的不算
+      expect(worn(t(2, 9, false), t(2, 0), t(2, 1), t(2, 2), t(2, 3), t(2, 4))).toBe(false);
+    });
+    it('头一回练的那天的、慢着听的、自己点的、考数字的，不算', () => {
+      const five = (more: Partial<Tried>, kind: Asked = 'intent') => [0, 1, 2, 3, 4].map((v) => t(2, v, true, kind, more));
+      expect(got(cards(came(), { [CARD]: card(1, [...all, ...[0, 1, 2, 3, 4].map((v) => t(1, v))]) }), CARD).done).toBe(false);
+      expect(worn(...five({ pace: 'slow' }))).toBe(false);
+      expect(worn(...five({ how: 'self' }, 'hear'))).toBe(false);
+      expect(worn(...five({}, 'number'))).toBe(false);
+      expect(worn(...five({}))).toBe(true);
+    });
+    it('袋子「要不要」那一边也一样，只数那一边的说法', () => {
+      const bag = (...xs: Tried[]) => sides(cards(came(), { [BAG]: card(1, [...PAIR.a.map((v) => t(1, v)), t(1, 6, true, 'yes'), ...xs]) }));
+      expect(bag(t(2, 0), t(2, 1), t(2, 2), t(2, 3), t(2, 6, true, 'yes'))).toEqual([false, true]);
+      expect(bag(t(2, 0), t(2, 1), t(2, 2), t(2, 3), t(2, 6, true, 'yes'), t(2, 5))).toEqual([true, true]);
+    });
+  });
+
+  describe('袋子：两边都要听得出', () => {
+    const bag = (...xs: Tried[]) => cards(came(), { [BAG]: card(1, [t(1, 0), ...xs]) });
     it('只会「要不要袋子」那一边，不算', () => {
-      const l = cards(came(), { [BAG]: card(1, [t(1, 0), t(4, 2), t(5, 3, true, 'yes'), t(6, 5, true, 'yes')]) });
+      const l = bag(t(4, 2), t(4, 3, true, 'yes'), t(6, 5, true, 'yes'));
       expect([sides(l), got(l, BAG).done]).toEqual([[true, false], false]);
     });
     it('只会「带袋子了吗」那一边，不算', () => {
-      const l = cards(came(), { [BAG]: card(1, [t(1, 0), t(5, 6, true, 'yes')]) });
+      const l = bag(t(5, 6, true, 'yes'));
       expect([sides(l), got(l, BAG).done]).toEqual([[false, true], false]);
     });
-    it('两种都到了，才算；哪边先到都行', () => {
-      expect(got(cards(came(), { [BAG]: card(1, [t(1, 0), t(4, 2), t(5, 6, true, 'yes')]) }), BAG)).toMatchObject({ done: true, parts: [{ id: '1.1-Q1/0', done: true }, { id: '1.1-Q1/6', done: true }] });
-      expect(got(cards(came(), { [BAG]: card(1, [t(1, 0), t(4, 6, true, 'yes'), t(5, 2)]) }), BAG).done).toBe(true);
+    it('「要不要」那一边也得连着两种；「带了」只有一句，一回', () => {
+      expect(sides(bag(t(4, 2), t(5, 6, true, 'yes')))).toEqual([false, true]);
+      expect(sides(bag(t(4, 2), t(5, 6, true, 'yes'), t(5, 3)))).toEqual([true, true]);
     });
-    it('「带袋子了吗」考「他在说什么」答对不算：选的是「问袋子」，分不出这两种', () => {
-      const l = cards(came(), { [BAG]: card(1, [t(1, 0), t(4, 2), t(5, 6), t(6, 6, true, 'reply')]) });
-      expect(sides(l)).toEqual([true, false]);
+    it('两边都到了，才算；哪边先到都行', () => {
+      expect(got(bag(t(4, 2), t(4, 3), t(5, 6, true, 'yes')), BAG)).toMatchObject({ done: true, parts: [{ id: '1.1-Q1/0', done: true }, { id: '1.1-Q1/6', done: true }] });
+      expect(got(bag(t(4, 6, true, 'yes'), t(5, 2), t(5, 3)), BAG).done).toBe(true);
     });
-    it('「带袋子了吗」只有一句，考过了再对也算；可是当天的、当天错了再补对的、慢着听的、自己点的不算', () => {
-      const bag = (...xs: Tried[]) => sides(cards(came(), { [BAG]: card(1, [t(1, 0), ...xs]) }))[1];
-      expect(bag(t(2, 6, false, 'yes'), t(3, 6, true, 'yes'))).toBe(true);
-      expect(bag(t(1, 6, true, 'yes'))).toBe(false);
-      expect(bag(t(2, 6, false, 'yes'), t(2, 6, true, 'yes'))).toBe(false);
-      expect(bag(t(2, 6, true, 'yes', { pace: 'slow' }))).toBe(false);
-      expect(bag(t(2, 6, true, 'yes', { how: 'self' }))).toBe(false);
+    it('「带了」那句答反了，「要不要」那边攒的也清掉：袋子是一个问', () => {
+      expect(sides(bag(t(4, 2), t(4, 6, false, 'yes'), t(5, 3)))).toEqual([false, false]);
+      expect(sides(bag(t(4, 2), t(4, 6, true, 'yes'), t(5, 3)))).toEqual([true, true]);
+    });
+    it('「带袋子了吗」考「他在说什么」「该怎么回」答对不算：考「他在说什么」选的是「问袋子」，分不出这两边', () => {
+      expect(sides(bag(t(4, 2), t(4, 3), t(5, 6), t(6, 6, true, 'reply')))).toEqual([true, false]);
+    });
+    it('「带袋子了吗」只有一句，考过了再对也算；可是当天的、当天这一问先错过的、慢着听的、自己点的不算', () => {
+      const b = (...xs: Tried[]) => sides(bag(...xs))[1];
+      expect(b(t(2, 6, false, 'yes'), t(3, 6, true, 'yes'))).toBe(true);
+      expect(b(t(2, 6, true, 'reply'), t(2, 6, true, 'yes'))).toBe(true);
+      expect(b(t(1, 6, true, 'yes'))).toBe(false);
+      expect(b(t(2, 6, false, 'yes'), t(2, 6, true, 'yes'))).toBe(false);
+      expect(b(t(2, 2, false), t(2, 6, true, 'yes'))).toBe(false);
+      expect(b(t(2, 6, true, 'yes', { pace: 'slow' }))).toBe(false);
+      expect(b(t(2, 6, true, 'yes', { how: 'self' }))).toBe(false);
     });
     it('「不用袋子，对吧」那几句（4、8、10）问的也是要不要店里的袋子：算那一边，不算「带了」', () => {
-      for (const v of [4, 8, 10]) expect(sides(cards(came(), { [BAG]: card(1, [t(1, 0), t(2, v, true, 'yes')]) })), String(v)).toEqual([true, false]);
+      for (const v of [4, 8, 10]) expect(sides(bag(t(2, v, true, 'yes'), t(2, 2))), String(v)).toEqual([true, false]);
       // 会了「要」「不要」两种，还是同一边：没听出「带了」，不算
-      const l = cards(came(), { [BAG]: card(1, [t(1, 0), t(2, 2, true, 'yes'), t(3, 4, true, 'yes'), t(4, 8, true, 'yes')]) });
+      const l = bag(t(2, 2, true, 'yes'), t(3, 4, true, 'yes'), t(4, 8, true, 'yes'));
       expect([sides(l), got(l, BAG).done]).toEqual([[true, false], false]);
+    });
+    it('「带了」那句答对了，不算进「要不要」那边的两种里', () => {
+      expect(sides(bag(t(2, 6, true, 'yes'), t(2, 2)))).toEqual([false, true]);
     });
     it('哪句算哪边，照编号：内容里 yes 写的字改了（不要 → 带了），算出来一样', () => {
       // 记录里没有 yes，这里也不读内容：同一份记录，两边各是各的
-      const l = cards(came(), { [BAG]: card(1, [t(1, 0), t(4, 2), t(5, 6, true, 'yes')]) });
-      expect(sides(l)).toEqual([true, true]);
+      expect(sides(bag(t(4, 2), t(4, 3), t(5, 6, true, 'yes')))).toEqual([true, true]);
       expect(readFileSync(new URL('./stars.ts', import.meta.url), 'utf8').replace(/\/\*[\s\S]*?\*\/|\/\/.*/g, '')).not.toMatch(/[\u4e00-\u9fff]/);
     });
     it('「带了」这一边只有一句，「换一种没考过的问法」量不了：标待验证，不硬算；别的问不带这个记号', () => {
@@ -182,20 +262,62 @@ describe('二星：隔天，没考过的问法，听得出', () => {
     expect(at(two()).steps[1]).toMatchObject({ lv: 2, done: true, tasks: [{ id: BAG, done: true }, { id: CARD, done: true }, { id: WARM, done: true }] });
     for (const ask of [BAG, CARD, WARM]) { const { [`q:${ask}`]: _, ...rest } = two().cards; expect(at({ ...two(), cards: rest }).lv).toBe(1); }
   });
-  it('问法全考过了还没到：量不了，不装作到了；内容里加了新问法，答对了照样算', () => {
-    const all = Array.from({ length: 10 }, (_, v) => t(1, v)), l = cards(two(), { [CARD]: card(1, all) });
-    expect(got(l, CARD)).toEqual({ id: CARD, done: false, na: true });
-    expect(at(l)).toMatchObject({ lv: 1, steps: [{ done: true }, { done: false, na: true }, { done: false }] });
-    const more = cards(l, { [CARD]: card(1, [...all, t(2, 10)]) });
-    expect(got(more, CARD)).toEqual({ id: CARD, done: true });
-    expect(at(more).steps[1].na).toBeUndefined();
-    // 袋子「要袋子吗」那几种全考过了
-    // 袋子「要不要」那一边的问法全考过了；「带了」那一边没有量不了这回事
-    const side = PAIR.a, bag = cards(two(), { [BAG]: card(1, side.map((v) => t(1, v))) });
-    expect(got(bag, BAG)).toMatchObject({ done: false, na: true, parts: [{ done: false, na: true }, { done: false }] });
-    expect(got(bag, BAG).parts![1].na).toBeUndefined();
-    expect(got(cards(two(), { [BAG]: card(1, side.slice(1).map((v) => t(1, v))) }), BAG).na).toBeUndefined();
-    expect(at(two()).steps[1].na).toBeUndefined();
+});
+
+describe('三种人', () => {
+  /** 一天里照先后答的几回：「3 yes」是第 3 种说法、考答はい还是いえ、答对；后面带 × 是答错 */
+  const day = (d: number, xs: string): Tried[] => xs.split(' ').map((x) => { const [, v, kind, miss] = /^(\d+)([a-z]+)(×?)$/.exec(x)!; return t(d, Number(v), !miss, ({ i: 'intent', y: 'yes', r: 'reply', n: 'number' } as const)[kind as 'i']); });
+  const went = (by: Record<string, string[]>) => (n: number) => cards(came(), Object.fromEntries(Object.entries(by).map(([ask, ds]) => [ask, card(1, ds.slice(0, n).flatMap((xs, i) => day(i + 1, xs)))])));
+  const says = (l: Learn) => { const s = at(l); return [s.lv, s.steps[1].na, s.steps[1].tasks.some((x) => x.na)]; };
+
+  it('老实练、全答对的：每天从袋子、积分卡、加热三页各练一组（审查员在真页面上点出来的那四天）——第 2 天到，哪天都不说量不了', () => {
+    // 他那四天的日志里这三问的每一回，一回不少。头一版规矩（只认当天这一问头一回考的那题）下，这份记录第 4 天是量不了
+    const he = went({
+      [BAG]: ['1i 6y 9n 7i', '8r 6y 10r 4y', '8r 0y 6r 6y', '10r 3y 6r 4y'],
+      [CARD]: ['0i 1y 5i 3y', '1y 8y 1y 6y', '1y 2y 1y 7y', '1y 4y 1y 9y'],
+      [WARM]: ['1i 7y 2i', '5i 0y 7r', '4i 7y 3i', '8y 7r 6y'],
+    });
+    expect([1, 2, 3, 4].map((n) => says(he(n)))).toEqual([[1, undefined, false], [2, undefined, false], [2, undefined, false], [2, undefined, false]]);
+    expect(at(he(2)).steps[1].tasks.map((x) => x.done)).toEqual([true, true, true]);
+  });
+  it('乱点的：三回里蒙对一回，对的那回还是没考过的说法——第 1 版这样就到了；现在连不上两种，两个星期也到不了', () => {
+    const he = went({
+      [BAG]: ['0i×', '1i 2y×', '3i× 5y', '4y 6y×', '8r× 7i', '10y 9i×', '6y 0y×', '1y× 2y', '3y 5y×', '6y× 4y', '7i 8y×', '9i× 10y', '0y 1y×', '6y 2y×'],
+      [CARD]: ['0i×', '1i 2y×', '3y× 4y', '5i 6y×', '7y× 8y', '9y 0y×', '1y× 2y', '3y 4y×', '5i× 6y', '7y 8y×', '9y× 0y', '1y 2y×', '3y× 4y', '5i 6y×'],
+      [WARM]: ['0i×', '1i 2y×', '3y× 4i', '5i 6y×', '7y× 8y', '9y 0y×', '1y× 2y', '3y 4i×', '5i× 6y', '7y 8y×', '9y× 0y', '1y 2y×', '3y× 4i', '5i 6y×'],
+    });
+    for (const n of [2, 4, 7, 14]) expect(says(he(n)), `第 ${n} 天`).toEqual([1, undefined, false]);
+    // 「带了」那句他蒙对过（第 7、14 天，当天这一问还没错过），这一边到了；卡住他的是那三个「连着两种」
+    expect(sides(he(14))).toEqual([false, true]);
+  });
+  it('头一天猛练的：三页各练三组，全对——说法头一天用掉一大半，第 2 天照样到', () => {
+    const he = went({
+      [BAG]: ['1i 6y 9n 7i 0y 6r 2y 8r 6y 3y', '10r 6y 4y 5y'],
+      [CARD]: ['0i 1y 5i 3y 2y 1y 8y 1y 6y', '1y 4y 7y 9y'],
+      [WARM]: ['1i 7y 2i 0y 7r 5i 3i 7y', '4i 7r 6y 8y'],
+    });
+    expect([says(he(1)), says(he(2))]).toEqual([[1, undefined, false], [2, undefined, false]]);
+  });
+  it('头一天把说法全练光了的：没有没考过的可量了，不说量不了——接着练，连着五种说法都对，到；歇了三个星期再来，连着两种对，也到', () => {
+    const ten = Array.from({ length: 10 }, (_, v) => v), all = (vs: readonly number[]) => vs.map((v) => `${v}i`).join(' ');
+    const first: Record<string, string> = { [BAG]: `${all(PAIR.a)} 6y`, [CARD]: all(ten), [WARM]: all(ten) };
+    /** 后来哪几天又练了哪几种；袋子那一问每天多考一回「带了」 */
+    const he = (...days: [number, string][]) => cards(came(), Object.fromEntries([BAG, CARD, WARM].map((ask) => [ask, card(1, [...day(1, first[ask]), ...days.flatMap(([d, xs]) => day(d, ask === BAG ? `${xs} 6y` : xs))])])));
+    expect(says(he())).toEqual([1, undefined, false]);
+    // 第 2 天对了四种：还差一种。「带了」那一边不要求没考过，已经到了
+    expect(says(he([2, '0y 1y 2y 3y']))).toEqual([1, undefined, false]);
+    expect(sides(he([2, '0y 1y 2y 3y']))).toEqual([false, true]);
+    expect(says(he([2, '0y 1y 2y 3y'], [3, '4y 5y']))).toEqual([2, undefined, false]);
+    // 老是那四种，练几天都不到
+    expect(says(he([2, '0y 1y 2y 3y'], [3, '0y 1y 2y 3y'], [4, '0y 1y 2y 3y']))).toEqual([1, undefined, false]);
+    expect(says(he([23, '0y 1y']))).toEqual([2, undefined, false]);
+  });
+  it('定了规矩的地方，哪份记录都不出量不了', () => {
+    const many = Array.from({ length: 12 }, (_, v) => t(1, v)), l = cards(two(), { [CARD]: card(1, many), [WARM]: card(1, many) });
+    for (const x of [emptyLearn(), came(), two(), three(), l]) { const s = at(x); expect(s.steps.map((y) => y.na)).toEqual([undefined, undefined, undefined]); expect(s.steps.flatMap((y) => y.tasks).filter((y) => y.na)).toEqual([]); }
+    expect(got(l, CARD)).toEqual({ id: CARD, done: false });
+    // 内容里加了新问法，连着两种答对，照样算
+    expect(got(cards(l, { [CARD]: card(1, [...many, t(2, 12), t(2, 13)]) }), CARD)).toEqual({ id: CARD, done: true });
   });
 });
 
@@ -227,7 +349,10 @@ describe('照 App 真的记法走一遍', () => {
     for (const ask of [BAG, CARD, WARM]) l = q(l, ask, 1, 0);
     expect(at(l).lv).toBe(1);
     l = q(q(q(l, BAG, 4, 2, 'yes'), CARD, 4, 3, 'yes'), WARM, 4, 1, 'yes');
-    expect([at(l).lv, sides(l)]).toEqual([1, [true, false]]);
+    // 各听出一种：还不够
+    expect([at(l).lv, sides(l), at(l).steps[1].tasks.map((x) => x.done)]).toEqual([1, [false, false], [false, false, false]]);
+    l = q(q(q(l, BAG, 4, 3, 'yes'), CARD, 5, 4, 'yes'), WARM, 5, 2, 'intent');
+    expect([at(l).lv, sides(l), at(l).steps[1].tasks.map((x) => x.done)]).toEqual([1, [true, false], [false, true, true]]);
     // 「带袋子了吗」头一回答反了，第二天才对
     l = q(l, BAG, 11, 6, 'yes', false); expect(sides(l)).toEqual([true, false]);
     l = q(l, BAG, 12, 6, 'yes'); expect([at(l).lv, sides(l)]).toEqual([2, [true, true]]);
@@ -270,9 +395,9 @@ describe('只读、只算', () => {
     const old = { ...emptyLearn15(), clips: { '1.1-01': { heard: 2, at: on(1) } } } as unknown as Learn;
     expect(at(old)).toMatchObject({ been: true, lv: 1 });
     // 卡上没写哪天进来的：从头一回答的那天起算
-    const { at: _, ...bare } = card(1, [t(1, 0), t(2, 3)]);
+    const { at: _, ...bare } = card(1, [t(1, 0), t(2, 3), t(2, 4)]);
     expect(got(cards(came(), { [CARD]: bare as Card }), CARD).done).toBe(true);
-    expect(got(cards(came(), { [CARD]: { ...bare, tried: [t(2, 3)] } as Card }), CARD).done).toBe(false);
+    expect(got(cards(came(), { [CARD]: { ...bare, tried: [t(2, 3), t(2, 4)] } as Card }), CARD).done).toBe(false);
   });
 });
 
@@ -318,12 +443,11 @@ describe('表里写的编号，对着内容', () => {
     for (const plan of Object.values(TASKS)) for (const x of plan.hear) {
       const u = unit(unitOf(x.ask)), a = u.asks.find((y) => y.id === x.ask)!;
       expect(a, x.ask).toBeDefined();
-      const ways = 'n' in x ? Array.from({ length: x.n }, (_, v) => v) : [...x.a, ...x.b];
+      const ways = 'a' in x ? [...x.a, ...x.b] : a.variants.map((_, v) => v);
       expect(new Set(ways).size, x.ask).toBe(ways.length);
-      if ('n' in x) expect(x.n, x.ask).toBeLessThanOrEqual(a.variants.length);
-      // 量得了：至少有一种问法考得了「他在说什么」这一类
-      expect(ways.filter((v) => kindsOf(u, x.ask, v).includes('intent')).length, x.ask).toBeGreaterThan(0);
-      if (!('n' in x)) {
+      // 量得了：连着两种没考过的，得有好几种问法考得了「他在说什么」这一类
+      expect(ways.filter((v) => kindsOf(u, x.ask, v).includes('intent')).length, x.ask).toBeGreaterThan(4);
+      if ('a' in x) {
         for (const v of ways) expect(kindsOf(u, x.ask, v), `${x.ask}/${v}`).toContain('intent');
         // 只有一句的那边，靠的是它考得了「答はい还是いえ」。题库把它改成不这么考，这一对就量不了了：回来改规矩
         for (const v of x.b) expect(kindsOf(u, x.ask, v), `${x.ask}/${v}`).toContain('yes');
