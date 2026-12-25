@@ -1,10 +1,10 @@
 """把 GPT 画的波波岛压成 App 用的小图，放进 site/art。重画了、换了图，再跑一次。
 美术包有两包，都在 kiwari-ai-com 仓库的分支上，各检出到一个目录：
   v2（art-bobo-island-v2）：地图、室内、人物、小图。这个脚本原来就是照它写的。
-  v3（art-bobo-island-v3）：这里只接它的 essentials（小图 24 张 → i-*）和 places（场合背景 12 张 → p-*）。表情、街坊人像、图鉴地图不在这里出。
+  v3（art-bobo-island-v3）：这里只接它的 essentials（小图 24 张 → i-*）和 places（场合背景 12 张 → p-*），再拿图鉴的一栋房子和雾拼一张 i-atlas。表情、街坊人像、图鉴地图不在这里出。
 用法：python3 tools/make-art.py [v2 目录] [--v3 v3 目录] [--only 名字…] [--skip-v2] [--out 目录]
   只接 v3 的图，旧图一个字节都不动（平常用这一条）：
-    python3 tools/make-art.py --v3 ../bobo3 --skip-v2                      v3 的 36 张全出
+    python3 tools/make-art.py --v3 ../bobo3 --skip-v2                      v3 的 37 张全出
     python3 tools/make-art.py --v3 ../bobo3 --skip-v2 --only i-trash 'p-*'  只出点到的；名字不带 .webp，可以用 *
   整套重出：python3 tools/make-art.py ../bobo --v3 ../bobo3，后面接着跑 art-stand-ins.py、make-faces.py。
     两百多张旧图会全部重新压一遍，Pillow 换了版本字节就不一样：跑完看 git status --short ../art，没打算动的 git checkout 回去。
@@ -30,16 +30,31 @@ want = lambda name: not ONLY or any(fnmatch.fnmatch(name.rsplit('.', 1)[0], p) f
 def save(im, name, **k):
     if not want(name): return
     p = os.path.join(OUT, name); im.save(p, **k); print(name, im.size, os.path.getsize(p) // 1024, 'KB')
-def icon(f):
-    """一张透明底的图 → i-名字.webp：裁到内容，补成方的，缩到 264×264。手机上 48 是 144 个像素，练完那张 148 是 444 个：132 的会糊"""
-    im = Image.open(f).convert('RGBA'); box = im.getbbox(); im = im.crop(box); n = max(im.size)
+def icon(f, name=None):
+    """一张透明底的图 → i-名字.webp：裁到内容，补成方的，缩到 264×264。手机上 48 是 144 个像素，练完那张 148 是 444 个：132 的会糊。
+    f 是文件，名字就是文件名；给了 name，f 是一张拼好的图"""
+    im = (f if name else Image.open(f)).convert('RGBA'); box = im.getbbox(); im = im.crop(box); n = max(im.size)
     sq = Image.new('RGBA', (n, n)); sq.paste(im, ((n - im.width) // 2, (n - im.height) // 2))
-    save(sq.resize((264, 264), Image.LANCZOS), 'i-' + os.path.basename(f)[:-4] + '.webp', quality=84, method=6)
+    save(sq.resize((264, 264), Image.LANCZOS), 'i-' + (name or os.path.basename(f)[:-4]) + '.webp', quality=84, method=6)
 
 # ---------- v3 包：小图和场合背景。放在最前面：手上没有 v2 包，也能只接新图 ----------
 # 小图：essentials 里有什么出什么，名字就是文件名。跟 art-stand-ins.py 画的替身同名的（speaker、calendar、clock、phone-call、clipboard、bulb、warning），正式的盖上去，那边不再画
 NEW = sorted(glob.glob(os.path.join(V3, 'assets', 'essentials', '*.png'))) if V3 else []
 for f in NEW: icon(f)
+# 「我的」页「图鉴」那一行的小图 i-atlas：一栋小房子，右下角盖着一朵雾（图鉴里没来过的地方盖的就是这一朵）。素材是图鉴那一批：assets/landmarks 的房子、assets/atlas/fog
+# 房子用黄墙橙棚的那一栋（agency）：这一行只有 42 个点，暖色的房子跟冷色的雾分得最开。家（home）、车站（station）屋顶发灰发蓝，缩小了跟雾糊成一团；单独一栋房子看不出是图鉴，还跟 i-house、i-key 上的小房子撞
+# 雾自己没有描边，放在米色的卡片上只剩白白一团：照房子的边（深棕，8 个像素宽）描一圈再盖上去。雾缩到 370 宽，左边离房子左边 270，上边在房子底边往上 252：房子露出大半
+if V3 and want('i-atlas.webp'):
+    from PIL import ImageFilter
+    def cut(p):
+        """图鉴的图块：透明度收干净（房子身上是 252、253，外面还飘着一圈 1、2，同 make-atlas.py 的 tidy），裁到内容"""
+        im = Image.open(os.path.join(V3, 'assets', p + '.png')).convert('RGBA'); im.putalpha(im.getchannel('A').point(lambda v: 255 if v >= 248 else 0 if v <= 4 else v)); return im.crop(im.getbbox())
+    house, fog = cut('landmarks/agency'), cut('atlas/fog'); FW, FX, UP, RIM = 370, 270, 252, 8
+    fog = fog.resize((FW, round(fog.height * FW / fog.width)), Image.LANCZOS)
+    pad = Image.new('RGBA', (fog.width + 2 * RIM, fog.height + 2 * RIM)); pad.paste(fog, (RIM, RIM))
+    edge = Image.new('RGBA', pad.size, (56, 34, 32, 255)); edge.putalpha(pad.getchannel('A').point(lambda v: 255 if v > 128 else 0).filter(ImageFilter.MaxFilter(2 * RIM + 1))); edge.alpha_composite(pad)
+    im = Image.new('RGBA', (house.width + 300, house.height + 300)); im.alpha_composite(house); im.alpha_composite(edge, (FX - RIM, house.height - UP - RIM))
+    icon(im, 'atlas')
 # 场合背景：不是 places 目录里有什么就出什么，一张一张写在这里，名字要跟 src/world/art.ts 对得上。没有人，也没有玩偶。
 # 跟下面 ROOM 一样大（615×406）：原图 1200×800，上下各裁 4 行再缩。邮局、银行、药店原来是 art-stand-ins.py 拿别的画改的替身，同名盖上去
 ROOM3 = {'post': 'places/post', 'bank': 'places/bank', 'pharmacy': 'places/pharmacy', 'supermarket': 'places/supermarket', 'selfcheckout': 'places/selfcheckout', 'platform': 'places/platform', 'taxi': 'places/taxi', 'cafe': 'places/cafe', 'exam-room': 'places/exam-room', 'front-door': 'places/front-door', 'phonebooth': 'places/phonebooth', 'switchboard': 'places/switchboard'}

@@ -67,4 +67,8 @@ describe('图鉴的地图', () => {
   it('这些图用到才下：不在「存到手机」每次都带的那一批里', () => {
     expect(pictures.filter((f) => f.startsWith('m-'))).toEqual([]);
   });
+  it('「我的」页「图鉴」那一行的小图 i-atlas：跟别的 i- 一样 264 见方、透明底；是固定的小图，断网也带着', () => {
+    const s = shape('i-atlas'); expect([s.w, s.h, s.alpha]).toEqual([264, 264, true]); expect(s.bytes).toBeLessThanOrEqual(36_000);
+    expect(pictures).toContain('i-atlas.webp');
+  });
 });
