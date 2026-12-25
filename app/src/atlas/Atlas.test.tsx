@@ -27,8 +27,8 @@ const card = (d: number, tried: Tried[]): Kept => ({ from: 'drill', at: on(d), s
 const been = (l: Learn, ...places: number[]): Learn => ({ ...l, clips: { ...l.clips, ...Object.fromEntries(places.map((no) => [Object.values(UNITS).find((u) => u.scene === no)!.clips[0].id, { heard: 1, at: on(1) }])) } });
 /** 便利店一星：听完一段 */
 const one = () => been(emptyLearn(), 1);
-/** 便利店二星：三问隔天都用没考过的说法答对了，带没带袋子也没答反 */
-const two = (): Learn => ({ ...one(), cards: { 'q:1.1-Q1': card(1, [t(1, 0), t(4, 2), t(5, 6, true, 'yes')]), 'q:1.1-Q2': card(1, [t(1, 0), t(4, 3)]), 'q:1.2-Q1': card(1, [t(1, 0), t(4, 1)]) } });
+/** 便利店二星：三问隔天各连着两种没考过的说法都答对了，带没带袋子也没答反 */
+const two = (): Learn => ({ ...one(), cards: { 'q:1.1-Q1': card(1, [t(1, 0), t(4, 2), t(4, 3), t(5, 6, true, 'yes')]), 'q:1.1-Q2': card(1, [t(1, 0), t(4, 3), t(4, 4)]), 'q:1.2-Q1': card(1, [t(1, 0), t(4, 1), t(4, 2)]) } });
 /** 便利店三星：结账、自助收银的试 5 句都过了 */
 const three = (): Learn => ({ ...two(), done: { '1.1': on(25), '1.3': on(25) } });
 const A = (lv: 1 | 2 | 3) => ({ lv, rule: 1, at: Array.from({ length: lv }, () => T) });
@@ -196,6 +196,34 @@ describe('一进来停在哪一片', () => {
     const app = await start(), html = enter(app);
     for (const a of AREAS) expect(html).toContain(`>${atlas.areas[a.id]}</button>`);
     expect(html).toContain(`aria-label="${atlas.pick}"`);
+  });
+});
+
+describe('全是雾的时候，地图下面的一句', () => {
+  /** 那句小字出了没有 */
+  const hintIn = (html: string) => /<p class="at-hint muted small">(.*?)<\/p>/.exec(html)?.[1].replace(/<[^>]+>/g, '');
+  it('一处都没来过：出，摆在地图下面；换到哪一片都在', async () => {
+    const app = await start(), html = enter(app);
+    expect(hintIn(html)).toBe(atlas.hint);
+    expect(html.indexOf('class="at-hint')).toBeGreaterThan(html.indexOf('</section>'));
+    expect(html).toContain('class="page atlas hinted"');
+    for (const id of ['harbor', 'business']) { hist = { atArea: id }; expect(hintIn(draw(app)), id).toBe(atlas.hint); }
+  });
+  it('来过任何一处就不出：哪怕眼前这一片六处全是雾', async () => {
+    const app = await start(undefined, { 16: A(1) });
+    hist = { atArea: 'riverside' };
+    const html = enter(app);
+    expect(spotsIn(html).every((s) => s.fog)).toBe(true); expect(areaIn(html)).toBe(atlas.areas.riverside);
+    expect(hintIn(html)).toBeUndefined(); expect(html).toContain('class="page atlas"');
+  });
+  it('刚听完就进来、星还没给的头一回画：也不出，不闪一下', async () => {
+    const app = await start(one());
+    expect(hintIn(draw(app))).toBeUndefined();
+    enter(app); expect(hintIn(draw(app))).toBeUndefined();
+  });
+  it('得过星、记录后来空了：来过就是来过，不出', async () => {
+    const app = await start(emptyLearn(), { 1: A(1) });
+    expect(hintIn(enter(app))).toBeUndefined();
   });
 });
 

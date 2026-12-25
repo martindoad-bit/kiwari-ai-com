@@ -1,7 +1,8 @@
 /* 图鉴 /atlas。颜色、影子只用 ui/base.css 的变量，这里不写颜色值 */
 
-/* 一屏看全：标题、分段、地图、底下的标签。--at-rest 是地图以外占掉的高（顶上留白 16、标题 48、分段 57、两道缝、地图的厚边、底下留白、标签栏 77） */
-.atlas{--at-rest:calc(240px + env(safe-area-inset-top) + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:10px;padding-bottom:14px}
+/* 一屏看全：标题、分段、地图、底下的标签。--at-rest 是地图以外占掉的高（顶上留白 16、标题 48、分段 57、两道缝、地图的厚边、底下留白、标签栏 77），--at-hint 是地图下面那句小字占的（有才算） */
+.atlas{--at-hint:0px;--at-rest:calc(240px + var(--at-hint) + env(safe-area-inset-top) + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:10px;padding-bottom:14px}
+.atlas.hinted{--at-hint:calc(21px*var(--fz) + 12px)}
 .atlas .ca-top{margin-bottom:0}
 /* 屏幕不够高，地图连分段一起收窄，还是整张 2:3；再矮就让整页往下滚，不横着滚 */
 .at-in{display:flex;flex-direction:column;gap:10px} .at-in,.atlas .ca-top{width:min(100%,max(250px,(100dvh - var(--at-rest))*2/3));margin-inline:auto}
@@ -31,13 +32,16 @@
 .at-spot:active{translate:-50% 2px}
 @media(hover:hover){.at-spot:hover img{translate:0 -3px}}
 
+/* 一处都没来过的时候，地图下面的一句小字：样子是零件的 .muted .small，这里只管摆中间 */
+.at-hint{margin-top:2px;line-height:1.5;text-align:center;text-wrap:balance}
+
 /* 卡 */
 .at-card{display:flex;flex-direction:column;align-items:center;gap:14px;padding-top:4px}
 .at-pic{display:block;width:min(100%,168px);aspect-ratio:1;border-radius:18px;background:var(--light)} .at-pic img{width:100%;height:100%;object-fit:contain}
 /* 短的一句摆中间；长的占满，从左边写起 */
 .at-next{width:fit-content;max-width:100%;font-size:calc(16px*var(--fz));line-height:1.6}
 /* 有一排样子的：这一句装在一块浅底里，小尖角指着下一个样子（--to 是第几格，从 0 数） */
-.at-next.to{position:relative;align-self:stretch;width:auto;margin-top:-2px;padding:10px 14px 11px;border:1.5px solid var(--line);border-radius:14px;background:var(--soft)}
+.at-next.to{position:relative;align-self:stretch;width:auto;margin-top:-2px;padding:10px 14px 11px;text-wrap:balance;border:1.5px solid var(--line);border-radius:14px;background:var(--soft)}
 .at-next.to::before{content:'';position:absolute;top:-7px;left:calc((100% - 24px)/4*(var(--to) + .5) + 8px*var(--to));width:12px;height:12px;translate:-50% 0;rotate:45deg;border:inherit;border-width:1.5px 0 0 1.5px;border-radius:3px 0 0;background:inherit}
 .at-card .btn{min-height:calc(50px*var(--tap));font-size:calc(17px*var(--tap))}
 /* 便利店的四个样子：到了的亮，没到的暗 */
@@ -47,5 +51,5 @@
 .at-looks .yet{color:var(--muted)} .at-looks .yet .at-pic{background:var(--soft)} .at-looks .yet img{filter:grayscale(1);opacity:.42}
 .at-looks [aria-current] .at-pic{outline:2px solid var(--wood);box-shadow:var(--box)}
 
-@media(min-width:781px){.atlas{--at-rest:244px}}
+@media(min-width:781px){.atlas{--at-rest:calc(244px + var(--at-hint))}}
 @media(prefers-reduced-motion:reduce){.at-fog.lift,.at-spot img.old{display:none}}

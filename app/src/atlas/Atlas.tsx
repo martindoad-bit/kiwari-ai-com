@@ -5,6 +5,7 @@
  * 几颗星是 atlas/stars.ts 算的；得过的另存在 store/awards.ts，只升不降。画出来的永远是得过的，不是现算的。
  * 摆在哪、用哪张图只听 world/atlas.ts 的；图按地址取（picUrl），不 import。字都在 copy/atlas.ts。
  * 图取不到：那一处照样占着地方、有名字、点得动；底图取不到，六块地还在。
+ * 一处都没来过的时候，地图下面有一句小字（atlas.hint）：全是雾，看不出云点得动。
  */
 import { useEffect, useMemo, useState, type CSSProperties, type SyntheticEvent } from 'react';
 import { atlas } from '../copy';
@@ -50,17 +51,20 @@ export default function Atlas() {
    */
   const [seen, setSeen] = useState<Record<string, Lv>>(() => Object.fromEntries(SPOTS.map((s) => [s.place, gotOf(awards, s.place)])));
   const shown = (place: string) => setSeen((m) => ({ ...m, [place]: gotOf(getAwards(), place) }));
-  /** 刚听完就进来的：星要等上面那一步才给，可是停在哪一片现在就要定，所以两边都看 */
-  const first = useMemo(() => startAt((p) => gotOf(awards, p) > 0 || starsOf(learn, p).been), [learn, awards]);
+  /** 刚听完就进来的：星要等上面那一步才给，可是停在哪一片、要不要那句小字现在就要定，所以两边都看 */
+  const been = useMemo(() => new Set(SPOTS.filter((s) => gotOf(awards, s.place) > 0 || starsOf(learn, s.place).been).map((s) => s.place)), [learn, awards]);
+  const first = startAt((p) => been.has(p)), none = been.size === 0;
   // 自己挑过的记在这一条返回记录里：从地方页回来，还是刚才那一片
   const [picked, pick] = useKept<Area['id'] | null>('atArea', null), [open, setOpen] = useState<string | null>(null);
   const area = AREAS.find((a) => a.id === picked) ?? AREAS.find((a) => a.id === first)!;
   return (
-    <main className="page atlas">
+    <main className={cx('page atlas', none && 'hinted')}>
       <Top title={atlas.title} to="/me" />
       <div className="at-in">
         <Seg<Area['id']> label={atlas.pick} value={area.id} options={AREAS.map((a) => ({ v: a.id, name: atlas.areas[a.id] }))} onPick={pick} />
         <Land key={area.id} area={area} got={(p) => gotOf(awards, p)} seen={(p) => seen[p] ?? 0} onShown={shown} onOpen={setOpen} />
+        {/* 三片加起来一处都没来过：整张图全是雾，说一句雾怎么散。来过任何一处就不出 */}
+        {none ? <p className="at-hint muted small"><Zh>{atlas.hint}</Zh></p> : null}
       </div>
       {open ? <Card place={open} got={gotOf(awards, open)} learn={learn} onClose={() => setOpen(null)} /> : null}
     </main>
