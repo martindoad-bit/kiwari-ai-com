@@ -22,7 +22,7 @@ export default function Me() {
   const learn = useLearn(), can = useCanSave(), { names } = common, asks = useAskNames(), known = useMemo(() => knownIn(learn), [learn]), won = useMemo(() => wonIn(learn).length > 0, [learn]);
   const fresh = useMemo(() => known.flatMap((p) => p.units).flatMap((u) => [...(u.done ? [{ day: u.day, name: unitName(u.unit) }] : []), ...u.asks.map((a) => ({ day: a.day, name: asks?.[a.id] ?? '' }))]).filter((x) => x.name).sort((a, b) => b.day - a.day).slice(0, FEW).map((x) => x.name).join('、'), [known, asks]);
   const rows = [
-    ...(FLAGS.atlas ? [{ to: '/atlas', icon: 'map', name: names.atlas }] : []),
+    ...(FLAGS.atlas ? [{ to: '/atlas', icon: 'atlas', name: names.atlas }] : []),
     ...(known.length || won ? [{ to: '/known', icon: 'spring', name: names.known, sub: fresh }] : []),
     ...(heardClips(learn).length || halfOf(learn).length ? [{ to: '/records', icon: 'tickets', name: names.records }] : []),
     ...(can ? [{ to: '/downloads', icon: 'parcel', name: names.download }] : []),
