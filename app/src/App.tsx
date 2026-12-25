@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useState } from 'react';
 import { Search, X } from 'lucide-react';
 import { common } from './copy';
+import { FLAGS } from './flags';
 import { replace, usePath } from './router';
 import { stopOthers } from './audio';
 import { useLearn, useLost } from './store';
@@ -22,13 +23,13 @@ import { lazyPage } from './ui/lazy';
 import './App.css';
 
 // 首页、地方页、播放页一打开就有；别的几页晚一点读，第一次打开快些
-const Search17 = lazyPage(tabs, 'Search'), Review = lazyPage(tabs, 'Review'), Me = lazyPage(tabs, 'Me'), Downloads = lazyPage(tabs, 'Downloads'), Records = lazyPage(tabs, 'Records'), Known = lazyPage(tabs, 'Known'), SettingsPage = lazyPage(tabs, 'Settings');
+const Search17 = lazyPage(tabs, 'Search'), Review = lazyPage(tabs, 'Review'), Me = lazyPage(tabs, 'Me'), Downloads = lazyPage(tabs, 'Downloads'), Records = lazyPage(tabs, 'Records'), Known = lazyPage(tabs, 'Known'), SettingsPage = lazyPage(tabs, 'Settings'), Atlas = lazyPage(tabs, 'Atlas');
 const Tell = lazyPage(work, 'Tell'), Talk = lazyPage(work, 'Talk'), Ask = lazyPage(work, 'Ask'), Say = lazyPage(work, 'Say'), Drill = lazyPage(work, 'Drill'), Try = lazyPage(work, 'Try'), BankPage = lazyPage(work, 'Bank'), ReviewGo = lazyPage(tabs, 'ReviewGo');
 
 const TABS = [
   { to: '/', name: common.tabs.home, icon: 'map', on: (p: string) => p === '/' || /^\/(scene|unit|search)\b/.test(p) },
   { to: '/review', name: common.tabs.review, icon: 'notebook', on: (p: string) => p.startsWith('/review') },
-  { to: '/me', name: common.tabs.me, icon: 'satchel', on: (p: string) => /^\/(me|known|records|settings|downloads)/.test(p) },
+  { to: '/me', name: common.tabs.me, icon: 'satchel', on: (p: string) => /^\/(me|known|records|settings|downloads)/.test(p) || (FLAGS.atlas && p.startsWith('/atlas')) },
 ];
 /** 占满整屏、不显示导航的页面 */
 function full(p: string[]) {
@@ -53,6 +54,7 @@ function normal(p: string[]) {
   if (p[0] === 'known') return <Known />;
   if (p[0] === 'records') return <Records />;
   if (p[0] === 'settings') return <SettingsPage />;
+  if (p[0] === 'atlas' && FLAGS.atlas) return <Atlas />; // 开关关了不登记：照不认识的网址办
   return p.length ? <Missing what={common.noPage} to="/" label={common.toHome} /> : <Home />;
 }
 

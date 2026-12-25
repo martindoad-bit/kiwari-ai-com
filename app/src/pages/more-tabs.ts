@@ -7,3 +7,4 @@ export { default as Known } from './Known';
 export { default as Downloads } from './Downloads';
 export { default as Records } from './Records';
 export { default as Settings } from './Settings';
+export { default as Atlas } from '../atlas/Atlas';
