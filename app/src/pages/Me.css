@@ -1,2 +1,4 @@
 .me-pic{width:100%;aspect-ratio:615/300;object-fit:cover;object-position:50% 60%;margin:-4px 0 18px;border:2px solid var(--wood);border-radius:18px;box-shadow:var(--box);background:var(--light)}
 .me .li{min-height:66px} .me .li>svg{color:var(--muted)}
+/* 手机那张图在画布里偏右，挪回来跟下面几张对齐 */
+.me button.li>.pix{transform:translateX(-4px)}

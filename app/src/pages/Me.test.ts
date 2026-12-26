@@ -1,18 +1,22 @@
-/** 图鉴入口归外壳。「我的」只展示个人记录、设备支持的下载和设置。 */
+/** 图鉴入口归外壳。「我的」只展示添加到主屏幕、个人记录、设备支持的下载和设置。 */
 import { existsSync } from 'node:fs';
-import { createElement } from 'react';
+import { createElement, type ReactNode } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { beforeEach, expect, it, vi } from 'vitest';
-import { common } from '../copy';
+import { common, settings } from '../copy';
+import { install } from '../copy/install';
+import type { Way } from '../install';
 import { emptyLearn } from '../store/shape';
 import type { Learn } from '../types';
 import Me from './Me';
+import Settings from './Settings';
 
-/** 测试里拨的：图鉴的开关、谁的记录、这台设备存不存得了。开关两头都自己拨，不看 flags.ts 现在写的是开是关：哪天关掉它，这里不拦 */
-const set = vi.hoisted(() => ({ atlas: true, learn: null as unknown, can: false }));
+/** 测试里拨的：图鉴的开关、谁的记录、这台设备存不存得了、怎么添加到主屏幕（null 是不用加）。开关两头都自己拨，不看 flags.ts 现在写的是开是关：哪天关掉它，这里不拦 */
+const set = vi.hoisted(() => ({ atlas: true, learn: null as unknown, can: false, way: null as Way | null }));
 vi.mock('../flags', async (real) => { const m = await real<typeof import('../flags')>(); return { ...m, FLAGS: { ...m.FLAGS, get atlas() { return set.atlas; } } }; });
-vi.mock('../store', async (real) => ({ ...(await real<typeof import('../store')>()), useLearn: () => set.learn }));
+vi.mock('../store', async (real) => ({ ...(await real<typeof import('../store')>()), useLearn: () => set.learn, useLost: () => false }));
 vi.mock('../offline', async (real) => ({ ...(await real<typeof import('../offline')>()), useCanSave: () => set.can }));
+vi.mock('../install', async (real) => ({ ...(await real<typeof import('../install')>()), useInstall: () => ({ way: set.way, device: set.way ? 'iPhone' : null, closed: true }) }));
 
 const { names } = common, NOW = new Date(2026, 11, 24, 21).getTime(), DAY = 86400000;
 /** 全新的人；听过几段、熟了一件事的人 */
@@ -25,7 +29,7 @@ const rows = (learn: Learn, can = false) => {
   return [...box.matchAll(/<a class="li" href="#([^"]*)">(.*?)<\/a>/gs)].map(([, to, inside]) => ({ to, icon: /<img class="pix" src="\.\/art\/i-([^"]*)\.webp"/.exec(inside)?.[1], name: /<b>([^<]*)<\/b>/.exec(inside)?.[1], sub: inside.includes('<small>') }));
 };
 const tos = (learn: Learn, can = false) => rows(learn, can).map((r) => r.to);
-beforeEach(() => { set.atlas = true; });
+beforeEach(() => { set.atlas = true; set.way = null; });
 
 it('图鉴独立后，「我的」不再重复放入口。个人记录、下载和设置保持原来的条件和顺序', () => {
   expect(tos(fresh())).toEqual(['/settings']);
@@ -50,4 +54,18 @@ it('每一行的小图是画里现成的一张，一页里不重样', () => {
   expect(all).toHaveLength(4);
   for (const r of all) expect(existsSync(new URL(`../../site/art/i-${r.icon}.webp`, import.meta.url)), r.to).toBe(true);
   expect(new Set(all.map((r) => r.icon)).size).toBe(all.length);
+});
+
+it('「添加到主屏幕」在第一行，关过首页的卡片也在；不用加的时候不出。设置里没有这一行', () => {
+  const draw = (page: () => ReactNode) => renderToStaticMarkup(createElement(page)), first = /<nav class="box"><button type="button" class="li">.*?<b>([^<]*)<\/b>/s;
+  for (const learn of [fresh(), used()]) {
+    set.learn = learn; set.way = null;
+    expect(draw(Me)).not.toContain(install.title);
+    const before = rows(learn);
+    set.way = 'safari';
+    expect(first.exec(draw(Me))?.[1]).toBe(install.title);
+    expect(rows(learn), '别的行不变').toEqual(before);
+    const st = draw(Settings);
+    expect(st).toContain(settings.backup); expect(st).not.toContain(install.title);
+  }
 });

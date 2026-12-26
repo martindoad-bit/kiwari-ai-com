@@ -9,7 +9,6 @@ import { deck } from '../play/deck';
 import { saveAnki } from '../review/anki';
 import { BackupError, clearAll, exportBackup, heardCount, readBackup, restoreBackup, setPrefs, useLearn, useLost } from '../store';
 import { Btn, Seg, Sheet, toast, Zh } from '../ui';
-import { InstallHelp } from '../ui/InstallHint';
 import { Top } from './ca-kit';
 import { dayLabel } from './day';
 import { brokenRecord, dropBroken } from '../broken';
@@ -57,7 +56,6 @@ export default function Settings() {
           <input ref={file} type="file" accept=".json,application/json" className="vh" tabIndex={-1} aria-label={settings.pick} onChange={(e) => { void choose(e.target.files?.[0]); e.target.value = ''; }} />
           {error || lost ? <p className="st-warm" role="alert"><Zh>{error || settings.lost}</Zh></p> : null}
         </div>
-        <InstallHelp />
         {brokenRecord() !== null ? <button type="button" className="li" onClick={saveBroken}><b className="grow">{settings.broken.row}</b></button> : null}
         {learn.book.length ? <button type="button" className="li" onClick={saveAnki}><b className="grow">{settings.anki}</b></button> : null}
       </section>
