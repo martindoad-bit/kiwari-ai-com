@@ -44,7 +44,7 @@ export default function InstallHint() {
       <section className="box ih-card" aria-label={install.title}>
         <Pix name="phone" size={40} /><b>{install.title}</b><Btn small onClick={tap}>{install.go(way)}</Btn>
         <IconBtn label={common.close} onClick={closeInstall}><X size={20} /></IconBtn>
-        <p><Zh>{install.about(way, device)}</Zh></p>
+        <p>{install.about(way, device).match(/[^，。]+[，。]?/g)?.map((x) => <span key={x}><Zh>{x}</Zh></span>)}</p>
       </section>
       {steps}
     </>
