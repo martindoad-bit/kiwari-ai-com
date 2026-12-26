@@ -26,6 +26,17 @@ describe('图鉴的地图', () => {
     for (const s of spots) expect(places, s.place).toContain(s.place);
     expect(new Set(spots.map((s) => s.place)).size).toBe(spots.length);
   });
+  it('v4 的实装地点和图一一对应，便利店在樱川左上，演示街区不占位', () => {
+    const rows = AREAS.map((area) => area.spots.map((s) => [s.place, s.pic.slice(2)].join(':')));
+    expect(rows).toEqual([
+      ['1:store-1', '2:diner', '15:salon', '17:pharmacy', '9:izakaya', '16:bank'],
+      ['6:home', '3:park', '5:clinic', '18:post', '12:agency', '8:police'],
+      ['4:station', '11:civic', '7:office', '10:phonebooth', '13:meeting', '14:switchboard'],
+    ]);
+    const shop = spotOf('1')!;
+    expect(shop.x).toBeLessThan(50);
+    expect(shop.base).toBe(Math.min(...AREAS[0].spots.map(s => s.base)));
+  });
   it('App 里的每个地方，要么在地图上，要么写明不上地图；不会两边都在', () => {
     for (const p of OFF_MAP) { expect(places, p).toContain(p); expect(spotOf(p), p).toBeUndefined(); expect(areaOf(p), p).toBeUndefined(); }
     expect([...spots.map((s) => s.place), ...OFF_MAP].sort()).toEqual([...places].sort());
@@ -67,7 +78,7 @@ describe('图鉴的地图', () => {
   it('这些图用到才下：不在「存到手机」每次都带的那一批里', () => {
     expect(pictures.filter((f) => f.startsWith('m-'))).toEqual([]);
   });
-  it('「我的」页「图鉴」那一行的小图 i-atlas：跟别的 i- 一样 264 见方、透明底；是固定的小图，断网也带着', () => {
+  it('图鉴的小图 i-atlas：跟别的 i- 一样 264 见方、透明底；是固定的小图，断网也带着', () => {
     const s = shape('i-atlas'); expect([s.w, s.h, s.alpha]).toEqual([264, 264, true]); expect(s.bytes).toBeLessThanOrEqual(36_000);
     expect(pictures).toContain('i-atlas.webp');
   });
