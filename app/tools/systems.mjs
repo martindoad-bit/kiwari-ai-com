@@ -30,7 +30,7 @@ export const releases = () => {
   for (const [v, h] of Object.entries(old)) if (/^v\d/.test(v) && !out.some((x) => x[0] === v)) out.push([v, h]);
   return out;
 };
-/** 纪律的版本（docs/系统.md「七条」末尾那一行）：「第 N 版 · 暗号」。给提交号，就看那个提交里写的；没有这一行就是 null */
+/** 纪律的版本（docs/系统.md「八条」末尾那一行）：「第 N 版 · 暗号」。给提交号，就看那个提交里写的；没有这一行就是 null */
 export const ruleOf = (commit) => {
   let doc = ''; try { doc = commit ? git(`show ${commit}:${abs('docs/系统.md')}`).join('\n') : fs.readFileSync(path.join(ROOT, 'docs/系统.md'), 'utf8'); } catch { return null; }
   return /^纪律版本：(第 \d+ 版 · \S+)$/m.exec(doc)?.[1] ?? null;

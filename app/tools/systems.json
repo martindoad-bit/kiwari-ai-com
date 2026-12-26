@@ -81,7 +81,7 @@
    "name": "离线",
    "group": "能力",
    "layer": 4,
-   "paths": "^src/offline|^tools/(sw\\.|offline)|^src/world/saved|^src/data/sizes|^src/pages/packs"
+   "paths": "^src/offline|^src/install\\.ts|^tools/(sw\\.|offline)|^src/world/saved|^src/data/sizes|^src/pages/packs"
   },
   {
    "name": "录音听写",
@@ -211,6 +211,7 @@
   "说明": "只许变少。少了就把数改小；想改大，先问用户。116→102 是把三个文件的归属写对了（装页面的包归外壳、搜索的声音归查词搜索），不是还了账；102→104 是检查变严了（认双引号和 import()），不是新伸的手"
  },
  "rules": {
-  "3": "d826eb82"
+  "3": "d826eb82",
+  "4": "c3c7a420"
  }
 }

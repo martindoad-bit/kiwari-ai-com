@@ -42,7 +42,7 @@ if (args.includes('--commits')) {
     if (!ok) wrong++;
     console.log(`${ok ? '　' : '✗'} ${c.slice(0, 8)} ${title.slice(0, 50)}${why.length ? `　← ${why.join('；')}${ok ? '（领头的核过）' : ''}` : ''}`);
   }
-  if (wrong) { console.error(`\n${wrong} 个提交不合规矩：一个提交只属于一个系统，标题写【系统名】做了什么，说明里带一行纪律版本（在 docs/系统.md「七条」末尾）`); process.exit(1); }
+  if (wrong) { console.error(`\n${wrong} 个提交不合规矩：一个提交只属于一个系统，标题写【系统名】做了什么，说明里带一行纪律版本（在 docs/系统.md「八条」末尾）`); process.exit(1); }
   console.log(list.length ? '\n每个提交都只属于一个系统，都报过到' : '没有要核对的提交'); process.exit(0);
 }
 const files = [...new Set([...git(`diff --no-renames --name-only ${base}`), ...git('ls-files -o --exclude-standard')])].map(rel);
