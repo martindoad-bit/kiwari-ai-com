@@ -41,8 +41,9 @@
 /* 卡 */
 .at-card{display:flex;flex-direction:column;align-items:center;gap:14px;padding-top:4px}
 .at-pic{display:block;width:min(100%,168px);aspect-ratio:1;border-radius:18px;background:var(--light)} .at-pic img{width:100%;height:100%;object-fit:contain}
-/* 短的一句摆中间；长的占满，从左边写起 */
-.at-next{width:fit-content;max-width:100%;font-size:calc(16px*var(--fz));line-height:1.6}
+/* 画面跟着图，居中（雾的两句各占一行）；下一阶段隔一条虚线，从左边写起 */
+.at-say{font-size:calc(16px*var(--fz));line-height:1.6;text-align:center;text-wrap:balance}
+.at-next{width:100%;padding-top:12px;border-top:1.5px dashed var(--dash);font-size:calc(15px*var(--fz));line-height:1.6}
 .at-pic.mist{aspect-ratio:2;background:none;min-height:0;overflow:hidden}
 .at-pic.mist img{object-fit:cover}
 .at-level{gap:.4em;font-weight:700}
@@ -51,6 +52,8 @@
 @media(max-height:670px) and (max-width:780px){
   .atlas .ca-top{min-height:32px}
   .atlas,.at-in{gap:8px}
+  /* 矮屏：图小一点，按钮不用滚就看得见 */
+  .at-pic:not(.mist){width:112px} .at-card{gap:10px}
 }
 @media(min-width:781px){.atlas{--at-rest:calc(244px + var(--at-hint))}}
 @media(prefers-reduced-motion:reduce){.at-map,.at-spot>img.new{animation:none}.at-fog.lift,.at-spot>img.old{display:none}.at-spot{transition:none}}

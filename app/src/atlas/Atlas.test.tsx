@@ -57,11 +57,14 @@ const areaIn = (html: string) => /<button[^>]*aria-checked="true"[^>]*>([^<]*)<\
 const pics = (html: string) => [...html.matchAll(/<img[^>]*src="([^"]*)"/g)].map((m) => m[1]);
 /** 一张卡 */
 const cardOf = (app: App, place: string, got: 0 | 1 | 2 | 3, learn: Learn) => renderToStaticMarkup(createElement(app.Card, { place, got, learn, onClose: () => {} }));
-/** 卡上那一句 */
-const sayIn = (html: string) => /<p class="at-next[^"]*"[^>]*>(.*?)<\/p>/.exec(html)?.[1].replace(/<[^>]+>/g, '');
+const plain = (html: string) => html.replace(/<[^>]+>/g, '');
+/** 卡上画面的那几行：雾的两句，或者现在这个样子的一句 */
+const sayIn = (html: string) => { const m = /<p class="at-say">.*?<\/p>|<div class="at-say">.*?<\/div>/.exec(html)?.[0]; return m ? [...m.matchAll(/<p[^>]*>(.*?)<\/p>/g)].map((x) => plain(x[1])) : []; };
+/** 卡上「下一阶段」那一块：标题、怎么来 */
+const nextIn = (html: string) => { const m = /<div class="at-next">(.*?)<\/div>/.exec(html)?.[1]; if (!m) return null; const [title, how] = [...m.matchAll(/<p[^>]*>(.*?)<\/p>/g)].map((x) => plain(x[1])); return { title, how }; };
 const storeArea = AREAS.find((a) => a.spots.some(({ place }) => place === '1'))!;
 const ordinary = storeArea.spots.filter((s) => !s.levels)[0];
-const fogLabels = (area: typeof storeArea) => area.spots.map((_, i) => `${atlas.fog} ${i + 1}`);
+const fogLabels = (area: typeof storeArea) => area.spots.map((_, i) => atlas.fogAt(i + 1));
 const countStars = (html: string) => [...html.matchAll(/lucide-star\b/g)].length;
 
 beforeEach(() => {
@@ -143,15 +146,17 @@ describe('地图：画出来的永远是得过的', () => {
       const app = await start(undefined, Object.fromEntries(here.map((s) => [s.place, A(1)])));
       const html = enter(app), spots = spotsIn(html);
       expect(spots.filter((s) => !s.fog).map((s) => [s.tag, s.pics])).toEqual(here.map((s) => [signs[Number(s.place)], [picUrl(s.pic)]]));
+      // 不分几个样子的地方，读屏只念名字，不念星
+      for (const s of here) if (!s.levels) expect(spots.find((x) => x.tag === signs[Number(s.place)])!.label).toBe(atlas.spot(signs[Number(s.place)]));
       expect(spots.filter((s) => s.fog).map((s) => [s.tag, s.pics])).toEqual([[undefined, []], [undefined, []], [undefined, []]]);
       expect(countStars(html)).toBe(here.some((s) => s.place === '1') ? 1 : 0);
     }
   });
-  it('便利店得过几星就是第几个样子，读屏念那个样子的名字', async () => {
+  it('便利店得过几星就是第几个样子，读屏念那个样子的名字和几颗星', async () => {
     for (const lv of [1, 2, 3] as const) {
       const app = await start(undefined, { 1: A(lv) }), shop = spotsIn(enter(app)).find((s) => s.tag === signs[1])!;
       expect(shop.pics).toEqual([picUrl(`m-store-${lv}`)]); expect(countStars(draw(app))).toBe(lv);
-      expect(shop.label).toBe(atlas.spot(signs[1], true, atlas.levels['1']![lv - 1]));
+      expect(shop.label).toBe(atlas.spot(signs[1], atlas.levels['1']![lv - 1], lv));
     }
   });
   it('星还没给的那一回，画的是雾，不是现算的；给了再画，才是房子', async () => {
@@ -258,14 +263,14 @@ describe('全是雾的时候，地图下面的一句', () => {
 describe('卡', () => {
   it('盖着雾的：只有雾和通用提示，读屏和视觉都不揭晓地点', async () => {
     const app = await start(), html = cardOf(app, '4', 0, emptyLearn());
-    expect(html).toContain(`aria-label="${atlas.fog}"`); expect(html).not.toContain(signs[4]);
+    expect(html).toContain(`aria-label="${atlas.unvisited}"`); expect(html).not.toContain(signs[4]);
     expect(pics(html)).toEqual([picUrl(FOG)]);
-    expect(sayIn(html)).toBe(atlas.next('4', (await import('./stars')).starsOf(emptyLearn(), '4'), 0));
+    expect(sayIn(html)).toEqual([...atlas.mist]); expect(nextIn(html)).toBeNull();
     expect(html).toContain(`href="#${pathOf(4)}"`); expect(html).toContain(`>${atlas.go}</a>`);
   });
-  it('来过的平常地方：名字、房子、去这里；没有那一句', async () => {
+  it('来过的平常地方：名字、房子、按钮；没有画面，也没有下一阶段', async () => {
     const l = been(emptyLearn(), 4), app = await start(l), html = cardOf(app, '4', 1, l);
-    expect(pics(html)).toEqual([picUrl('m-station')]); expect(sayIn(html)).toBeUndefined();
+    expect(pics(html)).toEqual([picUrl('m-station')]); expect(sayIn(html)).toEqual([]); expect(nextIn(html)).toBeNull();
     expect(html).toContain(`href="#${pathOf(4)}"`);
   });
   it('每个地方的卡只有一个入口，雾中和到访以后都能进，雾中绝不露名', async () => {
@@ -274,7 +279,7 @@ describe('卡', () => {
       for (const got of [0, 1] as const) {
         const html = cardOf(app, place, got, emptyLearn()), title = signs[Number(place)];
         expect(html, place).toContain(`href="#${pathOf(Number(place))}"`);
-        expect(html, place).toContain(`<h2 class="h2">${got ? title : atlas.fog}</h2>`);
+        expect(html, place).toContain(`<h2 class="h2">${got ? title : atlas.unvisited}</h2>`);
         if (!got) expect(html).not.toContain(title);
         expect(countStars(html)).toBe(place === '1' ? got : 0);
         expect([...html.matchAll(/class="btn primary/g)]).toHaveLength(1);
@@ -290,15 +295,25 @@ describe('卡', () => {
       for (const [i, n] of names.entries()) expect(html.replace(/<[^>]+>/g, "").includes(n)).toBe(i + 1 === got);
     }
   });
-  it('便利店那一句：只说下一步，三星不出，记录不全也不出', async () => {
-    const app = await start(), { starsOf } = await import('./stars');
-    const at = (l: Learn, got: 0 | 1 | 2 | 3) => sayIn(cardOf(app, '1', got, l));
-    for (const [l, got] of [[emptyLearn(), 0], [one(), 1], [two(), 2]] as const) {
-      expect(at(l, got)).toBeTruthy(); expect(at(l, got)).toBe(atlas.next('1', starsOf(l, '1'), got));
+  it('便利店的画面：得过几星就是哪一句，跟记录够不够没关系；雾的卡出的是雾', async () => {
+    const app = await start(), scenes = atlas.scenes['1']!;
+    for (const l of [emptyLearn(), one(), three()]) {
+      expect(sayIn(cardOf(app, '1', 0, l))).toEqual([...atlas.mist]);
+      for (const got of [1, 2, 3] as const) expect(sayIn(cardOf(app, '1', got, l))).toEqual([scenes[got - 1]]);
     }
-    expect(new Set([at(emptyLearn(), 0), at(one(), 1), at(two(), 2)]).size).toBe(3);
-    expect(at(three(), 3)).toBeUndefined();
-    expect(at(one(), 3)).toBeUndefined();
+  });
+  it('便利店的下一阶段：单独一块，排在画面后面、按钮前面；一星说二星，二星说三星；雾里、三星、记录不全整块不出', async () => {
+    const app = await start(), { starsOf } = await import('./stars');
+    const at = (l: Learn, got: 0 | 1 | 2 | 3) => nextIn(cardOf(app, '1', got, l));
+    for (const [l, got] of [[one(), 1], [two(), 2]] as const) {
+      expect(at(l, got)).toBeTruthy(); expect(at(l, got)).toEqual(atlas.next('1', starsOf(l, '1'), got));
+      const html = cardOf(app, '1', got, l), order = ['at-level', 'at-say', 'at-next', 'btn primary'].map((c) => html.indexOf(`class="${c}`));
+      expect(order.every((x) => x > 0)).toBe(true); expect(order).toEqual([...order].sort((x, y) => x - y));
+    }
+    expect(at(one(), 1)).not.toEqual(at(two(), 2));
+    for (const [l, got] of [[emptyLearn(), 0], [three(), 3], [one(), 3], [emptyLearn(), 2]] as const) {
+      expect(at(l, got)).toBeNull(); expect(cardOf(app, '1', got, l)).not.toContain('at-next');
+    }
   });
   it('卡上只有一个绿按钮；没有这个地方就不出卡', async () => {
     const app = await start(), html = cardOf(app, '1', 1, one());

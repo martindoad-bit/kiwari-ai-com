@@ -111,7 +111,7 @@ export function Land({ area, got, seen, onShown, onOpen }: { area: Area; got(pla
       <img className="at-land" src={picUrl(area.pic)} alt="" draggable={false} onError={gone} />
       {area.spots.map((s, i) => {
         const lv = got(s.place), was = seen(s.place), fresh = lv > was, sign = lv ? signOf(Number(s.place)) : '';
-        const label = lv ? atlas.spot(sign, true, lookName(s.place, lv)) : `${atlas.fog} ${i + 1}`;
+        const label = lv ? atlas.spot(sign, lookName(s.place, lv), STARRED.includes(s.place) ? lv : 0) : atlas.fogAt(i + 1);
         return (
           <button key={s.place} type="button" className={cx('at-spot', !lv && 'fog')} style={boxOf(s)} aria-label={label} aria-haspopup="dialog" onClick={() => onOpen(s.place)}>
             {lv ? <img key={lookOf(s, lv)} className={cx(fresh && 'new')} src={picUrl(lookOf(s, lv))} alt="" draggable={false} onError={gone} /> : null}
@@ -136,17 +136,21 @@ function Stars({ place, got }: { place: string; got: Lv }) {
   return <span className="at-stars" aria-hidden="true">{Array.from({ length: got }, (_, i) => <Star key={i} />)}</span>;
 }
 
-/** 雾中不展示门牌和外观。点行动按钮才进入该地方。 */
+/**
+ * 一处的卡。雾中不展示门牌和外观，只有雾和 mist 两句；点行动按钮才进入该地方。
+ * 画面（scenes，写图里看得见的，跟着图居中）和升级（next，怎么到下一个样子，隔一条虚线、靠左）是两回事，分开摆；next 是 null 整块不出。
+ */
 export function Card({ place, got, learn, onClose }: { place: string; got: Lv; learn: Learn; onClose(): void }) {
-  const spot = spotOf(place), no = Number(place), name = lookName(place, got);
+  const spot = spotOf(place), no = Number(place), name = lookName(place, got), scene = got ? atlas.scenes[place]?.[got - 1] : undefined;
   if (!spot) return null;
-  const say = atlas.next(place, starsOf(learn, place), got);
+  const next = atlas.next(place, starsOf(learn, place), got);
   return (
-    <Sheet title={got ? signOf(no) : atlas.fog} onClose={onClose}>
+    <Sheet title={got ? signOf(no) : atlas.unvisited} onClose={onClose}>
       <div className="at-card">
         <span className={cx('at-pic', !got && 'mist')}><img src={picUrl(lookOf(spot, got))} alt="" draggable={false} onError={gone} /></span>
         {name ? <div className="at-level"><Stars place={place} got={got} /><Zh>{name}</Zh></div> : null}
-        {say ? <p className="at-next"><Zh>{say}</Zh></p> : null}
+        {!got ? <div className="at-say">{atlas.mist.map((m) => <p key={m}><Zh>{m}</Zh></p>)}</div> : scene ? <p className="at-say"><Zh>{scene}</Zh></p> : null}
+        {next ? <div className="at-next"><p><b><Zh>{next.title}</Zh></b></p><p className="muted small"><Zh>{next.how}</Zh></p></div> : null}
         <Link className="btn primary wide" to={pathOf(no)}>{atlas.go}</Link>
       </div>
     </Sheet>
