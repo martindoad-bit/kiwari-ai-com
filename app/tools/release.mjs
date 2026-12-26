@@ -59,4 +59,4 @@ fs.writeFileSync(path.join(REPO, 'sw.js'), fs.readFileSync(path.join(ROOT, 'tool
 for (const f of ['registerSW.js', ...fs.readdirSync(REPO).filter((x) => x.startsWith('workbox-'))]) fs.rmSync(path.join(REPO, f), { force: true });
 source();
 console.log('版本', version, '文件', files.length);
-console.log('提交的标题写：【检查发布】出包 V' + content + '（工具靠这个标题认版本，退回的时候用）');
+console.log('提交的标题写「【检查发布】出包 V17.x」，比上一版大一号（工具靠这个标题认版本，退回的时候用）');
