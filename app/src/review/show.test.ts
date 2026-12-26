@@ -2,6 +2,7 @@ import fs from 'node:fs';
 import { beforeAll, describe, expect, it, vi } from 'vitest';
 import leads from '../data/leads.json';
 import { getUnit, LONGS, UNITS } from '../content';
+import { review as words } from '../copy';
 import { addNote, dayNo, toggleLater } from '../engine';
 import { emptyLearn } from '../store/shape';
 import type { Learn, Note } from '../types';
@@ -76,7 +77,7 @@ describe('一张卡怎么来', () => {
   });
   it('报价钱的：第二次起放别处报的价，三个里选', async () => {
     const k = lineKey('1.1-01', 2); let l = lost(emptyLearn(), '1.1-01', 2, NOW); as(await show(k, {}, l), 'ear'); const seen = new Set<string>(); let at: string | undefined;
-    for (const d of [1, 4, 11]) { l = answer(l, k, d > 1 ? { ...pick(), at } : hear, on(d)); const x = as(await show(k, { now: on(d) }, l), 'pick'); at = lineOf(x); seen.add(x.said.ja); expect([x.kind, x.q, new Set(x.opts.map((o) => o.text)).size, x.opts.find((o) => o.right)?.text]).toEqual(['number', '多少钱？', 3, `${priceIn(x.said)} 日元`]); } expect(seen.size).toBe(3); expect([...seen]).not.toContain('はい、108円でーす。');
+    for (const d of [1, 4, 11]) { l = answer(l, k, d > 1 ? { ...pick(), at } : hear, on(d)); const x = as(await show(k, { now: on(d) }, l), 'pick'); at = lineOf(x); seen.add(x.said.ja); expect([x.kind, x.q, new Set(x.opts.map((o) => o.text)).size, x.opts.find((o) => o.right)?.text]).toEqual(['number', words.price.ask, 3, words.price.yen(priceIn(x.said)!)]); } expect(seen.size).toBe(3); expect([...seen]).not.toContain('はい、108円でーす。');
     expect([priceIn({ ja: 'はい、108円でーす。', zh: '好的，108 日元。' }), priceIn({ ja: '袋は1枚5円です。', zh: '袋子一个 5 日元。' })]).toEqual([108, null]);
     for (const n of [5, 100, 108, 2342, 90]) { const xs = nearby(n, 'a'); expect(new Set([n, ...xs]).size, String(n)).toBe(3); for (const x of xs) expect(String(x)).toHaveLength(String(n).length); }
   });
