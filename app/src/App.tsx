@@ -3,7 +3,7 @@ import { Search, X } from 'lucide-react';
 import { common } from './copy';
 import { FLAGS } from './flags';
 import { replace, usePath } from './router';
-import { stopOthers } from './audio';
+import { stopOthers, usePlaying } from './audio';
 import { useLearn, useLost } from './store';
 import { moved } from './moved';
 import { titleOf } from './title';
@@ -11,7 +11,7 @@ import { IconBtn, Link, Pix, Toaster } from './ui';
 import { Missing } from './pages/ca-kit';
 import BrokenNote from './pages/BrokenNote';
 import { openSearch } from './pages/search-key';
-import { deck } from './play/deck';
+import { deck, useDeck } from './play/deck';
 import MiniBar from './play/MiniBar';
 import { ErrorBoundary } from './ui/ErrorBoundary';
 import Home from './pages/Home';
@@ -71,10 +71,27 @@ function LostNote() {
   ) : null}</div>;
 }
 
+/**
+ * 窄着打开、后来拉宽的窗口：重开一次，换成手机大小的框（index.html 开头那段，宽不宽也是它说了算）。跟刷新一样，记录都在。
+ * 手上有事就先不动，等空下来：正在放声音、正在练、开着弹层、正在打字
+ */
+function Framed({ path }: { path: string }) {
+  const wide = (window as { wide?: MediaQueryList }).wide, { playing, loading } = useDeck(), one = usePlaying();
+  const busy = playing || loading || !!one || !!full(path.split('?')[0].split('/').filter(Boolean));
+  useEffect(() => {
+    if (!wide || busy) return;
+    const look = () => { if (wide.matches && !document.querySelector('[role=dialog]') && !document.activeElement?.matches('input,textarea')) location.reload(); };
+    const t = setTimeout(look, 400);
+    wide.addEventListener('change', look);
+    return () => { clearTimeout(t); wide.removeEventListener('change', look); };
+  }, [wide, busy, path]);
+  return null;
+}
+
 export default function App() {
   const { size } = useLearn().prefs, path = usePath();
   useEffect(() => { document.documentElement.dataset.size = String(size); }, [size]);
-  return <><ErrorBoundary at={path} onHome={() => { deck.clear(); replace('/'); }}><Pages /></ErrorBoundary><LostNote /><BrokenNote /></>;
+  return <><ErrorBoundary at={path} onHome={() => { deck.clear(); replace('/'); }}><Pages /></ErrorBoundary><LostNote /><BrokenNote /><Framed path={path} /></>;
 }
 
 function Pages() {
