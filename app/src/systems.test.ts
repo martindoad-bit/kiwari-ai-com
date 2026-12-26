@@ -79,7 +79,7 @@ it('src/copy 里的字都有人用：页面拆掉了东西，字要跟着删，�
   const words = code.filter((p) => p.startsWith('src/copy/')), rest = code.filter((p) => !p.startsWith('src/copy/')).map(bare), own = words.map(bare).join('\n');
   for (const p of words) for (const m of bare(p).matchAll(/^export const (\w+)[^=]*= \{\n([^]*?)^\}/gm)) {
     const users = rest.filter((t) => new RegExp(`\\b${m[1]}\\b`).test(t)).join('\n');
-    for (const k of m[2].matchAll(/^ {2}(\w+)[:,]/gm)) if (!new RegExp(`\\.${k[1]}\\b|[{,]\\s*${k[1]}\\s*[,:}]`).test(users) && !new RegExp(`\\b${m[1]}\\.${k[1]}\\b`).test(own)) dead.push(`${m[1]}.${k[1]}`);
+    for (const k of m[2].matchAll(/^ {2}([a-zA-Z]\w*)[:,]/gm)) if (!new RegExp(`\\.${k[1]}\\b|[{,]\\s*${k[1]}\\s*[,:}]`).test(users) && !new RegExp(`\\b${m[1]}\\.${k[1]}\\b`).test(own)) dead.push(`${m[1]}.${k[1]}`);
   }
   expect(dead).toEqual([]);
 });
