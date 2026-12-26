@@ -1,22 +1,23 @@
 // 【系统：页·图鉴】只读学习记录；除了给星（store/awards 的 award），这一页什么都不写。先读 docs/系统.md。
 /**
- * 图鉴 /atlas：从「我的」进来的一张竖着的地图。三片街区，每片六处；没来过的盖着雾，来过了露出房子，便利店有三个样子。
+ * 图鉴 /atlas：独立入口，竖着的地图。三片街区，每片六处；没来过的盖着雾，来过了露出房子，便利店有三个样子。
  * 看了地图不算学过：这一页不改学习记录、不碰复习，不催、不锁。
  * 几颗星是 atlas/stars.ts 算的；得过的另存在 store/awards.ts，只升不降。画出来的永远是得过的，不是现算的。
  * 摆在哪、用哪张图只听 world/atlas.ts 的；图按地址取（picUrl），不 import。字都在 copy/atlas.ts。
- * 图取不到：那一处照样占着地方、有名字、点得动；底图取不到，六块地还在。
+ * 图取不到：那一处仍能点，已到访的保留名字；底图取不到，六块地还在。
  * 一处都没来过的时候，地图下面有一句小字（atlas.hint）：全是雾，看不出云点得动。
  */
-import { useEffect, useMemo, useState, type CSSProperties, type SyntheticEvent } from 'react';
+import { CircleHelp, Star } from 'lucide-react';
+import { useEffect, useMemo, useRef, useState, type CSSProperties, type SyntheticEvent } from 'react';
 import { atlas } from '../copy';
-import { Top, useKept } from '../pages/ca-kit';
+import { useKept } from '../pages/ca-kit';
 import { useLearn } from '../store';
 import { award, getAwards, useAwards, type Awards } from '../store/awards';
 import type { Learn } from '../types';
 import { Link, Seg, Sheet, Zh } from '../ui';
 import { pathOf, signOf } from '../world';
 import { AREAS, FOG, lookOf, picUrl, spotOf, type Area, type Spot } from '../world/atlas';
-import { RULE, starsOf } from './stars';
+import { RULE, STARRED, starsOf } from './stars';
 import './Atlas.css';
 
 type Lv = 0 | 1 | 2 | 3;
@@ -41,6 +42,9 @@ export function settle(learn: Learn, now: number): void {
 /** 一进来停在哪一片：有来过的地方的第一片；都没来过，第一片。been：这个地方来过没有 */
 export const startAt = (been: (place: string) => boolean): Area['id'] => (AREAS.find((a) => a.spots.some((s) => been(s.place))) ?? AREAS[0]).id;
 
+// 只在本次打开 App 期间记住上次看哪一片。浏览器后退时优先还原那一页的选择。
+let lastArea: Area['id'] | undefined;
+
 export default function Atlas() {
   const learn = useLearn(), awards = useAwards();
   // award() 会马上通知页面，不能在画的当中调
@@ -51,21 +55,45 @@ export default function Atlas() {
    */
   const [seen, setSeen] = useState<Record<string, Lv>>(() => Object.fromEntries(SPOTS.map((s) => [s.place, gotOf(awards, s.place)])));
   const shown = (place: string) => setSeen((m) => ({ ...m, [place]: gotOf(getAwards(), place) }));
-  /** 刚听完就进来的：星要等上面那一步才给，可是停在哪一片、要不要那句小字现在就要定，所以两边都看 */
-  const been = useMemo(() => new Set(SPOTS.filter((s) => gotOf(awards, s.place) > 0 || starsOf(learn, s.place).been).map((s) => s.place)), [learn, awards]);
-  const first = startAt((p) => been.has(p)), none = been.size === 0;
-  // 自己挑过的记在这一条返回记录里：从地方页回来，还是刚才那一片
-  const [picked, pick] = useKept<Area['id'] | null>('atArea', null), [open, setOpen] = useState<string | null>(null);
-  const area = AREAS.find((a) => a.id === picked) ?? AREAS.find((a) => a.id === first)!;
+  // 只在进入页面时选一次。新解雾或升星优先，结算后不能跳回第一片。
+  const [kept, keep] = useKept<Area['id'] | undefined>('atArea', lastArea);
+  const [area, choose] = useState(() => {
+    const pending = (a: Area) => a.spots.some(({ place }) => starsOf(learn, place).lv > gotOf(awards, place));
+    const prior = AREAS.find((a) => a.id === kept);
+    const first = startAt((p) => gotOf(awards, p) > 0);
+    return (prior && pending(prior) ? prior : AREAS.find(pending)) ?? prior ?? AREAS.find((a) => a.id === first)!;
+  });
+  useEffect(() => { lastArea = area.id; if (kept !== area.id) keep(area.id); }, [area, kept, keep]);
+  const none = useMemo(() => !SPOTS.some(({ place }) => gotOf(awards, place) || starsOf(learn, place).been), [learn, awards]);
+  const [open, setOpen] = useState<string | null>(null);
+  const pick = (id: Area['id']) => {
+    if (area.id === id) return;
+    // 动画没播完就离开，再回来也不重播。其他街区还没看过的变化留着。
+    setSeen((prev) => ({ ...prev, ...Object.fromEntries(area.spots.map(({ place }) => [place, gotOf(awards, place)])) }));
+    choose(AREAS.find((a) => a.id === id)!);
+  };
+  const start = useRef<{ x: number; y: number } | null>(null);
   return (
     <main className={cx('page atlas', none && 'hinted')}>
-      <Top title={atlas.title} to="/me" />
+      <header className="ca-top"><h1>{atlas.title}</h1></header>
       <div className="at-in">
         <Seg<Area['id']> label={atlas.pick} value={area.id} options={AREAS.map((a) => ({ v: a.id, name: atlas.areas[a.id] }))} onPick={pick} />
-        <Land key={area.id} area={area} got={(p) => gotOf(awards, p)} seen={(p) => seen[p] ?? 0} onShown={shown} onOpen={setOpen} />
-        {/* 三片加起来一处都没来过：整张图全是雾，说一句雾怎么散。来过任何一处就不出 */}
-        {none ? <p className="at-hint muted small"><Zh>{atlas.hint}</Zh></p> : null}
+        <div className="at-swipe"
+          onTouchStart={({ touches: t }) => { start.current = t.length === 1 ? { x: t[0].clientX, y: t[0].clientY } : null; }}
+          onTouchCancel={() => { start.current = null; }}
+          onTouchEnd={({ changedTouches: t }) => {
+            const from = start.current; start.current = null;
+            if (!from || !t.length) return;
+            const dx = t[0].clientX - from.x, dy = t[0].clientY - from.y;
+            if (Math.abs(dx) < Math.max(44, 1.5 * Math.abs(dy))) return;
+            const next = AREAS[AREAS.indexOf(area) - Math.sign(dx)];
+            if (next) pick(next.id);
+          }}>
+          <Land key={area.id} area={area} got={(p) => gotOf(awards, p)} seen={(p) => seen[p] ?? 0} onShown={shown} onOpen={setOpen} />
+        </div>
       </div>
+      {/* 三片加起来一处都没来过：整张图全是雾，说一句雾怎么散。来过任何一处就不出 */}
+      {none ? <p className="at-hint muted small"><Zh>{atlas.hint}</Zh></p> : null}
       {open ? <Card place={open} got={gotOf(awards, open)} learn={learn} onClose={() => setOpen(null)} /> : null}
     </main>
   );
@@ -81,16 +109,20 @@ export function Land({ area, got, seen, onShown, onOpen }: { area: Area; got(pla
       {/* 垫在最底下的六块地：底图还没到、取不到的时候，位置都在 */}
       {area.spots.map((s) => <i key={s.place} className="at-plot" style={boxOf(s)} />)}
       <img className="at-land" src={picUrl(area.pic)} alt="" draggable={false} onError={gone} />
-      {/* 没来过的盖着雾；刚来过的，雾还在，正在散。一团一团错开朝向（flip），不是一个模子印的；朝哪边只看它是第几处，旁边的散了它不跟着翻 */}
-      <Haze fogs={area.spots.flatMap((spot, i) => (!got(spot.place) || !seen(spot.place) ? [{ spot, lift: got(spot.place) > 0, flip: (i + (i >> 1)) % 2 === 1 }] : []))} onEnd={onShown} />
-      {area.spots.map((s) => {
-        const lv = got(s.place), was = seen(s.place), fresh = lv > was, sign = signOf(Number(s.place)), pic = lookOf(s, lv);
+      {area.spots.map((s, i) => {
+        const lv = got(s.place), was = seen(s.place), fresh = lv > was, sign = lv ? signOf(Number(s.place)) : '';
+        const label = lv ? atlas.spot(sign, true, lookName(s.place, lv)) : `${atlas.fog} ${i + 1}`;
         return (
-          <button key={s.place} type="button" className={cx('at-spot', !lv && 'fog')} style={boxOf(s)} aria-label={atlas.spot(sign, lv > 0, lookName(s.place, lv))} aria-haspopup="dialog" onClick={() => onOpen(s.place)}>
-            {lv ? <img key={pic} className={cx(fresh && 'new')} src={picUrl(pic)} alt="" draggable={false} onError={gone} /> : null}
-            {/* 换了样子的：旧的那张盖在上面，慢慢淡掉 */}
+          <button key={s.place} type="button" className={cx('at-spot', !lv && 'fog')} style={boxOf(s)} aria-label={label} aria-haspopup="dialog" onClick={() => onOpen(s.place)}>
+            {lv ? <img key={lookOf(s, lv)} className={cx(fresh && 'new')} src={picUrl(lookOf(s, lv))} alt="" draggable={false} onError={gone} /> : null}
             {was && fresh ? <img key={`was${was}`} className="old" src={picUrl(lookOf(s, was))} alt="" draggable={false} onError={gone} onAnimationEnd={() => onShown(s.place)} /> : null}
-            {lv ? <b>{sign}</b> : null}
+            {!lv || !was ? (
+              <span className={cx('at-fog', (i + (i >> 1)) % 2 === 1 && 'flip', fresh && 'lift')} aria-hidden="true" onAnimationEnd={(e) => { if (e.target === e.currentTarget) onShown(s.place); }}>
+                <img src={picUrl(FOG)} alt="" draggable={false} onError={gone} />
+                {!lv ? <CircleHelp /> : null}
+              </span>
+            ) : null}
+            {lv ? <span className="at-sign"><b>{sign}</b><Stars place={s.place} got={lv} /></span> : null}
           </button>
         );
       })}
@@ -98,57 +130,23 @@ export function Land({ area, got, seen, onShown, onOpen }: { area: Area; got(pla
   );
 }
 
-/** 一团雾里的几朵云，照图块的大小写：盖住那块地，往两边多出去一些 */
-const PUFFS: CSSProperties[] = [
-  { width: '104%', left: '-58%', top: '2%', transform: 'scaleX(-1)' },
-  { width: '100%', left: '52%', top: '-12%' },
-  { width: '148%', left: '-24%', top: '-20%' },
-];
-/** 挨着的两处：左右、上下算，斜对着的不算。数字是占底图宽的百分比（底图 2:3，高要乘 1.5） */
-const near = (a: Spot, b: Spot) => Math.hypot(a.x - b.x, (a.base - b.base) * 1.5) < 50;
-/**
- * 雾：没来过的每一处一团。挨着的两处都没来过，中间再补一朵，连成一片。
- * fogs：盖着雾的、正在散的（lift：已经来过了，正在散）。只是画，点不到
- */
-function Haze({ fogs, onEnd }: { fogs: { spot: Spot; lift: boolean; flip: boolean }[]; onEnd(place: string): void }) {
-  const fog = <img src={picUrl(FOG)} alt="" draggable={false} onError={gone} />;
-  return (
-    <div className="at-haze" aria-hidden="true">
-      {fogs.flatMap((a, i) => fogs.slice(i + 1).filter((b) => near(a.spot, b.spot)).map((b) => (
-        <span key={`${a.spot.place}+${b.spot.place}`} className={cx('at-fog', 'join', b.flip && 'flip', (a.lift || b.lift) && 'lift')} style={boxOf({ ...a.spot, x: (a.spot.x + b.spot.x) / 2, base: (a.spot.base + b.spot.base) / 2 })}>{fog}</span>
-      )))}
-      {fogs.map(({ spot, lift, flip }) => (
-        <span key={spot.place} className={cx('at-fog', flip && 'flip', lift && 'lift')} style={boxOf(spot)} onAnimationEnd={(e) => { if (e.target === e.currentTarget) onEnd(spot.place); }}>
-          {PUFFS.map((p, i) => <img key={i} src={picUrl(FOG)} alt="" draggable={false} style={p} onError={gone} />)}
-        </span>
-      ))}
-    </div>
-  );
+/** 只显示得过的星。没有多档规则的地方只挂门牌。 */
+function Stars({ place, got }: { place: string; got: Lv }) {
+  if (!got || !STARRED.includes(place)) return null;
+  return <span className="at-stars" aria-hidden="true">{Array.from({ length: got }, (_, i) => <Star key={i} />)}</span>;
 }
 
-/** 一张画：卡上的大图、那一排样子里的一格。取不到就只剩底下那块浅色 */
-const Pic = ({ pic }: { pic: string }) => <span className="at-pic"><img key={pic} src={picUrl(pic)} alt="" draggable={false} onError={gone} /></span>;
-
-/**
- * 点了一处出的卡：这是哪儿、画、下一步怎么来的一句（有才出）、去这里。
- * 有几个样子的地方（便利店），画换成并排的一排：雾和三个样子，到了的亮，没到的暗。
- * got：得过几星，画和亮到哪都按它
- */
+/** 雾中不展示门牌和外观。点行动按钮才进入该地方。 */
 export function Card({ place, got, learn, onClose }: { place: string; got: Lv; learn: Learn; onClose(): void }) {
-  const spot = spotOf(place), no = Number(place), names = atlas.levels[place];
-  const say = useMemo(() => atlas.next(place, starsOf(learn, place), got), [place, learn, got]);
+  const spot = spotOf(place), no = Number(place), name = lookName(place, got);
   if (!spot) return null;
-  const looks = spot.levels && names ? [{ lv: 0, pic: FOG, name: atlas.fog }, ...spot.levels.map((pic, i) => ({ lv: i + 1, pic, name: names[i] }))] : null;
+  const say = atlas.next(place, starsOf(learn, place), got);
   return (
-    <Sheet title={signOf(no)} onClose={onClose}>
+    <Sheet title={got ? signOf(no) : atlas.fog} onClose={onClose}>
       <div className="at-card">
-        {looks ? (
-          <ul className="at-looks">
-            {looks.map((x) => <li key={x.lv} className={x.lv > got ? 'yet' : undefined} aria-current={x.lv === got ? 'true' : undefined}><Pic pic={x.pic} /><span aria-hidden="true"><Zh>{x.name}</Zh></span><span className="vh">{atlas.look(x.name, x.lv <= got)}</span></li>)}
-          </ul>
-        ) : <Pic pic={lookOf(spot, got)} />}
-        {/* 那一句说的总是下一个样子怎么来：有一排样子的，小尖角指着它 */}
-        {say ? <p className={cx('at-next', looks && 'to')} style={looks ? { '--to': Math.min(got + 1, 3) } as CSSProperties : undefined}><Zh>{say}</Zh></p> : null}
+        <span className={cx('at-pic', !got && 'mist')}><img src={picUrl(lookOf(spot, got))} alt="" draggable={false} onError={gone} /></span>
+        {name ? <div className="at-level"><Stars place={place} got={got} /><Zh>{name}</Zh></div> : null}
+        {say ? <p className="at-next"><Zh>{say}</Zh></p> : null}
         <Link className="btn primary wide" to={pathOf(no)}>{atlas.go}</Link>
       </div>
     </Sheet>

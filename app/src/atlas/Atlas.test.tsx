@@ -13,7 +13,7 @@ import { dayNo } from '../engine/day';
 import type { Awards } from '../store/awards';
 import { emptyLearn } from '../store/shape';
 import type { Asked, Card as Kept, Learn, Tried } from '../types';
-import { AREAS, FOG, picUrl, spotOf } from '../world/atlas';
+import { AREAS, FOG, lookOf, picUrl, spotOf } from '../world/atlas';
 import { pathOf } from '../world/names';
 
 const KEY = 'kiwari.awards', FULL = 'kiwari.17', K16 = 'kiwari.16', K15 = 'kiwari.15';
@@ -51,7 +51,7 @@ const draw = (app: App) => { effects = []; return renderToStaticMarkup(createEle
 /** 进图鉴页：画一回，再把 effect 跑掉。返回的是头一回画的 */
 const enter = (app: App) => { const html = draw(app); for (const f of effects.splice(0)) f(); return html; };
 /** 地图上的几处：盖着雾没有、读屏念什么、用了哪几张图、名牌 */
-const spotsIn = (html: string) => [...html.matchAll(/<button[^>]*class="(at-spot[^"]*)"[^>]*aria-label="([^"]*)"[^>]*>(.*?)<\/button>/g)].map(([, cls, label, inner]) => ({ fog: cls.split(' ').includes('fog'), label, pics: [...inner.matchAll(/<img[^>]*src="([^"]*)"/g)].map((m) => m[1]), tag: /<b>([^<]*)<\/b>/.exec(inner)?.[1] }));
+const spotsIn = (html: string) => [...html.matchAll(/<button[^>]*class="(at-spot[^"]*)"[^>]*aria-label="([^"]*)"[^>]*>(.*?)<\/button>/g)].map(([, cls, label, inner]) => ({ fog: cls.split(' ').includes('fog'), label, pics: pics(inner).filter((pic) => pic !== picUrl(FOG)), tag: /<b>([^<]*)<\/b>/.exec(inner)?.[1] }));
 /** 分段上现在挑的是哪一片 */
 const areaIn = (html: string) => /<button[^>]*aria-checked="true"[^>]*>([^<]*)<\/button>/.exec(html)?.[1];
 const pics = (html: string) => [...html.matchAll(/<img[^>]*src="([^"]*)"/g)].map((m) => m[1]);
@@ -59,8 +59,10 @@ const pics = (html: string) => [...html.matchAll(/<img[^>]*src="([^"]*)"/g)].map
 const cardOf = (app: App, place: string, got: 0 | 1 | 2 | 3, learn: Learn) => renderToStaticMarkup(createElement(app.Card, { place, got, learn, onClose: () => {} }));
 /** 卡上那一句 */
 const sayIn = (html: string) => /<p class="at-next[^"]*"[^>]*>(.*?)<\/p>/.exec(html)?.[1].replace(/<[^>]+>/g, '');
-/** 卡上那一排样子：名字、暗着没有、读屏念什么、图 */
-const looksIn = (html: string) => [...html.matchAll(/<li\b([^>]*)>(.*?)<\/li>/g)].map(([, attrs, inner]) => ({ yet: /class="yet"/.test(attrs), now: /aria-current="true"/.test(attrs), pic: /<img[^>]*src="([^"]*)"/.exec(inner)?.[1], name: /<span aria-hidden="true">(.*?)<\/span><span class="vh">/.exec(inner)?.[1].replace(/<[^>]+>/g, ''), read: /<span class="vh">([^<]*)<\/span>/.exec(inner)?.[1] }));
+const storeArea = AREAS.find((a) => a.spots.some(({ place }) => place === '1'))!;
+const ordinary = storeArea.spots.filter((s) => !s.levels)[0];
+const fogLabels = (area: typeof storeArea) => area.spots.map((_, i) => `${atlas.fog} ${i + 1}`);
+const countStars = (html: string) => [...html.matchAll(/lucide-star\b/g)].length;
 
 beforeEach(() => {
   data = new Map(); wrote = []; hist = null;
@@ -109,10 +111,10 @@ describe('给星：进了页面才给，只升不降', () => {
     expect(app.getAwards()).toBe(had); expect(wrote).toEqual([]);
   });
   it('得过三星，记录后来空了（规矩改了、换了手机）：星不收回，画的还是三星的样子', async () => {
-    const app = await start(emptyLearn(), { 1: A(3), 4: A(1) });
+    const app = await start(emptyLearn(), { 1: A(3), [ordinary.place]: A(1) });
     const html = enter(app), by = Object.fromEntries(spotsIn(html).map((s) => [s.tag ?? '', s]));
-    expect(app.getAwards()).toEqual({ 1: A(3), 4: A(1) }); expect(wrote).toEqual([]);
-    expect(by[signs[1]].pics).toEqual([picUrl('m-store-3')]); expect(by[signs[4]].pics).toEqual([picUrl('m-station')]);
+    expect(app.getAwards()).toEqual({ 1: A(3), [ordinary.place]: A(1) }); expect(wrote).toEqual([]);
+    expect(by[signs[1]].pics).toEqual([picUrl('m-store-3')]); expect(by[signs[Number(ordinary.place)]].pics).toEqual([picUrl(ordinary.pic)]);
   });
   it('settle 只往上给：得过一星、现在够三星的给到三星，新来过的给一星，别的不动', async () => {
     const app = await start(been(three(), 4), { 1: A(1), 5: A(1) });
@@ -124,22 +126,31 @@ describe('给星：进了页面才给，只升不降', () => {
 });
 
 describe('地图：画出来的永远是得过的', () => {
-  it('全新的人：六处都在，都盖着雾，没有房子、没有名牌，读屏念得出是哪儿', async () => {
+  it('全新的人：六处都在，都盖着雾，没有房子、没有名牌，读屏按顺序区分六处，保留未知', async () => {
     const app = await start(), html = enter(app), spots = spotsIn(html);
     expect(spots.length).toBe(6);
     for (const s of spots) expect(s).toMatchObject({ fog: true, pics: [], tag: undefined });
-    expect(spots.map((s) => s.label)).toEqual(AREAS[0].spots.map((s) => atlas.spot(signs[Number(s.place)], false)));
+    expect(spots.map((s) => s.label)).toEqual(fogLabels(AREAS[0]));
+    expect(pics(html).filter((pic) => pic === picUrl(FOG))).toHaveLength(6);
+    expect(countStars(html)).toBe(0);
+    for (const s of AREAS[0].spots) expect(html).not.toContain(signs[Number(s.place)]);
     expect(html).toContain(picUrl(FOG)); expect(html).toContain(picUrl(AREAS[0].pic));
   });
   it('来过的：房子，下面挂着名牌；没来过的还是雾', async () => {
-    const app = await start(undefined, { 4: A(1), 1: A(1), 5: A(1) }), spots = spotsIn(enter(app));
-    expect(spots.filter((s) => !s.fog).map((s) => [s.tag, s.pics])).toEqual([[signs[4], [picUrl('m-station')]], [signs[1], [picUrl('m-store-1')]], [signs[5], [picUrl('m-clinic')]]]);
-    expect(spots.filter((s) => s.fog).map((s) => [s.tag, s.pics])).toEqual([[undefined, []], [undefined, []], [undefined, []]]);
+    for (const area of AREAS) {
+      hist = null;
+      const here = area.spots.slice(0, 3);
+      const app = await start(undefined, Object.fromEntries(here.map((s) => [s.place, A(1)])));
+      const html = enter(app), spots = spotsIn(html);
+      expect(spots.filter((s) => !s.fog).map((s) => [s.tag, s.pics])).toEqual(here.map((s) => [signs[Number(s.place)], [picUrl(s.pic)]]));
+      expect(spots.filter((s) => s.fog).map((s) => [s.tag, s.pics])).toEqual([[undefined, []], [undefined, []], [undefined, []]]);
+      expect(countStars(html)).toBe(here.some((s) => s.place === '1') ? 1 : 0);
+    }
   });
   it('便利店得过几星就是第几个样子，读屏念那个样子的名字', async () => {
     for (const lv of [1, 2, 3] as const) {
       const app = await start(undefined, { 1: A(lv) }), shop = spotsIn(enter(app)).find((s) => s.tag === signs[1])!;
-      expect(shop.pics).toEqual([picUrl(`m-store-${lv}`)]);
+      expect(shop.pics).toEqual([picUrl(`m-store-${lv}`)]); expect(countStars(draw(app))).toBe(lv);
       expect(shop.label).toBe(atlas.spot(signs[1], true, atlas.levels['1']![lv - 1]));
     }
   });
@@ -150,17 +161,22 @@ describe('地图：画出来的永远是得过的', () => {
     expect(spotsIn(draw(app)).filter((s) => !s.fog).map((s) => s.tag)).toEqual([signs[1]]);
   });
   it('刚升上来的（得过的比这一页上露出来的高）：房子出来了，那团雾还在、正在散；早就露出来的没有雾', async () => {
-    const app = await start(), got: Record<string, 0 | 1 | 2 | 3> = { 4: 1, 1: 1 }, seen: Record<string, 0 | 1 | 2 | 3> = { 4: 1 };
-    const html = renderToStaticMarkup(createElement(app.Land, { area: AREAS[0], got: (p) => got[p] ?? 0, seen: (p) => seen[p] ?? 0, onShown() {}, onOpen() {} }));
-    const fogs = [...html.matchAll(/<span class="(at-fog[^"]*)" style="([^"]*)"/g)].map(([, cls, style]) => ({ lift: cls.split(' ').includes('lift'), join: cls.split(' ').includes('join'), style }));
-    const at = (place: string) => { const s = spotOf(place)!; return `width:${s.width}%;left:${s.x}%;bottom:${100 - s.base}%`; };
-    expect(spotsIn(html).filter((s) => !s.fog).map((s) => s.tag)).toEqual([signs[4], signs[1]]);
-    // 便利店（刚升的）那一团在散；车站（早就露出来的）没有雾；别的四处照旧盖着，不散
-    expect(fogs.filter((f) => !f.join).map((f) => [f.style, f.lift])).toEqual(['2', '1', '3', '6', '5'].map((p) => [at(p), p === '1']));
-    expect(html).toMatch(/<img class="new" src="\.\/art\/m-store-1\.webp"/); expect(html).not.toMatch(/<img class="new" src="\.\/art\/m-station\.webp"/);
+    const app = await start(), got: Record<string, 0 | 1 | 2 | 3> = { [ordinary.place]: 1, 1: 1 }, seen: Record<string, 0 | 1 | 2 | 3> = { [ordinary.place]: 1 };
+    const html = renderToStaticMarkup(createElement(app.Land, { area: storeArea, got: (p) => got[p] ?? 0, seen: (p) => seen[p] ?? 0, onShown() {}, onOpen() {} }));
+    const fogs = [...html.matchAll(/<span class="(at-fog[^"]*)"/g)].map(([, cls]) => cls);
+    expect(spotsIn(html).filter((s) => !s.fog).map((s) => s.tag)).toEqual(storeArea.spots.filter((s) => got[s.place]).map((s) => signs[Number(s.place)]));
+    expect(fogs).toHaveLength(storeArea.spots.length - 1);
+    expect(fogs.every((f) => !f.includes('join'))).toBe(true);
+    expect(fogs.filter((f) => f.includes('lift'))).toHaveLength(1);
+    const buttons = [...html.matchAll(/<button[^>]*>(.*?)<\/button>/g)].map((m) => m[1]);
+    for (const [i, { place }] of storeArea.spots.entries()) {
+      expect(buttons[i].includes(picUrl(FOG))).toBe(!seen[place]);
+      expect(buttons[i].includes(' lift')).toBe(place === '1');
+      expect(buttons[i].includes('class="new"')).toBe(place === '1');
+    }
   });
   it('便利店换了样子（一星到三星）：没有雾，旧的那张盖在新的上面淡掉', async () => {
-    const app = await start(), html = renderToStaticMarkup(createElement(app.Land, { area: AREAS[0], got: (p) => (p === '1' ? 3 : 0), seen: (p) => (p === '1' ? 1 : 0), onShown() {}, onOpen() {} }));
+    const app = await start(), html = renderToStaticMarkup(createElement(app.Land, { area: storeArea, got: (p) => (p === '1' ? 3 : 0), seen: (p) => (p === '1' ? 1 : 0), onShown() {}, onOpen() {} }));
     expect(spotsIn(html).find((s) => !s.fog)!.pics).toEqual([picUrl('m-store-3'), picUrl('m-store-1')]);
     expect(html).toMatch(/<img class="old" src="\.\/art\/m-store-1\.webp"/); expect(html).not.toMatch(/at-fog[^"]* lift/);
   });
@@ -181,16 +197,28 @@ describe('一进来停在哪一片', () => {
     const app = await start();
     expect(areaIn(enter(app))).toBe(atlas.areas.riverside); expect(app.startAt(() => false)).toBe('riverside');
   });
-  it('有来过的地方的第一片：只去过银行，停在港口那一片；刚听完、星还没给的头一回也是', async () => {
-    const app = await start(been(emptyLearn(), 16)), html = draw(app);
-    expect(areaIn(html)).toBe(atlas.areas.harbor); expect(html).toContain(picUrl('m-harbor'));
-    expect(app.startAt((p) => p === '13' || p === '16')).toBe('harbor'); expect(app.startAt((p) => p === '14')).toBe('business');
+  it('第一次进来：只来过第二片，就在第二片；新变化优先于回退记录，给星后仍留在原处', async () => {
+    hist = { atArea: AREAS[0].id };
+    const area = AREAS[1], app = await start(been(emptyLearn(), Number(area.spots[0].place))), html = enter(app);
+    expect(areaIn(html)).toBe(atlas.areas[area.id]); expect(html).toContain(picUrl(area.pic));
+    expect(app.startAt((p) => area.spots.some((s) => s.place === p))).toBe(area.id);
+    expect(areaIn(draw(app))).toBe(atlas.areas[area.id]);
+    hist = null;
+    expect(areaIn(draw(app))).toBe(atlas.areas[area.id]);
   });
-  it('自己挑过的那一片记在返回记录里：从地方页回来还是它', async () => {
+  it('无变化时从地方页回来停在自己挑过的那一片；换标签再进图鉴也记得', async () => {
     hist = { atArea: 'business' };
-    const app = await start(one()), html = enter(app);
+    const app = await start(one(), { 1: A(1) }), html = enter(app);
     expect(areaIn(html)).toBe(atlas.areas.business); expect(html).toContain(picUrl('m-business'));
-    expect(spotsIn(html).map((s) => s.label)).toEqual(AREAS[2].spots.map((s) => atlas.spot(signs[Number(s.place)], false)));
+    expect(spotsIn(html).map((s) => s.label)).toEqual(fogLabels(AREAS[2]));
+    hist = null;
+    expect(areaIn(draw(app))).toBe(atlas.areas.business);
+  });
+  it('升星也算变化，优先回到便利店所在的街区', async () => {
+    hist = { atArea: 'business' };
+    const app = await start(two(), { 1: A(1) });
+    expect(areaIn(enter(app))).toBe(atlas.areas[storeArea.id]);
+    expect(draw(app)).not.toContain('at-fog lift');
   });
   it('三片都叫得出名字，分段上三个都在', async () => {
     const app = await start(), html = enter(app);
@@ -210,7 +238,7 @@ describe('全是雾的时候，地图下面的一句', () => {
     for (const id of ['harbor', 'business']) { hist = { atArea: id }; expect(hintIn(draw(app)), id).toBe(atlas.hint); }
   });
   it('来过任何一处就不出：哪怕眼前这一片六处全是雾', async () => {
-    const app = await start(undefined, { 16: A(1) });
+    const app = await start(undefined, { [AREAS[1].spots[0].place]: A(1) });
     hist = { atArea: 'riverside' };
     const html = enter(app);
     expect(spotsIn(html).every((s) => s.fog)).toBe(true); expect(areaIn(html)).toBe(atlas.areas.riverside);
@@ -228,42 +256,49 @@ describe('全是雾的时候，地图下面的一句', () => {
 });
 
 describe('卡', () => {
-  it('盖着雾的：名字、一团雾、怎么雾才散的那一句、去这里', async () => {
+  it('盖着雾的：只有雾和通用提示，读屏和视觉都不揭晓地点', async () => {
     const app = await start(), html = cardOf(app, '4', 0, emptyLearn());
-    expect(html).toContain(`aria-label="${signs[4]}"`); expect(html).toContain(`<h2 class="h2">${signs[4]}</h2>`);
+    expect(html).toContain(`aria-label="${atlas.fog}"`); expect(html).not.toContain(signs[4]);
     expect(pics(html)).toEqual([picUrl(FOG)]);
     expect(sayIn(html)).toBe(atlas.next('4', (await import('./stars')).starsOf(emptyLearn(), '4'), 0));
     expect(html).toContain(`href="#${pathOf(4)}"`); expect(html).toContain(`>${atlas.go}</a>`);
-    expect(looksIn(html)).toEqual([]);
   });
   it('来过的平常地方：名字、房子、去这里；没有那一句', async () => {
     const l = been(emptyLearn(), 4), app = await start(l), html = cardOf(app, '4', 1, l);
     expect(pics(html)).toEqual([picUrl('m-station')]); expect(sayIn(html)).toBeUndefined();
     expect(html).toContain(`href="#${pathOf(4)}"`);
   });
-  it('每个地方的卡都点得去那个地方', async () => {
+  it('每个地方的卡只有一个入口，雾中和到访以后都能进，雾中绝不露名', async () => {
     const app = await start();
-    for (const a of AREAS) for (const s of a.spots) { const html = cardOf(app, s.place, 0, emptyLearn()); expect(html, s.place).toContain(`href="#${pathOf(Number(s.place))}"`); expect(html, s.place).toContain(`<h2 class="h2">${signs[Number(s.place)]}</h2>`); }
-  });
-  it('便利店：并排四个样子，雾和三个名字；到了的亮，没到的暗，读屏念得出', async () => {
-    const shop = spotOf('1')!, names = [atlas.fog, ...atlas.levels['1']!], app = await start();
-    for (const got of [0, 1, 2, 3] as const) {
-      const looks = looksIn(cardOf(app, '1', got, emptyLearn()));
-      expect(looks.map((x) => x.pic)).toEqual([FOG, ...shop.levels!].map(picUrl));
-      expect(looks.map((x) => x.name)).toEqual(names);
-      expect(looks.map((x) => x.yet)).toEqual([0, 1, 2, 3].map((lv) => lv > got));
-      expect(looks.map((x) => x.now)).toEqual([0, 1, 2, 3].map((lv) => lv === got));
-      expect(looks.map((x) => x.read)).toEqual(names.map((n, lv) => atlas.look(n, lv <= got)));
+    for (const area of AREAS) for (const { place } of area.spots) {
+      for (const got of [0, 1] as const) {
+        const html = cardOf(app, place, got, emptyLearn()), title = signs[Number(place)];
+        expect(html, place).toContain(`href="#${pathOf(Number(place))}"`);
+        expect(html, place).toContain(`<h2 class="h2">${got ? title : atlas.fog}</h2>`);
+        if (!got) expect(html).not.toContain(title);
+        expect(countStars(html)).toBe(place === '1' ? got : 0);
+        expect([...html.matchAll(/class="btn primary/g)]).toHaveLength(1);
+      }
     }
   });
-  it('便利店那一句：说的是下一个样子怎么来，小尖角指着它；三个样子都到了就不出', async () => {
+  it('便利店：只露出当前样子、名字和对应的星，未到访时只有雾', async () => {
+    const shop = spotOf('1')!, names = atlas.levels['1']!, app = await start();
+    for (const got of [0, 1, 2, 3] as const) {
+      const html = cardOf(app, '1', got, emptyLearn());
+      expect(pics(html)).toEqual([picUrl(lookOf(shop, got))]);
+      expect(countStars(html)).toBe(got);
+      for (const [i, n] of names.entries()) expect(html.replace(/<[^>]+>/g, "").includes(n)).toBe(i + 1 === got);
+    }
+  });
+  it('便利店那一句：只说下一步，三星不出，记录不全也不出', async () => {
     const app = await start(), { starsOf } = await import('./stars');
-    const at = (l: Learn, got: 0 | 1 | 2 | 3) => { const html = cardOf(app, '1', got, l); return { say: sayIn(html), to: /--to:(\d)/.exec(html)?.[1], want: atlas.next('1', starsOf(l, '1'), got) }; };
-    for (const [l, got] of [[emptyLearn(), 0], [one(), 1], [two(), 2]] as const) { const x = at(l, got); expect(x.want).toBeTruthy(); expect(x.say).toBe(x.want); expect(x.to).toBe(String(got + 1)); }
-    expect(new Set([at(emptyLearn(), 0).say, at(one(), 1).say, at(two(), 2).say]).size).toBe(3);
-    expect(at(three(), 3)).toEqual({ say: undefined, to: undefined, want: null });
-    // 得过的比现在算出来的多：亮着的样子底下不写它还没到
-    expect(at(one(), 3).say).toBeUndefined();
+    const at = (l: Learn, got: 0 | 1 | 2 | 3) => sayIn(cardOf(app, '1', got, l));
+    for (const [l, got] of [[emptyLearn(), 0], [one(), 1], [two(), 2]] as const) {
+      expect(at(l, got)).toBeTruthy(); expect(at(l, got)).toBe(atlas.next('1', starsOf(l, '1'), got));
+    }
+    expect(new Set([at(emptyLearn(), 0), at(one(), 1), at(two(), 2)]).size).toBe(3);
+    expect(at(three(), 3)).toBeUndefined();
+    expect(at(one(), 3)).toBeUndefined();
   });
   it('卡上只有一个绿按钮；没有这个地方就不出卡', async () => {
     const app = await start(), html = cardOf(app, '1', 1, one());
@@ -275,7 +310,7 @@ describe('卡', () => {
 describe('图和颜色', () => {
   it('图都按地址取（picUrl），不 import：页面上出现的每一张都是 ./art/m-*.webp', async () => {
     const app = await start(undefined, { 1: A(2), 4: A(1) }), all = [...pics(enter(app)), ...pics(cardOf(app, '1', 2, emptyLearn())), ...pics(cardOf(app, '4', 1, emptyLearn()))];
-    expect(all.length).toBeGreaterThan(10);
+    expect(all.length).toBe(AREAS[0].spots.length + 3);
     for (const p of all) expect(p).toMatch(/^\.\/art\/m-[a-z0-9-]+\.webp$/);
     for (const f of ['./Atlas.tsx', './Atlas.css']) expect(readFileSync(new URL(f, import.meta.url), 'utf8'), f).not.toMatch(/\.(webp|png|jpe?g|svg|gif)\b|url\(/);
   });

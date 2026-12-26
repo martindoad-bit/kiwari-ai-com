@@ -5,32 +5,35 @@
 .atlas.hinted{--at-hint:calc(21px*var(--fz) + 12px)}
 .atlas .ca-top{margin-bottom:0}
 /* 屏幕不够高，地图连分段一起收窄，还是整张 2:3；再矮就让整页往下滚，不横着滚 */
-.at-in{display:flex;flex-direction:column;gap:10px} .at-in,.atlas .ca-top{width:min(100%,max(250px,(100dvh - var(--at-rest))*2/3));margin-inline:auto}
-/* 手机上返回还在老地方，不跟着地图往里收 */
+.at-in{display:flex;flex-direction:column;gap:10px} .at-in,.atlas .ca-top{width:min(100%,max(234px,(100dvh - var(--at-rest))*2/3));margin-inline:auto}
+/* 手机上标题和其他一级页面一样，不跟着地图往里收 */
 @media(max-width:780px){.atlas .ca-top{width:auto;margin-inline:0}}
 
 /* 地图：底图整张 2:3，上面的东西都按百分比摆（world/atlas.ts）。底图取不到，剩一块浅绿和六块地 */
 .at-map{position:relative;isolation:isolate;container-type:inline-size;aspect-ratio:2/3;overflow:hidden;border:2px solid var(--wood);border-radius:18px;box-shadow:var(--box);background:var(--light);animation:fade .16s}
 .at-land{position:absolute;inset:0;z-index:1;width:100%;height:100%;object-fit:cover}
-.at-plot,.at-fog,.at-spot{position:absolute;translate:-50% 0;aspect-ratio:1}
+.at-plot,.at-spot{position:absolute;translate:-50% 0;aspect-ratio:1}
 .at-plot::after{content:'';position:absolute;inset:44% 0 6%;border:2px dashed var(--edge);border-radius:14px;background:var(--soft)}
 
-/* 雾：垫一层把底下的画化开的，上面叠几朵云。云取不到，化开的那一层还在。flip：左右翻过来的那几团 */
-.at-haze{position:absolute;inset:0;z-index:2;pointer-events:none}
-.at-fog::before{content:'';position:absolute;inset:-16% -46% -20%;-webkit-backdrop-filter:blur(4px) saturate(.5) brightness(1.16);backdrop-filter:blur(4px) saturate(.5) brightness(1.16);-webkit-mask-image:radial-gradient(closest-side,var(--ink) 55%,transparent);mask-image:radial-gradient(closest-side,var(--ink) 55%,transparent)}
-.at-fog img{position:absolute;max-width:none;aspect-ratio:1;opacity:.94}
-.at-fog.flip{scale:-1 1}
-.at-fog.join::before{display:none} .at-fog.join img{width:180%;left:-40%;top:-30%}
-.at-fog.lift{animation:at-lift 1.3s ease-in .25s both}
-@keyframes at-lift{to{opacity:0;transform:scale(1.18)}}
+/* 每块地只盖一团雾。按钮外溢的云也能点，透明处不额外叠图。 */
+.at-swipe{touch-action:pan-y pinch-zoom}
+.at-spot{z-index:2;border-radius:14px;transition:translate .12s}
+.at-spot>img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
+.at-fog{position:absolute;inset:15% -22.5% -3%;display:grid;place-items:center}
+.at-fog img{position:absolute;max-width:none;width:100%;height:200%;pointer-events:none}
+.at-fog.flip img{scale:-1 1}
+.at-fog svg{position:relative;width:clamp(20px,6cqw,28px);height:auto;color:var(--wood);fill:var(--cream);border-radius:50%;box-shadow:0 1px var(--rim)}
+.at-fog.lift{animation:at-lift .72s ease-out .18s both;pointer-events:none}
+.at-spot>img.new{animation:fade .55s .1s both}
+.at-spot>img.old{animation:at-lift .72s ease-out .18s both}
+@keyframes at-lift{to{opacity:0;transform:translateY(-12%) scale(1.08)}}
 
-/* 一处：房子，名牌挂在图块高度 91% 的地方。盖着雾的是空的，照样点得动 */
-.at-spot{z-index:3;border-radius:14px;transition:translate .1s}
-.at-spot img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
-.at-spot img.new{animation:fade .7s .2s both} .at-spot img.old{animation:at-lift 1s ease-in .2s both}
-.at-spot b{position:absolute;top:91%;left:50%;translate:-50% 0;padding:.08em .5em .12em;border:1.5px solid var(--wood);border-radius:.45em;background:var(--cream);box-shadow:0 1.5px var(--rim);color:var(--ink);font-size:12px;font-size:calc(clamp(11px,3.5cqw,16px)*min(var(--fz),1.16));font-weight:700;line-height:1.4;white-space:nowrap}
+.at-sign,.at-stars,.at-level{display:flex;align-items:center;justify-content:center}
+.at-sign{position:absolute;top:89%;left:50%;translate:-50% 0;gap:.25em;padding:.1em .5em .13em;border:1.5px solid var(--wood);border-radius:.48em;background:var(--cream);box-shadow:0 1.5px var(--rim);color:var(--ink);font-size:calc(clamp(11px,3.5cqw,16px)*min(var(--fz),1.16));line-height:1.4;white-space:nowrap}
+.at-sign b{font-weight:700}
+.at-stars svg{width:1em;height:1em;fill:var(--me);color:var(--wood);stroke-width:1.8}
 .at-spot:active{translate:-50% 2px}
-@media(hover:hover){.at-spot:hover img{translate:0 -3px}}
+@media(hover:hover) and (prefers-reduced-motion:no-preference){.at-spot:hover>img,.at-spot:hover .at-fog svg{translate:0 -3px}}
 
 /* 一处都没来过的时候，地图下面的一句小字：样子是零件的 .muted .small，这里只管摆中间 */
 .at-hint{margin-top:2px;line-height:1.5;text-align:center;text-wrap:balance}
@@ -40,16 +43,14 @@
 .at-pic{display:block;width:min(100%,168px);aspect-ratio:1;border-radius:18px;background:var(--light)} .at-pic img{width:100%;height:100%;object-fit:contain}
 /* 短的一句摆中间；长的占满，从左边写起 */
 .at-next{width:fit-content;max-width:100%;font-size:calc(16px*var(--fz));line-height:1.6}
-/* 有一排样子的：这一句装在一块浅底里，小尖角指着下一个样子（--to 是第几格，从 0 数） */
-.at-next.to{position:relative;align-self:stretch;width:auto;margin-top:-2px;padding:10px 14px 11px;text-wrap:balance;border:1.5px solid var(--line);border-radius:14px;background:var(--soft)}
-.at-next.to::before{content:'';position:absolute;top:-7px;left:calc((100% - 24px)/4*(var(--to) + .5) + 8px*var(--to));width:12px;height:12px;translate:-50% 0;rotate:45deg;border:inherit;border-width:1.5px 0 0 1.5px;border-radius:3px 0 0;background:inherit}
+.at-pic.mist{aspect-ratio:2;background:none;min-height:0;overflow:hidden}
+.at-pic.mist img{object-fit:cover}
+.at-level{gap:.4em;font-weight:700}
 .at-card .btn{min-height:calc(50px*var(--tap));font-size:calc(17px*var(--tap))}
-/* 便利店的四个样子：到了的亮，没到的暗 */
-.at-looks{align-self:stretch;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
-.at-looks li{display:flex;flex-direction:column;align-items:center;gap:5px;font-size:calc(13px*min(var(--fz),1.16));font-weight:700;line-height:1.3;text-align:center}
-.at-looks .at-pic{width:100%;border-radius:14px}
-.at-looks .yet{color:var(--muted)} .at-looks .yet .at-pic{background:var(--soft)} .at-looks .yet img{filter:grayscale(1);opacity:.42}
-.at-looks [aria-current] .at-pic{outline:2px solid var(--wood);box-shadow:var(--box)}
 
+@media(max-height:670px) and (max-width:780px){
+  .atlas .ca-top{min-height:32px}
+  .atlas,.at-in{gap:8px}
+}
 @media(min-width:781px){.atlas{--at-rest:calc(244px + var(--at-hint))}}
-@media(prefers-reduced-motion:reduce){.at-fog.lift,.at-spot img.old{display:none}}
+@media(prefers-reduced-motion:reduce){.at-map,.at-spot>img.new{animation:none}.at-fog.lift,.at-spot>img.old{display:none}.at-spot{transition:none}}
