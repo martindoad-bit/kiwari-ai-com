@@ -1,3 +1,4 @@
+// 【功能】
 /** 播放页中间：一句的工具、原文最后那一块 */
 import { common } from './common';
 
@@ -10,16 +11,17 @@ export const lines = {
   gap: (text: string) => `从这里放：${text}`,
   /** 一句的「⋯」（读屏），点出来的那几行上面也写它 */
   one: '这一句',
-  tools: { label: (n: number) => `第 ${n} 句`, other: names.other, keep: names.keep, kept: names.kept, dictate: '听写', record: names.record, ask: names.askWen, from: '从这句放', copy: '复制', copied: '已复制' },
+  tools: { label: (n: number) => `第 ${n} 句`, other: names.other, keep: names.keep, kept: names.kept, dictate: '听写', record: names.record, ask: names.askWen, from: '从这句播放', copy: '复制', copied: '已复制' },
 
   record: {
     title: names.record,
-    original: '听原句', start: '录音', stop: '停', again: '重录', mine: '听自己的', both: '轮着放',
+    original: '听原句', start: '录音', stop: '停', again: '重录', mine: '听录音', both: '轮流听',
     /** 录着的时候（读屏） */
     going: (sec: number) => `停，录了 ${sec} 秒`,
-    /** 第一次录之前说一声 */
+    /** 【提示】第一次录之前说一声 */
     note: '录音不上传，也不保存',
   },
+  /** 【学习】 */
   dictate: {
     title: '听写',
     /** 读屏 */
@@ -35,8 +37,9 @@ export const lines = {
   },
   others: {
     title: names.other,
-    answers: '可以这么答',
+    /** 【学习】 */
+    answers: '怎么答',
   },
-  /** 原文最后 */
-  tail: { picks: '这段常用的' },
+  /** 【学习】原文最后 */
+  tail: { picks: '常用表达' },
 };

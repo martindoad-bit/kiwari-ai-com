@@ -1,3 +1,4 @@
+// 【功能】
 /** 地方、一件事两页。每件事的短名在 things.ts */
 import { common } from './common';
 
@@ -9,16 +10,16 @@ export const signs: Record<number, string> = {
 };
 
 export const place = {
-  /** 没网，这里又一段都没下载 */
+  /** 【提示】没网，这里又一段都没下载 */
   off: '这里没下载，有网再来',
   /** 只有题的事，绿的大按钮：点了就是练，跟别处一个叫法 */
   start: common.names.drill,
   /** 问的都会了，又隔了几天 */
-  tryNew: '试 5 句没听过的',
+  tryNew: '试 5 个新句子',
   clips: '对话',
-  long: '长一点的',
-  /** 绿键底下那条「容易的 ／ 难一点的」（读屏） */
-  level: '听哪一堆',
+  long: '长对话',
+  /** 绿键底下那条「简单 ／ 稍难」（读屏） */
+  level: '对话难度',
   /** 读屏：旁边有樱花的 */
-  doneOf: (name: string) => `${name}，会了`,
+  doneOf: (name: string) => `${name}，${common.names.known}`,
 };

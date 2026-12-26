@@ -1,10 +1,11 @@
+// 【功能】
 /** 文桑：问文桑的弹层，搜索里的「问文桑怎么说」，和到处都用的几句（第一次发出去之前、没答上来） */
 import type { AiWhy, Preset, To } from '../ai';
 import { common } from './common';
 
 const { names } = common;
 
-/** 现成的问题。点了原样发出去，所以是用户在问 */
+/** 【学习】现成的问题。点了原样发出去，所以是用户在问 */
 const presets: Record<Exclude<Preset, 'others'>, string> = {
   open: '拆开讲讲', why: '为什么这么说', casual: '对熟人怎么说',
   natural: '这样说自然吗', polite: '更客气怎么说', plain: '更随便怎么说',
@@ -12,10 +13,10 @@ const presets: Record<Exclude<Preset, 'others'>, string> = {
   tone: '这是什么口气', join: '前面接什么', who: '对谁都能说吗', else: '还能怎么说',
   mean: '什么意思', when: '什么时候说', reply: '听到了怎么回',
 };
-/** 旁边就是「再试一次」。跟文桑说话、让他看看的时候也用，所以不写「问」 */
+/** 【提示】旁边就是「再试一次」。跟文桑说话、让他看看的时候也用，所以不写「问」 */
 const errors: Record<AiWhy, string> = {
-  offline: '没连上文桑',
-  slow: '等太久了',
+  offline: '没连上文桑，看看网络',
+  slow: '文桑太久没回答',
   busy: '现在人多，过一会儿再试',
   broken: '没答上来',
 };
@@ -29,16 +30,16 @@ export const ai = {
   who: '文桑，AI',
   /** 不放图的地方（看病、出事），头像上写一个字 */
   mark: '文',
-  written: 'AI 写的',
+  written: 'AI 生成',
 
   /** who 是说这句话的人 */
   presets: { ...presets, others: (who: string) => `${who || '别人'}还会怎么说` } as Record<Exclude<Preset, 'others'>, string> & { others: (who: string) => string },
   /** 读屏 */
-  presetsLabel: '现成的问题',
-  label: '问什么',
-  send: '问',
+  presetsLabel: '常见问题',
+  label: '想问的问题',
+  send: '提问',
   waiting: '文桑在写…',
-  stop: '不等了',
+  stop: '停止',
   /** 整个回答收起来 ／ 收了 */
   keep: names.keep,
   kept: names.kept,
@@ -47,9 +48,9 @@ export const ai = {
   errors,
   retry: common.retry,
 
-  /** 第一次发出去之前说一次。发什么改了，这句要一起改。设置里也用 */
-  consent: { title: names.wen, about: '文桑是 AI，会说错。你写的、说的，和正在听的对话，会发给 DeepSeek。', ok: '继续', no: '算了' },
+  /** 【提示】第一次发出去之前说一次。发什么改了，这句要一起改。设置里也用 */
+  consent: { title: names.wen, about: '文桑是 AI，会说错。你写的、说的，和正在听的对话，会发给 DeepSeek。', ok: '继续', no: '取消' },
 
-  /** 最适合对谁说 */
+  /** 【学习】最适合对谁说 */
   fits: { staff: '对店员、医生', close: '对熟人', boss: '对上司、客户' } satisfies Record<To, string>,
 };

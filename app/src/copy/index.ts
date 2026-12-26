@@ -15,4 +15,5 @@ export { practice } from './practice';
 export { records } from './records';
 export { settings } from './settings';
 export { atlas } from './atlas';
+export { install } from './install';
 export { title } from './title';

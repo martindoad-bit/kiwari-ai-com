@@ -1,3 +1,4 @@
+// 【功能】
 /** 复述（/tell/编号）：不看原文，用自己的话把这件事讲一遍 */
 import { common } from './common';
 
@@ -6,30 +7,37 @@ const { names } = common;
 export const tell = {
   title: names.retell,
   /** 场合下面的几个词（读屏） */
-  words: '用得上的词', shut: '盖上词', open: '掀开词',
+  words: '参考词', shut: '隐藏参考词', open: '显示参考词',
   hear: common.replay, hearStop: '停',
 
-  /** 框（读屏） */
+  /** 框（读屏）；批改里原来那句的前面也是它【学习】 */
   label: '你讲的',
-  speak: '说话', more: '接着说', stop: '说完了',
-  record: '录音', again: '重录', mine: '听自己的',
+  speak: '说话', more: '继续说', stop: '说完了',
+  record: '录音', again: '重录', mine: '听录音',
   restart: '重新讲',
-  check: '让文桑看看',
+  check: '让文桑批改',
   /** 只写了几个字 */
   short: '再多讲一两句',
 
-  /** 说话变成字之前写清。who：做浏览器的公司 */
+  /** 【提示】说话变成字之前写清。who：做浏览器的公司 */
   heardBy: common.mic.sent,
+  /** 【提示】 */
   recordNote: '录音不上传，也不保存',
+  /** 【提示】 */
   failed: '没听出来，再说一次',
-  denied: '麦克风没开，去浏览器设置里打开',
+  /** 【提示】 */
+  denied: '麦克风没开。去浏览器设置里打开，打字也行',
 
-  last: '上次讲的',
+  last: '上次的复述',
   seeing: '文桑在看…',
-  reached: { yes: '能听懂', part: '只听懂一部分', no: '不太听得懂' },
-  /** 后面接一句中文：对方会理解成什么 */
-  got: '听起来是说',
-  hard: '会听错的',
+  /** 【学习】说的是听的那个人 */
+  reached: { yes: '对方能听懂', part: '对方只能听懂一部分', no: '对方不太能听懂' },
+  /** 【学习】后面接一句中文：对方会理解成什么 */
+  got: '对方会理解成',
+  /** 【学习】 */
+  hard: '容易听错的地方',
+  /** 【学习】 */
   soft: '这样说更自然',
+  /** 【学习】 */
   whole: '整段可以这样讲',
 };
