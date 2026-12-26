@@ -27,9 +27,10 @@ const Search17 = lazyPage(tabs, 'Search'), Review = lazyPage(tabs, 'Review'), Me
 const Tell = lazyPage(work, 'Tell'), Talk = lazyPage(work, 'Talk'), Ask = lazyPage(work, 'Ask'), Say = lazyPage(work, 'Say'), Drill = lazyPage(work, 'Drill'), Try = lazyPage(work, 'Try'), BankPage = lazyPage(work, 'Bank'), ReviewGo = lazyPage(tabs, 'ReviewGo');
 
 const TABS = [
-  { to: '/', name: common.tabs.home, icon: 'map', on: (p: string) => p === '/' || /^\/(scene|unit|search)\b/.test(p) },
+  { to: '/', name: common.tabs.home, icon: FLAGS.atlas ? 'house' : 'map', on: (p: string) => p === '/' || /^\/(scene|unit|search)\b/.test(p) },
   { to: '/review', name: common.tabs.review, icon: 'notebook', on: (p: string) => p.startsWith('/review') },
-  { to: '/me', name: common.tabs.me, icon: 'satchel', on: (p: string) => /^\/(me|known|records|settings|downloads)/.test(p) || (FLAGS.atlas && p.startsWith('/atlas')) },
+  ...(FLAGS.atlas ? [{ to: '/atlas', name: common.names.atlas, icon: 'map', on: (p: string) => /^\/atlas(?:[/?]|$)/.test(p) }] : []),
+  { to: '/me', name: common.tabs.me, icon: 'satchel', on: (p: string) => /^\/(me|known|records|settings|downloads)/.test(p) },
 ];
 /** 占满整屏、不显示导航的页面 */
 function full(p: string[]) {
@@ -54,7 +55,7 @@ function normal(p: string[]) {
   if (p[0] === 'known') return <Known />;
   if (p[0] === 'records') return <Records />;
   if (p[0] === 'settings') return <SettingsPage />;
-  if (p[0] === 'atlas' && FLAGS.atlas) return <Atlas />; // 开关关了不登记：照不认识的网址办
+  if (p[0] === 'atlas' && FLAGS.atlas) return <Atlas />;
   return p.length ? <Missing what={common.noPage} to="/" label={common.toHome} /> : <Home />;
 }
 
@@ -77,7 +78,9 @@ export default function App() {
 }
 
 function Pages() {
-  const path = usePath(), parts = path.split('?')[0].split('/').filter(Boolean), old = moved(path);
+  const path = usePath(), parts = path.split('?')[0].split('/').filter(Boolean);
+  // 关掉图鉴时，旧书签回到原先放入口的「我的」，返回时不再经过失效的地址。
+  const old = parts[0] === 'atlas' && !FLAGS.atlas ? '/me' : moved(path);
   useEffect(() => { if (old) replace(old); else document.title = titleOf(path); }, [path, old]);
   // 用 layout：要赶在新页面自动放音之前停掉旧的。播放页的对话不停，下面有小播放条
   useLayoutEffect(() => { stopOthers(); scrollTo(0, 0); }, [path]);
