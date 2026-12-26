@@ -62,13 +62,4 @@ export const settings = {
   about: '关于',
   /** 署名：声音库的规约要求写出来，名字照它们自己的写法，不能改也不能省。用了哪些见 audio/coverage.json 的 voices */
   credits: '一部分录音用了 VOICEVOX:WhiteCUL、VOICEVOX:波音リツ、VOICEVOX:玄野武宏、VOICEVOX:No.7、VOICEVOX:剣崎雌雄、VOICEVOX:青山龍星',
-
-  /** 【提示】只在 iPhone、iPad 的 Safari 里出现。新的在 install.ts，页面换过去以后这一份就删 */
-  install: {
-    title: '添加到主屏幕',
-    /** 首页的小卡片上 */
-    soon: (device: string) => `一周不打开，${device} 会清除学习记录`,
-    why: (device: string) => `一周不打开，${device} 会清除学习记录。添加到主屏幕，从那里打开就不会。`,
-    steps: ['备份学习记录', '点分享按钮，选「添加到主屏幕」（ホーム画面に追加）', '从主屏幕打开，恢复备份'],
-  },
 };

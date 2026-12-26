@@ -27,8 +27,8 @@ export const install = {
   title: NAME,
   /** 【提示】卡片标题下面一行。iPhone、iPad 上的 Safari 一周不打开，会清掉网站存的东西，从主屏幕打开的不会；安卓没有这回事，只说好处 */
   about: (way: Way, device: Device): string =>
-    way === 'browser' ? `在这里打开的页面添加不了。先用${device ? ' Safari ' : '浏览器'}打开，再添加。`
-      : device ? `一周不打开，${device} 会清除学习记录。添加以后从主屏幕打开，就不会清除。`
+    way === 'browser' ? `先用${device ? ' Safari ' : '浏览器'}打开，再添加。`
+      : device ? `一周不打开，${device} 会清除学习记录。添加后就不会。`
         : '从主屏幕直接打开，全屏显示。',
   /** 卡片上的按钮 */
   go: (way: Way): string => (way === 'prompt' ? '添加' : '查看步骤'),

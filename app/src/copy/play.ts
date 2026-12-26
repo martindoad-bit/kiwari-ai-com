@@ -34,7 +34,7 @@ export const play = {
   end: {
     again: '再来一遍', mine: names.role, listen: '听一遍', next: '下一段',
     /** 拨到另一堆去：马上从那一堆里放起，后面一直是那一堆 */
-    easy: '简单些', hard: '稍难些',
+    easy: '简单一点', hard: '难一点',
     /** 这件事都放完了：绿的是练一练，旁边是同一个地方的下一件 */
     drill: names.drill, /** 后面跟那件事的名字 */ thing: '下一个：',
   },
