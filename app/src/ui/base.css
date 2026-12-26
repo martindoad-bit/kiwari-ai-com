@@ -80,10 +80,29 @@ a{color:inherit;text-decoration:none;touch-action:manipulation;-webkit-tap-highl
 .mast nav{display:none} .mast .grow{flex:1}
 /* 底下一起粘住：小播放条（有才出）、标签 */
 .bottom{position:sticky;bottom:0;z-index:20;margin-top:auto}
-.tabbar{background:var(--bar);border-top:2px solid #b98f60;display:grid;grid-template-columns:repeat(3,1fr);gap:6px;padding:7px 14px calc(10px + env(safe-area-inset-bottom))}
-.tabbar a{min-height:58px;border:1.6px solid transparent;border-radius:13px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0;font-size:calc(13px*var(--fz));line-height:1.55;font-weight:700;color:var(--muted)} .tabbar a[aria-current=page]{color:var(--ink);background:#fff7dc;border-color:var(--pen);box-shadow:inset 0 2px #fffce7,0 2px 0 #cb9e67,0 3px 0 #67442b}
+/* 一项一列，按实际入口平分。两字标签用最大字号时，仍给图鉴留出原来的高度（底栏 77px 加安全区）。 */
+.tabbar{
+  display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:6px;
+  padding:8px max(10px,env(safe-area-inset-right)) calc(10px + env(safe-area-inset-bottom)) max(10px,env(safe-area-inset-left));
+  background:var(--card);border-top:1px solid var(--edge)
+}
+.tabbar a,.mast nav a{
+  display:flex;align-items:center;justify-content:center;border:1px solid transparent;border-radius:12px;
+  color:var(--muted);font-weight:600
+}
+.tabbar a{flex-direction:column;min-height:58px;font-size:calc(13px*var(--fz));line-height:1.22}
+.tabbar a[aria-current=page],.mast nav a[aria-current=page]{
+  color:var(--accent-press);background:#f2dfb5;border-color:var(--rim);box-shadow:inset 0 1px var(--cream),0 1px var(--edge)
+}
+@media(hover:hover){.tabbar a:not([aria-current]):hover,.mast nav a:not([aria-current]):hover{background:var(--soft)}}
+.tabbar a:active,.mast nav a:active{background:var(--bar);box-shadow:inset 0 1px var(--edge)}
+@media(prefers-reduced-motion:no-preference){.tabbar a:active,.mast nav a:active{transform:translateY(1px)}}
 .page{width:min(100% - 32px,680px);margin:0 auto;padding:18px 0 40px;flex:1 0 auto;position:relative} .page.wide{width:min(100% - 32px,1020px)}
-@media(min-width:781px){.tabbar{display:none}.mast>div{height:70px}.mast nav{display:flex;gap:6px;margin:0 auto}.mast nav a{display:flex;align-items:center;gap:8px;min-height:44px;padding:0 18px;border-radius:16px;color:var(--muted);font-weight:600}.mast nav a[aria-current=page]{background:#fff7dc;color:var(--ink);border:1.6px solid var(--pen);box-shadow:inset 0 2px #fffce7,0 2px 0 #cb9e67,0 3px 0 #67442b}.mast .grow{display:none}.page{padding-top:28px}}
+@media(min-width:781px){
+  .tabbar{display:none}.mast>div{height:70px}.mast nav{display:flex;gap:6px;margin:0 auto}
+  .mast nav a{gap:8px;min-height:44px;padding:0 clamp(10px,2vw - 6px,18px)}
+  .mast .grow{display:none}.page{padding-top:28px}
+}
 
 /* 练习用的整页：上面一条，内容，底部操作 */
 .task{height:100dvh;display:flex;flex-direction:column}
