@@ -1,4 +1,4 @@
-/** 「我的」页有哪几行：图鉴一直在最上面、去 /atlas；开关（src/flags.ts）关了没有这一行，别的行照旧。真画一遍页面，看画出来的链接 */
+/** 图鉴入口归外壳。「我的」只展示个人记录、设备支持的下载和设置。 */
 import { existsSync } from 'node:fs';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
@@ -27,25 +27,27 @@ const rows = (learn: Learn, can = false) => {
 const tos = (learn: Learn, can = false) => rows(learn, can).map((r) => r.to);
 beforeEach(() => { set.atlas = true; });
 
-it('开关开着：图鉴在最上面，去 /atlas，叫文案里那个名字，不带小字；全新的人也有', () => {
-  for (const learn of [fresh(), used()]) expect(rows(learn)[0]).toMatchObject({ to: '/atlas', name: names.atlas, sub: false });
-  expect(tos(fresh())).toEqual(['/atlas', '/settings']);
-  expect(tos(used(), true)).toEqual(['/atlas', '/known', '/records', '/downloads', '/settings']);
+it('图鉴独立后，「我的」不再重复放入口。个人记录、下载和设置保持原来的条件和顺序', () => {
+  expect(tos(fresh())).toEqual(['/settings']);
+  expect(tos(fresh(), true)).toEqual(['/downloads', '/settings']);
+  expect(tos(used())).toEqual(['/known', '/records', '/settings']);
+  expect(tos(used(), true)).toEqual(['/known', '/records', '/downloads', '/settings']);
+  expect(rows(used(), true).map((r) => r.name)).toEqual([names.known, names.records, names.download, names.settings]);
+  expect(rows(used())[0].sub).toBe(true);
 });
 
-it('开关关了：没有图鉴这一行，别的行跟开着的时候一样', () => {
-  for (const [learn, can] of [[fresh(), false], [used(), false], [used(), true]] as const) {
+it('图鉴开关不影响「我的」，有无记录都不出现图鉴入口', () => {
+  for (const learn of [fresh(), used()]) for (const can of [false, true]) {
     set.atlas = true; const on = rows(learn, can);
     set.atlas = false; const off = rows(learn, can);
-    expect(off.map((r) => r.to)).not.toContain('/atlas');
-    expect(off).toEqual(on.slice(1));
+    expect(on.map((r) => r.to)).not.toContain('/atlas');
+    expect(off).toEqual(on);
   }
-  expect(tos(fresh())).toEqual(['/settings']);
 });
 
 it('每一行的小图是画里现成的一张，一页里不重样', () => {
   const all = rows(used(), true);
-  expect(all).toHaveLength(5);
+  expect(all).toHaveLength(4);
   for (const r of all) expect(existsSync(new URL(`../../site/art/i-${r.icon}.webp`, import.meta.url)), r.to).toBe(true);
   expect(new Set(all.map((r) => r.icon)).size).toBe(all.length);
 });

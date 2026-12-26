@@ -1,9 +1,8 @@
-/** 我的 /me：一张跟着季节换的画，图鉴、会了的、听过的、下载、设置。图鉴一直出，在最上面（开关关了不出）；别的行一样都没有的不出 */
+/** 我的 /me：季节画、会了的、听过的、下载、设置。前两行有相应记录才出，能下载才出下载。 */
 import { useMemo } from 'react';
 import { ChevronRight } from 'lucide-react';
 import { common, records } from '../copy';
 import { heardClips } from '../engine';
-import { FLAGS } from '../flags';
 import { useCanSave } from '../offline';
 import { useLearn } from '../store';
 import { Link, Pix, Zh } from '../ui';
@@ -22,7 +21,6 @@ export default function Me() {
   const learn = useLearn(), can = useCanSave(), { names } = common, asks = useAskNames(), known = useMemo(() => knownIn(learn), [learn]), won = useMemo(() => wonIn(learn).length > 0, [learn]);
   const fresh = useMemo(() => known.flatMap((p) => p.units).flatMap((u) => [...(u.done ? [{ day: u.day, name: unitName(u.unit) }] : []), ...u.asks.map((a) => ({ day: a.day, name: asks?.[a.id] ?? '' }))]).filter((x) => x.name).sort((a, b) => b.day - a.day).slice(0, FEW).map((x) => x.name).join('、'), [known, asks]);
   const rows = [
-    ...(FLAGS.atlas ? [{ to: '/atlas', icon: 'atlas', name: names.atlas }] : []),
     ...(known.length || won ? [{ to: '/known', icon: 'spring', name: names.known, sub: fresh }] : []),
     ...(heardClips(learn).length || halfOf(learn).length ? [{ to: '/records', icon: 'tickets', name: names.records }] : []),
     ...(can ? [{ to: '/downloads', icon: 'parcel', name: names.download }] : []),
