@@ -1,12 +1,12 @@
 /* 波波岛日语：App 外壳先缓存，内容优先用新的，录音和配图用过就留着（最多 800 条）；配图留着的同时在背后看一眼换没换。「存到手机」的另放一处，不会被挤掉。 */
-const VERSION = '48d92cd628';
+const VERSION = 'c665693c2a';
 /** 录音用过就一直用存下来的那份。换了录音、文件名没变时，这里加 1，旧的才会丢掉重新读（下面 SAVED 的名字也要一起换）。配图换了不用加：renew() 自己会换 */
 const MEDIA_VERSION = 1;
 // 录音的仓库名字沿用上一版，已经存在手机里的不用重下
 const SHELL = 'k15-shell-' + VERSION, DATA = 'k15-data', MEDIA = 'k14-media-' + MEDIA_VERSION, MAX_MEDIA = 800;
 /** 「存到手机」存下来的（src/offline.ts 写进来，名字两边要一样）。只有用户自己点了才删 */
 const SAVED = 'k16-saved';
-const FILES = ["./index.html","./mark.svg","./manifest.webmanifest","./assets/End-CW_fKtwe.css","./assets/End-Da7Oi0Nv.js","./assets/homophones-DNSJzUzU.js","./assets/index-De2zKAiI.css","./assets/index-s71vfe02.js","./assets/more-tabs-BR4j4gp-.js","./assets/more-tabs-DSA4HTRR.css","./assets/more-work-CUkz7MIj.css","./assets/more-work-Dutn1jhg.js"];
+const FILES = ["./index.html","./mark.svg","./manifest.webmanifest","./assets/End-CGNLAUy2.js","./assets/End-CW_fKtwe.css","./assets/homophones-DNSJzUzU.js","./assets/index-BMVhL7ya.css","./assets/index-Bp2eeMyH.js","./assets/more-tabs-Dah4oljM.js","./assets/more-tabs-oYMS2rfu.css","./assets/more-work-Bm2OMeWb.js","./assets/more-work-CUkz7MIj.css"];
 /** 用到才下、下了一直留着的（背景人声）。跟录音放在一起，但是不会被挤掉 */
 const LATER = ["./assets/crowd-6-PmKYYmqD.mp3","./assets/crowd-9-DdK6unvb.mp3"];
 /** 现在的内容是哪一版（src/content.ts 的 V） */
