@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { tiny } from '../engine';
 import type { Clip, Line, Unit } from '../types';
 import { bare } from './options';
-import { CLOSE, turnPickOf, type TurnPick } from './turn-pick';
+import { CLOSE, CLOSE_SAY, sayPickOf, turnPickOf, type TurnPick } from './turn-pick';
 
 const dir = new URL('../../site/content/', import.meta.url);
 const units = readdirSync(dir).filter((f) => /^\d+\.\d+\.json$/.test(f)).map((f) => JSON.parse(readFileSync(new URL(f, dir), 'utf8')) as Unit), at = (id: string) => units.find((u) => u.id === id)!;
@@ -63,3 +63,29 @@ describe('两个都对的不摆', () => {
 });
 
 describe('念出来的表', () => { it('写的都还在（对话改了，回来再念一遍）', () => { const mine = units.flatMap((u) => [...u.clips.flatMap((c) => c.lines.filter((l) => l.isMe)), ...u.say, ...u.asks.flatMap((a) => a.replies)].map((p) => p.ja)); expect(CLOSE.flat().filter((x) => !mine.some((ja) => x.test(ja)))).toEqual([]); }); });
+
+describe('sayPickOf：不靠对话，只凭一句话和它的中文', () => {
+  /** 「你可以说」、各问的答法、各种问法自带的答法；停用的也跑，只要不抛错 */
+  const said = units.flatMap((u) => [...u.say.map((p, i) => ({ u, p, id: `${u.id}-say/${i}`, off: false })), ...u.asks.flatMap((a) => [...a.replies.map((p, i) => ({ u, p, id: `${a.id}/r/${i}`, off: !!p.off })), ...a.variants.flatMap((v, i) => (v.reply ? [{ u, p: v.reply, id: `${a.id}/r/${100 + i}`, off: !!v.off }] : []))])]).map((x) => ({ ...x, r: sayPickOf(x.p, x.u, x.id) }));
+  const out = said.filter((x): x is typeof x & { r: TurnPick } => !!x.r);
+  it('跑遍：三句不重样，一句对，对的就是这一句；日文、中文、读音都带着', () => {
+    for (const { p, r, id } of out) {
+      expect(new Set(r.opts.map((o) => bare(o.text))).size, id).toBe(3); expect(new Set(r.opts.map((o) => bare(o.zh!))).size, id).toBe(3);
+      expect(r.opts.filter((o) => o.right).map((o) => [o.text, o.zh, o.ruby]), id).toEqual([[p.ja, p.zh, p.ruby]]);
+      for (const o of r.opts) expect(o.ja && !!o.zh && (!/\p{Script=Han}/u.test(o.text) || !!o.ruby), `${id} ${o.text}`).toBe(true);
+    }
+  });
+  it('出得了的：光应一声的除外，九成八以上', () => { const xs = said.filter((x) => !x.off && !tiny(x.p.ja)); expect(xs.length).toBeGreaterThan(3000); expect(xs.filter((x) => x.r).length / xs.length).toBeGreaterThan(0.98); });
+  it('念出来挨着的，两张表里的都不摆在一起', () => { for (const { p, r, id } of out) for (const o of wrong(r)) expect([...CLOSE, ...CLOSE_SAY].some(([x, y]) => (x.test(p.ja) && y.test(o.text)) || (y.test(p.ja) && x.test(o.text))), `${id} ${o.text}`).toBe(false); });
+  it('跟 turnPickOf 走的是同一条路：同一句话放进对话里，不碰后来那张表的，三句一样', () => {
+    const near = (a: string) => CLOSE_SAY.flat().some((x) => x.test(a)), on = (p: { off?: boolean } | null) => !!p && !p.off;
+    for (const { u, p, r, id } of said) {
+      if (near(p.ja)) continue;
+      const is = (x: { ja: string }) => bare(x.ja) === bare(p.ja), asks = u.asks.filter((a) => a.replies.some((x) => on(x) && is(x)) || a.variants.some((v) => on(v) && v.reply && is(v.reply))).map((a) => a.id);
+      const l: Line = { ...p, speaker: '王', isMe: true, recording: '', r: [...asks, ...u.clips.flatMap((c) => c.lines.flatMap((x) => (x.isMe && is(x) ? [x.r ?? []].flat() : [])))] };
+      expect(turnPickOf({ ...u.clips[0], lines: [l] }, 0, u, id), id).toEqual(r);
+    }
+  });
+  it('光应一声的、中文说得比日文细的，不出', () => { const p = (ja: string, zh: string) => sayPickOf({ ja, zh, kana: ja }, at('1.2'), 'a'); expect(p('はい。', '好。')).toBeNull(); expect(p('お願いします。', '麻烦热一下。')).toBeNull(); });
+  it('后来那张表写的都还在（内容改了，回来再念一遍）', () => { const mine = [...said.map((x) => x.p.ja), ...all.map((x) => x.l.ja)]; expect(CLOSE_SAY.flat().filter((x) => !mine.some((ja) => x.test(ja)))).toEqual([]); });
+});
