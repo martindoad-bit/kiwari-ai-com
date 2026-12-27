@@ -86,8 +86,10 @@ export interface DeckView {
   skipped: { what: 'line' | 'clip' | 'stored' } | null;
   /** 一段放完，正在问第几句（asker 给的）。这时候 ended、told 一直是 true；playing 且 phase 是 rest，就是在倒数 */
   asking: number | null;
+  /** 等过了他没答：答案摆出来，再留几秒就接下一段。只在 asking 有的时候才会是 true */
+  gave: boolean;
 }
-const CLIP = { clip: null, bad: null, line: 0, round: 1, phase: 'idle', waiting: false, hush: 0, solo: null, ended: false, picked: null, touched: false, told: false, furthest: 0, error: null, offline: false, weak: false, model: false, misses: 0, clean: true, asking: null } as const;
+const CLIP = { clip: null, bad: null, line: 0, round: 1, phase: 'idle', waiting: false, hush: 0, solo: null, ended: false, picked: null, touched: false, told: false, furthest: 0, error: null, offline: false, weak: false, model: false, misses: 0, clean: true, asking: null, gave: false } as const;
 const FRESH: DeckView = { src: null, ids: [], at: 0, ...CLIP, playing: false, loading: false, timer: null, fill: false, before: null, visit: 0, hop: 0, skipped: null };
 
 /* ---------- 无声 ---------- */
@@ -120,8 +122,8 @@ const BACK = 1;
 const LAP = 1.4;
 /** 听一件事，一段放完留几秒：再来一遍、换你说、下一段。有「这段常用的」那张卡的，多留一会儿，看得完 */
 const LINGER = 6, READ = 12;
-/** 一段放完问一句：先停一下，再放那一句；放完等他这么多秒，不答就照常往下 */
-const PAUSE = 0.6, WAIT = 15;
+/** 一段放完问一句：先停一下，再放那一句；放完等他这么多秒，不答就给答案，再留这么多秒，接下一段 */
+const PAUSE = 0.6, WAIT = 10, GIVE = 5;
 /** 场合至少看这么多秒：他自己点的下一段 ／ 留过那几秒、自己接下去的 */
 const GLANCE = 1, LOOK = 2;
 /** 耳机上的「上一首」：这一段放过这么多秒，回这段开头；不到，去上一段 */
@@ -187,6 +189,8 @@ class Deck {
   subscribe = (f: () => void) => { this.subs.add(f); return () => { this.subs.delete(f); }; };
   private set(v: Partial<DeckView>) {
     const old = this.view; this.view = { ...old, ...v };
+    // 题收掉了，摆出来的答案也一起收
+    if (this.view.asking === null && this.view.gave) this.view.gave = false;
     if (v.line !== undefined || v.at !== undefined || v.ids || v.ended !== undefined || v.before !== undefined) { if (this.view.touched) this.view.furthest = Math.max(this.view.furthest, this.view.line); this.save(); }
     this.subs.forEach((f) => f());
   }
@@ -505,11 +509,15 @@ class Deck {
     this.set({ playing: true, loading: false, waiting: false, phase: 'gap', ended: true, picked: null, line: i, hush: PAUSE, asking: i });
     this.quiet(PAUSE, () => { if (this.late()) { this.set({ timer: null }); this.rest(this.view.clip!.lines.length); } else this.single(i); });
   }
-  /** 那一句放完了：等他答，倒数走完照常往下。碰过屏幕的、后面不自己接的，停着等 */
+  /** 那一句放完了：等他答，不答就给答案，再留几秒往下。碰过屏幕的、后面不自己接的，停着等 */
   private wait() {
     crowdOff(); if (this.calm || !this.flowing()) { this.park(); return; }
-    this.set({ solo: null, playing: true, loading: false, phase: 'rest', hush: WAIT });
-    this.quiet(WAIT, () => { if (this.late() || !this.flowing()) { if (this.late()) this.set({ timer: null }); this.rest(this.view.clip!.lines.length); } else this.on(LOOK); });
+    this.count(WAIT, () => { this.set({ gave: true }); this.count(GIVE, () => this.on(LOOK)); });
+  }
+  /** 倒数，走完做 then。定时到了的，停下 */
+  private count(secs: number, then: () => void) {
+    this.set({ solo: null, playing: true, loading: false, phase: 'rest', hush: secs });
+    this.quiet(secs, () => { if (this.late() || !this.flowing()) { if (this.late()) this.set({ timer: null }); this.rest(this.view.clip!.lines.length); } else then(); });
   }
   /** 停声音、停倒数，题还在 */
   private park() { this.drop(); crowdOff(); this.held = null; this.set({ solo: null, playing: false, loading: false, phase: 'idle', hush: 0, error: null }); this.clock(false); }
@@ -522,10 +530,10 @@ class Deck {
   private shut() { const { solo, playing, clip } = this.view; if (solo && playing) this.set({ asking: null }); else this.rest(clip!.lines.length); }
   /** 锁屏、去了别的页：不问了。没碰过的马上接下一段；他已经选了的，等页面叫 answered 再接 */
   private offstage() { const { chose } = this; if (this.view.playing && !this.calm && this.flowing()) { this.on(LOOK); return; } this.shut(); this.chose = chose; }
-  /** 问的那一句再放一遍，放完重新倒数（碰过屏幕的不倒数） */
-  replayAsked = () => { const { asking } = this.view; if (asking === null) return; this.awake(); this.single(asking); };
+  /** 问的那一句再放一遍，放完重新倒数（碰过屏幕的不倒数）。摆出来的答案收回去 */
+  replayAsked = () => { const { asking } = this.view; if (asking === null) return; this.awake(); this.set({ gave: false }); this.single(asking); };
   /** 他选了一个：停声音、停倒数，等页面叫 answered。这中间页面可以自己放一句别的说法 */
-  holdAsk = () => { if (this.view.asking === null) return; this.calm = true; this.park(); this.chose = true; };
+  holdAsk = () => { if (this.view.asking === null) return; this.calm = true; this.set({ gave: false }); this.park(); this.chose = true; };
   /** 答完了。flow：过几秒自己接下一段；不然停着等他点。题已经收掉了的（他点了下一段），什么都不做 */
   answered = (flow: boolean) => {
     if (this.view.asking === null && !this.chose) return;
@@ -672,7 +680,7 @@ class Deck {
   unhold = () => {
     if (this.holds) this.holds--; const k = this.kept; if (this.holds || !k) return;
     this.kept = null; if (this.view.playing || this.view.clip?.id !== k.id) return;
-    if (this.view.asking !== null) this.replayAsked(); else if (k.solo) this.only(k.line, k.solo); else this.playFrom(k.line);
+    if (this.view.asking !== null) { if (!this.view.gave) this.replayAsked(); } else if (k.solo) this.only(k.line, k.solo); else this.playFrom(k.line);
   };
   /** 怎么放、多快变了：马上生效，正在放的那句不断 */
   private apply(old: Prefs) {
