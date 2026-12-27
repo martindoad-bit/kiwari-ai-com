@@ -122,7 +122,7 @@ export function optionsFor(unit: Unit, ask: string, v: number, kind: Kind, seed:
 
 /* ---------- 没听懂：对方换个说法 ---------- */
 /** 说的是一回事（clash.ts 的 SAME、ALONE 是一对一对念过的）：答「はい」等于的也得一样。i 是换过去的那句，词比原来还难的（HARD）不换过去 */
-function alikeWay(a: Ask, v: number, i: number): boolean {
+export function alikeWay(a: Ask, v: number, i: number): boolean {
   const p = a.variants[v], q = a.variants[i], x = String(v), y = String(i); if (p.yes !== q.yes || HARD.has(`${a.id}/${i}`) || (TWICE.test(q.ja) && !TWICE.test(p.ja))) return false;
   if (a.kind) return !!SAME[a.id]?.some((g) => g.includes(x) && g.includes(y));
   const off = ALONE[a.id]?.[0] ?? []; return !off.some((z) => z === '*' || z === x || z === y) && !!p.reply && !!q.reply && bare(p.reply.ja) === bare(q.reply.ja);

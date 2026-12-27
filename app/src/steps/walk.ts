@@ -107,14 +107,14 @@ export function also(unit: Unit, t: Turn, b: Ask): boolean {
  * 正解是这一问，错的两个是同一件事里别的问：都是在问的先挑。不够两个的，拿同一个地方别的事里的补（more）。
  * 只有一问的（没听清怎么说），每句的正解都一样，等于没考：改成选这一句的意思，错的用编辑补的几句（unit.extra）。
  */
-export function choicesFor(unit: Unit, t: Turn, seed: string, more: { id: string; intent: string }[] = []): Choice[] {
+export function choicesFor(unit: Unit, t: Turn, seed: string, more: { id: string; intent: string }[] = [], /** 另外还不能拿来当错的（after.ts：这一句里也说到了那件事） */ skip: (b: { id: string; intent: string }) => boolean = () => false): Choice[] {
   const ask = unit.asks.find((a) => a.id === t.ask)!, me = ask.variants[t.v];
   if (unit.asks.length < 2) {
     const wrong: string[] = []; for (const zh of shuffle([...ask.variants.flatMap((v) => (v.off ? [] : [v.zh])), ...unit.extra ?? []], seed)) if (wrong.length < 2 && ![me.zh, ...wrong].some((x) => alike(x, zh))) wrong.push(zh);
     return shuffle([{ text: me.zh, right: true }, ...wrong.map((text) => ({ text, right: false }))], seed);
   }
   const like = (xs: { id: string; intent: string }[]) => shuffle(xs, seed).sort((a, b) => Number(asking(a.intent) !== asking(ask.intent)) - Number(asking(b.intent) !== asking(ask.intent)));
-  const own = like(unit.asks.filter((a) => a !== ask && !also(unit, t, a))), far = like(more.filter((a) => !unit.asks.some((x) => x.id === a.id) && !apart(t, a.id))), wrong: { id: string; intent: string }[] = [];
+  const own = like(unit.asks.filter((a) => a !== ask && !also(unit, t, a) && !skip(a))), far = like(more.filter((a) => !unit.asks.some((x) => x.id === a.id) && !apart(t, a.id) && !skip(a))), wrong: { id: string; intent: string }[] = [];
   for (const { id, intent } of [...own, ...far]) if (wrong.length < 2 && ![ask, ...wrong].some((x) => alike(askName(x.intent), askName(intent)))) wrong.push({ id, intent });
   // 写法跟「对方会怎么说」那一页的名字一样
   return shuffle([{ text: askName(ask.intent), right: true }, ...wrong.map((x) => ({ text: askName(x.intent), right: false, of: x.id }))], seed);
