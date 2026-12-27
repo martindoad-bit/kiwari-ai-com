@@ -6,7 +6,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalS
 import { Check, Volume2, X } from 'lucide-react';
 import { getUnit } from '../content';
 import { common, phrases, play as words, review } from '../copy';
-import { enter, flowsOn, canAsk, FULL, isFull, leave, opened, streakOf, tally, turnOver, type Round, type Row } from '../pages/PlayRound';
+import { enter, flowsOn, canAsk, isFull, leave, opened, streakOf, tally, turnOver, type Round, type Row } from '../pages/PlayRound';
 import { calm } from '../quiet';
 import { answer, askKey } from '../review';
 import type { After } from '../steps/after';
@@ -208,8 +208,7 @@ export function Recap({ a, rows }: { a: Asking; rows: Row[] }) {
   useEffect(() => () => { if (!deck.view.playing) a.ear.stop(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
   return (
     <div className="af-recap" ref={box} tabIndex={-1}>
-      {/* 标题里写着 5 句：满了没看、又接着答到第六句的（pages/PlayRound.ts 的 tally），不出，免得写的不是真的 */}
-      {rows.length === FULL ? <h2><Zh>{t.title}</Zh></h2> : null}
+      <h2><Zh>{t.title}</Zh></h2>
       {piles.map(({ name, xs }): ReactNode => (
       <section key={name}><h3>{name}</h3><ul className="box">{xs.map((x) => <li key={x.at}><Said p={x.p} on={a.ear.on(x.at)} onHear={() => { if (a.ear.on(x.at)) a.ear.stop(); else void a.ear.play(x.at, x.p); }} /></li>)}</ul></section>
     ))}</div>

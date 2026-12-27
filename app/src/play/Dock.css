@@ -12,17 +12,17 @@
 .pl-tip{position:absolute;bottom:calc(100% + 8px);transform:translateX(-50%);padding:5px 12px;border-radius:12px;background:var(--ink);color:#fff;font-size:15px;line-height:1.5;white-space:nowrap;pointer-events:none;z-index:2}
 
 .pl-keys{display:grid;grid-template-columns:var(--side,minmax(0,1.32fr)) minmax(0,1fr) minmax(0,1.45fr) minmax(0,1fr) var(--side,minmax(0,1.32fr));align-items:center;gap:9px;padding-bottom:12px}
-.pl-keys :is(.btn,.iconbtn){min-height:52px;padding:0;width:100%} .pl-keys .btn.small{min-height:52px;border-radius:13px;font-size:calc(16px*var(--fz));white-space:nowrap} .pl-keys .iconbtn:disabled{color:var(--edge)} .pl-keys .btn.set{color:var(--accent-press)}
-.pl-keys .pl-main{position:relative;min-height:62px;border-radius:17px;font-size:calc(18px*min(var(--fz),1.24))} .pl-main .spin{animation:pl-spin .9s linear infinite} @keyframes pl-spin{to{transform:rotate(1turn)}}
+.pl-keys :is(.btn,.iconbtn){min-height:52px;padding:0;width:100%} .pl-keys .btn.small{min-height:52px;border-radius:13px;font-size:min(calc(16px*var(--fz)),5.4vw);white-space:nowrap} .pl-keys .iconbtn:disabled{color:var(--edge)} .pl-keys .btn.set{color:var(--accent-press)}
+.pl-keys .pl-main{position:relative;min-height:62px;border-radius:17px;font-size:min(calc(18px*min(var(--fz),1.24)),5.6vw)} .pl-main .spin{animation:pl-spin .9s linear infinite} @keyframes pl-spin{to{transform:rotate(1turn)}}
 /* 该你说了：跟气泡、句子条上「你」的颜色一样 */
 .pl-keys .pl-main.said{background:linear-gradient(#eeb074,#dc9451);border-color:#7a4a20;color:var(--ink);text-shadow:none;box-shadow:inset 0 2px #ffdcb0,0 2px #a86a30,0 4px #69401b;white-space:nowrap}
-/* 得先选一句：这儿只留个话筒，不像个能点的键 */
-.pl-keys .pl-main.must{background:none;border-color:transparent;color:var(--me-ink);box-shadow:none}
+/* 得先选一句：这儿不是键，只写着「轮到你」，跟气泡里那一行一个样；高矮跟大键一样，那一排不动 */
+.pl-must{display:grid;place-items:center;min-height:62px;font-size:min(calc(15px*var(--fz)),5.2vw);font-weight:700;line-height:1.2;white-space:nowrap;color:var(--me-ink);animation:fade .16s}
 /* 一段放完：没听懂还在原处，右边一整条是下一段；底下两个 */
 .pl-keys.pl-end{grid-template-columns:minmax(0,1.32fr) minmax(0,5.2fr)} .pl-keys.pl-end .pl-main{gap:9px;font-size:calc(18px*min(var(--fz),1.12));white-space:nowrap} .pl-end .pl-main>svg{flex:none}
 /* 中间多一个：容易点、难一点 */
 .pl-keys.pl-end.three{grid-template-columns:minmax(0,1.32fr) minmax(0,1.32fr) minmax(0,3.79fr)}
-.pl-pair{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:9px;min-height:57px} .pl-pair .btn{align-self:start;min-height:50px;padding:0 6px;font-size:calc(17px*min(var(--fz),1.24));white-space:nowrap} .pl-pair.thing{grid:auto/minmax(0,1fr) minmax(0,1.55fr)} .pl-to{white-space:normal;line-height:1.2} .pl-to i{display:inline-block;font-style:normal;white-space:nowrap}
+.pl-pair{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:9px;min-height:57px} .pl-pair .btn{align-self:start;min-height:50px;padding:1px 6px;font-size:min(calc(17px*min(var(--fz),1.24)),5.4vw);white-space:nowrap} .pl-pair.thing{grid:auto/minmax(0,1fr) minmax(0,1.55fr)} .pl-to{white-space:normal;line-height:1.2} .pl-to i{display:inline-block;font-style:normal;white-space:nowrap}
 /* 三种放法：格子高一点，按得准 */
 .pl-dock .seg>button{min-height:44px;font-size:calc(15px*var(--fz))}
 /* 字调大了：两头写字的宽一点，中间画图标的让一让；格子也高一点 */
@@ -37,5 +37,7 @@ html[data-size='1'] .pl-keys{--side:minmax(0,1.4fr)} html[data-size='2'] .pl-key
 
 @media(max-width:374px){.pl-dock>div{width:calc(100% - 20px)} .pl-keys{gap:7px} }
 @media(max-width:374px){html:not([data-size='1'],[data-size='2']) .pl-keys .btn.small{font-size:15px}}
+/* 窄的手机：快慢那个，图标小一点、挨近一点。字的大小在上面拿 vw 封了顶，调到「更大」也不出框 */
+@media(max-width:374px){.pl-keys{gap:6px} .pl-keys .pacemark{gap:2px} .pl-keys .pacemark svg{width:17px;height:17px} html:is([data-size='1'],[data-size='2']) .pl-keys.pl-end:not(.three){grid-template-columns:72px minmax(0,1fr)}}
 /* 矮的屏幕（手机浏览器带着上下两条栏时就是）：先让给对话 */
-@media(max-height:719px){.pl-line{height:27px} .pl-keys{padding-bottom:9px} .pl-keys :is(.btn,.iconbtn),.pl-keys .btn.small{min-height:46px} .pl-keys .pl-main{min-height:52px} .pl-pair{min-height:51px} .pl-pair .btn{min-height:46px} .pl-dock .seg{padding:2px 3px 4px} .pl-dock{padding-bottom:calc(8px + env(safe-area-inset-bottom))}}
+@media(max-height:719px){.pl-line{height:27px} .pl-keys{padding-bottom:9px} .pl-keys :is(.btn,.iconbtn),.pl-keys .btn.small{min-height:46px} .pl-keys .pl-main,.pl-must{min-height:52px} .pl-pair{min-height:51px} .pl-pair .btn{min-height:46px} .pl-dock .seg{padding:2px 3px 4px} .pl-dock{padding-bottom:calc(8px + env(safe-area-inset-bottom))}}

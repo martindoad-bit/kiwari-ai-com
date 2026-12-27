@@ -1,4 +1,4 @@
-/** 顶上的两个：眼睛（字给到哪）、「⋯」（这一段的几样，最多 6 行，不滚动，里面不再有「⋯」）。连着放自己会从头再来，只剩定时停 */
+/** 顶上的两个：「字」（字给到哪）、「⋯」（这一段的几样，最多 6 行，不滚动，里面不再有「⋯」）。连着放自己会从头再来，只剩定时停 */
 import { useEffect, useRef, type ReactNode } from 'react';
 import { AlarmClock, Bookmark, Hourglass, ListMusic, NotebookText, Repeat, type LucideIcon } from 'lucide-react';
 import { play } from '../copy';
@@ -23,6 +23,12 @@ export const nextShow = (s: Show) => setShow(SHOWS[(SHOWS.indexOf(showNow(s)) + 
 
 export const Switch = ({ on, name, icon: Icon, onClick }: { on: boolean; name: string; icon?: LucideIcon; onClick(): void }) => (
   <button type="button" className="li pm-row" role="switch" aria-checked={on} onClick={onClick}>{Icon ? <Icon size={22} aria-hidden="true" /> : null}<b className="grow">{name}</b><i className="pm-sw" aria-hidden="true" /></button>
+);
+/** 顶上「显示文字」那个键：描边的一个「字」，跟旁边的线条图标一样粗。露着：整块绿的；都盖着：平常的底，字淡一点、红的划一道，划了还认得出是「字」。样子在 pages/Play.css */
+export const TextMark = ({ on, size = 26 }: { on: boolean; size?: number }) => (
+  <svg className="lucide" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <path d="M12 2.5v2.6M4 9V6.6a1.5 1.5 0 0 1 1.5-1.5h13A1.5 1.5 0 0 1 20 6.6V9M8 10h8l-4 3.6v6a1.8 1.8 0 0 1-1.8 1.8H8.6M3.5 15.4h17" />{on ? null : <path className="off" d="m3 3 18 18" />}
+  </svg>
 );
 /** 贴着按钮掉下来的小面板：拨的时候看得见对话跟着变。按返回、点外面、按 Esc 都关 */
 export function TextPanel({ onClose }: { onClose(): void }) {

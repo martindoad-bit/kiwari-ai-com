@@ -89,7 +89,7 @@ function useShow(stage: Stage | null) {
   useEffect(() => {
     const el = box.current, row = el?.closest<HTMLElement>('.ln-line'), page = el?.closest<HTMLElement>('.pl-body'); if (!el || !row || !page || (stage !== 'ask' && stage !== 'cover')) return;
     const show = () => {
-      row.removeAttribute('data-tight'); if (row.offsetHeight + EDGE * 2 > page.clientHeight) row.setAttribute('data-tight', '');
+      const over = () => row.offsetHeight + EDGE * 2 > page.clientHeight; row.removeAttribute('data-tight'); if (over()) row.setAttribute('data-tight', ''); if (over()) row.setAttribute('data-tight', '2');
       const p = page.getBoundingClientRect(), low = el.getBoundingClientRect().bottom + EDGE - p.bottom, high = row.getBoundingClientRect().top - p.top - EDGE, by = low > 0 ? Math.min(low, high) : Math.min(0, high);
       if (Math.abs(by) > 1) page.scrollTo({ top: page.scrollTop + by, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' });
     };

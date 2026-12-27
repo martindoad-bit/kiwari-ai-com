@@ -47,10 +47,10 @@ export default function Dock({ v, note, must, ask }: { v: DeckView; /** 自己�
           <Settle>
             <IconBtn up label={common.prevLine} disabled={!clip} onClick={deck.back}><StepBack size={23} fill="currentColor" /></IconBtn>
             {/* 还在读、正在放，点下去都是停，算一个意思 */}
-            <Settle on={must ? 'must' : now.main === 'load' ? 'pause' : now.main}><button type="button" className={`btn primary pl-main ${must ? 'must' : now.main}`} aria-label={must ? play.now.turn : main.name} disabled={must || v.bad === 'missing'} onClick={deck.toggle}>
+            <Settle on={must ? 'must' : now.main === 'load' ? 'pause' : now.main}>{must ? <span className="pl-must" aria-hidden="true">{play.now.turn}</span> : <button type="button" className={`btn primary pl-main ${now.main}`} aria-label={main.name} disabled={v.bad === 'missing'} onClick={deck.toggle}>
               {now.ring ? <Ring key={`${v.line}/${v.phase}`} secs={now.ring} /> : null}
-              {must ? <Mic size={26} aria-hidden="true" /> : word ? main.name : <main.icon size={30} strokeWidth={2.2} fill={now.main === 'play' || now.main === 'pause' ? 'currentColor' : 'none'} className={now.main === 'load' ? 'spin' : undefined} aria-hidden="true" />}
-            </button></Settle>
+              {word ? main.name : <main.icon size={30} strokeWidth={2.2} fill={now.main === 'play' || now.main === 'pause' ? 'currentColor' : 'none'} className={now.main === 'load' ? 'spin' : undefined} aria-hidden="true" />}
+            </button>}</Settle>
             <IconBtn up label={common.nextLine} disabled={!deck.hasNext()} onClick={deck.forward}><StepForward size={23} fill="currentColor" /></IconBtn>
             <Btn small aria-label={play.paces.now(play.paces[prefs.pace])} className={prefs.pace === 'normal' ? undefined : 'set'} onClick={turnPace}><PaceMark pace={prefs.pace} /></Btn>
           </Settle>

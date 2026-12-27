@@ -1,6 +1,6 @@
-/** 播放页：顶上眼睛（显示文字）和「⋯」；中间一张画、场合、对话，自己滚；底下是声音（play/Dock.tsx），不动 */
+/** 播放页：顶上「字」（显示文字）和「⋯」；中间一张画、场合、对话，自己滚；底下是声音（play/Dock.tsx），不动 */
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { AlarmClock, ChevronLeft, Ellipsis, Eye, EyeOff } from 'lucide-react';
+import { AlarmClock, ChevronLeft, Ellipsis } from 'lucide-react';
 import { common, play, title } from '../copy';
 import { headOf } from '../engine';
 import { deck, nowId, useDeck } from '../play/deck';
@@ -10,7 +10,7 @@ import Lines from '../play/Lines';
 import { homeOf, isMade, levelOf, queueOf } from '../play/list';
 import ListSheet from '../play/ListSheet';
 import { useTurn } from '../play/Turn';
-import { MoreMenu, nextShow, showNow, TextPanel } from '../play/Menu';
+import { MoreMenu, nextShow, showNow, TextMark, TextPanel } from '../play/Menu';
 import { MODES, playOf } from '../play/steps';
 import { mustPick, UNKNOWN } from './PlayTurn';
 import { whereOf } from '../play/title';
@@ -82,7 +82,7 @@ function Playing() {
       <header className="pl-top">
         <IconBtn up label={common.back} onClick={leave}><ChevronLeft size={24} /></IconBtn>
         <h1>{name}</h1>
-        {isMade(id) ? null : <IconBtn up label={play.text.name} aria-haspopup="dialog" onClick={() => setPop('text')}>{showNow(show) === 'none' ? <EyeOff size={22} /> : <Eye size={22} />}</IconBtn>}
+        {isMade(id) ? null : <IconBtn up className={showNow(show) === 'none' ? undefined : 'pl-shown'} label={play.text.name} aria-haspopup="dialog" onClick={() => setPop('text')}><TextMark on={showNow(show) !== 'none'} /></IconBtn>}
         <IconBtn up label={isMade(id) ? play.menu.timer : play.more} aria-haspopup="dialog" onClick={() => setPop('more')}>{isMade(id) ? <AlarmClock size={22} /> : <Ellipsis size={22} />}</IconBtn>
       </header>
       <main className="pl-body"><div>
