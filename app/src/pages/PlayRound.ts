@@ -32,5 +32,7 @@ export const streakOf = (r: Round | null, unit: string): number => (r?.unit === 
 
 /** 这会儿能不能问。sheet：开着弹层（⋯、词卡、文桑），问了他也看不见；ready：出题要的几样读好了没有 */
 export const canAsk = (o: { ready: boolean; sheet: boolean }): boolean => o.ready && !o.sheet;
+/** 这一句的字，刚才已经揭开过了（按过「没听懂」、自己点开的）：知道答案了，不问（裁决 108） */
+export const opened = (seen: { ja: number[]; zh: number[] }, line: number): boolean => seen.ja.includes(line) || seen.zh.includes(line);
 /** 答完了自己往下接吗。没对的、答满了的、他又碰过屏幕的，停着等他 */
 export const flowsOn = (o: { ok: boolean; full: boolean; poked: boolean }): boolean => o.ok && !o.full && !o.poked;

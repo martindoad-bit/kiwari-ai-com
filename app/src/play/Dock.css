@@ -26,6 +26,8 @@
 /* 字调大了：两头写字的宽一点，中间画图标的让一让；格子也高一点 */
 html[data-size='1'] .pl-keys{--side:minmax(0,1.4fr)} html[data-size='2'] .pl-keys:not(.pl-end){grid-template-columns:minmax(0,1fr) 44px minmax(0,1fr) 44px minmax(0,1fr)} html[data-size='2'] .pl-end{grid-template-columns:78px minmax(0,1fr)} html[data-size='1'] .pl-keys.pl-end.three{grid-template-columns:72px 72px minmax(0,1fr)} html[data-size='2'] .pl-keys.pl-end.three{grid-template-columns:78px 78px minmax(0,1fr)} html[data-size='2'] .pl-keys .btn.small{min-height:56px} html[data-size='2'] .pl-dock .seg>button{min-height:48px}
 /* 倒数（ui/base.css 的 .push）在按钮里面推，字和图标在它上面 */
+/* 等他选的时候不是绿的，浅色换成淡淡的绿，看得见在走 */
+.pl-main.secondary>.push{background:var(--accent);opacity:.2}
 .pl-main{overflow:hidden} .pl-main>:not(.push){position:relative}
 
 /* 放不出来才说一句，浮在上面 */

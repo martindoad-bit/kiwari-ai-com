@@ -27,8 +27,8 @@ let stops = false;
 export const setHow = (p: Partial<How>) => { const old = playOf(getLearn().prefs.way); if (old.mode === 'listen') stops = old.stop; setPrefs({ way: wayOf({ ...old, ...(p.mode === 'listen' && old.mode !== 'listen' ? { stop: stops } : {}), ...p }) }); };
 export const setMode = (mode: Mode) => setHow({ mode });
 
-/** 一段放完问的那一句（After.tsx）。asking 还没答完；onLost 「没听懂」；onNext 往下走，答满五句的先去看小结 */
-interface Asked { asking: boolean; streak: number; wrong: boolean; onLost(): void; onNext(go: () => void): void }
+/** 一段放完问的那一句（After.tsx）。asking 还没答完；choosing 正等着他选，绿的先让开；onLost 「没听懂」；onNext 往下走，答满五句的先去看小结 */
+interface Asked { asking: boolean; choosing: boolean; streak: number; wrong: boolean; onLost(): void; onNext(go: () => void): void }
 export default function Dock({ v, note, ask }: { v: DeckView; /** 自己跳过去了：说一声，过一会儿自己没有 */ note: string; ask: Asked }) {
   const { prefs } = useLearn(), { clip } = v, how = playOf(prefs.way), hands = !!clip && isMade(clip.id), /** 广播、通知：里面没有「你」的话，「换你说」点了什么也不会发生，不摆 */ alone = !!clip && !clip.lines.some((l) => l.isMe), now = nowOf(v, deck.hasNext()), main = MAIN[now.main], word = now.main === 'said', said = now.note || note;
   return (
@@ -86,8 +86,8 @@ function End({ v, how, ask }: { v: DeckView; how: How; ask: Asked }) {
       <div className={`pl-keys pl-end${turn ? ' three' : ''}`}>
         <Btn small onClick={ask.onLost}>{common.names.lost}</Btn>
         {turn ? <Settle on={turn}><Btn small onClick={() => { setPrefs({ level: turn }); onward(); }}>{t[turn]}</Btn></Settle> : null}
-        <Settle on={main}><Btn kind="primary" className="pl-main" onClick={main === 'drill' ? () => go(`/drill/${unit}`) : main === 'next' ? onward : deck.restart}>
-          {v.phase === 'rest' && v.playing ? <Ring secs={v.hush} /> : null}
+        <Settle on={`${main}/${ask.choosing}`}><Btn kind={ask.choosing ? 'secondary' : 'primary'} className="pl-main" onClick={main === 'drill' ? () => go(`/drill/${unit}`) : main === 'next' ? onward : deck.restart}>
+          {v.phase === 'rest' && v.playing ? <Ring key={v.hush} secs={v.hush} /> : null}
           {main === 'next' ? <SkipForward size={22} fill="currentColor" aria-hidden="true" /> : main === 'again' ? <RotateCcw size={22} aria-hidden="true" /> : null}{t[main]}
         </Btn></Settle>
       </div>

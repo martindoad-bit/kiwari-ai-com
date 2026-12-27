@@ -1,7 +1,7 @@
 /** 一段放完问一句（裁决 106）：什么时候问、连着答对几段、五句停一下、走开多久重新数 */
 import { describe, expect, it } from 'vitest';
 import { turnFor } from '../play/level';
-import { AWAY, canAsk, enter, flowsOn, FULL, isFull, leave, streakOf, tally, turnOver, type Round } from './PlayRound';
+import { AWAY, canAsk, enter, flowsOn, FULL, isFull, leave, opened, streakOf, tally, turnOver, type Round } from './PlayRound';
 
 const NOW = Date.UTC(2026, 11, 27), p = { ja: '袋は？', zh: '袋子呢？', kana: 'ふくろは？' };
 const said = (r: Round, clip: string, ok = true, line = 0) => tally(r, { at: `${clip}/${line}`, clip, ok, p });
@@ -28,4 +28,5 @@ describe('走开、换一件', () => {
   it('先离开这一页、后来又锁了屏：从头一次离开算', () => { const x = leave(leave(r, NOW), NOW + 5 * 60_000); expect(x!.left).toBe(NOW); expect(leave(null, NOW)).toBeNull(); });
 });
 it('什么时候问：题读好了、没开着弹层', () => { expect([canAsk({ ready: true, sheet: false }), canAsk({ ready: false, sheet: false }), canAsk({ ready: true, sheet: true })]).toEqual([true, false, false]); });
+it('这一句的字揭开过了，不问；揭开的是别的句子，照问', () => { expect([opened({ ja: [2], zh: [] }, 2), opened({ ja: [], zh: [2] }, 2), opened({ ja: [0], zh: [0] }, 2)]).toEqual([true, true, false]); });
 it('答对了才自己往下接；答满了、他又碰过屏幕的，停着', () => { expect([flowsOn({ ok: true, full: false, poked: false }), flowsOn({ ok: false, full: false, poked: false }), flowsOn({ ok: true, full: true, poked: false }), flowsOn({ ok: true, full: false, poked: true })]).toEqual([true, false, false, false]); });

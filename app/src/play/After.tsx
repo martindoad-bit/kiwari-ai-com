@@ -6,7 +6,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalS
 import { Check, Volume2, X } from 'lucide-react';
 import { getUnit } from '../content';
 import { common, phrases, play as words, review } from '../copy';
-import { enter, flowsOn, canAsk, isFull, leave, streakOf, tally, turnOver, type Round, type Row } from '../pages/PlayRound';
+import { enter, flowsOn, canAsk, isFull, leave, opened, streakOf, tally, turnOver, type Round, type Row } from '../pages/PlayRound';
 import { calm } from '../quiet';
 import { answer, askKey } from '../review';
 import type { After } from '../steps/after';
@@ -21,7 +21,7 @@ import { grave } from '../world';
 import { deck, nowId, type DeckView } from './deck';
 import { homeOf, isMade, unitAt } from './list';
 import { lostNow } from './lost';
-import { reveal } from './shown';
+import { reveal, seenIn } from './shown';
 import './After.css';
 
 const t = words.quiz, cx = (...a: (string | false | undefined)[]) => a.filter(Boolean).join(' ');
@@ -35,6 +35,7 @@ export interface Quiz {
   /** 哪一段、第几次放：换了段、从头再来，就不是它了 */ key: string; clip: Clip; after: After;
   /** 选了第几个。null 还没答 */ picked: number | null;
   /** 换成结果了 */ open: boolean;
+  /** 等到头他也没答，答案给他看了：不记，不算听懂，也不算没听懂（裁决 108） */ given: boolean;
   /** 那句真的进了复习 */ saved: boolean;
 }
 let quiz: Quiz | null = null, round: Round | null = null;
@@ -42,8 +43,10 @@ const subs = new Set<() => void>(), sub = (f: () => void) => { subs.add(f); retu
 const put = (x: Partial<Quiz>) => { if (quiz) { quiz = { ...quiz, ...x }; subs.forEach((f) => f()); } };
 const keyOf = (v: DeckView) => `${nowId(v)}/${v.visit}`;
 const okOf = (q: Quiz) => q.picked !== null && !!q.after.quiz.opts[q.picked]?.right;
-/** 眼下这一段的。没答就往下走了、点了别的句子的，这一题就没有了 */
-const nowQuiz = (v: DeckView) => (quiz && quiz.key === keyOf(v) && (v.asking !== null || quiz.picked !== null) ? quiz : null);
+/** 播放器说：等到头了，给他看答案 */
+const gaveOf = (v: DeckView) => !!(v as DeckView & { gave?: boolean }).gave;
+/** 眼下这一段的。没答就往下走了、点了别的句子的，这一题就没有了；答案给他看过的，还留着 */
+const nowQuiz = (v: DeckView) => (quiz && quiz.key === keyOf(v) && (v.asking !== null || quiz.picked !== null || quiz.given) ? quiz : null);
 
 /** 出题的脚本和题库不小，等第一段录音出了声再读 */
 let make: typeof import('../steps/after') | null = null;
@@ -58,6 +61,7 @@ function mark(q: Quiz, ok: boolean) {
 export interface Asking {
   quiz: Quiz | null;
   /** 还没揭开：那一句的字、「常用表达」都先不出，里头有答案 */ sealed: boolean;
+  /** 正等着他选：底下「下一段」不是绿的，这时候要他做的是选 */ choosing: boolean;
   streak: number; wrong: boolean;
   /** 答满了，下一段换成小结 */ full: boolean;
   /** 小结里的几句。null：没在看小结 */ recap: Row[] | null;
@@ -81,14 +85,18 @@ export function useAfter(v: DeckView): Asking {
     deck.asker = (clip) => {
       const d = from.current, x = deck.view; if (!make || !d || !canAsk({ ready: d.unit.id === homeOf(clip.id), sheet: !!document.querySelector('[role=dialog]') })) return null;
       round = enter(round, unitAt(x.src, x.ids, x.at), Date.now());
-      const after = make.afterOf(getLearn(), clip, d.unit, String(Date.now()), d.mates, round.last); if (!after) return null;
-      round = { ...round, last: after.ask }; poked.current = false; quiz = { key: keyOf(x), clip, after, picked: null, open: false, saved: false };
+      const after = make.afterOf(getLearn(), clip, d.unit, String(Date.now()), d.mates, round.last); if (!after || opened(seenIn(clip.id), after.line)) return null;
+      round = { ...round, last: after.ask }; poked.current = false; quiz = { key: keyOf(x), clip, after, picked: null, open: false, given: false, saved: false };
       return after.line;
     };
     const away = () => { round = document.hidden ? leave(round, Date.now()) : round && enter(round, round.unit, Date.now()); };
     away(); document.addEventListener('visibilitychange', away);
     return () => { deck.asker = null; document.removeEventListener('visibilitychange', away); round = leave(round, Date.now()); };
   }, []);
+
+  // 记在这一题上：他停下来、又点着听一遍的时候，答案还在
+  const gave = v.asking !== null && gaveOf(v);
+  useEffect(() => { if (gave && quiz?.picked === null) put({ given: true }); }, [gave]);
 
   /** 答完了，接着走还是停着 */
   const done = (x: Quiz) => deck.answered(flowsOn({ ok: okOf(x), full: isFull(round, round?.unit ?? ''), poked: poked.current }));
@@ -110,10 +118,12 @@ export function useAfter(v: DeckView): Asking {
     return () => { clearTimeout(timer); if (mine() && !quiz!.open) { put({ open: true }); setTimeout(() => done(x)); } };
   }, [q?.key, q?.picked]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  const given = gave || !!q?.given, open = !!q && (q.open || (given && q.picked === null));
   return {
-    quiz: q, sealed: v.asking !== null && !q?.open, streak: streakOf(round, unit), wrong: !!q && q.picked !== null && !okOf(q), full: isFull(round, unit), recap, ear,
+    // 没答的这一段，不给「难一点」
+    quiz: q && open !== q.open ? { ...q, open } : q, sealed: v.asking !== null && !open, choosing: v.asking !== null && !given && q?.picked === null, streak: given && q?.picked === null ? 0 : streakOf(round, unit), wrong: !!q && q.picked !== null && !okOf(q), full: isFull(round, unit), recap, ear,
     choose: (i) => {
-      const x = nowQuiz(deck.view); if (!x || x.picked !== null || deck.view.asking === null || !x.after.quiz.opts[i]) return;
+      const x = nowQuiz(deck.view); if (!x || x.picked !== null || x.given || gaveOf(deck.view) || deck.view.asking === null || !x.after.quiz.opts[i]) return;
       const { opts, kind } = x.after.quiz, ok = opts[i].right; poked.current = false; at.current = performance.now(); deck.holdAsk();
       update((l) => answer(l, askKey(x.after.ask), { ok, how: 'pick', kind, at: `${x.clip.id}/${x.after.line}`, pace: l.prefs.pace }, Date.now())); keep();
       put({ picked: i }); mark(x, ok);
@@ -170,7 +180,7 @@ export function AfterCard({ a, v }: { a: Asking; v: DeckView }) {
         })}</div>
       </>}
       <div role="status">{open ? <>
-        {picked === LOST ? null : <p className={cx('af-mark', !ok && 'wrong')}>{ok ? <Check aria-hidden="true" /> : <X aria-hidden="true" />}{ok ? t.right : t.wrong}{ok ? null : <span><Zh>{opts[picked!].text}</Zh></span>}</p>}
+        {picked === null || picked === LOST ? null : <p className={cx('af-mark', !ok && 'wrong')}>{ok ? <Check aria-hidden="true" /> : <X aria-hidden="true" />}{ok ? t.right : t.wrong}{ok ? null : <span><Zh>{opts[picked].text}</Zh></span>}</p>}
         <Said p={line} on={loud} onHear={hear} />
         {ok && after.other ? <><h3>{common.names.other}</h3><Said p={after.other} on={a.ear.on('other')} onHear={() => { if (a.ear.on('other')) a.ear.stop(); else void a.ear.play('other', after.other!); }} /></> : null}
         {q.saved && !lost ? <p className="af-added">{t.added}</p> : null}

@@ -69,8 +69,8 @@ function Playing() {
   useKeys(a.recap ? { Enter: more, ArrowRight: more, Escape: leave } : {
     ' ': quiz && a.sealed ? deck.replayAsked : deck.toggle, ArrowLeft: deck.back, ArrowRight: a.full ? () => next(deck.next) : deck.forward, ArrowDown: a.lost, Enter: () => next(deck.next), Escape: leave,
     s: () => nextShow(getLearn().prefs.show), l: () => setHow({ loop: !playOf(getLearn().prefs.way).loop }), ...Object.fromEntries(MODES.map((m, i) => [String(i + 1), () => setMode(m)])),
-    // 问的时候，数字键是选第几个
-    ...(quiz && a.sealed ? { 0: a.lost, 1: () => a.choose(0), 2: () => a.choose(1), 3: () => a.choose(2) } : {}),
+    // 问的时候，数字键是选第几个。揭开以后也不还回去：手慢半拍，不能变成换放法
+    ...(quiz ? { 0: a.lost, 1: () => a.choose(0), 2: () => a.choose(1), 3: () => a.choose(2) } : {}),
   });
   return (
     // 用鼠标、手指点过的，焦点不留在上面：空格一直是放和停。用 capture：里面有的按钮不往外传点击
@@ -87,7 +87,7 @@ function Playing() {
           : v.bad ? <div className="pl-lost"><p>{common.noClip}</p><Btn onClick={() => replace('/')}>{common.toHome}</Btn></div>
           : <div className="pl-wait"><Loading text={v.offline && !v.weak ? play.now.offline : undefined} /></div>}
       </div></main>
-      {a.recap ? <RecapDock onMore={more} onLeave={() => up('/')} /> : <Dock v={v} note={note} ask={{ asking: v.asking !== null, streak: a.streak, wrong: a.wrong, onLost: a.lost, onNext: next }} />}
+      {a.recap ? <RecapDock onMore={more} onLeave={() => up('/')} /> : <Dock v={v} note={note} ask={{ asking: v.asking !== null, choosing: a.choosing, streak: a.streak, wrong: a.wrong, onLost: a.lost, onNext: next }} />}
       {pop === 'text' ? <TextPanel onClose={shut} /> : pop === 'more' ? <MoreMenu v={v} title={name} onList={() => setPop('list')} onClose={shut} /> : pop === 'list' ? <ListSheet onClose={shut} /> : null}
     </div>
   );
