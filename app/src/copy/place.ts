@@ -16,6 +16,10 @@ export const place = {
   start: common.names.drill,
   /** 问的都会了，又隔了几天 */
   tryNew: '试 5 个新句子',
+  /** 画下面那一条的小标题：从哪件事开始。绿键用 names.start，停在半路的用 names.resume。都掌握了就没有这一条（docs/裁决.md 112） */
+  begin: '从这里开始',
+  /** 格子角上小勾的名字（读屏）：这件事听过，还没掌握。掌握了的是樱花，用 doneOf */
+  heard: '已听',
   clips: '对话',
   long: '长对话',
   /** 绿键底下那条「简单 ／ 稍难」（读屏） */

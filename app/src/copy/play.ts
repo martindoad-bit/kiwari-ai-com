@@ -2,6 +2,7 @@
 /** 播放页（/play）和小播放条 */
 import { common } from './common';
 import { review } from './review';
+import { talk } from './talk';
 
 const { names } = common;
 
@@ -30,6 +31,13 @@ export const play = {
     /** 手机显示有网、可是连不过来的时候也出，所以不说「没网」 */
     offline: '没连上网，连上后继续播放', slow: '网络有点慢，还在加载',
     stored: '没连上网，先播放已下载的对话', skipped: '有一句没放出来，先跳过了', gone: '有一段没放出来，先跳过了',
+  },
+  /** 「换你说」轮到你，三句日文里选一句（docs/裁决.md 111）。「轮到你」「跟着说」在 now，「答对了」「没答对」在 quiz */
+  turn: {
+    /** 【学习】中文题面下面的一行。三句出来的时候才有；盖住让他自己说的、凑不齐三句的不出 */
+    pick: '选出对应的日语',
+    /** 【功能】按钮：隔天再来，选对过的那句盖住了，点了又出三句。跟和文桑聊里的是同一个词 */
+    hint: talk.hint,
   },
   /** 一段放完 */
   end: {
