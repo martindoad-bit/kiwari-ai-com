@@ -62,7 +62,7 @@
   const quiz = () => {
     const live = (b) => { const r = b.getBoundingClientRect(); return seen(b) && !off(b) && r.width > 40 && textOf(b) && !b.dataset.mark; }, give = (bs) => bs.map((b) => textOf(b));
     for (const g of document.querySelectorAll('[class*=opts],[class*=quiz],[role=group]')) {
-      if (g.closest('[role=radiogroup]')) continue; const bs = [...g.querySelectorAll('button')].filter((b) => live(b) && (/opt/.test(b.className) || /opt|quiz/.test(g.className)) && !/^(没听懂|不知道|别的说法|收藏)$/.test(textOf(b)));
+      if (g.closest('[role=radiogroup]')) continue; const bs = [...g.querySelectorAll('button')].filter((b) => live(b) && (/opt/.test(b.className) || /opt|quiz/.test(g.className)) && !/^(没听懂|不知道|别的说法|收藏|能出声了|不方便出声)$/.test(textOf(b)));
       if (bs.length >= 2 && bs.length <= 4) return give(bs);
     }
     const stem = [...document.querySelectorAll('p,h2,h3,legend,span')].find((e) => /^(对方在说什么|多少钱？|对方说的是)/.test(textOf(e)) && seen(e) && inView(e.getBoundingClientRect())); if (!stem) return null;
