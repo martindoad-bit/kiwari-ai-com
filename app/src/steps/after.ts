@@ -105,11 +105,15 @@ const echoes = (l: Line, a: Ask, unit: Unit) => { const k = [...sound(l)]; retur
 const clear = (l: Line, a: Ask, unit: Unit) => { const xs = [...words(parts(l.ja).join('。'))]; return xs.length > 1 || xs.some((w) => share(a, w) > 0) || echoes(l, a, unit); };
 
 /* ---------- 出这一句的题 ---------- */
+/** 这一句问得了的那一问：对方说的、有录音、只属于这一问、不光是套话。这件事只有一问的，正解每回都一样，不问 */
+const askable = (unit: Unit, l: Line, at: string): Ask | undefined => { const q = [l.q ?? []].flat(); return unit.asks.length > 1 && q.length === 1 && !l.isMe && l.recording && parts(l.ja).length && !SKIP.has(at) ? unit.asks.find((a) => a.id === q[0]) : undefined; };
 /** 同一句的数字答对过，隔这么多天才再考，跟 kinds.ts 一样 */
 const AGAIN = 21;
 /** 数字，答对过「在说什么」以后才考，一回隔一回 */
 const picked = (learn: Learn, ask: string) => (learn.cards[`q:${ask}`]?.tried ?? []).filter((t) => t.how === 'pick' || t.kind === 'hear');
-function quizFor(learn: Learn, unit: Unit, l: Line, a: Ask, at: string, seed: string, mates: Mate[]): Quiz | null {
+/** 一段对话里的一句，拿它来考「对方在说什么」（或数字）。at 是「1.1-01/0」。null：这句没有现成的题。挑错选项的规矩跟 afterOf 一样，复习里考原句也用它 */
+export function lineQuiz(learn: Learn, unit: Unit, l: Line, ask: string, at: string, seed: string, mates: Mate[]): Quiz | null {
+  const a = askable(unit, l, at); if (a?.id !== ask) return null;
   const v = wayOf(l, a); if (v >= 0 ? LOOSE.has(`${a.id}/${v}`) : !clear(l, a, unit)) return null;
   const had = picked(learn, a.id), last = had.at(-1);
   if (last?.ok && last.kind !== 'number' && v >= 0 && bare(l.ja) === bare(a.variants[v].ja) && kindsLeft(unit, a.id, v, had).includes('number') && !had.some((t) => t.kind === 'number' && t.ok && t.at === at && dayNo(Date.now()) - t.day < AGAIN)) return optionsFor(unit, a.id, v, 'number', seed);
@@ -138,12 +142,11 @@ function otherOf(l: Line, a: Ask): After['other'] {
 /* ---------- 问哪一句 ---------- */
 /** 这一段问哪句。null：没有能问的。mates 照 useMates 给的；seed 定了就不变；last：上一段问的是哪一问，有别的可挑就不连着问同一问 */
 export function afterOf(learn: Learn, clip: Clip, unit: Unit, seed: string, mates: Mate[], last?: string): After | null {
-  // 只有一问的，正解每回都一样，不问
-  if (clip.parts || unit.asks.length < 2) return null;
-  const all = clip.lines.flatMap((l, line) => { const q = [l.q ?? []].flat(), ask = q.length === 1 && !l.isMe && l.recording ? unit.asks.find((a) => a.id === q[0]) : undefined; return ask && parts(l.ja).length && !SKIP.has(`${clip.id}/${line}`) ? [{ l, line, ask }] : []; });
+  if (clip.parts) return null;
+  const all = clip.lines.flatMap((l, line) => { const ask = askable(unit, l, `${clip.id}/${line}`); return ask ? [{ l, line, ask }] : []; });
   // 还没答对过的先；都答对过的，最久没答的先
   const by = (id: string) => { const xs = picked(learn, id); return [Number(id === last), Number(xs.some((t) => t.ok)), xs.at(-1)?.day ?? 0]; };
   const order = shuffle(all, seed).map((x) => ({ ...x, n: by(x.ask.id) })).sort((x, y) => x.n[0] - y.n[0] || x.n[1] - y.n[1] || x.n[2] - y.n[2]);
-  for (const { l, line, ask } of order) { const quiz = quizFor(learn, unit, l, ask, `${clip.id}/${line}`, seed, mates); if (quiz) { const other = otherOf(l, ask); return { line, ask: ask.id, quiz, ...(other ? { other } : {}) }; } }
+  for (const { l, line, ask } of order) { const quiz = lineQuiz(learn, unit, l, ask.id, `${clip.id}/${line}`, seed, mates); if (quiz) { const other = otherOf(l, ask); return { line, ask: ask.id, quiz, ...(other ? { other } : {}) }; } }
   return null;
 }

@@ -5,7 +5,7 @@ import { askName } from '../copy/phrases';
 import { NUMBER } from '../data/quiz';
 import { dayNo } from '../engine/day';
 import type { Clip, Learn, Line, Unit } from '../types';
-import { afterOf, NOT, SKIP, type After } from './after';
+import { afterOf, lineQuiz, NOT, SKIP, type After } from './after';
 import { LOOSE } from './clash';
 import { bare } from './options';
 import { also, apart } from './walk';
@@ -96,6 +96,12 @@ describe('出的题', () => {
     const o = (ja: string, kana: string) => ask(NEW, '1.1', one('1.1', { ja, kana, q: '1.1-Q1' }))?.other, side = (v: number) => at('1.1').asks[0].variants[v].yes;
     expect(side(o('いらっしゃいませー。袋ご利用ですかー？', 'いらっしゃいませー。ふくろごりようですかー？')!.v)).toBe('要'); expect(o('レジ袋は大丈夫ですか？', 'れじぶくろはだいじょうぶですか？')).toBeUndefined();
   });
+});
+
+describe('单拿一句来考（复习里考原句）', () => {
+  const quiz = (u: string, id: string, i: number, a: string, l = NEW) => lineQuiz(l, at(u), clip(id).lines[i], a, `${id}/${i}`, 'a', MATES.get(u)!);
+  it('跟一段放完问的那道一模一样', () => { for (const { u, c } of clips) { const r = afterOf(NEW, c, u, c.id, MATES.get(u.id)!); if (r) expect(lineQuiz(NEW, u, c.lines[r.line], r.ask, `${c.id}/${r.line}`, c.id, MATES.get(u.id)!), c.id).toEqual(r.quiz); } });
+  it('考不了的是 null：你说的、问的不是这一问、听不出在说什么的', () => { expect(quiz('1.1', '1.1-03', 0, '1.1-Q1')!.opts).toHaveLength(3); expect(quiz('1.1', '1.1-03', 0, '1.1-Q3')).toBeNull(); expect(quiz('1.1', '1.1-03', 1, '1.1-Q1')).toBeNull(); expect(quiz('1.7', '1.7-04', 1, [clip('1.7-04').lines[1].q].flat()[0]!)).toBeNull(); });
 });
 
 describe('念出来的表', () => {
