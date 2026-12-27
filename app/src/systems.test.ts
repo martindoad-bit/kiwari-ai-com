@@ -83,3 +83,10 @@ it('src/copy 里的字都有人用：页面拆掉了东西，字要跟着删，�
   }
   expect(dead).toEqual([]);
 });
+
+it('docs/反馈.md 里的标题都是真的系统，状态只有那几种', () => {
+  const text = readFileSync('docs/反馈.md', 'utf8'), names = [...text.matchAll(/^## (.+)$/gm)].map((m) => m[1].trim()), known = new Set(['全部系统', ...JSON.parse(readFileSync('tools/systems.json', 'utf8')).systems.map((x: { name: string }) => x.name)]);
+  expect(names.filter((n) => !known.has(n))).toEqual([]);
+  const states = text.split('\n').filter((l) => /^\| 20/.test(l)).map((l) => l.split('|').at(-2)!.trim());
+  expect(states.filter((x) => !/^(改了( V[\d.]+)?|认可|不同意|要谈|等他)$/.test(x))).toEqual([]);
+});
