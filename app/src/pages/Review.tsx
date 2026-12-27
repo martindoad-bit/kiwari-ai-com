@@ -1,7 +1,7 @@
 /**
  * 复习 /review。上面一张卡说今天的事（review/today.ts，docs/裁决.md 110）；下面是他自己的本子，分两块，都按事分：
  *   没过来的几句（没听懂、没答对、没说出来；自己也收藏了的，带书签）：今天的还没做，收成一行，不把答案摆在题下面；做完了、没到日子，摊开。
- *   收藏的（有书签）：一直摊开。
+ *   收藏的（有书签）：摊开。今天这一组正要考的几句先不出，答过了就回来。
  * 日文中文都写着。想考自己的，按右上角的眼睛把日文盖上，只剩中文。?add=日文 直接打开「加一条」
  */
 import { useEffect, useMemo, useState } from 'react';
@@ -11,8 +11,8 @@ import { common, review as words } from '../copy';
 import { headOf } from '../engine';
 import { dayNo } from '../engine/day';
 import { playHands } from '../play/open';
-import { groupOf, todayOf, type Today } from '../review';
-import { idOf, noteOf } from '../review/cards';
+import { groupOf, todayKeys, todayOf, type Today } from '../review';
+import { idOf, noteOf, topicOf } from '../review/cards';
 import { plainFace, rubyOf } from '../review/face';
 import { heapsIn, homeTab, itemsIn, lastHeard, tabsOf, type Heap, type Item, type Tab } from '../review/list';
 import { voiceAt, type Voice } from '../review/show';
@@ -45,6 +45,8 @@ function useDay(): number {
   }, []);
   return day;
 }
+/** 今天这一组还没答的几张，考的就是它，或者是同一问 */
+function askedToday(l: Learn): (x: Item) => boolean { const on = new Set(todayKeys(l, Date.now()).map((k) => topicOf(l, k))); return (x) => on.has(topicOf(l, x.key)); }
 type Text = Pick<Voice, 'ja' | 'zh' | 'ruby'>;
 /** 没收藏过的几句，字在内容文件里，要用的时候才读 */
 const texts = new Map<string, Voice>();
@@ -63,7 +65,7 @@ export default function Review() {
   const [peek, setPeek] = useKept<number | null>('rvPeek', null), shown = !due || peek === day;
   useKeepScroll();
   useEffect(() => { if (query.has('add')) replace('/review'); }, []); // eslint-disable-line react-hooks/exhaustive-deps
-  const [lost, kept] = useMemo(() => { const bad = (x: Item) => x.tab === 'line' && !!x.missed; return [items.filter(bad), items.filter((x) => !bad(x))]; }, [items]);
+  const [lost, kept] = useMemo(() => { const bad = (x: Item) => x.tab === 'line' && !!x.missed; const asked = askedToday(learn); return [items.filter(bad), items.filter((x) => !bad(x) && !asked(x))]; }, [items, learn, day]); // eslint-disable-line react-hooks/exhaustive-deps
   const tabs = useMemo(() => tabsOf(kept), [kept]), tab: Tab = want && tabs.includes(want) ? want : homeTab(kept), last = items.length ? null : lastHeard(learn), none = today.state === 'none', onOpen = (x: Item) => { stopAll(); setOpen(x); };
   return (
     <main className="page">

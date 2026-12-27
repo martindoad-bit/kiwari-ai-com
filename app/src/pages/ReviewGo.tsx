@@ -4,7 +4,7 @@ import { ChevronRight, Ellipsis, Volume2, VolumeX } from 'lucide-react';
 import { PACES, preload, setPace } from '../audio';
 import { getAsks } from '../content';
 import { askName, review as words } from '../copy';
-import { answer, groupOf, mute } from '../review';
+import { answer, groupOf, mute, todayKeys } from '../review';
 import Card, { ToClip, toName, type Answer, type Quiet } from '../review/Card';
 import { before, clipKey, glance, undo, type Lane } from '../review/cards';
 import { deal, resultOf, wasMissed } from '../review/deal';
@@ -30,7 +30,8 @@ const HOUR = 3600000;
 let hushed = false;
 /** 「不再复习」点错了，这么久以内能撤销（毫秒） */
 const REGRET = 7000;
-const start = (more: boolean, talk: string | null = null): Run => { const now = Date.now(), l = getLearn(), got = talk ? [clipKey(talk)] : groupOf(l, now, more); return begin(got.length || more ? got : groupOf(l, now, true), Object.keys(l.blooms)); };
+/** 复习页写着「今天 n 句」，点进来就是那 n 张；more 是「再来一组」「现在复习」。今天的已经没有了，也给一组，不空着 */
+const start = (more: boolean, talk: string | null = null): Run => { const now = Date.now(), l = getLearn(), got = talk ? [clipKey(talk)] : more ? groupOf(l, now, true) : todayKeys(l, now); return begin(got.length || more ? got : groupOf(l, now, true), Object.keys(l.blooms)); };
 const nameOf = (x: Shown | null) => (!x || x.scene === null ? words.title : nameAt(x.scene, x.unit));
 /** 这一张有哪些录音，先读好 */
 const sounds = (x: Shown): string[] => (x.how === 'talk' ? x.clip.lines.slice(0, 4).map((l) => l.recording) : [x.said?.recording, x.how === 'say' ? x.them?.recording : x.how === 'word' ? '' : x.reply?.recording]).filter((s): s is string => !!s);
