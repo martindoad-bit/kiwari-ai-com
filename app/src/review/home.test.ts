@@ -3,7 +3,7 @@ import { SCENES } from '../content';
 import { DAY, dayNo } from '../engine';
 import { emptyLearn } from '../store/shape';
 import type { Learn } from '../types';
-import { answer, askKey, lineKey, lost, noteKey, put } from './cards';
+import { answer, askKey, lineKey, lost, noteKey, put, turnKey } from './cards';
 import { pass, unitState } from './group';
 import { bloomsOf, homeHint } from './home';
 
@@ -26,6 +26,10 @@ describe('木头卡片底下那一行', () => {
     // 又收藏、又有没听懂的：先说没听懂的
     expect(homeHint(lost(l, '1.1-02', 2, at(0)), at(1))).toMatchObject({ what: 'ear' });
     expect(homeHint(answer(l, noteKey('w:袋'), { ok: false, how: 'self', pace: 'normal' }, at(1)), at(2))).toEqual({ to: 'review', what: 'word', when: 1 });
+  });
+  it('「换你说」里选错了一句：没让他自己说，不写没说出来的；后来自己真没说出来，才写', () => {
+    const k = turnKey('1.1-01', 1), l = answer(emptyLearn(), k, { ok: false, how: 'pick', kind: 'say', ja: '大丈夫です。', pace: 'normal' }, at(0)); expect(homeHint(l, at(1))).toEqual({ to: 'review', what: 'did', when: 1 });
+    expect(homeHint(answer(l, k, { ok: false, how: 'self', kind: 'say', ja: '大丈夫です。', pace: 'normal' }, at(1)), at(4))).toMatchObject({ what: 'say', when: 'days' });
   });
   it('听的时候在自己那句上按了「没听懂」，是没听懂，不是没说出来', () => { expect(homeHint(lost(emptyLearn(), '1.1-02', 2, at(0)), at(1))).toMatchObject({ what: 'ear' }); });
   it('同一问，答法没说出来的是没说出来', () => { expect(homeHint(answer(emptyLearn(), askKey('1.1-Q1'), { ok: false, how: 'self', kind: 'say', v: 2, pace: 'normal' }, at(0)), at(1))).toMatchObject({ to: 'review', what: 'say', when: 1 }); });

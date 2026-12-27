@@ -2,7 +2,7 @@
 import { SCENES, UNITS, unitOf } from '../content';
 import { dayNo } from '../engine/day';
 import type { Card, Learn } from '../types';
-import { lackOf } from './cards';
+import { answered, lackOf } from './cards';
 import { lastIn } from '../play/list';
 import { groupOf, unitState } from './group';
 
@@ -22,7 +22,7 @@ export type Hint = { to: 'try'; unit: string } | { to: 'review'; what: What; whe
 function lastOf(learn: Learn, key: string): { what: What; day: number } | null {
   const c: Card | undefined = learn.cards[key], last = c?.tried.at(-1); if (!c) return null;
   if (!last) return { what: c.from === 'keep' ? 'keep' : 'did', day: dayNo(c.at) };
-  const lack = lackOf(learn, key)[0]; if (lack) return { what: lack.lane, day: lack.day };
+  const lack = lackOf(learn, key)[0]; if (lack) return { what: lack.lane === 'say' && answered(lack) ? 'did' : lack.lane, day: lack.day };
   // 说不上是哪一句的旧记录：看最后一次
   return { what: last.ok || key[0] === 'c' ? 'did' : last.kind === 'say' ? 'say' : 'ear', day: last.day };
 }

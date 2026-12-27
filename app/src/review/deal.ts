@@ -25,9 +25,9 @@ export async function deal(run: Run, learn: Learn, now: number, prev: Shown['how
 }
 /** 这一张考的是哪一句（记录里的写法） */
 const placeIn = (learn: Learn, x: Shown): string | null => (x.how === 'word' ? x.key : placeOf(learn, x.key, { at: lineOf(x), ...('v' in x ? { v: x.v } : {}), kind: x.how === 'say' ? 'say' : 'hear' }));
-/** 答的那一下，记成什么：放的是哪一句；说的、听的就是这张卡自己那一句的，带上日文 */
+/** 答的那一下，记成什么：放的是哪一句；考的就是这张卡自己那一句的（说的、听的、选的），带上日文 */
 export function resultOf(x: Shown, a: Pick<Result, 'ok' | 'how' | 'kind' | 'v' | 'pace'>): Result {
-  const at = lineOf(x), own = x.key[0] === 'm' && (x.how === 'say' || (x.how === 'ear' && at === x.key.slice(2))); return { ...a, at, ...(own ? { ja: x.said.ja } : {}) };
+  const at = lineOf(x), own = x.key[0] === 'm' && (x.how === 'say' || ((x.how === 'ear' || x.how === 'pick') && at === x.key.slice(2))); return { ...a, at, ...(own ? { ja: x.said.ja } : {}) };
 }
 /** 就是这一句，以前哪天没过。答之前问 */
 export const wasMissed = (learn: Learn, x: Shown, now: number): boolean => x.how !== 'talk' && missedBefore(learn, x.key, placeIn(learn, x), laneOf(x), dayNo(now));

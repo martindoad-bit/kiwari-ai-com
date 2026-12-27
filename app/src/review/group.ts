@@ -7,8 +7,8 @@ import { idOf, isPlain, isFull, lackOf, noteOf, openOf, RARE, spotOf, stuck, top
 import { isSmall } from './small';
 import { mineAt, minesIn } from './turns';
 
-/** 一组最多几张；到日子的不够，凑到几张；练过的最多几张；抽查一天最多几张；单个的词最多几张；听的、换不出样子的最多几张；够挑的时候，同一件事最多几张 */
-export const SIZE = 8, FULL = 5, DRILL = 3, SPOT = 2, WORDS = 3, PLAINS = 2, SAME = 2;
+/** 一组最多几张；到日子的不够，凑到几张；练过的最多几张；抽查一天最多几张；单个的词最多几张；听的、换不出样子的最多几张；够挑的时候，同一件事最多几张，说的最多几张（一半） */
+export const SIZE = 8, FULL = 5, DRILL = 3, SPOT = 2, WORDS = 3, PLAINS = 2, SAME = 2, SAYS = SIZE / 2;
 
 /** 听 ／ 说 ／ 词和说法 ／ 对话。只用来排先后、分开写，真的怎么出看 show.ts */
 export type How = 'ear' | 'say' | 'word' | 'talk';
@@ -73,15 +73,18 @@ const oldest = (a: One, b: One) => a.seen - b.seen || a.c.due - b.c.due || (a.ke
 /** 照先后往里放，放到够 n 张：同一件事有数；练过的有数；抽查有数；单个的词先只放三个，这不是背单词，别的不够了再补几个 */
 const fill = (into: One[], from: One[], n: number, drill: number, spot: number): One[] => {
   // 先一件事最多两张；别的事不够了，再多拿几张，凑到够一组就行。从头到尾只有一件事的，没得挑，照拿
-  const one = new Set([...into, ...from].map((x) => x.unit)).size < 2, few = pour(into, from, n, drill, spot, WORDS, one ? n : SAME), more = pour(few, from, one ? n : Math.min(n, FULL - 1), drill, spot, WORDS, n);
-  return pour(more, from, Math.min(n, FULL - 1), drill, spot, n, n);
+  const one = new Set([...into, ...from].map((x) => x.unit)).size < 2, few = pour(into, from, n, drill, spot, WORDS, one ? n : SAME, SAYS), more = pour(few, from, one ? n : Math.min(n, FULL - 1), drill, spot, WORDS, n, SAYS);
+  const words = pour(more, from, Math.min(n, FULL - 1), drill, spot, n, n, SAYS);
+  // 说的先只放一半：「换你说」走一遍就进来好几句，不能一组全是要开口的。别的不够了，再拿说的补满
+  return pour(words, from, n, drill, spot, WORDS, one ? n : SAME, n);
 };
-function pour(into: One[], from: One[], n: number, drill: number, spot: number, words: number, same: number): One[] {
+function pour(into: One[], from: One[], n: number, drill: number, spot: number, words: number, same: number, says: number): One[] {
   const out = [...into], count = (f: (x: One) => boolean) => out.filter(f).length;
   for (const x of from) {
     if (out.length >= n) break;
     // 一问的听和说各来一样，不来两样听的、两样说的。没说出来的那几句，都要来
     if (out.includes(x) || (x.ask && !x.missed && out.some((o) => o.ask === x.ask && o.how === x.how))) continue;
+    if (x.how === 'say' && count((o) => o.how === 'say') >= says) continue;
     if (x.how === 'word' && count((o) => o.how === 'word') >= words) continue;
     if (x.c.from === 'drill' && !(x.missed && x.how === 'say') && count((o) => o.c.from === 'drill') >= drill) continue;
     if (x.wait >= RARE && count((o) => o.wait >= RARE) >= spot) continue;
@@ -164,8 +167,8 @@ export function groupOf(learn: Learn, now: number, more = false): string[] {
 export function spareOf(learn: Learn, now: number, not: string[]): string | null {
   const today = dayNo(now), topics = new Set(not.map((k) => topicOf(learn, k))), asks = new Set(not.map((k) => askIn(learn, k))), all = ones(learn, today).filter((x) => x.how !== 'talk' && !x.full && x.seen < today && !topics.has(topicOf(learn, x.key)) && !(x.ask && asks.has(x.ask)));
   const words = not.filter((k) => howOf(learn, k) === 'word').length, plains = not.filter((k) => isPlain(learn, k)).length, ok = (x: One) => (x.how !== 'word' || words < WORDS) && (!x.plain || plains < PLAINS);
-  /** 这一组里还没有两张的事，先 */
-  const roomy = (x: One) => ok(x) && not.filter((k) => unitIn(learn, k) === x.unit).length < SAME, due = queue(all.filter((x) => x.c.due <= today));
+  /** 这一组里还没有两张的事，先；说的够一半了的，后 */
+  const says = not.filter((k) => howOf(learn, k) === 'say').length, roomy = (x: One) => ok(x) && (x.how !== 'say' || says < SAYS) && not.filter((k) => unitIn(learn, k) === x.unit).length < SAME, due = queue(all.filter((x) => x.c.due <= today));
   return (due.find(roomy) ?? due.find(ok) ?? all.filter((x) => !x.plain && x.c.due > today && x.seen && today - x.seen >= 3).sort((a, b) => varied(a, b) || oldest(a, b)).find(ok))?.key ?? null;
 }
 

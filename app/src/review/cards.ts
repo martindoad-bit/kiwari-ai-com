@@ -9,6 +9,8 @@ import { askAt, mineAt } from './turns';
 export const noteKey = (id: string) => `n:${id}`, clipKey = (id: string) => `c:${id}`, askKey = (id: string) => `q:${id}`, lineKey = (clip: string, line: number) => `m:${clip}/${line}`;
 /** 一问的答法，说的：第几句照 steps/ask.ts 的 repliesOf（各种问法自带的从 100 往后排）。跟听的 q: 分开记，各排各的日子 */
 export const replyKey = (ask: string, i: number) => lineKey(`${ask}/r`, i);
+/** 「换你说」里他说的一句，选对选错都记在这张卡上：就是对话里的那一句。跟「你要怎么说」「怎么答」里一字不差的，一起排日子（topicOf）；答的时候要带上日文 */
+export const turnKey = lineKey;
 /** 拆开一个键。m 的最后一段是第几句：m:1.1-01/3、m:1.4-say/0、m:1.1-Q1/r/2 */
 export const idOf = (key: string) => key.slice(2);
 export const spotOf = (key: string): { clip: string; line: number } => { const i = key.lastIndexOf('/'); return { clip: key.slice(2, i), line: Number(key.slice(i + 1)) || 0 }; };
@@ -116,17 +118,17 @@ export const isFull = (learn: Learn, key: string, today: number): boolean => tim
 export function stuck(learn: Learn, key: string): boolean { const xs = all(learn, key), day = xs.at(-1)?.t.day; return xs.some((x) => x.t.day === day && !x.t.ok); }
 
 /** 一句：最近那天过了没有；以前哪天没过 */
-export interface Told { at: string; lane: Lane; /** 放的是哪一句 */ line: string | null; /** 没过的那次考的是什么 */ kind?: Asked; /** 没过的：连着错了几次 */ times: number; ok: boolean; day: number; /** 没过的那天，后来这一句自己又对了：小签照最后一回写，日子还照没过的排 */ mended?: boolean; /** 过了的：上一回没过是哪天。从来没错过的没有 */ was?: number }
-/** 听懂了他在说什么，只是没答对（はい还是いえ、该怎么回）：不说他「没听懂」 */
-export const answered = (x: Pick<Told, 'lane' | 'kind'>): boolean => x.lane === 'ear' && (x.kind === 'yes' || x.kind === 'reply');
+export interface Told { at: string; lane: Lane; /** 放的是哪一句 */ line: string | null; /** 没过的那次考的是什么 */ kind?: Asked; /** 没过的那次是三句里选一句，不是自己说的 */ pick?: boolean; /** 没过的：连着错了几次 */ times: number; ok: boolean; day: number; /** 没过的那天，后来这一句自己又对了：小签照最后一回写，日子还照没过的排 */ mended?: boolean; /** 过了的：上一回没过是哪天。从来没错过的没有 */ was?: number }
+/** 听懂了他在说什么，只是没答对（はい还是いえ、该怎么回）：不说他「没听懂」。三句里选错了一句的，也是没答对：没让他自己说，不说他「没说出来」 */
+export const answered = (x: Pick<Told, 'lane' | 'kind' | 'pick'>): boolean => (x.lane === 'say' ? !!x.pick : x.lane === 'ear' && (x.kind === 'yes' || x.kind === 'reply'));
 /** 他练过的每一句，各是各的：同一问的两种说法，一句懂了不算另一句懂了 */
 export function toldOf(learn: Learn, key: string): Told[] {
   const by = new Map<string, Told>(), word = isWord(learn, key);
   const mark = (lane: Lane, at: string, line: string | null, t: Tried) => {
     const id = `${lane} ${at}`, had = by.get(id), base = { at, lane, line, day: t.day };
-    if (!t.ok) { const { mended: _, ...same } = had ?? {} as Told; by.set(id, had && !had.ok && had.day === t.day ? { ...same, times: had.times + 1 } : { ...base, ok: false, times: (had && !had.ok ? had.times : 0) + 1, ...(t.kind ? { kind: t.kind } : {}) }); return; }
+    if (!t.ok) { const { mended: _, pick: __, ...same } = had ?? {} as Told, pick = t.how === 'pick' ? { pick: true } : {}; by.set(id, had && !had.ok && had.day === t.day ? { ...same, ...pick, times: had.times + 1 } : { ...pick, ...base, ok: false, times: (had && !had.ok ? had.times : 0) + 1, ...(t.kind ? { kind: t.kind } : {}) }); return; }
     // 没过的那天，后来再对也不算；换一天对了才算
-    if (!had) by.set(id, { ...base, ok: true, times: 0 }); else if (!had.ok) by.set(id, t.day > had.day ? { ...base, ok: true, times: 0, was: had.day, ...(had.kind ? { kind: had.kind } : {}) } : { ...had, mended: true });
+    if (!had) by.set(id, { ...base, ok: true, times: 0 }); else if (!had.ok) by.set(id, t.day > had.day ? { ...base, ok: true, times: 0, was: had.day, ...(had.kind ? { kind: had.kind } : {}), ...(had.pick ? { pick: true } : {}) } : { ...had, mended: true });
   };
   for (const { t, lane, at, line } of whole(learn, key)) {
     if (at) mark(lane, at, line, t);
@@ -153,17 +155,34 @@ export function fateOf(learn: Learn, key: string): (Told & { won?: number })[] {
 }
 /** 到现在还没过的几句，最近没过的在前 */
 export const openOf = (learn: Learn, key: string): Told[] => fateOf(learn, key).filter((x) => x.won === undefined).sort((a, b) => b.day - a.day);
+/** 本子里摆的几句：还没过的，和今天刚过的——过了的今天还在，小签当场换成「听懂了」，明天才拿走。不然他做完回来，那几句一下子不见了 */
+export const shownOf = (learn: Learn, key: string, today: number): Told[] => fateOf(learn, key).flatMap((x): Told[] => (x.won === undefined ? [x] : x.ok && x.won === today ? [{ ...x, mended: true }] : [])).sort((a, b) => b.day - a.day);
 /** 最后一回也没过的几句：后来补上了的（哪怕换了个说法），首页、「听过的」不再说「没听懂」「没说出来」，日子照旧排。听的、说的各看各的；词听懂了也算认识 */
 export function lackOf(learn: Learn, key: string): Told[] {
   const open = openOf(learn, key); if (!open.length) return open;
   const last = new Map<Lane, boolean>(); for (const { t, lane } of whole(learn, key)) { last.set(lane, t.ok); if (lane === 'ear' && isWord(learn, key) && t.ok) last.set('word', true); }
   return open.filter((x) => !last.get(x.lane));
 }
-/** 同一句连着错了这么多次，下回换别的说法、换一种考法：再拿它来，认的是选项，不是话。换过一回，再回来考它 */
+/** 同一句连着错了这么多次，下回换别的说法、换一种考法：再拿它来，认的是选项，不是话。换过一回，再回来考它——今天「再来一组」的也一样：老是换着来，那一句今天就一直没机会答对，本子里的小签也就换不了 */
 const TIRED = 2;
-export const tired = (learn: Learn, key: string, x: Told): boolean => x.times >= TIRED && whole(learn, key).at(-1)?.t.day === x.day;
+export const tired = (learn: Learn, key: string, x: Told, today: number): boolean => { const last = whole(learn, key).at(-1); return x.times >= TIRED && last?.t.day === x.day && !(x.day === today && last.at !== x.at); };
 /** 这一句上次（不是今天）没过，今天还没练过：答对了，才说得上「上次没听懂，今天听懂了」 */
 export const missedBefore = (learn: Learn, key: string, at: string | null, lane: Lane, today: number): boolean => toldOf(learn, key).some((x) => x.at === sameAs(learn, key, lane, at) && x.lane === lane && !x.ok && x.day < today && !answered(x));
+
+/** 这一句他以前（不算今天）哪天说出来过、选对过：一字不差的几处都算。ja 是这一句的日文；不写，就只认这一处记着的那句 */
+export function saidBefore(learn: Learn, key: string, today: number, ja?: string): boolean {
+  const topics = new Set([topicOf(learn, key), ...(ja ? [SAID + bare(ja)] : [])]);
+  return [...topics].some((t) => oncesIn(learn, under(learn, t)).some((x) => x.lane === 'say' && x.t.ok && x.t.day < today));
+}
+/** 今天练它的时候，是不是正好到了日子。没有另外记，照它现在排在哪天倒着算：没到日子自己多练的，日子不动（plan） */
+export function cameDue(learn: Learn, key: string, today: number): boolean {
+  const c = learn.cards[key], xs = all(learn, key).map((x) => x.t), now = xs.filter((t) => t.day === today), past = xs.filter((t) => t.day < today), last = past.at(-1)?.day; if (!now.length) return false;
+  if (last === undefined) return dayNo(c.at) < today;
+  if (past.some((t) => t.day === last && !t.ok)) return last + rest(past) <= today;
+  const waits = waitsOf(learn, key), good = now.every((t) => t.ok); if (good && c.due !== today + waits[c.step]) return false;
+  // 过了的往前走了一关，没过的退了一步
+  return last + waits[good ? Math.max(0, c.step - 1) : Math.min(TOP, now[0].ok ? c.step : c.step + 1)] <= today;
+}
 
 /* ---------- 进来、拿掉 ---------- */
 const set = (learn: Learn, key: string, c: Card): Learn => ({ ...learn, cards: { ...learn.cards, [key]: c } });

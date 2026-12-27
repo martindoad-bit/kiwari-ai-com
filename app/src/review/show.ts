@@ -3,8 +3,9 @@ import { review as words } from '../copy';
 import { getAsks, getClip, getRefs, getSays, getUnit, getWords, sceneOf, UNITS, unitOf } from '../content';
 import { dayNo, headOf, sceneNoOf, turnsOf, type Turn } from '../engine';
 import { getLearn } from '../store';
+import { lineQuiz } from '../steps/after';
 import { LOOSE } from '../steps/clash';
-import { kindFor, kindsLeft, kindsOf, optionsFor, softerOf, type Kind, type QuizOpt } from '../steps/kinds';
+import { kindFor, kindsLeft, kindsOf, optionsFor, softerOf, type Kind, type Quiz, type QuizOpt } from '../steps/kinds';
 import { shuffle } from '../steps/options';
 import { lineAt, pairOf } from '../steps/pairs';
 import type { Ask, Card, Clip, Learn, Line, Note, Phrase } from '../types';
@@ -81,6 +82,9 @@ async function homeOf(ask: string, src: string | undefined): Promise<{ clip: Cli
 /** 对方这句后面，你怎么答的 */
 const replyIn = (clip: Clip, at: number): Voice | undefined => { const l = clip.lines[at + 1]; return l?.isMe ? voice(l) : undefined; };
 
+/** 三个里选一个的那几样 */
+const picksOf = ({ kind, q, opts }: Quiz): Pick<Which, 'kind' | 'q' | 'opts'> => ({ kind, ...(q ? { q } : {}), opts });
+
 interface Ctx {
   learn: Learn; key: string; c: Card | undefined; days: number; today: number;
   /** 刚才没过，这一组里又回来的 */ back: boolean;
@@ -97,10 +101,10 @@ export function sigsOf(x: Shown): string[] {
 /** 放的是哪一句（记进 Tried.at）。他要说的照键算得出来，不写 */
 export const lineOf = (x: Shown): string | undefined => (x.how === 'talk' || x.how === 'say' ? undefined : x.same && x.clip ? `${x.clip.id}/${x.at}` : 'v' in x && x.ask && x.v !== undefined ? `${x.ask}/${x.v}` : undefined);
 
-/** 一问。上次没过的，先还是那一句、那种考法，听懂了再换；头一次，原来那句；过了的，换个说法，换个考法 */
+/** 一问。上次没过的，先还是那一句，听懂了再换；头一次，原来那句：能出题的三个里选，没有现成题的才自己说懂没懂。过了的，换个说法，换个考法 */
 async function asked(x: Ctx, id: string, src: string | undefined, same?: { clip: Clip; at: number }): Promise<Ear | Which | null> {
   const u = await getUnit(unitOf(id)), ask = u.asks.find((a) => a.id === id); if (!ask) return null;
-  const miss = x.back ? undefined : x.open.find((o) => o.lane === 'ear' && o.line), away = !!miss && (tired(x.learn, x.key, miss) || playsOf(x.learn, miss.line!, x.today) >= OFTEN), at = miss && spotOf(`m:${miss.line}`), from = at && headOf(at.clip) ? await getClip(at.clip).catch(() => null) : null, seen = from?.lines[at!.line], there = seen && !away ? { clip: from, at: at!.line } : undefined;
+  const miss = x.back ? undefined : x.open.find((o) => o.lane === 'ear' && o.line), away = !!miss && (tired(x.learn, x.key, miss, x.today) || playsOf(x.learn, miss.line!, x.today) >= OFTEN), at = miss && spotOf(`m:${miss.line}`), from = at && headOf(at.clip) ? await getClip(at.clip).catch(() => null) : null, seen = from?.lines[at!.line], there = seen && !away ? { clip: from, at: at!.line } : undefined;
   const home = there ?? same ?? (seen ? { clip: from!, at: at!.line } : null) ?? await homeOf(id, src), l = home?.clip.lines[home.at];
   // 在哪儿碰到的就写哪儿：点菜时听到的「没有了」，写定食屋，不写便利店
   const soft = (n: number | null): { soft?: Soft } => (n === null ? {} : { soft: { ...voice(ask.variants[n]), v: n } });
@@ -111,7 +115,10 @@ async function asked(x: Ctx, id: string, src: string | undefined, same?: { clip:
   // 对话里的原句：上次没听懂的就是它；收藏的，头一次也是它
   if (l && !x.back && (there || (same && !x.days && !away)) && !twice(x, l.ja) && (x.lax || !full.some((k) => bare(ask.variants[k].ja) === bare(l.ja)))) {
     const i = ask.variants.findIndex((v) => bare(v.ja) === bare(l.ja)), v = ask.variants[i];
-    return { ...base, how: 'ear', same: true, said: voice(l), ...(v || typeof l.q === 'string' ? soft(softerOf(u, id, v ? i : undefined)) : {}), yes: v?.yes, reply: replyIn(home!.clip, home!.at) ?? (v?.reply ? voice(v.reply) : undefined), ...(v ? { v: i } : {}) };
+    // 念起来就是哪种说法、写法差一点的（way），没听懂换过去的那句也照那一种对，三个选项才还对得上
+    const quiz = lineQuiz(x.learn, u, l, id, `${home!.clip.id}/${home!.at}`, `${x.key}/${tried.length}`, await mates(u.id)), way = v ? i : quiz?.say ? ask.variants.findIndex((y) => y.reply === quiz.say) : -1, n = v || typeof l.q === 'string' ? softerOf(u, id, way < 0 ? undefined : way, quiz ?? undefined) : null;
+    const it = { ...base, same: true, said: voice(l), ...soft(n), yes: v?.yes, reply: replyIn(home!.clip, home!.at) ?? (v?.reply ? voice(v.reply) : undefined), ...(v ? { v: i } : {}) };
+    return quiz ? { ...it, how: 'pick', ...picksOf(quiz) } : { ...it, how: 'ear' };
   }
   const days = askDays(x.learn, x.key), last = away ? bare(seen?.ja ?? (at!.clip === id ? ask.variants[at!.line]?.ja : undefined) ?? '') : '', not = ask.variants.flatMap((v, k) => (twice(x, v.ja) || (last && bare(v.ja) === last) ? [k] : []));
   // 上次答错的那种说法
@@ -122,7 +129,7 @@ async function asked(x: Ctx, id: string, src: string | undefined, same?: { clip:
   const v = ask.variants[i], seed = `${x.key}/${tried.length}/${i}`, it = { ...base, same: false, said: voice(v), yes: v.yes, reply: v.reply ? voice(v.reply) : undefined, v: i, lv: v.lv };
   // 错过一次的，还考那种；连错过两次的，换一种考法
   const old = miss?.kind, next = kindFor(u, id, i, days, tried, x.today), other = [...kindsLeft(u, id, i, tried, x.today), ...kindsOf(u, id, i).slice(0, 1)].find((k) => k !== old), kind = miss && miss.times > 1 ? (next === old ? other ?? next : next) : again === null ? next : kindsOf(u, id, i).find((k) => k === old) ?? null, quiz = kind && optionsFor(u, id, i, kind, seed, await mates(u.id));
-  return quiz ? { ...it, ...soft(softerOf(u, id, i, quiz)), reply: quiz.say ? voice(quiz.say) : undefined, how: 'pick', kind: quiz.kind, ...(quiz.q ? { q: quiz.q } : {}), opts: quiz.opts } : { ...it, ...soft(softerOf(u, id, i)), how: 'ear' };
+  return quiz ? { ...it, ...soft(softerOf(u, id, i, quiz)), reply: quiz.say ? voice(quiz.say) : undefined, how: 'pick', ...picksOf(quiz) } : { ...it, ...soft(softerOf(u, id, i)), how: 'ear' };
 }
 
 /** 「はい、108円でーす」这样只有一个价钱的：那个数 */
@@ -137,6 +144,8 @@ export function nearby(n: number, seed: string): number[] {
   const s = String(n), xs = new Set<string>(); [...s].forEach((c, i) => { for (const d of LIKE[c]) xs.add(s.slice(0, i) + d + s.slice(i + 1)); if (i && s[i - 1] !== c && (i > 1 || c !== '0')) xs.add(s.slice(0, i - 1) + c + s[i - 1] + s.slice(i + 1)); });
   return shuffle([...xs].filter((y) => y !== s), seed).slice(0, 2).map(Number);
 }
+/** 报的是多少：三个数里选 */
+const costs = (n: number, seed: string): Pick<Which, 'kind' | 'q' | 'opts'> => { const name = words.price.yen; return { kind: 'number', q: words.price.ask, opts: shuffle([{ text: name(n), right: true }, ...nearby(n, seed).map((y) => ({ text: name(y), right: false }))], seed) }; };
 /** 报价钱的：听懂过一回，就放这件事里别处报的价，三个里选多少钱。原样再放一遍，考的是记性。上次没听懂的，还是那句 */
 async function priced(x: Ctx, clip: Clip, at: number): Promise<Which | null> {
   const l = clip.lines[at], n = priceIn(l), id = unitOf(clip.id); if (n === null) return null;
@@ -144,8 +153,8 @@ async function priced(x: Ctx, clip: Clip, at: number): Promise<Which | null> {
   // 放得最少的先
   const at0 = (y: { c: Clip; i: number }) => `${y.c.id}/${y.i}`, last = x.open[0]?.line, miss = x.back || x.away ? undefined : last, again = all.find((y) => at0(y) === miss);
   const rest = shuffle(all.filter((y) => !(x.away && at0(y) === last)), x.key).sort((a, b) => playsOf(x.learn, at0(a), x.today) - playsOf(x.learn, at0(b), x.today));
-  const p = again ?? (rest.length ? rest[0] : twice(x, l.ja) && !x.back ? null : { c: clip, i: at, n }), name = words.price.yen; if (!p) return null;
-  return { key: x.key, unit: id, scene: sceneNoOf(id), how: 'pick', kind: 'number', q: words.price.ask, said: voice(p.c.lines[p.i]), clip: p.c, at: p.i, same: true, to: { clip: p.c.id, line: p.i }, opts: shuffle([{ text: name(p.n), right: true }, ...nearby(p.n, seed).map((y) => ({ text: name(y), right: false }))], seed) };
+  const p = again ?? (rest.length ? rest[0] : twice(x, l.ja) && !x.back ? null : { c: clip, i: at, n }); if (!p) return null;
+  return { key: x.key, unit: id, scene: sceneNoOf(id), how: 'pick', ...costs(p.n, seed), said: voice(p.c.lines[p.i]), clip: p.c, at: p.i, same: true, to: { clip: p.c.id, line: p.i } };
 }
 
 /** 说的一张的一个样子 */
@@ -175,7 +184,9 @@ async function lined(x: Ctx, clip: Clip, at: number): Promise<Shown | null> {
     const id = q[x.days % Math.max(1, q.length)]; if (id) { const got = await asked(x, id, `${clip.id}/${at}`, { clip, at }); if (got) return got; }
     // 价钱：这一句听懂过了，才换别处的
     const here = !x.away && x.open.some((o) => o.line === `${clip.id}/${at}`), price = !here && (x.days || x.back || twice(x, l.ja)) ? await priced(x, clip, at) : null; if (price) return price;
-    return (!x.back && twice(x, l.ja)) || (!x.lax && playsOf(x.learn, `${clip.id}/${at}`, x.today) >= OFTEN) ? null : { ...base, how: 'ear', same: true, said: voice(l), ...(x.away ? { slow: true } : {}), reply: replyIn(clip, at) };
+    if ((!x.back && twice(x, l.ja)) || (!x.lax && playsOf(x.learn, `${clip.id}/${at}`, x.today) >= OFTEN)) return null;
+    // 头一次、上次没听懂的，还是这一句：报价钱的也能选
+    const n = priceIn(l), it = { ...base, same: true, said: voice(l), reply: replyIn(clip, at) }; return n === null ? { ...it, how: 'ear', ...(x.away ? { slow: true } : {}) } : { ...it, how: 'pick', ...costs(n, `${x.key}/${x.c?.tried.length ?? 0}`) };
   }
   // 听的时候按了没听懂的，先听懂了再说
   if (x.c && howOf(x.learn, x.key) === 'ear') return twice(x, l.ja) && !x.back ? null : { ...base, how: 'ear', same: true, said: voice(l) };
@@ -203,7 +214,9 @@ async function phrased(x: Ctx, place: string, i: number): Promise<Shown | null> 
   const home = await homeOf(askId, undefined), to = home ? { clip: home.clip.id, line: home.at } : null;
   if (!r) {
     if (x.days || x.back || x.open.length) return asked(x, askId, undefined);
-    const v = ask.variants[i]; return v && !twice(x, v.ja) ? { ...at, ask: askId, clip: home?.clip ?? null, at: home?.at ?? 0, to, how: 'ear', said: voice(v), yes: v.yes, reply: v.reply ? voice(v.reply) : undefined, v: i } : null;
+    const v = ask.variants[i]; if (!v || twice(x, v.ja)) return null;
+    const quiz = optionsFor(u, askId, i, 'intent', `${x.key}/0`, await mates(u.id)), n = quiz && softerOf(u, askId, i, quiz), it = { ...at, ask: askId, clip: home?.clip ?? null, at: home?.at ?? 0, to, said: voice(v), yes: v.yes, reply: v.reply ? voice(v.reply) : undefined, v: i };
+    return quiz ? { ...it, how: 'pick', ...picksOf(quiz), ...(n === null ? {} : { soft: { ...voice(ask.variants[n]), v: n } }) } : { ...it, how: 'ear' };
   }
   // 各种问法自带的答法从 100 往后排（steps/ask.ts）。编辑写的那几句：有问法带着它的，就是那种；没有的看表
   const p = i >= 100 ? ask.variants[i - 100]?.reply : ask.replies[i]; if (!p) return null;
@@ -259,7 +272,7 @@ async function talked(x: Ctx, id: string): Promise<Talk | null> {
  * line：轮到的是一个词、一个说法，不问「认识／不认识」，听它在的那句，揭开以后亮着它；没有句子的（自己加的），听手机念它。什么时候这样，看 run.ts 的 asksWord
  */
 export async function show(key: string, o: { back?: boolean; heard?: Iterable<string>; line?: boolean; now?: number; lax?: boolean } = {}, learn: Learn = getLearn()): Promise<Shown | null> {
-  const c = learn.cards[key], open = openOf(learn, key), x: Ctx = { learn, key, c, days: timesSeen(c), today: dayNo(o.now ?? Date.now()), back: !!o.back, open, lax: !!o.lax, away: !o.back && !!open[0] && tired(learn, key, open[0]), heard: new Set(o.heard) };
+  const c = learn.cards[key], open = openOf(learn, key), x: Ctx = { learn, key, c, days: timesSeen(c), today: dayNo(o.now ?? Date.now()), back: !!o.back, open, lax: !!o.lax, away: !o.back && !!open[0] && tired(learn, key, open[0], dayNo(o.now ?? Date.now())), heard: new Set(o.heard) };
   if (key[0] === 'c') return talked(x, idOf(key));
   if (key[0] === 'q') {
     const src = c?.src ? spotOf(`m:${c.src}`) : null, clip = src ? await getClip(src.clip).catch(() => null) : null;

@@ -8,6 +8,7 @@ import { emptyLearn } from '../store/shape';
 import type { Learn, Note } from '../types';
 import { LOOSE } from '../steps/clash';
 import { kindsLeft, kindsOf } from '../steps/kinds';
+import { also, apart } from '../steps/walk';
 import { answer, askKey, clipKey, groupOf, lineKey, lost, noteKey, put, replyKey } from './index';
 import { SOLE } from './sole';
 import { formsOf, lineOf, nearby, priceIn, show, sigsOf, voiceAt, wayFor, type Shown } from './show';
@@ -20,10 +21,10 @@ const as = <H extends Shown['how']>(x: Shown | null, how: H) => { expect(x?.how)
 const kept = async (clip: string, line: number, l = emptyLearn()) => { const x = (await getUnit(clip.split('-')[0])).clips.find((c) => c.id === clip)!.lines[line]; return addNote(l, note(`l:${clip}/${line}`, 'line', x.ja, clip, line, { from: { clip, line, ja: x.ja, zh: x.zh, recording: x.recording } }), NOW); };
 
 describe('一张卡怎么来', () => {
-  it('对方说的：头一次放原来那句，自己说懂没懂；第二次换个说法，换着考；再往后更绕', async () => {
-    const k = noteKey('l:1.1-01/0'); let l = await kept('1.1-01', 0); const a = as(await show(k, {}, l), 'ear');
+  it('对方说的：头一次放原来那句，选对方在说什么；第二次换个说法，换着考；再往后更绕', async () => {
+    const k = noteKey('l:1.1-01/0'); let l = await kept('1.1-01', 0); const a = as(await show(k, {}, l), 'pick'); expect([a.kind, a.opts.length, a.opts.filter((o) => o.right).map((o) => o.text)]).toEqual(['intent', 3, ['要不要袋子']]);
     expect([a.said.ja, a.same, a.reply?.ja, a.scene, a.unit, a.to]).toEqual(['いらっしゃいませー。袋ご利用ですかー？', true, '大丈夫です。', 1, '1.1', { clip: '1.1-01', line: 0 }]);
-    l = answer(l, k, hear, on(1)); const b = as(await show(k, {}, l), 'pick'); expect(b.same).toBe(false); expect(b.yes).toBeDefined();
+    l = answer(l, k, { ...pick(), kind: 'intent', v: a.v, at: lineOf(a) }, on(1)); const b = as(await show(k, {}, l), 'pick'); expect(b.same).toBe(false); expect(b.yes).toBeDefined();
     // 头一次见过原来那句了，这回就换着考：你不要袋子，答はい还是いえ
     expect([b.kind, b.opts.map((o) => o.text).sort()]).toEqual(['yes', ['いえ', 'はい'].sort()]); expect(b.q).toMatch(/袋子/); const ask = (await getUnit('1.1')).asks[0]; expect(ask.variants[b.v!].lv).toBe(1);
     // 每次都是没听过的说法；到了第三关给更绕的
@@ -38,13 +39,15 @@ describe('一张卡怎么来', () => {
     const k = askKey('1.1-Q1'), t = { how: 'pick' as const, pace: 'normal' as const }; let l = answer(emptyLearn(), k, { ...t, ok: true, kind: 'intent', v: 0 }, NOW); l = answer(l, k, { ...t, ok: false, kind: 'yes', v: 4 }, on(3)); l = answer(l, k, { ...t, ok: true, kind: 'yes', v: 6 }, on(3));
     const x = as(await show(k, { now: on(4) }, l), 'pick'); expect([x.v, x.kind]).toEqual([4, 'yes']); l = answer(l, k, { ...t, ok: true, kind: 'yes', v: 4 }, on(4)); expect((await show(k, { now: on(7) }, l) as typeof x).v).not.toBe(4);
     // 对话里的那句，换着说法考的时候也一样
-    l = lost(l, '1.1-03', 0, on(5)); const y = as(await show(k, { now: on(6) }, l), 'ear'); expect([lineOf(y), y.said.ja]).toEqual(['1.1-03/0', (await voiceAt('1.1-03/0'))!.p.ja]);
+    l = lost(l, '1.1-03', 0, on(5)); const y = as(await show(k, { now: on(6) }, l), 'pick'); expect([lineOf(y), y.kind, y.said.ja]).toEqual(['1.1-03/0', 'intent', (await voiceAt('1.1-03/0'))!.p.ja]);
+    // 选错了，下回还是它，还是选
+    const no = answer(emptyLearn(), k, { ...t, ok: false, kind: 'intent', at: '1.1-03/0' }, on(6)), z = as(await show(k, { now: on(7) }, no), 'pick'); expect([lineOf(z), z.kind]).toEqual(['1.1-03/0', 'intent']);
   });
   it('没听懂的一句：头一次还是那句；以后跟练过的一样', async () => {
-    let l = lost(emptyLearn(), '1.1-03', 0, NOW); const k = askKey('1.1-Q1'), a = as(await show(k, {}, l), 'ear'); expect([a.same, a.to]).toEqual([true, { clip: '1.1-03', line: 0 }]);
+    let l = lost(emptyLearn(), '1.1-03', 0, NOW); const k = askKey('1.1-Q1'), a = as(await show(k, {}, l), 'pick'); expect([a.same, a.to]).toEqual([true, { clip: '1.1-03', line: 0 }]);
     l = answer(l, k, hear, on(1)); as(await show(k, {}, l), 'pick');
     // 不属于哪一问的
-    l = lost(l, '1.1-01', 2, NOW); const m = as(await show(lineKey('1.1-01', 2), {}, l), 'ear'); expect(m.said.ja).toBe('はい、108円でーす。');
+    expect(as(await show(lineKey('2.1-08', 2), {}, lost(emptyLearn(), '2.1-08', 2, NOW)), 'ear').same).toBe(true);
   });
   it('没说出来的一问：回来就是让他说这一句；说出来一天，下回对方换个问法，他说的还是这一句', async () => {
     const k = replyKey('1.1-Q1', 100), ja = (x: Shown | null) => { const y = as(x, 'say'); return [y.them!.ja, y.said.ja]; }; let l = answer(emptyLearn(), k, { ...say, ok: false, v: 0 }, NOW);
@@ -75,8 +78,8 @@ describe('一张卡怎么来', () => {
     let l = answer(emptyLearn(), k, { ok: true, how: 'pick', kind: 'number', v, pace: 'normal' }, NOW); for (const d of [1, 4, 11, 20]) { const x = await show(k, { now: on(d) }, l) as Extract<Shown, { how: 'pick' }>; expect(x.kind === 'number' && x.v === v).toBe(false); l = answer(l, k, { ok: true, how: 'pick', kind: x.kind, v: x.v, pace: 'normal' }, on(d)); }
     const today = dayNo(on(21)), tried = l.cards[k].tried; expect([kindsLeft(u, id, v, tried, today - 1), kindsLeft(u, id, v, tried, today)].map((ks) => ks.includes('number'))).toEqual([false, true]);
   });
-  it('报价钱的：第二次起放别处报的价，三个里选', async () => {
-    const k = lineKey('1.1-01', 2); let l = lost(emptyLearn(), '1.1-01', 2, NOW); as(await show(k, {}, l), 'ear'); const seen = new Set<string>(); let at: string | undefined;
+  it('报价钱的：头一次就是那句，三个数里选；第二次起放别处报的价', async () => {
+    const k = lineKey('1.1-01', 2); let l = lost(emptyLearn(), '1.1-01', 2, NOW); const own = as(await show(k, { now: on(1) }, l), 'pick'); expect([own.said.ja, own.kind, lineOf(own), new Set(own.opts.map((o) => o.text)).size, own.opts.find((o) => o.right)?.text]).toEqual(['はい、108円でーす。', 'number', '1.1-01/2', 3, words.price.yen(108)]); const seen = new Set<string>(); let at: string | undefined;
     for (const d of [1, 4, 11]) { l = answer(l, k, d > 1 ? { ...pick(), at } : hear, on(d)); const x = as(await show(k, { now: on(d) }, l), 'pick'); at = lineOf(x); seen.add(x.said.ja); expect([x.kind, x.q, new Set(x.opts.map((o) => o.text)).size, x.opts.find((o) => o.right)?.text]).toEqual(['number', words.price.ask, 3, words.price.yen(priceIn(x.said)!)]); } expect(seen.size).toBe(3); expect([...seen]).not.toContain('はい、108円でーす。');
     expect([priceIn({ ja: 'はい、108円でーす。', zh: '好的，108 日元。' }), priceIn({ ja: '袋は1枚5円です。', zh: '袋子一个 5 日元。' })]).toEqual([108, null]);
     for (const n of [5, 100, 108, 2342, 90]) { const xs = nearby(n, 'a'); expect(new Set([n, ...xs]).size, String(n)).toBe(3); for (const x of xs) expect(String(x)).toHaveLength(String(n).length); }
@@ -107,6 +110,18 @@ describe('一张卡怎么来', () => {
   it('对话：接话走一遍；长的一次走一截，下次走下一截', async () => {
     let l = toggleLater(emptyLearn(), '1.1-01', NOW); const a = as(await show(clipKey('1.1-01'), {}, l), 'talk'); expect(a.turns.filter((t) => t.me !== null)).toHaveLength(2);
     const id = LONGS[0].id, k = clipKey(id); l = toggleLater(l, id, NOW); const x = as(await show(k, {}, l), 'talk'), y = as(await show(k, {}, answer(l, k, say, on(1))), 'talk'); expect(x.clip.id).not.toBe(y.clip.id); expect(x.clip.lines.length).toBeLessThan(20); expect(x.to).toMatchObject({ clip: id, line: 0 });
+  });
+  it('对话里的每一句：头一次就是它；出得了题的都是选，三个不重样、一个对；没听懂要换过去的那句，三个选项还对得上', async () => {
+    let pickN = 0, earN = 0;
+    for (const id of Object.keys(UNITS)) for (const c of (await getUnit(id)).clips) for (const [i, y] of c.lines.entries()) {
+      const q = [y.q ?? []].flat(); if (y.isMe || q.length !== 1 || !y.recording) continue; const l = lost(emptyLearn(), c.id, i, NOW, y), x = (await show(askKey(q[0]), { now: on(1) }, l)) as Extract<Shown, { how: 'pick' | 'ear' }>, name = `${c.id}/${i}`;
+      expect([lineOf(x), x.said.ja], name).toEqual([name, y.ja]); if (x.how === 'ear') { earN++; continue; } pickN++; expect([x.kind, new Set(x.opts.map((o) => o.text)).size, x.opts.filter((o) => o.right).length], name).toEqual(['intent', 3, 1]);
+      if (x.soft) for (const o of x.opts) if (o.of) { const u = await getUnit(q[0].split('-')[0]), b = u.asks.find((a) => a.id === o.of); expect(b ? also(u, { ask: q[0], v: x.soft.v }, b) : apart({ ask: q[0], v: x.soft.v }, o.of), `${name} ${x.soft.ja} ${o.text}`).toBe(false); }
+    }
+    expect(pickN).toBeGreaterThan(earN * 2);
+  }, 120000);
+  it('收藏的一种问法，头一次也是选', async () => {
+    const v = (await getUnit('1.1')).asks[0].variants[4], x = as(await show(noteKey('l:1.1-Q1/4'), {}, addNote(emptyLearn(), note('l:1.1-Q1/4', 'line', v.ja, '1.1-Q1', 4), NOW)), 'pick'); expect([x.said.ja, x.kind, lineOf(x)]).toEqual([v.ja, 'intent', '1.1-Q1/4']);
   });
   it('内容撤了的，跳过去；收藏时存下了原句的，用那句', async () => {
     expect(await show(askKey('1.1-Q99'), {}, put(emptyLearn(), askKey('1.1-Q99'), 'drill', NOW))).toBeNull(); expect(await show('n:没有', {}, emptyLearn())).toBeNull();
