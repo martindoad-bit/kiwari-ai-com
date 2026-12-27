@@ -65,9 +65,9 @@ export default function ReviewGo() {
   const onAnswer = (a: Answer) => { if (!key) return; const old = said.current?.old ?? before(getLearn(), key); said.current = { a, old }; update((l) => answer(undo(l, old), key, x ? resultOf(x, a) : a, Date.now())); keep(); };
   const onNext = () => {
     if (going.current) return; going.current = true; const now = said.current;
-    // 先不出声，过了一眼：不算说出来，今天不再来
+    // 先不出声、又没有三句可选的，过了一眼：不算说出来，今天不再来
     if (!now && key && quiet && (x?.how === 'say' || x?.how === 'talk')) { update((l) => glance(l, key, Date.now())); keep(); }
-    setRun((r) => step(r, now && x && key ? { key, ok: now.a.ok, x, was: was.current } : null));
+    setRun((r) => step(r, now && x && key ? { key, ok: now.a.ok, x, was: was.current, ...(x.how === 'say' && now.a.how === 'pick' ? { picked: true } : {}) } : null));
   };
   const toClip = () => { if (!x?.to) return; left = { run, x, now: said.current, was: was.current, at: Date.now() }; if (typeof x.to === 'string') go(x.to); else playClip(x.to.clip, x.to.line); };
   const never = () => { setMenu(false); if (key) { setGone(key); update((l) => mute(l, key, Date.now())); keep(); setX(null); setRun((r) => drop(r, key)); } };
@@ -106,17 +106,17 @@ function Menu({ name, to, quiet, onNever, onClose }: { name: string; to: (() => 
 
 /** 练完：不打分，好消息在前。写什么看 review/run.ts 的 ending，样子跟练一练是同一个（steps/End.tsx） */
 function Done({ run, sorry, onClose, onMore }: { run: Run; sorry: ReactNode; onClose(): void; onMore(): void }) {
-  const [{ blooms, weak, better, all }] = useState(() => ending(run, Object.keys(getLearn().blooms))), names = useAskNames(blooms);
-  const piles = (title: Record<Lane, string>, xs: Record<Lane, Answered[]>) => (['ear', 'say', 'word'] as const).map((k) => ({ title: title[k], xs: xs[k].flatMap(leftOf) })), lists = [...piles(words.better, better), ...piles(words.weak, weak)];
+  const [{ blooms, weak, better, wrong = [], all }] = useState(() => ending(run, Object.keys(getLearn().blooms))), names = useAskNames(blooms);
+  const piles = (title: Record<Lane, string>, xs: Record<Lane, Answered[]>) => (['ear', 'say', 'word'] as const).map((k) => ({ title: title[k], xs: xs[k].flatMap(leftOf) })), lists = [...piles(words.better, better), ...piles(words.weak, weak), { title: words.tags.wrong, xs: wrong.flatMap(leftOf) }];
   return (
     <Task title={words.title} onClose={onClose} foot={<EndFoot onAgain={onMore} onLeave={onClose} />}>
-      <End blooms={names} lists={lists}><header className={names.length || lists.some((y) => y.xs.length) ? 'rg-over few' : 'rg-over'}><h1>{all ? allRight(all) : words.done}</h1></header></End>
+      <End blooms={names} lists={lists}><header className={names.length || lists.some((y) => y.xs.length) ? 'rg-over few' : 'rg-over'}><h1>{all ? allRight(all, run.done.some((d) => d.picked)) : words.done}</h1></header></End>
       {sorry}
     </Task>
   );
 }
-/** 一句都没错：听的、说的，有哪样写哪样。只有几个词的，就写练完了 */
-const allRight = ({ ear, say }: { ear: boolean; say: boolean }) => (ear && say ? words.allRight.both : ear ? words.allRight.ear : say ? words.allRight.say : words.done);
+/** 一句都没错：听的、说的，有哪样写哪样。只有几个词的，就写练完了。picked：有三句里选的，没都说出口：全是选的写都答对了，掺着自己说的，只写练完了 */
+const allRight = ({ ear, say }: { ear: boolean; say: boolean }, picked: boolean) => (picked && say ? words.done : ear && say ? words.allRight.both : ear ? words.allRight.ear : say ? words.allRight.say : picked ? words.allRight.read : words.done);
 /** 列出来的一句。词写眼前那一截和它的意思；那一截没有人写过中文的，写说法本身；对话没有哪一句，不列 */
 function leftOf({ x }: Answered): Left[] {
   if (x.how === 'talk') return [];

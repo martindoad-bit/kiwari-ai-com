@@ -7,7 +7,7 @@ import { createPortal } from 'react-dom';
 import { Check, ChevronRight, MessageCircle, Mic, Pause, Play, Volume2, VolumeX, X } from 'lucide-react';
 import { hush, playOne, preload, say as speak, stopAll, useCanSay, usePlaying, useSaying } from '../audio';
 import { rateOf, slowly } from '../audio/timing';
-import { common, phrases, review as words } from '../copy';
+import { common, phrases, play, review as words } from '../copy';
 import { work } from '../pages/packs';
 import { Wave, Yes } from '../steps/Bits';
 import { cx, Kbd } from '../steps/practice';
@@ -39,7 +39,7 @@ const FLASH = 480, MISS = 950, REST = 1700, READ = 3200;
 const secsFor = (p: Voice, led: boolean) => Math.min(8, 3 + Math.max(0, [...p.kana || p.ja].length - 12) * 0.12 + (led ? 0 : Math.min(2, p.zh.length / 9)));
 
 export interface Answer { ok: boolean; how: 'pick' | 'self'; kind: Asked; v?: number; pace: Pace }
-/** 先不出声：说的卡照走，在心里说；不问说出来了没有，也不记 */
+/** 先不出声：说的卡改成三句里选一句，照记；凑不齐三句的、接话的照走，在心里说，不问说出来了没有，也不记 */
 export interface Quiet { on: boolean; set(on: boolean): void }
 /** onAnswer：答了，还能改，去下一张时才算数。onNext：去下一张；没答就去的，不记。回来的时候 was 是刚才答的，直接是揭开的样子 */
 interface Of<X> { x: X; was: Answer | null; last: boolean; quiet: Quiet; onAnswer(a: Answer): void; onNext(): void; /** 去那段对话 */ link: ReactNode }
@@ -154,6 +154,19 @@ function Listen({ x, was, last, onAnswer, onNext, link }: Of<Ear>) {
 
 /** 一个选项：日文的照设置标读音 */
 const Opt = ({ o }: { o: QuizOpt }) => { const { kana } = useLearn().prefs; return o.ja ? <Ja p={{ ja: o.text, ruby: o.ruby }} kana={kana} /> : <Zh>{o.text}</Zh>; };
+/** 对没对，写在那一句上面。空着的时候也留在那儿，不然读屏不念新出来的。点「没听懂」「不知道」的，他自己知道，不写 */
+function Mark({ opts, picked }: { opts: QuizOpt[]; /** 揭开了才给 */ picked: number | null }) {
+  const it = picked === null ? undefined : opts[picked], ok = !!it?.right;
+  // 日文的不标读音：标了，划的线就断了
+  return <div role="status" className="rg-res">{it ? <p className={cx('rg-mark', !ok && 'wrong')}>{ok ? <Check aria-hidden="true" /> : <X aria-hidden="true" />}{ok ? words.mended.wrong : words.tags.wrong}{ok ? null : <span><s>{it.ja ? <span lang="ja">{it.text}</span> : <Zh>{it.text}</Zh>}</s>{it.zh ? <small><Zh>{it.zh}</Zh></small> : null}</span>}</p> : null}</div>;
+}
+/** 几个选项，上面是题面。选了，对错当场亮出来 */
+const Opts = ({ opts, picked, two, children, onPick }: { opts: QuizOpt[]; picked: number | null; two?: boolean; children?: ReactNode; onPick(i: number): void }) => (
+  <div className={cx('wk-opts', two && 'two')} role="group">{children}{opts.map((o, i) => {
+    const mark = picked === null ? undefined : o.right ? 'right' : i === picked ? 'wrong' : 'rest';
+    return <button key={i} type="button" className="btn secondary wk-opt" data-mark={mark} disabled={picked !== null} onClick={() => onPick(i)}><span><Opt o={o} /></span>{mark === 'right' ? <Check size={22} aria-label={words.aria.right} /> : mark === 'wrong' ? <X size={22} aria-label={words.aria.wrong} /> : <Kbd>{i + 1}</Kbd>}</button>;
+  })}</div>
+);
 /** 场合里就写着要选的那个数（「房租 76000 日元」）：选之前不写 */
 const givesAway = (x: Which): boolean => { const nums = (s = ''): string[] => s.match(/\d+/g) ?? [], told = x.same ? nums(x.clip?.scene) : []; return x.kind === 'number' && nums(x.opts.find((o) => o.right)?.text).some((n) => told.includes(n)); };
 /** 选他在说什么、答はい还是いえ、多少、该怎么回。头一次就是原来那句，场合写得出来。揭开以后先写对没对，再是那句的日文中文，跟一段放完问的那张（play/After.tsx）一样。对了放一遍怎么答，自己往下走；这时候碰一下屏幕就停住 */
@@ -178,12 +191,11 @@ function Choose({ x, was, last, onAnswer, onNext, link }: Of<Which>) {
   useEffect(() => { if (!auto || hold) return; const t = setTimeout(() => (document.hidden ? setHold(true) : onNext()), auto); return () => clearTimeout(t); }, [auto, hold]); // eslint-disable-line react-hooks/exhaustive-deps
   const again = () => (open ? void ear.play('them', said, { slow: !ok || soft }) : hear());
   useKeys({ ' ': again, 1: () => choose(0), 2: () => choose(1), 3: () => choose(2), 0: () => choose(-1) });
-  const wrong = !ok && picked !== null && picked >= 0 ? opts[picked] : null, stem = x.kind === 'yes' && x.q ? phrases.soHow(x.q) : x.q ?? (x.kind === 'intent' ? phrases.saying : undefined);
+  const stem = x.kind === 'yes' && x.q ? phrases.soHow(x.q) : x.q ?? (x.kind === 'intent' ? phrases.saying : undefined);
   return (
     <div className="rg-fill" onPointerDown={() => { if (open && ok && !soft) { held.current = true; setHold(true); } }}>
       <Where x={x} scene={open || !givesAway(x)} />
-      {/* 空着的时候也留在那儿，不然读屏不念新出来的。点「没听懂」的，他自己知道，不写 */}
-      <div role="status" className="rg-res">{open && picked !== null && picked >= 0 ? <p className={cx('rg-mark', !ok && 'wrong')}>{ok ? <Check aria-hidden="true" /> : <X aria-hidden="true" />}{ok ? words.mended.wrong : words.tags.wrong}{wrong ? <span>{/* 日文的不标读音：标了，划的线就断了 */}<s>{wrong.ja ? <span lang="ja">{wrong.text}</span> : <Zh>{wrong.text}</Zh>}</s>{wrong.zh ? <small><Zh>{wrong.zh}</Zh></small> : null}</span> : null}</p> : null}</div>
+      <Mark opts={opts} picked={open ? picked : null} />
       <Them x={x} soft={soft} ear={ear} open={open} onTap={again}>{open && x.yes ? <Yes means={x.yes} /> : null}</Them>
       {open ? (
         <div className="wk-told">
@@ -192,10 +204,7 @@ function Choose({ x, was, last, onAnswer, onNext, link }: Of<Which>) {
           {reply ? <Reply x={x} p={reply} ear={ear} /> : null}{link}
         </div>
       ) : (
-        <div className={cx('wk-opts', x.kind === 'yes' && 'two')} role="group">{stem ? <p className="rg-q"><Zh>{stem}</Zh></p> : null}{opts.map((o, i) => {
-          const mark = picked === null ? undefined : o.right ? 'right' : i === picked ? 'wrong' : 'rest';
-          return <button key={i} type="button" className="btn secondary wk-opt" data-mark={mark} disabled={picked !== null} onClick={() => choose(i)}><span><Opt o={o} /></span>{mark === 'right' ? <Check size={22} aria-label={words.aria.right} /> : mark === 'wrong' ? <X size={22} aria-label={words.aria.wrong} /> : <Kbd>{i + 1}</Kbd>}</button>;
-        })}</div>
+        <Opts opts={opts} picked={picked} two={x.kind === 'yes'} onPick={choose}>{stem ? <p className="rg-q"><Zh>{stem}</Zh></p> : null}</Opts>
       )}
       <Foot on={`${picked === null}/${soft}`}>{picked === null ? <Btn wide onClick={() => choose(-1)}>{words.notClear}<Kbd>0</Kbd></Btn> : <Next last={last} going={hold ? 0 : auto} onNext={onNext} />}</Foot>
     </div>
@@ -216,11 +225,11 @@ function Ring({ secs, round, going, grave, quiet, children, onTap }: { secs: num
 /** 不方便开口 ／ 能出声了 */
 const Hush = ({ quiet }: { quiet: Quiet }) => <button type="button" className="rg-link rg-hush" aria-pressed={quiet.on} onClick={() => quiet.set(!quiet.on)}>{quiet.on ? <Volume2 size={18} aria-hidden="true" /> : <VolumeX size={18} aria-hidden="true" />}{quiet.on ? words.loud : words.quiet}</button>;
 /** 对方先开口（有的话）→ 三秒的圈 → 停住，「听听怎么说」亮起来，等他点 → 放示范 → 说出来了没有 */
-function Speak({ x, was, last, quiet, onAnswer, onNext, link }: Of<Say>) {
+function Aloud({ x, was, last, quiet, onAnswer, onNext, link, onOpen }: Of<Say> & { /** 示范出来了 */ onOpen(): void }) {
   const ear = useVoice(x), { them, said } = x, led = !!them && ear.can(them), [phase, setPhase] = useState<'them' | 'me' | 'due' | 'model'>(was ? 'model' : led ? 'them' : 'me'), [round, setRound] = useState(0), [rec, setRec] = useState(false), secs = secsFor(said, led), open = phase === 'model', due = phase === 'due', mine = phase === 'me' || due;
   const ask = () => { setPhase('them'); void ear.play('them', them!).then(() => { if (ear.alive.current) setPhase((p) => (p === 'them' ? 'me' : p)); }); };
   useEffect(() => { if (!was && led) ask(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
-  const model = () => { setPhase('model'); void ear.play('me', said, { me: true }); };
+  const model = () => { setPhase('model'); onOpen(); void ear.play('me', said, { me: true }); };
   useEffect(() => { if (phase !== 'me') return; const t = setTimeout(() => setPhase('due'), secs * 1000); return () => clearTimeout(t); }, [phase, round]); // eslint-disable-line react-hooks/exhaustive-deps
   const judge = (ok: boolean) => { ear.stop(); onAnswer({ ok, how: 'self', kind: 'say', v: x.v, pace: ear.pace }); onNext(); }, asking = open && !quiet.on;
   useKeys({ ' ': open ? () => void ear.play('me', said, { me: true }) : led ? ask : () => { setPhase('me'); setRound(round + 1); }, 1: asking && (() => judge(false)), 2: asking && (() => judge(true)), Enter: phase === 'me' && model });
@@ -236,6 +245,36 @@ function Speak({ x, was, last, quiet, onAnswer, onNext, link }: Of<Say>) {
       <Foot on={open}>{open && quiet.on ? <Next last={last} onNext={onNext} /> : open ? <div className="pair"><Btn big onClick={() => judge(false)}>{names.unsaid}<Kbd>1</Kbd></Btn><Btn big onClick={() => judge(true)}>{names.saidIt}<Kbd>2</Kbd></Btn></div> : <Btn big wide kind={due ? 'primary' : 'secondary'} data-main={due || undefined} onClick={model}>{words.model}</Btn>}</Foot>
     </>
   );
+}
+
+/** 不方便出声：给中文，三句日文里选一句（docs/裁决.md 116）。样子、揭开、往下走都跟上面的选择题一样，揭开放的是示范。都不认识的点「不知道」，等于没选对 */
+function Silent({ x, opts, was, last, quiet, onAnswer, onNext, link, onOpen }: Of<Say> & { opts: QuizOpt[]; /** 选了 */ onOpen(): void }) {
+  const ear = useVoice(x), { them, said } = x, led = !!them && ear.can(them), right = opts.findIndex((o) => o.right), [picked, setPicked] = useState<number | null>(was ? (was.ok ? right : -1) : null), [open, setOpen] = useState(!!was), [auto, setAuto] = useState(0), [hold, setHold] = useState(!!was), held = useRef(!!was), ok = picked === right;
+  const ask = () => { if (led) void ear.play('them', them!); }, model = () => ear.play('me', said, { me: true });
+  useEffect(() => { if (!was) ask(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  const choose = (i: number) => { if (picked !== null || i >= opts.length) return; ear.stop(); setPicked(i); onOpen(); onAnswer({ ok: i === right, how: 'pick', kind: 'say', v: x.v, pace: ear.pace }); };
+  useEffect(() => { if (picked === null || open) return; const t = setTimeout(() => setOpen(true), ok ? FLASH : picked < 0 ? 0 : MISS); return () => clearTimeout(t); }, [picked, open]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    if (!open || held.current) return; if (ok && !ear.can(said)) { setAuto(READ); return; }
+    void model().then((done) => { if (ok && done && ear.alive.current && !held.current) setAuto(REST); });
+  }, [open]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (!auto || hold) return; const t = setTimeout(() => (document.hidden ? setHold(true) : onNext()), auto); return () => clearTimeout(t); }, [auto, hold]); // eslint-disable-line react-hooks/exhaustive-deps
+  useKeys({ ' ': () => (open ? void model() : ask()), 1: () => choose(0), 2: () => choose(1), 3: () => choose(2), 0: () => choose(-1) });
+  return (
+    <div className="rg-fill rg-pick" onPointerDown={() => { if (open && ok) { held.current = true; setHold(true); } }}>
+      <Where x={x} scene />
+      <Mark opts={opts} picked={open ? picked : null} />
+      {them ? <Bubble x={x} p={them} k="them" at={x.same ? x.at - 1 : x.at} ear={ear} open={open || !led} onTap={open ? undefined : ask} /> : null}
+      {open ? <div className="wk-told"><Bubble x={x} p={said} k="me" me ear={ear} open />{link}</div>
+        : <Opts opts={opts} picked={picked} onPick={choose}><div className="rg-ask"><small>{play.turn.pick}</small>{picked === null ? <Hush quiet={quiet} /> : null}<p className="rg-q"><Zh>{said.zh}</Zh></p></div></Opts>}
+      <Foot on={picked === null}>{picked === null ? <Btn wide onClick={() => choose(-1)}>{play.turn.unknown}<Kbd>0</Kbd></Btn> : <Next last={last} going={hold ? 0 : auto} onNext={onNext} />}</Foot>
+    </div>
+  );
+}
+/** 看着中文说。不方便出声、又凑得齐三句的，改成选。中途换主意都行；答案出来以后就不换了，换过去等于白送 */
+function Speak(p: Of<Say>) {
+  const { x, quiet, was } = p, [way, setWay] = useState<'pick' | 'self' | null>(was?.how ?? null);
+  return x.opts && (way ?? (quiet.on ? 'pick' : 'self')) === 'pick' ? <Silent {...p} opts={x.opts} onOpen={() => setWay('pick')} /> : <Aloud {...p} onOpen={() => setWay('self')} />;
 }
 
 /* ---------- 词、说法 ---------- */

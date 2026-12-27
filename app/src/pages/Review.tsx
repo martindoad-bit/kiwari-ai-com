@@ -1,6 +1,6 @@
 /**
  * 复习 /review。上面一张卡说今天的事（review/today.ts，docs/裁决.md 110）；下面是他自己的本子，分两块，都按事分：
- *   没过来的几句（没听懂、没答对、没说出来；自己也收藏了的，带书签）：今天的还没做，收成一行，不把答案摆在题下面；做完了、没到日子，摊开。
+ *   没过来的几句（没听懂、没答对、没说出来；自己也收藏了的，带书签）：今天的还没做，收成一行「要复习的句子」，不把答案摆在题下面，已经答对的先不出；做完了、没到日子，都摊开。
  *   收藏的（有书签）：摊开。今天这一组正要考的几句先不出，答过了就回来。
  * 日文中文都写着。想考自己的，按右上角的眼睛把日文盖上，只剩中文。?add=日文 直接打开「加一条」
  */
@@ -65,7 +65,7 @@ export default function Review() {
   const [peek, setPeek] = useKept<number | null>('rvPeek', null), shown = !due || peek === day;
   useKeepScroll();
   useEffect(() => { if (query.has('add')) replace('/review'); }, []); // eslint-disable-line react-hooks/exhaustive-deps
-  const [lost, kept] = useMemo(() => { const bad = (x: Item) => x.tab === 'line' && !!x.missed; const asked = askedToday(learn); return [items.filter(bad), items.filter((x) => !bad(x) && !asked(x))]; }, [items, learn, day]); // eslint-disable-line react-hooks/exhaustive-deps
+  const [lost, kept] = useMemo(() => { const bad = (x: Item) => x.tab === 'line' && !!x.missed && !(x.kept && x.mended), asked = askedToday(learn); return [items.filter((x) => bad(x) && !(due && x.mended)), items.filter((x) => !bad(x) && !asked(x))]; }, [items, learn, day, due]); // eslint-disable-line react-hooks/exhaustive-deps
   const tabs = useMemo(() => tabsOf(kept), [kept]), tab: Tab = want && tabs.includes(want) ? want : homeTab(kept), last = items.length ? null : lastHeard(learn), none = today.state === 'none', onOpen = (x: Item) => { stopAll(); setOpen(x); };
   return (
     <main className="page">
