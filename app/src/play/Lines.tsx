@@ -41,7 +41,7 @@ const Record = lazySheet(work, 'Record'), Dictate = lazySheet(work, 'Dictate'), 
 type Panel = { kind: 'record' | 'dictate'; line: number };
 const cx = (...a: (string | false | undefined)[]) => a.filter(Boolean).join(' ');
 
-/** after：放完了问一句的那张卡，排在对话后面；asked 问的是第几句：它的字揭开了也只写在卡上，他自己点开才在气泡里出；sealed 还没揭开：「常用表达」先不出，里头有答案；turning「换你说」轮到他的那一句（Turn.tsx） */
+/** after：放完了问一句的那张卡，排在对话后面；asked 问的是第几句：还没揭开（sealed）的时候，「字」拨在哪都盖着，题目正上方就是答案（裁决 117）；揭开了，平常不显示文字的也只写在卡上，他自己点开才在气泡里出。sealed 的时候「常用表达」也先不出，里头有答案；turning「换你说」轮到他的那一句（Turn.tsx） */
 export default function Lines({ clip, asked, sealed, after, turning }: { clip: Clip; asked: number | null; sealed: boolean; after: ReactNode; turning: Turning }) {
   const v = useDeck(), { prefs, book, clips } = useLearn(), [had] = useState(() => !!clips[clip.id]?.heard), { show, kana, size } = prefs, { mode } = playOf(prefs.way), made = isMade(clip.id), seen = useSeen(clip.id);
   const dict = useWords(), home = useHome(clip), asks = useAsks(clip);
@@ -77,7 +77,7 @@ export default function Lines({ clip, asked, sealed, after, turning }: { clip: C
 
   const line = (l: Line, i: number, head: boolean) => {
     const here = (v.touched || v.line > 0) && v.line === i && (!v.ended || v.picked === i || v.asking === i || v.solo?.line === i), loud = here && v.playing && v.phase === 'line', turn = here && v.phase === 'turn', echo = here && v.phase === 'echo', mine = panel?.line === i ? panel.kind : null, on = at === i, stage = here && !mine && turning.line === i ? turning.stage : null, /** 对错还亮着：字先不揭，看得清选的是哪一个 */ held = stage === 'mark', asking = stage === 'wait' || stage === 'ask' || held;
-    const { ja, zh } = mine === 'dictate' || (i === asked && !tapped && show === 'none') ? { ja: false, zh: false } : held ? { ja: false, zh: true } : faceOf({ show, mode, twice: made, lines: clip.lines, i, at: v, seen }), veil = !ja && !zh, name = who(l), h = home(i);
+    const { ja, zh } = mine === 'dictate' || (i === asked && (sealed || (!tapped && show === 'none'))) ? { ja: false, zh: false } : held ? { ja: false, zh: true } : faceOf({ show, mode, twice: made, lines: clip.lines, i, at: v, seen }), veil = !ja && !zh, name = who(l), h = home(i);
     const marks = picks.filter((p) => p.line === i && (p.g || !p.w)).map((p): [number, number, string] => [p.s, p.s + p.ja.length, pickId(p)]);
     return (
       <li ref={f.row(i)} data-line={i} className={cx('ln-line', l.isMe && 'me', here && 'here', loud && 'loud', (turn || held) && 'turn', echo && !held && 'echo', head && 'head')} aria-current={here ? 'true' : undefined}>

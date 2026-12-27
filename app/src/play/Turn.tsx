@@ -6,7 +6,7 @@ import { useEffect, useRef, useSyncExternalStore } from 'react';
 import { Check, X } from 'lucide-react';
 import { getUnit } from '../content';
 import { play as words, review } from '../copy';
-import { counts, NEW, stageOf, type Stage, type Turn as Item } from '../pages/PlayTurn';
+import { counts, NEW, stageOf, UNKNOWN, type Stage, type Turn as Item } from '../pages/PlayTurn';
 import { calm } from '../quiet';
 import { knowsLine, turnKey } from '../review';
 import { getLearn, useLearn } from '../store';
@@ -46,7 +46,7 @@ function ready(v: DeckView): Item | undefined {
   const x: Item = { ...(old ?? { ...NEW, knows: knowsLine(getLearn(), clip.id, line, Date.now(), clip.lines[line].ja) }), pick }; trip.at[line] = x; return x;
 }
 
-export interface Turning { /** 说的是第几句 */ line: number; stage: Stage | null; item: Item | undefined; choose(i: number): void; hint(): void }
+export interface Turning { /** 说的是第几句 */ line: number; stage: Stage | null; item: Item | undefined; /** 选第几个，或者 UNKNOWN */ choose(i: number): void; hint(): void }
 export function useTurn(v: DeckView): Turning {
   const { prefs } = useLearn(), id = nowId(v)!, home = isMade(id) ? null : homeOf(id), role = playOf(prefs.way).mode === 'role', { line } = v, key = keyOf(v);
   useSyncExternalStore(sub, () => trip);
@@ -72,8 +72,8 @@ export function useTurn(v: DeckView): Turning {
   return {
     line, stage, item,
     choose: (i) => {
-      const w = deck.view, x = now(w), opt = x?.pick?.opts[i], { clip } = w; if (!x || !opt || !clip || stageOf(x, { turn: w.phase === 'turn', on: false }) !== 'ask') return;
-      const { ja } = clip.lines[w.line], k = keyOf(w), at = w.line, ok = opt.right;
+      const w = deck.view, x = now(w), opt = x?.pick?.opts[i], { clip } = w; if (!x || (!opt && i !== UNKNOWN) || !clip || stageOf(x, { turn: w.phase === 'turn', on: false }) !== 'ask') return;
+      const { ja } = clip.lines[w.line], k = keyOf(w), at = w.line, ok = !!opt?.right;
       // 声音要在这一下点击里直接叫
       put(k, at, { picked: i }); deck.spoke({ echo: true });
       if (counts(x, ok)) picked(turnKey(clip.id, at), { ok, kind: 'say', ja });
@@ -111,8 +111,9 @@ export function TurnCard({ a, clip }: { a: Turning; clip: string }) {
           const state = mine === null ? undefined : o.right ? 'right' : i === mine ? 'wrong' : 'rest';
           return <Btn key={i} wide data-mark={state} disabled={mine !== null} onClick={() => a.choose(i)}><span><Ja p={{ ja: o.text, ruby: o.ruby }} kana={kana} /></span>{state === 'right' ? <Check aria-label={review.aria.right} /> : state === 'wrong' ? <X aria-label={review.aria.wrong} /> : null}</Btn>;
         })}</div>
+        <Btn kind="text" className="tn-no" disabled={mine !== null} onClick={() => a.choose(UNKNOWN)}>{t.unknown}</Btn>
       </> : null}
-      {stage === 'told' ? <div className={ok ? 'af-mark' : 'af-mark wrong'}>
+      {stage === 'told' && mine !== UNKNOWN ? <div className={ok ? 'af-mark' : 'af-mark wrong'}>
         {ok ? <Check aria-hidden="true" /> : <X aria-hidden="true" />}<b>{ok ? words.quiz.right : words.quiz.wrong}</b>
         {ok ? null : <span><s lang="ja">{opts[mine!].text}</s>{opts[mine!].zh ? <small><Zh>{opts[mine!].zh!}</Zh></small> : null}</span>}
       </div> : null}
@@ -122,5 +123,5 @@ export function TurnCard({ a, clip }: { a: Turning; clip: string }) {
 /** 读屏：轮到你了、选得对不对，说一声。一直留在那儿，字换了才念 */
 export function TurnSaid({ a, lines }: { a: Turning; lines: Line[] }) {
   const { stage, item, line } = a, l = lines[line], ok = !!item?.pick?.opts[item.picked ?? -1]?.right;
-  return <p className="vh" role="status">{!l || !stage || stage === 'wait' ? null : stage === 'ask' || stage === 'cover' ? <><span>{words.now.turn}</span> <span>{l.zh}</span></> : <><span>{ok ? words.quiz.right : words.quiz.wrong}</span>{ok ? null : <> <span lang="ja">{l.ja}</span></>}</>}</p>;
+  return <p className="vh" role="status">{!l || !stage || stage === 'wait' ? null : stage === 'ask' || stage === 'cover' ? <><span>{words.now.turn}</span> <span>{l.zh}</span></> : <>{item?.picked === UNKNOWN ? null : <span>{ok ? words.quiz.right : words.quiz.wrong}</span>}{ok ? null : <> <span lang="ja">{l.ja}</span></>}</>}</p>;
 }

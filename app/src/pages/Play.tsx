@@ -12,7 +12,7 @@ import ListSheet from '../play/ListSheet';
 import { useTurn } from '../play/Turn';
 import { MoreMenu, nextShow, showNow, TextPanel } from '../play/Menu';
 import { MODES, playOf } from '../play/steps';
-import { mustPick } from './PlayTurn';
+import { mustPick, UNKNOWN } from './PlayTurn';
 import { whereOf } from '../play/title';
 import { back, layer, replace, up } from '../router';
 import { Clauses, useLeave } from '../steps/practice';
@@ -73,7 +73,7 @@ function Playing() {
     s: () => nextShow(getLearn().prefs.show), l: () => setHow({ loop: !playOf(getLearn().prefs.way).loop }), ...Object.fromEntries(MODES.map((m, i) => [String(i + 1), () => setMode(m)])),
     // 问的时候，数字键是选第几个。揭开以后也不还回去：手慢半拍，不能变成换放法
     // 换你说的时候也是。早按了半拍的，也不能变成换放法
-    ...(playOf(getLearn().prefs.way).mode === 'role' && !v.ended ? { 1: () => turning.choose(0), 2: () => turning.choose(1), 3: () => turning.choose(2) } : {}),
+    ...(playOf(getLearn().prefs.way).mode === 'role' && !v.ended ? { 0: () => turning.choose(UNKNOWN), 1: () => turning.choose(0), 2: () => turning.choose(1), 3: () => turning.choose(2) } : {}),
     ...(quiz ? { 0: a.lost, 1: () => a.choose(0), 2: () => a.choose(1), 3: () => a.choose(2) } : {}),
   });
   return (
