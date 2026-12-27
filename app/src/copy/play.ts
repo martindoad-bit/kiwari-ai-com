@@ -1,6 +1,7 @@
 // 【功能】
 /** 播放页（/play）和小播放条 */
 import { common } from './common';
+import { practice } from './practice';
 import { review } from './review';
 import { talk } from './talk';
 
@@ -36,6 +37,8 @@ export const play = {
   turn: {
     /** 【学习】中文题面下面的一行。三句出来的时候才有；盖住让他自己说的、凑不齐三句的不出 */
     pick: '选出对应的日语',
+    /** 【学习】三句下面的小按钮：都不认识。点了等于没选对，可是不写「没答对」（docs/裁决.md 117）。跟练习里是同一个词 */
+    unknown: practice.unknown,
     /** 【功能】按钮：隔天再来，选对过的那句盖住了，点了又出三句。跟和文桑聊里的是同一个词 */
     hint: talk.hint,
   },
