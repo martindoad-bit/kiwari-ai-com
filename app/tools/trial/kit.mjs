@@ -159,7 +159,7 @@ export class Person {
   async tap(want, { quiet } = {}) {
     const say = want instanceof RegExp ? want.source.replace(/\(\?![^)]*\)|[\^$()\\]/g, '').replaceAll('|', '／') : want, arg = want instanceof RegExp ? { re: want.source } : { t: want };
     let x = await this.eyes('find', arg);
-    if (x && !x.view && !x.off) { await this.eyes('find', { ...arg, scroll: true }); this.think(`滑到「${cut(x.t, 20)}」`); await this.wait(0.6); x = await this.eyes('find', arg); }
+    if (x && (!x.view || x.covered) && !x.off) { await this.eyes('find', { ...arg, scroll: true }); this.think(`滑到「${cut(x.t, 20)}」`); await this.wait(0.6); x = await this.eyes('find', arg); }
     if (!x || !x.view || x.covered || x.off) { if (!quiet) this.put(`想按「${say}」，${!x ? '没找到' : x.off ? '按不了' : x.covered ? '被挡住了' : '滑不到'}`); return false; }
     this.taps++; this.inClip++; this.inPage++; if (x.t === '没听懂') this.lost++; this.changed = Date.now(); this.still = 0;
     this.put(`按：${cut(x.t, 30)}`); await this.page.touchscreen.tap(x.x, x.y); await this.wait(0.6); return true;

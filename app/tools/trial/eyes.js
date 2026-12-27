@@ -51,7 +51,7 @@
     const hits = re ? all.filter((x) => re.test(x.t)) : [...all.filter((x) => x.t === want.t), ...all.filter((x) => x.t !== want.t && x.t.includes(want.t))];
     const spot = ({ el, t }) => { const r = el.getBoundingClientRect(); return { t, x: (Math.max(0, r.left) + Math.min(W(), r.right)) / 2, y: (Math.max(0, r.top) + Math.min(H(), r.bottom)) / 2, view: inView(r), covered: inView(r) && covered(el, r), off: !!off(el), el }; };
     const xs = hits.map(spot), best = xs.find((x) => x.view && !x.covered && !x.off) ?? xs.find((x) => !x.view && !x.off) ?? xs[0];
-    if (!best) return null; if (!best.view && want.scroll) best.el.scrollIntoView({ block: 'center' });
+    if (!best) return null; if ((!best.view || best.covered) && want.scroll) best.el.scrollIntoView({ block: 'center' });
     const { el, ...rest } = best; return rest;
   };
 
