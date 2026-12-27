@@ -1,6 +1,7 @@
 // 【功能】
 /** 播放页（/play）和小播放条 */
 import { common } from './common';
+import { review } from './review';
 
 const { names } = common;
 
@@ -37,6 +38,19 @@ export const play = {
     easy: '简单点', hard: '难一点',
     /** 这件事都放完了：绿的是练一练，旁边是同一个地方的下一件 */
     drill: names.drill, /** 后面跟那件事的名字 */ thing: '下一个：',
+  },
+  /** 一段放完问一句（docs/裁决.md 106）。题面是 phrases.saying，答对后再放的那句，上面写 names.other */
+  quiz: {
+    /** 【学习】选对了，字出来的时候。跟复习里的小签是同一个词 */
+    right: review.mended.wrong,
+    /** 【学习】选错了，出日文和中文、慢放一遍的时候 */
+    wrong: review.tags.wrong,
+    /** 【功能】选错了、点了「没听懂」，那句进了复习以后。真存进去了才出 */
+    added: '已加入复习',
+    /** 【学习】答满五句停下来，两栏的小标题：答对的、没答对和点了「没听懂」的 */
+    got: names.got, lost: names.lost,
+    /** 【功能】那一页底下的两个键：绿的接着放，旁边的回首页。不是练习，不写「结束练习」 */
+    more: names.resume, leave: '结束',
   },
   nothing: '没有正在播放的对话',
   /** 小播放条（读屏） */
