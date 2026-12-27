@@ -21,12 +21,8 @@ export const CLOSE: [RegExp, RegExp][] = [
   [/買ってないです。$/, /^いえ、ここだけです/], [/^いえ、単品で/, /^いえ、これだけで/], [/友達に聞いてみます/, /ちょっと相談します/],
   [/予約できますか/, /診てもらえますか/], [/まだ1年目/, /まだ1年経って/], [/今送ります/, /出しておきます/], [/何て言いますか/, /何て言いますか/], [/入れないんですが/, /通れなかった/], [/現金だけですか/, /カードもだめ/], [/……はい、どうぞ/, /書きました/], [/食べに行きます/, /飲まないけど、行きます/], [/お返事/, /お決めに/], [/お先に失礼/, /おやすみなさい/], [/^よろしくお願いいたします。失礼/, /^鈴木様ですね/],
   [/引っ越しの手続き|住所を変更したい|転入届を出したい/, /引っ越しの手続き|住所を変更したい|転入届を出したい/], [/ジェネリックで/, /^安いほうで/],
-];
-
-/** 念「你可以说」和问的答法时又挨着的几对。只管 sayPickOf：对话里的那些不跟着变 */
-export const CLOSE_SAY: [RegExp, RegExp][] = [
   [/レシート、なくし/, /レシートがなくて/], [/敷金は戻るんですね/, /敷金はあとで戻ってきますか/], [/内訳を教えて/, /何のお金が引かれて/], [/こちらで結構です/, /こちらで失礼いたします/],
-  [/これ、もう一つ|おかわり/, /同じの/], [/日曜は？/, /日曜のほうがいい/], [/今日診てもらえますか/, /今日空いていますか/], [/何も食べられません/, /食欲はない/], [/今すぐ来て/, /もう少し早く来/],
+  [/これ、もう一つ|おかわり/, /同じの/], [/日曜は？/, /日曜のほうがいい/], [/今日.*(診てもらえ|予約でき)ますか/, /今日空いていますか/], [/何も食べられません/, /食欲はない/], [/今すぐ来て/, /もう少し早く来/],
   [/全部でいくら/, /先に金額を/], [/土曜日がいいです/, /土曜日は空いて/], [/気がつきませんでした/, /うるさかったですか/], [/これが終わってからでも/, /後でいいですか/], [/今日中ですね/, /今日中で大丈夫ですか/],
   [/書き方を教えて/, /何を書けばいい/], [/次は(絶対)?行きます/, /また誘ってください/], [/手が離せなくて/, /今日は無理そう/], [/^単品で/, /これだけで/], [/^はい、(これです|あります)/, /^(はい、)?在留カードです/],
 ];
@@ -159,13 +155,13 @@ function rank(a: Said, of: Set<string>, b: Said, its: Set<string>): number {
     - (/\d/.test(a.ja) !== /\d/.test(b.ja) ? 2 : 0) - (a.polite !== b.polite ? 2 : 0) - (b.thin ? 3 : 0);
 }
 const digits = (s: string) => s.replace(/\d+/g, '0');
-const shut = (a: string, b: string, list = CLOSE) => list.some(([x, y]) => (x.test(a) && y.test(b)) || (x.test(b) && y.test(a)));
-/** 两条路走的都是这里：l 是对的那句，of 是它答的哪几问（只管先挑谁，不管能不能摆），close 是念出来挨着的 */
-function pick(l: Phrase, of: Set<string>, unit: Unit, seed: string, close = CLOSE): TurnPick | null {
+const shut = (a: string, b: string) => CLOSE.some(([x, y]) => (x.test(a) && y.test(b)) || (x.test(b) && y.test(a)));
+/** 两条路走的都是这里：l 是对的那句，of 是它答的哪几问（只管先挑谁，不管能不能摆） */
+function pick(l: Phrase, of: Set<string>, unit: Unit, seed: string): TurnPick | null {
   if (tiny(l.ja) || !bare(l.zh)) return null;
   // 中文说得比日文细（「麻烦热一下」「给您」：お願いします），或者只是「呃……」：看着中文选不出来，不出
   const me = read(l); if ((loose(l.ja) && !me.thin) || (!me.says.size && me.thin) || (/^はい、お願いします/.test(l.ja) && /给您/.test(l.zh))) return null;
-  const list = shuffle(poolOf(unit), me.ja).filter(({ as }) => fits(me, as[0]) && !shut(l.ja, as[0].p.ja, close) && !as.some((x) => near(me, x))).map((x) => ({ ...x, n: rank(me, of, x.as[0], x.of) })).sort((a, b) => b.n - a.n), wrong: Said[] = [];
+  const list = shuffle(poolOf(unit), me.ja).filter(({ as }) => fits(me, as[0]) && !shut(l.ja, as[0].p.ja) && !as.some((x) => near(me, x))).map((x) => ({ ...x, n: rank(me, of, x.as[0], x.of) })).sort((a, b) => b.n - a.n), wrong: Said[] = [];
   // 错的两句，自己也不能是一回事；只差一个数的，最多一句
   for (const { as: [x] } of list) if (wrong.length < 2 && !wrong.some((y) => near(y, x) || near(x, y) || (/\d/.test(x.ja) && digits(x.ja) === digits(y.ja)))) wrong.push(x);
   if (wrong.length < 2) return null;
@@ -175,10 +171,9 @@ function pick(l: Phrase, of: Set<string>, unit: Unit, seed: string, close = CLOS
 export function turnPickOf(clip: Clip, line: number, unit: Unit, seed: string): TurnPick | null {
   const l = clip.lines[line]; return l?.isMe ? pick(l, new Set([l.r ?? []].flat()), unit, seed) : null;
 }
-const BOTH = [...CLOSE, ...CLOSE_SAY];
 /** 这句话答的是哪几问：问的答法里有它的，对话里你这么答过的 */
 const answers = (ja: string, unit: Unit) => { const is = (x: Phrase) => bare(x.ja) === bare(ja); return new Set([...unit.asks.filter((a) => repliesOf(a).some((x) => is(x.p))).map((a) => a.id), ...unit.clips.flatMap((c) => c.lines.flatMap((l) => (l.isMe && is(l) ? [l.r ?? []].flat() : [])))]); };
 /** 不靠对话，只凭一句你会说的话和它的中文出三句（复习里「说」的卡：「你可以说」、问的答法）。unit 是这句话那件事。null：凑不齐，或者看着中文选不出来 */
 export function sayPickOf(p: Pick<Phrase, 'ja' | 'zh' | 'ruby' | 'kana'>, unit: Unit, seed: string): TurnPick | null {
-  return pick(p, answers(p.ja, unit), unit, seed, BOTH);
+  return pick(p, answers(p.ja, unit), unit, seed);
 }
