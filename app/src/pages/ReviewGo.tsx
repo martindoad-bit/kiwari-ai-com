@@ -20,7 +20,7 @@ import { Failed, IconBtn, Loading, Pix, Seg, Sheet, Task } from '../ui';
 import { PaceMark } from '../ui/PaceMark';
 import { nameAt } from '../world';
 import { plain } from '../world/cast';
-import { titleOf, type Went } from './ReviewEnd';
+import { isBlank, titleOf, type Went } from './ReviewEnd';
 
 /** 这一张答了什么。old：答之前是什么样，改主意的时候退回去重新算 */
 interface Now { a: Answer; old: Record<string, Kept | undefined> }
@@ -41,9 +41,11 @@ export default function ReviewGo() {
   const query = new URLSearchParams(usePath().split('?')[1] ?? ''), more = query.get('more') === '1', [kept] = useState(() => (left && Date.now() - left.at < HOUR / 2 ? left : null));
   const [run, setRun] = useState<Went>(() => kept?.run ?? start(more, query.get('talk'))), [x, setX] = useState<Shown | null>(kept?.x ?? null), [bad, setBad] = useState(false), [menu, setMenu] = useState(false), [n, setN] = useState(0), [quiet, setQuiet] = useState(hushed), [gone, setGone] = useState<string | null>(null);
   const said = useRef<Now | null>(kept?.now ?? null), was = useRef(kept?.was ?? false), pic = useRef<string | null>(kept?.x.pic ?? null), prev = useRef<Shown['how'] | null>(kept?.x.how ?? null), going = useRef(false);
-  const key = run.keys[run.at] as string | undefined, over = !key, close = () => back('/review'), hush = { on: quiet, set: (on: boolean) => { hushed = on; setQuiet(on); } };
+  const key = run.keys[run.at] as string | undefined, over = !key, blank = isBlank(run), close = () => back('/review'), hush = { on: quiet, set: (on: boolean) => { hushed = on; setQuiet(on); } };
 
-  useEffect(() => { left = null; if (!run.keys.length) replace('/review'); }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { left = null; }, []);
+  // 点了「再来一组」，一张都排不出来的也一样
+  useEffect(() => { if (blank) replace('/review'); }, [blank]);
   // 这一张、下一张
   useEffect(() => {
     if (!key) return; let on = true; going.current = false;
@@ -76,7 +78,7 @@ export default function ReviewGo() {
   const regret = () => { if (!gone) return; update((l) => mute(l, gone, Date.now(), false)); keep(); setGone(null); setX(null); setRun((r) => ({ ...r, out: r.out?.filter((k) => k !== gone), keys: [...r.keys.slice(0, r.at), gone, ...r.keys.slice(r.at)] })); };
   const link = x?.to ? <ToClip x={x} onGo={toClip} /> : null, grave = !x || plain(x.clip?.id ?? x.unit ?? ''), sorry = gone ? <div className="rg-gone" role="status"><span>{words.gone}</span><button type="button" onClick={regret}>{words.undo}</button></div> : null;
 
-  if (over) return run.keys.length || run.done.length ? <Done run={run} sorry={sorry} onClose={close} onMore={() => { setGone(null); setRun(start(true)); setN(n + 1); }} /> : null;
+  if (over) return !blank ? <Done run={run} sorry={sorry} onClose={close} onMore={() => { setGone(null); setRun(start(true)); setN(n + 1); }} /> : null;
   return (
     <Task title={nameOf(x)} onClose={close} foot={<div id="rg-foot" />} right={<IconBtn up label={words.more} onClick={() => setMenu(true)}><Ellipsis size={20} /></IconBtn>}>
       <div className="wk-path rg-path" role="img" aria-label={words.aria.along(run.at + 1)}>

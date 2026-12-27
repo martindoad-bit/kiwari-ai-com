@@ -3,7 +3,7 @@ import { expect, it } from 'vitest';
 import { review as words } from '../copy';
 import { begin, drop, ending, step, type Done } from '../review/run';
 import type { Shown } from '../review/show';
-import { titleOf, type Went } from './ReviewEnd';
+import { isBlank, titleOf, type Went } from './ReviewEnd';
 
 const HOW = { q: 'ear', m: 'say', n: 'word', c: 'talk' } as const;
 /** 对 ／ 错 ／ 三句里选对了 ／ 点了「跳过」 ／ 不方便出声、在心里过了一遍 ／ 点了「不再复习」 */
@@ -35,3 +35,8 @@ it('全跳过的：什么都不说', () => { expect(title(['c:t', '跳过'])).to
 it('走完了，可是有没答的（在心里说的、不再复习的）：不说都听懂了，只写练完了', () => {
   expect(title(['q:a', '对'], ['c:t', '心里'])).toBe(words.done); expect(title(['q:a', '对'], ['m:b', '心里'])).toBe(words.done); expect(title(['q:a', '对'], ['q:b', '不再'])).toBe(words.done);
 });
+it('一组只有一张，点了「不再复习」：照常到练完那页，不是空白；一张没练，不写练完了。撤销了，那张还在', () => {
+  const run: Went = { ...drop(begin(['q:a']), 'q:a'), out: ['q:a'] }; expect(run.keys).toEqual([]); expect(isBlank(run)).toBe(false); expect(titleOf(run, ending(run).all)).toBeNull();
+  expect(title(['q:a', '不再'], ['q:b', '不再'])).toBeNull(); expect(isBlank({ ...run, keys: ['q:a'], out: [] })).toBe(false);
+});
+it('一张都排不出来的，才没有这一页', () => { expect(isBlank(begin([]))).toBe(true); expect(isBlank({ ...begin([]), out: [] })).toBe(true); });
