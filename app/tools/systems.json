@@ -8,6 +8,12 @@
    "paths": "^\\.\\./content/|^src/data/(catalog|leads|turns|sizes|small|homophones)\\.json$"
   },
   {
+   "name": "试用",
+   "group": "守门",
+   "layer": 0,
+   "paths": "^tools/trial/|^docs/试用"
+  },
+  {
    "name": "检查发布",
    "group": "守门",
    "layer": 0,
@@ -213,6 +219,7 @@
  "rules": {
   "3": "d826eb82",
   "4": "c3c7a420",
-  "5": "12c978c6"
+  "5": "12c978c6",
+  "6": "752e7112"
  }
 }
