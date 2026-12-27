@@ -21,7 +21,7 @@ import { plain } from '../world/cast';
 import { useOnline } from '../world/saved';
 import { thing } from '../world/things';
 import { cx, Missing, useKeepScroll, useKept } from './ca-kit';
-import { hasSay, nobody, onlyQuiz, pilesOf, playable } from './place-kit';
+import { hasSay, nobody, onlyQuiz, pilesOf, playable, quizPath } from './place-kit';
 import { Download } from './Download';
 import { PlaceTop } from './PlaceTop';
 import './Place.css';
@@ -30,8 +30,6 @@ import './Unit.css';
 export default function UnitPage({ unit }: { unit: string }) { return UNITS[unit] ? <Page h={UNITS[unit]} /> : <Missing />; }
 
 const { names } = common;
-/** 做题的地址：of 是哪一种，* 是混着来 */
-const quizPath = (id: string, of = '*') => `/unit/${id}/bank?of=${encodeURIComponent(of)}`;
 
 function Page({ h }: { h: UnitHead }) {
   useKeepScroll();

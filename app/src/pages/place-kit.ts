@@ -1,7 +1,8 @@
 /** 地方、一件事两页的几条规则。纯函数，测试在 place-kit.test.ts */
-import { SCENES, UNITS } from '../content';
+import { SCENES, UNITS, unitOf } from '../content';
 import { headOf } from '../engine';
-import { clipsOf } from '../play/list';
+import { allOf, clipsOf, firstOf, pileOf, stayOf } from '../play/list';
+import { unitState } from '../review';
 import type { ClipHead, Learn, UnitHead } from '../types';
 
 /** 一个地方的那几格 */
@@ -25,3 +26,29 @@ export function pilesOf(unit: string): Record<'easy' | 'twist' | 'long', ClipHea
 
 /** 没网的时候，这件事有没有放得出来的：下载过，或者听过（听过的录音浏览器自己留着） */
 export const playable = (unit: string, have: ReadonlySet<string>, learn: Pick<Learn, 'clips'>): boolean => { const { easy, twist, long } = clipsOf(unit); return [...easy, ...twist, ...long].some((id) => have.has(id) || learn.clips[id]?.heard); };
+
+/** 做题的地址：of 是哪一种，* 是混着来 */
+export const quizPath = (unit: string, of = '*') => `/unit/${unit}/bank?of=${encodeURIComponent(of)}`;
+
+/** 听过：这件事里听完过一段。格子角上那个小勾看的就是它 */
+export const heardIn = (learn: Pick<Learn, 'clips'>, unit: string): boolean => allOf(unit).some((id) => learn.clips[id]?.heard);
+/** 碰过：听过；只有题的，答过一道。它没有「听过」，不打勾，可也不能老当成没开始 */
+const begun = (learn: Learn, unit: string): boolean => heardIn(learn, unit) || (onlyQuiz(UNITS[unit]) && Object.keys(learn.bank).some((k) => unitOf(k) === unit));
+
+/** 「从这里开始」是哪件事。way 键上写什么；clip 点了会放哪一段，只有题的没有 */
+export interface Begin { unit: string; way: 'resume' | 'start' | 'drill'; clip?: string }
+/**
+ * 画下面那一条放哪件（docs/裁决.md 112）：停在半路的，最近的那件 → 头一件没听过的 → 头一件没掌握的。都掌握了，没有。
+ * 停没停、从哪段起，看的是拨着的那一堆，跟点下去真放的（play/open 的 playUnit）是同一段。
+ * have：没网的时候，存着的几段；有网是 null。没网只挑点下去真放得出的：存着的，或者听过的
+ */
+export function beginOf(learn: Learn, units: string[], have: ReadonlySet<string> | null): Begin | null {
+  const done = (u: string) => unitState(learn, u).done, { level } = learn.prefs; if (units.every(done)) return null;
+  const all = units.flatMap((unit): (Begin & { at: number })[] => {
+    if (onlyQuiz(UNITS[unit])) return have ? [] : [{ unit, way: 'drill', at: 0 }];
+    const stay = stayOf(learn, unit, level), clip = stay?.clip ?? firstOf(learn, pileOf(unit, level));
+    return clip && (!have || have.has(clip) || learn.clips[clip]?.heard) ? [{ unit, way: stay ? 'resume' : 'start', clip, at: stay?.at ?? 0 }] : [];
+  });
+  const x = all.filter((o) => o.way === 'resume').sort((a, b) => b.at - a.at)[0] ?? all.find((o) => !begun(learn, o.unit) && !done(o.unit)) ?? all.find((o) => !done(o.unit));
+  return x ? { unit: x.unit, way: x.way, clip: x.clip } : null;
+}
