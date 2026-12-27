@@ -1,4 +1,4 @@
-// 【系统：出包】出包就是准备上线，要用户同意。只同步说明用 --source。先读 docs/系统.md。
+// 【系统：检查发布】查过就能上线，不用先问用户。只同步说明用 --source；只出一份给人试用、不碰仓库的包用 --try 目录。先读 docs/系统.md。
 // 构建并放进仓库：node tools/release.mjs <仓库目录>　　只同步说明和工具、不出新包：加 --source
 // 只写 index.html、404.html、assets/、sw.js，内容和录音在仓库里原地不动。源码放进 app/。
 import fs from 'node:fs';
@@ -6,7 +6,7 @@ import path from 'node:path';
 import crypto from 'node:crypto';
 import { execSync } from 'node:child_process';
 const ARGS = process.argv.slice(2), SOURCE = ARGS.includes('--source');
-const ROOT = path.resolve(import.meta.dirname, '..'), REPO = path.resolve(ARGS.find((x) => !x.startsWith('--')) ?? '');
+const ROOT = path.resolve(import.meta.dirname, '..'), REPO = path.resolve(ARGS.find((x, i) => !x.startsWith('--') && ARGS[i - 1] !== '--try') ?? '');
 if (!fs.existsSync(path.join(REPO, 'audio'))) throw new Error('仓库目录不对：' + REPO);
 // 把源码、说明、工具抄进仓库的 app/。源码本来就在那里时，不用抄，更不能删
 function source() {
@@ -18,6 +18,13 @@ function source() {
 }
 // --source：只同步说明、检查和工具，不出新包。用户手机上的 App 不变
 if (SOURCE) { source(); console.log('只同步了 app/，没有出新包'); process.exit(0); }
+// --try 目录：出一份完整的包给人试用、给文案签字，不查、不碰仓库
+if (ARGS.includes('--try')) {
+  const out = path.resolve(ARGS[ARGS.indexOf('--try') + 1]); fs.rmSync(out, { recursive: true, force: true });
+  execSync(`npx vite build --outDir ${JSON.stringify(out)} --emptyOutDir`, { cwd: ROOT, stdio: 'inherit' });
+  for (const x of fs.readdirSync(REPO)) if (!['app', 'docs', 'scripts', '.git', 'assets', 'index.html', '404.html', 'sw.js'].includes(x) && !fs.existsSync(path.join(out, x))) fs.symlinkSync(path.join(REPO, x), path.join(out, x));
+  console.log('试用的包在', out, '，没有离线那一份（sw.js）'); process.exit(0);
+}
 // 出包之前先过检查：不过就不出。--no-check 只给救急用，用了要在交账里写明
 if (!ARGS.includes('--no-check')) {
   const step = (name, cmd) => { console.log(`检查：${name}`); try { execSync(cmd, { cwd: ROOT, stdio: 'inherit' }); } catch { console.error(`\n没过：${name}。先修好再出包。`); process.exit(1); } };
@@ -31,7 +38,8 @@ if (!ARGS.includes('--no-check')) {
     const drift = execSync('git status --porcelain -- content', { cwd: top, encoding: 'utf8' }).trim() + execSync('git status --porcelain -- src/data', { cwd: ROOT, encoding: 'utf8' }).trim();
     if (drift) { console.error(`\n没过：生成的内容和稿对不上。看一眼是不是该有的变化，提交了（标题【生成】……）再出包：\n${drift.split('\n').slice(0, 8).join('\n')}`); process.exit(1); }
     const { releases } = await import('./systems.mjs'), last = releases()[0];
-    if (last) step(`从 ${last[0]} 起，每个提交只属于一个系统、报过到`, `node tools/scope.mjs --commits ${last[1]}`);
+    if (last) step(`从 ${last[0]} 起，每个提交只属于一个系统、报过到、规矩问过用户`, `node tools/scope.mjs --commits ${last[1]}`);
+    step('交账', 'node tools/handoff.mjs');
   }
 }
 execSync('npm run build', { cwd: ROOT, stdio: 'inherit' });

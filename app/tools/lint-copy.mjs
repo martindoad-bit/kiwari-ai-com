@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * 查界面文字（npm run lint:copy）。规矩见 docs/文案.md，「不写」的词以这里的 BANNED 为准。
+ * 查界面文字（npm run lint:copy）。规矩见 docs/文案.md。只拦三种：名字写错的、说「我」「您」的、哄人催人的；语气上的（SOFT）只提醒，留不留由签字的人定。
  *
  * 1. src/copy/ 里不能有「不写」的词，中文和数字、英文之间要空一格。有就报错。
  * 2. src/copy/ 以外的 .ts、.tsx 不能写死中文界面文字。旧页面还没换完，现在只数一数；换完把 STRICT 改成 true。
@@ -25,7 +25,7 @@ const ONLY = [
   [/隔天|原速|连着|不同问法|\d/, '岛屿只写画面，规矩另起一行归功能', ['岛屿']],
   [/这儿|哪儿|那儿|一下子|咱/, '功能不用口语', ['功能']],
 ];
-/** [词或正则, 为什么 ／ 改成什么, 哪几类不查]。跟 docs/文案.md 第 2 节的名字表、第 6 节一起改 */
+/** [词或正则, 为什么 ／ 改成什么, 哪几类不查]。名字跟 docs/文案.md 的定稿表、docs/产品设计.md 第 1 节一起改 */
 const BANNED = [
   // 口气
   [/[!！]/, '不用感叹号'], [/我(?!的$)/, '界面上只有「你」'], [/您/, '叫「你」'], [/请(?!假)/, '不客套，直接说', ['提示']],
@@ -55,6 +55,9 @@ const BANNED = [
   // 汇报状态
   [/共 ?\$\{\}|约 ?\$\{\} ?分钟|\$\{\} ?段|\$\{\} ?条|从第 ?\$\{\}/, '不报数'],
 ];
+
+/** 只提醒、不拦的：看「为什么」那句认。全拦的时候，正常的说法写不出来，只好绕着写，更怪（docs/裁决.md 118） */
+const SOFT = /感叹号|不客套|不替用户下判断(?!、不催)|不道歉|说怎么办|不撒娇|不寒暄|广告腔|不用比喻俗语|做产品的人的词|考试的词|说明书的词|只在功能、提示里用|不报数|不替用户下判断、不催/;
 
 /** 整个不查的文件：测试、内容、搜索的同义词表、发给 AI 的话、中文断行用的词表、照内容里的说话人和小节类型写的规则。都不显示在界面上 */
 const NOT_UI = ['src/play/line/match.ts', 'src/pages/ca-search.ts', 'src/pages/book-fill.ts', 'src/ai/prompts.ts', 'src/ui/zh.ts', 'src/study/SayKeys.ts', 'src/world/faces.ts', 'src/pages/place-kit.ts'];
@@ -106,7 +109,7 @@ function texts(src, file, found) {
   walk(parseAst(src, { lang: file.endsWith('x') ? 'tsx' : 'ts' }).body, null, '');
 }
 
-const wrong = [], hard = [];
+const wrong = [], hard = [], soft = [];
 let checked = 0; const total = new Set(), byKind = {};
 for (const full of files(path.join(ROOT, 'src'))) {
   const file = path.relative(ROOT, full).replaceAll('\\', '/'), copy = file.startsWith('src/copy/');
@@ -118,7 +121,7 @@ for (const full of files(path.join(ROOT, 'src'))) {
     if (!copy) { hard.push(at); continue; }
     checked++; total.add(t.text);
     if (!t.kind && !wrong.some((w) => w.file === file && w.kindless)) wrong.push({ ...at, kindless: true, why: `没写归哪类。文件头一行写 // 【功能】（${KINDS.join('、')}）` });
-    for (const [re, why, free] of BANNED) { if (free?.includes(t.kind)) continue; const m = re.exec(t.text); if (m) wrong.push({ ...at, why: `「${m[0]}」${why}` }); }
+    for (const [re, why, free] of BANNED) { if (free?.includes(t.kind)) continue; const m = re.exec(t.text); if (m) (SOFT.test(why) ? soft : wrong).push({ ...at, why: `「${m[0]}」${why}` }); }
     for (const [re, why, on] of ONLY) { const m = on.includes(t.kind) && re.exec(t.text); if (m) wrong.push({ ...at, why: `【${t.kind}】「${m[0]}」${why}` }); }
     byKind[t.kind] = (byKind[t.kind] ?? 0) + 1;
     if (t.tight || TIGHT.test(t.text.replace('Kiwari备份', ''))) wrong.push({ ...at, why: '中文和数字、英文之间空一格' });
@@ -129,6 +132,10 @@ if (hard.length) {
   const by = new Map(); hard.forEach((h) => by.set(h.file, [...(by.get(h.file) ?? []), h]));
   console.log(`\n写死在 src/copy/ 外面的中文：${hard.length} 处，${by.size} 个文件${strict ? '' : '（先不算错，换完打开 STRICT）'}`);
   for (const [f, xs] of [...by].sort((a, b) => b[1].length - a[1].length)) { console.log(`  ${String(xs.length).padStart(3)}  ${f}`); if (all) xs.forEach((x) => console.log(`         ${x.line}: ${x.text}`)); }
+}
+if (soft.length) {
+  console.log(`\n${soft.length} 处提醒（不拦，签字的人看一眼）：`);
+  soft.forEach((w) => console.log(`  ${w.file}:${w.line}  ${w.why}　${w.text}`));
 }
 if (wrong.length) {
   console.error(`\n${wrong.length} 处要改：`);

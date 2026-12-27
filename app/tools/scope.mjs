@@ -10,6 +10,9 @@ import path from 'node:path';
 import { ROOT, map, homeOf, rel, git, releases, ruleOf } from './systems.mjs';
 const args = process.argv.slice(2), at = args.indexOf('--only'), who = args.indexOf('--who');
 const only = at < 0 ? null : (args[at + 1] ?? '').split(/[,，]/).filter(Boolean);
+/** 用户点过头的裁决：那一条里写着「点头：哪天「原话」」 */
+const nodded = () => new Set(fs.readFileSync(path.join(ROOT, 'docs/裁决.md'), 'utf8').split('\n').filter((l) => /点头：\s*20\d\d-\d\d-\d\d「.+?」/.test(l)).map((l) => /^\|\s*(\d+)/.exec(l)?.[1]).filter(Boolean));
+const core = (k) => /核心循环/.test(map.systems.find((s) => s.name === k)?.ask ?? '');
 const FREE = '生成的', name = (f) => homeOf(f)?.name ?? '没归属';
 if (args.includes('--list')) {
   for (const g of ['素材', '记录', '规则', '能力', '界面', '守门']) console.log(`${g}　${[...map.systems, ...map.planned.map((s) => ({ ...s, name: `${s.name}（还没有）` }))].filter((s) => s.group === g && s.name !== FREE).map((s) => s.name).join('、')}`);
@@ -38,6 +41,12 @@ if (args.includes('--commits')) {
     const why = [];
     if (!(real.length <= 1 && !!said && (real[0] ?? said) === said)) why.push(`实际碰了：${real.join('、') || '只有生成的'}`);   // 只有生成的内容：标题有【】就行
     if (seen.size && !seen.has(rule)) why.push(rule ? `带的纪律版本不对：${rule}` : '没报到：说明里没有「纪律：第 N 版 · 暗号」');
+    // 第 9 版起：动核心循环的，说清规矩变没变；变了的要有用户点头
+    if (core(real[0]) && Number(/第 (\d+) 版/.exec(ruleOf(c) ?? '')?.[1] ?? 0) >= 9 && git(`show --no-renames --name-only --format= ${c}`).some((f) => !/\.(test|fixture)\.tsx?$/.test(f))) {
+      const law = git(`log -1 --format=%B ${c}`).map((l) => /^规矩：\s*(.+?)\s*$/.exec(l)?.[1]).find(Boolean), ns = law?.match(/\d+/g) ?? [], yes = nodded();
+      if (!law) why.push('没说规矩变没变：加一行「规矩：不变」或者「规矩：裁决 110」');
+      else if (law !== '不变' && (!ns.length || ns.some((n) => !yes.has(n)))) why.push(`裁决 ${ns.filter((n) => !yes.has(n)).join('、') || '？'} 里没有用户的点头`);
+    }
     const ok = !why.length || vouched.some((v) => c.startsWith(v));
     if (!ok) wrong++;
     console.log(`${ok ? '　' : '✗'} ${c.slice(0, 8)} ${title.slice(0, 50)}${why.length ? `　← ${why.join('；')}${ok ? '（领头的核过）' : ''}` : ''}`);
