@@ -22,9 +22,9 @@ export type Hint = { to: 'try'; unit: string } | { to: 'review'; what: What; whe
 function lastOf(learn: Learn, key: string): { what: What; day: number } | null {
   const c: Card | undefined = learn.cards[key], last = c?.tried.at(-1); if (!c) return null;
   if (!last) return { what: c.from === 'keep' ? 'keep' : 'did', day: dayNo(c.at) };
-  const lack = lackOf(learn, key)[0]; if (lack) return { what: lack.lane === 'say' && answered(lack) ? 'did' : lack.lane, day: lack.day };
-  // 说不上是哪一句的旧记录：看最后一次
-  return { what: last.ok || key[0] === 'c' ? 'did' : last.kind === 'say' ? 'say' : 'ear', day: last.day };
+  const lack = lackOf(learn, key)[0]; if (lack) return lack.lane === 'say' && answered(lack) ? { what: 'did', day: Math.max(lack.day, last.day, c.saw ?? 0) } : { what: lack.lane, day: lack.day };
+  // 说不上是哪一句的旧记录：看最后一次。练过的，不方便出声、在心里过了一眼的也算那天练过
+  return last.ok || key[0] === 'c' || (last.kind === 'say' && last.how === 'pick') ? { what: 'did', day: Math.max(last.day, c.saw ?? 0) } : { what: last.kind === 'say' ? 'say' : 'ear', day: last.day };
 }
 const whenOf = (gone: number): When => (gone <= 1 ? 1 : gone === 2 ? 2 : gone <= 7 ? 'days' : 'long');
 /** 今天该练的这一组里，上次没过的，收藏了没练过的，练过的，各挑最近的一天。今天才放进来的明天才到日子，所以头一天没有；今天这一组练完了，也没有 */

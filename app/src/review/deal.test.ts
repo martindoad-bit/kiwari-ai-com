@@ -9,9 +9,9 @@ import { speaksFor } from '../steps/walk';
 import { wonIn } from '../pages/known-in';
 import { emptyLearn, fixLearn } from '../store/shape';
 import type { Learn } from '../types';
-import { answer, askKey, groupOf, lineKey, lost, mute, todayOf, turnKey } from './index';
+import { answer, askKey, groupOf, knowsLine, lineKey, lost, mute, todayKeys, todayOf, turnKey } from './index';
 import { homeHint } from './home';
-import { bare, isPlain, openOf, toldOf, topicOf, triesOf } from './cards';
+import { bare, glance, isPlain, openOf, toldOf, topicOf, triesOf } from './cards';
 import { deal, resultOf, wasMissed } from './deal';
 import { howOf } from './group';
 import { itemsIn } from './list';
@@ -30,6 +30,20 @@ async function go(l: Learn, now: number, right: (x: Shown) => boolean, more = fa
     l = answer(l, x.key, resultOf(x, { ok, how: x.how === 'pick' ? 'pick' : 'self', kind: x.how === 'pick' ? x.kind : x.how === 'ear' ? 'hear' : x.how, v: 'v' in x ? x.v : undefined, pace }), now); run = step(run, { key: x.key, ok, x, was }); await after?.(l, { key: x.key, ok, x });
   }
   return { l, run, cards };
+}
+/** 「不方便出声」走完今天这一组，跟界面一样：说的卡有三句就选，没有的、接话的，过一眼 */
+async function hushed(l: Learn, now: number, right: (x: Shown) => boolean): Promise<{ l: Learn; run: Run; saw: string[] }> {
+  let run = begin(todayKeys(l, now)), prev: Shown['how'] | null = null; const saw: string[] = [];
+  while (run.at < run.keys.length) {
+    const got = await deal(run, l, now, prev); run = got.run; const x = got.x; if (!x) break; prev = x.how;
+    if (x.how === 'talk' || (x.how === 'say' && !x.opts)) { l = glance(l, x.key, now); saw.push(x.key); run = step(run, null); continue; }
+    const ok = right(x), was = wasMissed(l, x, now), picked = x.how === 'say'; l = answer(l, x.key, resultOf(x, { ok, how: x.how === 'ear' || x.how === 'word' ? 'self' : 'pick', kind: x.how === 'pick' ? x.kind : x.how === 'ear' ? 'hear' : x.how, v: 'v' in x ? x.v : undefined, pace }), now); run = step(run, { key: x.key, ok, x, was, ...(picked ? { picked } : {}) });
+  }
+  return { l, run, saw };
+}
+/** 能出三句的几句，每件事一句 */
+async function sayings(us: string[]): Promise<{ key: string; ja: string }[]> {
+  const out: { key: string; ja: string }[] = []; for (const u of us) for (const [i, p] of (await getUnit(u)).say.entries()) { const key = lineKey(`${u}-say`, i), x = await show(key, {}, answer(emptyLearn(), key, { ok: false, how: 'self', kind: 'say', ja: p.ja, pace }, NOW)); if (x?.how === 'say' && x.opts && !isEasy(p.ja)) { out.push({ key, ja: x.said.ja }); break; } } return out;
 }
 const jaOf = (x: Shown) => (x.how === 'talk' ? '' : x.said?.ja ?? '');
 /** 考的那一句，前面别的卡放过、说过的 */
@@ -140,6 +154,40 @@ async function nothingLost(l: Learn, owed: Set<string>, when: string) {
   const here = new Set<string>(); for (const x of itemsIn(l)) here.add(x.line ? await textAt(x.line) : bare(l.book.find((n) => `n:${n.id}` === x.key)?.from.ja ?? '')); for (const x of wonIn(l)) here.add(await textAt(x.at));
   expect([...owed].filter((ja) => !here.has(ja)), when).toEqual([]);
 }
+it('说的卡带着三句日文：一句对，就是要他说的那句；能出声的，还是「说」的卡', async () => {
+  const xs = await sayings(['1.1', '1.4', '2.1', '3.2', '5.2']); expect(xs.length).toBeGreaterThan(2);
+  for (const { key, ja } of xs) { const x = await show(key, {}, answer(emptyLearn(), key, { ok: false, how: 'self', kind: 'say', ja, pace }, NOW)); if (x?.how !== 'say') throw new Error(key); expect(x.opts).toHaveLength(3); expect(x.opts!.filter((o) => o.right).map((o) => o.text)).toEqual([ja]); expect(x.opts!.every((o) => o.ja && o.zh)).toBe(true); }
+});
+it('天天「不方便出声」，五天：选对的往后排，选错的明天来，不是天天同样几句；首页那行写的日子是真的', async () => {
+  const xs = await sayings(['1.1', '1.2', '1.3', '1.4', '2.1', '2.2', '3.1', '3.2', '4.3', '5.2']), bad = xs[0].key, had = (x: { key: string }) => (x.key === bad ? -2 : 0); let l = xs.reduce((s, x) => answer(s, x.key, { ok: x.key === bad, how: 'self', kind: 'say', ja: x.ja, pace }, on(had(x))), emptyLearn());
+  /** 另外记一本账：哪张卡哪天练过、过了一眼 */
+  const last = new Map(xs.map((x) => [x.key, had(x)])), came = new Map<string, number[]>(), when = (gone: number) => (gone <= 2 ? gone : gone <= 7 ? 'days' : 'long');
+  for (let d = 1; d <= 5; d++) {
+    const now = on(d), hint = homeHint(l, now), want = todayKeys(l, now); if (hint?.to === 'review' && hint.what === 'did') expect(want.flatMap((k) => (last.has(k) ? [when(d - last.get(k)!)] : [])), `第 ${d} 天`).toContain(hint.when);
+    // 头一天选错的，第二天就来：写「昨天练过的」，不写前几天，也不写没说出来
+    if (d === 2) { expect(want).toContain(bad); expect(want.filter((k) => k !== bad && last.has(k))).toEqual([]); expect(hint).toEqual({ to: 'review', what: 'did', when: 1 }); }
+    const { l: after, run, saw } = await hushed(l, now, (x) => !(x.key === bad && d < 2)); for (const x of run.done) { last.set(x.key, d); if (!came.get(x.key)?.includes(d)) came.set(x.key, [...came.get(x.key) ?? [], d]); } for (const k of saw) last.set(k, d);
+    for (const { key } of xs) if (run.done.some((x) => x.key === key)) { const ok = run.done.find((x) => x.key === key)!.ok; const gone = after.cards[key].due - dayNo(now); if (ok) expect(gone, `第 ${d} 天 ${key}`).toBeGreaterThan(1); else expect(gone).toBe(1); }
+    expect(ending(run).weak.say, `第 ${d} 天`).toEqual([]); expect(ending(run).better.say).toEqual([]); expect(ending(run).all?.say ?? false).toBe(false); if (d === 1) expect(ending(run).wrong?.map((x) => x.key)).toEqual([bad]);
+    expect(todayOf(after, now).state).not.toBe('due'); l = after;
+  }
+  // 五天里，选对的只来了一两回，不是天天
+  for (const { key } of xs) expect(came.get(key)!.length, key).toBeLessThanOrEqual(key === bad ? 3 : 2); expect(came.get(bad)!.slice(0, 2)).toEqual([1, 2]);
+});
+it('选对不等于说得出口：没说出来的那句，选对多少天都还是「没说出来」，自己说出来了才拿走；不开花；「换你说」照样认选对过', async () => {
+  const [{ key, ja }] = await sayings(['1.4']), say = (l: Learn, ok: boolean, how: 'pick' | 'self', d: number) => answer(l, key, { ok, how, kind: 'say', ja, pace }, on(d)), tag = (l: Learn, d: number) => itemsIn(l, on(d)).map((x) => [x.missed, !!x.mended]);
+  let l = say(emptyLearn(), false, 'self', 0); l = say(l, true, 'pick', 0); expect(tag(l, 0)).toEqual([['say', false]]); for (const d of [1, 4, 11, 32]) { l = say(l, true, 'pick', d); expect(tag(l, d), String(d)).toEqual([['say', false]]); } expect(wonIn(l)).toEqual([]); expect((await show(key, { now: on(92) }, l))!.how).toBe('say');
+  expect(tag(say(l, false, 'pick', 33), 33)).toEqual([['say', false]]); const own = say(l, true, 'self', 92); expect(tag(own, 92)).toEqual([['say', true]]); expect(tag(own, 93)).toEqual([]);
+  // 只是选错过的，选对了就算
+  const w = say(emptyLearn(), false, 'pick', 0); expect(tag(w, 0)).toEqual([['wrong', false]]); expect(tag(say(w, true, 'pick', 1), 1)).toEqual([['wrong', true]]);
+  const q = askKey('1.1-Q1'); expect([1, 4, 11, 32].reduce((s, d) => answer(s, q, { ok: true, how: 'pick', kind: 'say', v: 1, pace }, on(d)), emptyLearn()).blooms).toEqual({});
+  const k = turnKey('1.1-01', 1); expect(knowsLine(answer(emptyLearn(), k, { ok: true, how: 'pick', kind: 'say', ja: '大丈夫です。', pace }, NOW), '1.1-01', 1, on(1))).toBe(true);
+});
+it('不方便出声、又凑不齐三句的，过了一眼：日子不动，今天这一组里算一张，首页写的是过了一眼的那天', async () => {
+  let plain: { key: string; ja: string } | null = null; for (const u of ['1.1', '1.4', '2.1', '3.2']) for (const [i, p] of (await getUnit(u)).say.entries()) { const key = lineKey(`${u}-say`, i), x = plain || isEasy(p.ja) ? null : await show(key, {}, answer(emptyLearn(), key, { ok: true, how: 'self', kind: 'say', ja: p.ja, pace }, NOW)); if (x?.how === 'say' && !x.opts) plain = { key, ja: p.ja }; }
+  const l = answer(emptyLearn(), plain!.key, { ok: true, how: 'self', kind: 'say', ja: plain!.ja, pace }, NOW), d = 3; expect(todayKeys(l, on(d))).toContain(plain!.key); const { l: after, saw } = await hushed(l, on(d), () => true); expect(saw).toContain(plain!.key); expect(after.cards[plain!.key].due).toBe(l.cards[plain!.key].due);
+  expect(todayOf(after, on(d))).toMatchObject({ state: 'done', next: 1 }); expect(homeHint(after, on(d + 1))).toEqual({ to: 'review', what: 'did', when: 1 });
+});
 /** 一个人用两个月：每天听、收藏、练，再做一组复习。seed 决定他哪句没听懂、哪句没说出来 */
 async function live(units: string[], days: number, seed: number, skill: number, turns = false) {
   let l = emptyLearn(), n = seed; const rnd = () => { n = (n * 16807) % 2147483647; return n / 2147483647; }, talks = new Map<string, number>(), numbers = new Map<string, number>(), firsts: string[] = [], plays: Play[] = [], owed = new Set<string>();

@@ -3,7 +3,7 @@ import { review as words } from '../copy';
 import { getAsks, getClip, getRefs, getSays, getUnit, getWords, sceneOf, UNITS, unitOf } from '../content';
 import { dayNo, headOf, sceneNoOf, turnsOf, type Turn } from '../engine';
 import { getLearn } from '../store';
-import { kindFor, kindsLeft, kindsOf, lineAt, lineQuiz, optionsFor, pairOf, shuffle, softerOf, type Kind, type Quiz, type QuizOpt } from '../steps';
+import { kindFor, kindsLeft, kindsOf, lineAt, lineQuiz, optionsFor, pairOf, sayPickOf, shuffle, softerOf, type Kind, type Quiz, type QuizOpt } from '../steps';
 import { LOOSE } from '../steps/clash';
 import type { Ask, Card, Clip, Learn, Line, Note, Phrase } from '../types';
 import { bare, goodDays, idOf, noteOf, OFTEN, openOf, playsOf, spotOf, timesOf, tired, triesOf, twins, type Told } from './cards';
@@ -37,8 +37,8 @@ interface Base {
 export type Soft = Voice & { v: number };
 export interface Ear extends Base { how: 'ear'; said: Voice; /** 连着没听懂的，又没有别的说法：先慢放一遍，再放平常的 */ slow?: boolean; soft?: Soft; yes?: string; reply?: Voice; v?: number; /** 收藏的是这句里的一个词：揭开以后亮着它，写上它的意思 */ word?: Pick<Word, 'on' | 'face'> }
 export interface Which extends Base { how: 'pick'; kind: Kind; q?: string; said: Voice; soft?: Soft; yes?: string; reply?: Voice; v?: number; opts: QuizOpt[] }
-/** 看着中文说。them：对方先开口 */
-export interface Say extends Base { how: 'say'; said: Voice; them?: Voice; v?: number; /** 连着没说出来、这个月来得够多了：一组里不再回来 */ tired?: boolean }
+/** 看着中文说。them：对方先开口。opts：不方便出声的时候，三句日文里选一句（docs/裁决.md 116）；能出声的照样自己说。凑不齐三句的不写 */
+export interface Say extends Base { how: 'say'; said: Voice; them?: Voice; v?: number; opts?: QuizOpt[]; /** 连着没说出来、这个月来得够多了：一组里不再回来 */ tired?: boolean }
 /** 词、说法。said 是它在的那句，没有的是 null；on 是第几个字到第几个字 */
 export interface Word extends Base { how: 'word'; said: Voice | null; on: Span | null; note: Note; /** 大字、中文、下面那行小的 */ face: Face }
 /** 对话：接话走一遍。没有你说话的（广播），从头听一遍 */
@@ -268,7 +268,13 @@ async function talked(x: Ctx, id: string): Promise<Talk | null> {
  * 做一张卡。内容撤了、对不上了的，返回 null，跳过去。这一组里放过一模一样的（heard），换得出别的说法就换，换不出也是 null：不出第二遍，也不算练过。三十天里每种说法都放够了的，也是 null，lax 的时候才拿。
  * line：轮到的是一个词、一个说法，不问「认识／不认识」，听它在的那句，揭开以后亮着它；没有句子的（自己加的），听手机念它。什么时候这样，看 run.ts 的 asksWord
  */
-export async function show(key: string, o: { back?: boolean; heard?: Iterable<string>; line?: boolean; now?: number; lax?: boolean } = {}, learn: Learn = getLearn()): Promise<Shown | null> {
+export async function show(key: string, o: Asking = {}, learn: Learn = getLearn()): Promise<Shown | null> {
+  const x = await made(key, o, learn); if (x?.how !== 'say' || !x.unit) return x;
+  // 位置跟着来过几次变，不然选的是第几个
+  const u = await getUnit(x.unit).catch(() => null), got = u && sayPickOf(x.said, u, `${key}/${learn.cards[key]?.tried.length ?? 0}`); return got ? { ...x, opts: got.opts } : x;
+}
+interface Asking { back?: boolean; heard?: Iterable<string>; line?: boolean; now?: number; lax?: boolean }
+async function made(key: string, o: Asking, learn: Learn): Promise<Shown | null> {
   const c = learn.cards[key], open = openOf(learn, key), x: Ctx = { learn, key, c, days: timesSeen(c), today: dayNo(o.now ?? Date.now()), back: !!o.back, open, lax: !!o.lax, away: !o.back && !!open[0] && tired(learn, key, open[0], dayNo(o.now ?? Date.now())), heard: new Set(o.heard) };
   if (key[0] === 'c') return talked(x, idOf(key));
   if (key[0] === 'q') {

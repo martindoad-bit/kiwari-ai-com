@@ -5,7 +5,7 @@ import type { Shown } from './show';
 /** 没过的，中间隔这么多张再来；剩下的不够，至少隔这么几张；一样最多回来几次；说的还是那一句，只回来一次；一组连回来的在内最多几张 */
 export const GAP = 3, LEAST = 2, BACK = 2, SAY = 1, MOST = 12;
 
-export interface Done { key: string; ok: boolean; /** 这一张是什么样的 */ x: Shown; /** 就是这一句，以前哪天没过，到今天才再练 */ was?: boolean }
+export interface Done { key: string; ok: boolean; /** 这一张是什么样的 */ x: Shown; /** 就是这一句，以前哪天没过，到今天才再练 */ was?: boolean; /** 说的卡，不方便出声，是三句里选的：对了不说他「说出来了」，错了不说他「没说出来」 */ picked?: boolean }
 export interface Run {
   /** 要来的几张，照先后。回来的排在里面，写两遍 */
   keys: string[]; at: number;
@@ -59,16 +59,18 @@ export interface Ending {
   weak: Record<Lane, Done[]>;
   /** 好消息：以前哪天没过的就是这一句，今天头一回就过了 */
   better: Record<Lane, Done[]>;
-  /** 一句都没错：听的都懂了，说的都说出来了。这一组里没有听的、没有说的，就没有那一样 */
+  /** 说的卡，三句里选错了的：不是没说出来，是没答对。没有就不写 */
+  wrong?: Done[];
+  /** 一句都没错：听的都懂了，说的都说出来了。这一组里没有听的、没有说的，就没有那一样；说的都是三句里选的，也没有 */
   all: { ear: boolean; say: boolean } | null;
 }
 export function ending(run: Run, blooms: string[] = []): Ending {
-  const lines = run.done.filter((d) => d.x.how !== 'talk'), seen = new Set<string>(), first = new Set<string>(), had = new Set(run.had);
+  const lines = run.done.filter((d) => d.x.how !== 'talk'), wrong: Done[] = [], seen = new Set<string>(), first = new Set<string>(), had = new Set(run.had);
   const weak: Ending['weak'] = { ear: [], say: [], word: [] }, better: Ending['better'] = { ear: [], say: [], word: [] };
   for (const d of lines) {
     const lane = laneOf(d.x), id = `${lane} ${lane === 'word' ? d.key : 'said' in d.x ? d.x.said?.ja : ''}`, again = first.has(d.key); first.add(d.key);
-    if (!d.ok) { if (!seen.has(id)) weak[lane].push(d); seen.add(id); } else if (d.was && !again) better[lane].push(d);
+    if (!d.ok) { if (!seen.has(id)) (d.picked ? wrong : weak[lane]).push(d); seen.add(id); } else if (d.was && !again && !d.picked) better[lane].push(d);
   }
-  const missed = new Set(weak.ear.map((d) => d.x.ask)), clean = lines.length > 0 && run.done.every((d) => d.ok), has = (lane: Lane) => lines.some((d) => laneOf(d.x) === lane);
-  return { blooms: blooms.filter((a) => !had.has(a) && !missed.has(a)), weak, better, all: clean ? { ear: has('ear'), say: has('say') } : null };
+  const missed = new Set(weak.ear.map((d) => d.x.ask)), clean = lines.length > 0 && run.done.every((d) => d.ok), has = (lane: Lane) => lines.some((d) => laneOf(d.x) === lane && !d.picked);
+  return { blooms: blooms.filter((a) => !had.has(a) && !missed.has(a)), weak, better, ...(wrong.length ? { wrong } : {}), all: clean ? { ear: has('ear'), say: has('say') } : null };
 }

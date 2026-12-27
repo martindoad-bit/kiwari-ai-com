@@ -121,11 +121,15 @@ export function stuck(learn: Learn, key: string): boolean { const xs = all(learn
 export interface Told { at: string; lane: Lane; /** 放的是哪一句 */ line: string | null; /** 没过的那次考的是什么 */ kind?: Asked; /** 没过的那次是三句里选一句，不是自己说的 */ pick?: boolean; /** 没过的：连着错了几次 */ times: number; ok: boolean; day: number; /** 没过的那天，后来这一句自己又对了：小签照最后一回写，日子还照没过的排 */ mended?: boolean; /** 过了的：上一回没过是哪天。从来没错过的没有 */ was?: number }
 /** 听懂了他在说什么，只是没答对（はい还是いえ、该怎么回）：不说他「没听懂」。三句里选错了一句的，也是没答对：没让他自己说，不说他「没说出来」 */
 export const answered = (x: Pick<Told, 'lane' | 'kind' | 'pick'>): boolean => (x.lane === 'say' ? !!x.pick : x.lane === 'ear' && (x.kind === 'yes' || x.kind === 'reply'));
+/** 说的，是三句里选的，没让他自己说 */
+const chosen = (lane: Lane, t: Pick<Tried, 'how'>): boolean => lane === 'say' && t.how === 'pick';
 /** 他练过的每一句，各是各的：同一问的两种说法，一句懂了不算另一句懂了 */
 export function toldOf(learn: Learn, key: string): Told[] {
   const by = new Map<string, Told>(), word = isWord(learn, key);
   const mark = (lane: Lane, at: string, line: string | null, t: Tried) => {
     const id = `${lane} ${at}`, had = by.get(id), base = { at, lane, line, day: t.day };
+    // 三句里选对，不等于说得出口：自己没说出来的那句，要自己说出来了才算，选对选错都不动它
+    if (chosen(lane, t) && had && !had.ok && !had.pick) return;
     if (!t.ok) { const { mended: _, pick: __, ...same } = had ?? {} as Told, pick = t.how === 'pick' ? { pick: true } : {}; by.set(id, had && !had.ok && had.day === t.day ? { ...same, ...pick, times: had.times + 1 } : { ...pick, ...base, ok: false, times: (had && !had.ok ? had.times : 0) + 1, ...(t.kind ? { kind: t.kind } : {}) }); return; }
     // 没过的那天，后来再对也不算；换一天对了才算
     if (!had) by.set(id, { ...base, ok: true, times: 0 }); else if (!had.ok) by.set(id, t.day > had.day ? { ...base, ok: true, times: 0, was: had.day, ...(had.kind ? { kind: had.kind } : {}), ...(had.pick ? { pick: true } : {}) } : { ...had, mended: true });
@@ -138,9 +142,9 @@ export function toldOf(learn: Learn, key: string): Told[] {
   return [...by.values()];
 }
 const isWord = (learn: Learn, key: string): boolean => { const n = key[0] === 'n' ? noteOf(learn, key) : undefined; return !!n && n.kind !== 'line'; };
-/** 哪几天练得一句没错 */
-function cleanDays(learn: Learn, key: string): number[] { const by = new Map<number, boolean>(); for (const { t } of whole(learn, key)) by.set(t.day, (by.get(t.day) ?? true) && t.ok); return [...by].flatMap(([d, ok]) => (ok ? [d] : [])); }
-/** 说出来过、听懂过几天。中间错过的那天不算 */
+/** 哪几天练得一句没错。aloud：只在三句里选过的那天不算 */
+function cleanDays(learn: Learn, key: string, aloud = false): number[] { const by = new Map<number, boolean>(), real = new Set<number>(); for (const { t, lane } of whole(learn, key)) { by.set(t.day, (by.get(t.day) ?? true) && t.ok); if (!chosen(lane, t)) real.add(t.day); } return [...by].flatMap(([d, ok]) => (ok && (!aloud || real.has(d)) ? [d] : [])); }
+/** 说出来过、选对过、听懂过几天。中间错过的那天不算 */
 export const goodDays = (learn: Learn, key: string): number => cleanDays(learn, key).length;
 /** 换着说法考了这么多天都没再错，以前那一句也算过了 */
 const ENOUGH = 2;
@@ -150,8 +154,8 @@ const ENOUGH = 2;
  */
 export function fateOf(learn: Learn, key: string): (Told & { won?: number })[] {
   const xs = toldOf(learn, key).filter((x) => !x.ok || x.was !== undefined); if (!xs.length) return xs;
-  const known = learn.blooms[topicOf(learn, key)] ?? -1, good = cleanDays(learn, key);
-  return xs.map((x) => { if (x.ok) return { ...x, won: x.day }; const ends = [known > x.day ? known : undefined, good.filter((d) => d > x.day)[ENOUGH - 1]].filter((d): d is number => d !== undefined); return ends.length ? { ...x, won: Math.min(...ends) } : x; });
+  const known = learn.blooms[topicOf(learn, key)] ?? -1, days = cleanDays(learn, key), aloud = cleanDays(learn, key, true);
+  return xs.map((x) => { if (x.ok) return { ...x, won: x.day }; const good = x.lane === 'say' && !x.pick ? aloud : days, ends = [known > x.day ? known : undefined, good.filter((d) => d > x.day)[ENOUGH - 1]].filter((d): d is number => d !== undefined); return ends.length ? { ...x, won: Math.min(...ends) } : x; });
 }
 /** 到现在还没过的几句，最近没过的在前 */
 export const openOf = (learn: Learn, key: string): Told[] => fateOf(learn, key).filter((x) => x.won === undefined).sort((a, b) => b.day - a.day);
@@ -259,7 +263,7 @@ export const glance = (learn: Learn, key: string, now: number): Learn => (learn.
 /** 要几天头一回都对 */
 const DAYS = 3;
 /**
- * 一问会了，花就开：三个不同的日子，头一回都对，中间错了从头数；机器判；不是慢着听的；至少有一次考的不是「他在说什么」——
+ * 一问会了，花就开：三个不同的日子，头一回都对，中间错了从头数；机器判（他要说的，三句里选对了不算：选对不等于说得出口）；不是慢着听的；至少有一次考的不是「他在说什么」——
  * 三个选项里蒙一个，一天能蒙对，三天蒙不对。一天里答几次，只认头一回。开了就不谢。
  */
 function bloom(learn: Learn, ask: string, today: number): Learn {
@@ -270,7 +274,7 @@ function bloom(learn: Learn, ask: string, today: number): Learn {
     const seen = new Set<number>();
     for (const t of learn.cards[k].tried) {
       if (seen.has(t.day)) continue; seen.add(t.day);
-      const x = !t.ok ? 'bad' : t.how === 'pick' && t.pace !== 'slow' ? 'good' : 'none', was = days.get(t.day);
+      const x = !t.ok ? 'bad' : t.how === 'pick' && t.kind !== 'say' && t.pace !== 'slow' ? 'good' : 'none', was = days.get(t.day);
       days.set(t.day, was === 'bad' || x === 'bad' ? 'bad' : was === 'none' || x === 'none' ? 'none' : 'good'); if (x === 'good' && (SOLE.has(ask) || (t.kind && t.kind !== 'intent'))) deep.add(t.day);
     }
   }

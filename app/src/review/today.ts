@@ -11,6 +11,8 @@ export interface Today { state: 'due' | 'done' | 'later' | 'none'; /** due：今
  * 认不出的（还没到日子，在复习里只多练了几问）不算：说「今天的复习完成了」，得是真的
  */
 const reviewed = (learn: Learn, today: number): string[] => keysOf(learn).filter((k) => {
+  // 不方便出声、又凑不齐三句的，过了一眼也占一张
+  if (learn.cards[k].saw === today) return true;
   const xs = learn.cards[k].tried.filter((t) => t.day === today);
   return xs.length > 0 && (k[0] === 'c' || xs.some((t) => t.kind === 'word' || (t.kind === 'hear' && t.ok) || (k[0] !== 'q' && t.how === 'pick' && !!t.kind && t.kind !== 'say')) || cameDue(learn, k, today));
 });
