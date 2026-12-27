@@ -253,3 +253,58 @@ it('本来就看得见日文的：放完出中文；中文也看得见的、只�
 it('提问时按的：页面当场都揭了、收了题，等着的那两下不再改什么，慢放不断', async () => {
   const a = await load(), { lostNow } = await import('./lost'), { reveal, seenIn } = await import('./shown'); await counting(a); vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] }); lostNow(); reveal('1.1-01', 2, 'ja'); reveal('1.1-01', 2, 'zh'); a.deck.answered(false); const was = seenIn('1.1-01'); vi.advanceTimersByTime(9000); expect(seenIn('1.1-01')).toBe(was); expect([...see(a), a.deck.view.solo?.line]).toEqual([null, 'line', true, true, 2]);
 });
+
+/* ---------- 换你说：选完了、说完了，放示范，再空几秒跟着说（裁决 111） ---------- */
+/** 停在轮到你的第 3 句（从 0 数）。end：那一句就是这一段的最后一句 */
+const myTurn = async (a: App, end = false) => {
+  await begin(a); location.hash = '#/play'; mode(a, 'role'); if (end) { const c = a.deck.view.clip!; a.deck.view = { ...a.deck.view, clip: { ...c, lines: c.lines.slice(0, 4) } }; }
+  a.deck.playFrom(2); over(); over(); expect(at(a)).toEqual(['turn', 3, false]);
+};
+const at = (a: App) => { const v = a.deck.view; return [v.phase, v.line, v.playing]; };
+/** 示范放完，正空着跟着说 */
+const echoing = async (a: App, end = false) => { await myTurn(a, end); a.deck.spoke({ echo: true }); over(); expect(at(a)).toEqual(['echo', 3, true]); };
+/** 做 go，记下画面一步步怎么变，直到又停下来 */
+const trace = (a: App, go: () => void) => { const out: unknown[] = [], off = a.deck.subscribe(() => { const { clip: _, ...v } = a.deck.view; out.push({ ...v, src: audio().src.slice(0, 5) }); }); go(); for (let i = 0; i < 2; i++) over(); off(); return out; };
+
+it('spoke echo 假：跟点「说完了」一步不差，最后一句也是', async () => {
+  for (const end of [false, true]) {
+    const a = await fresh(); await myTurn(a, end); const old = trace(a, () => a.deck.toggle());
+    const b = await fresh(); await myTurn(b, end); expect(trace(b, () => b.deck.spoke({ echo: false }))).toEqual(old);
+  }
+});
+it('spoke echo 真：点下去当场就放示范，放完空几秒跟着说，再放下一句；下一回点「说完了」不带着', async () => {
+  const a = await load(); await myTurn(a); const hop = a.deck.view.hop; a.deck.spoke({ echo: true }); const v = a.deck.view, l = v.clip!.lines[3];
+  expect([...at(a), v.model, v.waiting, v.hop - hop]).toEqual(['line', 3, true, true, false, 1]); expect([audio().src.endsWith(l.recording), audio().paused]).toEqual([true, false]);
+  over(); expect(at(a)).toEqual(['echo', 3, true]); expect(a.deck.view.hush).toBeGreaterThanOrEqual(2); expect(audio().src).toMatch(/^blob:/); over(); expect(at(a)).toEqual(['line', 4, true]);
+  a.deck.playFrom(3); expect(at(a)).toEqual(['turn', 3, false]); a.deck.toggle(); over(); expect(at(a)).toEqual(['gap', 3, true]);
+});
+it('最后一句：也空几秒，空完这一段才算放完；循环的从头来', async () => {
+  const a = await load(); await echoing(a, true); expect([a.deck.view.ended, a.deck.view.told]).toEqual([false, false]); over(); expect([...at(a), a.deck.view.ended, a.deck.view.told]).toEqual(['idle', 3, false, true, true]);
+  const b = await fresh(); await echoing(b, true); b.store.setPrefs({ way: b.steps.wayOf({ mode: 'role', stop: false, loop: true }) }); expect(at(b)).toEqual(['echo', 3, true]); over(); expect(at(b)).toEqual(['between', 0, true]);
+});
+it('不是轮到你的时候叫 spoke：什么都不做', async () => {
+  const a = await load(); await begin(a); const still = () => { const v = a.deck.view; a.deck.spoke({ echo: true }); expect(a.deck.view).toBe(v); };
+  still(); a.deck.pause(); still(); await echoing(a); still(); a.deck.pause(); still();
+});
+it('正空着跟着说，点下一句：马上放下一句；最后一句的，去下一段', async () => {
+  const a = await load(); await echoing(a); a.deck.forward(); expect(at(a)).toEqual(['line', 4, true]);
+  const b = await fresh(); await echoing(b, true); b.deck.forward(); await settle(); expect([now(b) !== '1.1-01', b.deck.view.playing]).toEqual([true, true]);
+});
+it('正空着跟着说，点上一句：回到轮到你的这一句', async () => { const a = await load(); await echoing(a); a.deck.back(); expect(at(a)).toEqual(['turn', 3, false]); });
+it('正空着跟着说，点没听懂：慢放对方的上一句，放完还是轮到你', async () => {
+  const a = await load(); await echoing(a); expect(a.deck.lost()!.line).toBe(2); expect([...at(a), a.deck.view.solo?.rate]).toEqual(['line', 2, true, expect.any(Number)]); said(a); expect(at(a)).toEqual(['turn', 3, false]);
+});
+it('正空着跟着说，按停、锁屏上按停：停着；再放，接下一句。示范放到一半停的，再放完照样空着', async () => {
+  const a = await load(); await echoing(a); a.deck.pause(); expect(at(a)).toEqual(['echo', 3, false]); a.deck.toggle(); expect(at(a)).toEqual(['line', 4, true]);
+  a.deck.playFrom(3); a.deck.spoke({ echo: true }); audio().open(); a.deck.pause(); expect(at(a)).toEqual(['line', 3, false]); a.deck.toggle(); expect(at(a)).toEqual(['line', 3, true]); over(); expect(at(a)).toEqual(['echo', 3, true]);
+});
+it('换回「听」：正空着的，不空了，接着往下；示范放到一半换的，放完也不空', async () => {
+  const a = await load(); await echoing(a); mode(a, 'listen'); expect(at(a)).toEqual(['gap', 3, true]); over(); expect(at(a)).toEqual(['line', 4, true]);
+  const b = await fresh(); await myTurn(b); b.deck.spoke({ echo: true }); mode(b, 'listen'); over(); expect(at(b)).toEqual(['gap', 3, true]);
+});
+it('正空着跟着说，只换快慢、开循环：不打断', async () => {
+  const a = await load(); await echoing(a); const src = audio().src; a.store.setPrefs({ pace: 'slow' }); expect([...at(a), audio().src]).toEqual(['echo', 3, true, src]); a.store.setPrefs({ pace: 'normal', way: a.steps.wayOf({ mode: 'role', stop: false, loop: true }) }); expect([...at(a), audio().src]).toEqual(['echo', 3, true, src]);
+});
+it('定时到了：示范放完就停；再按放，空几秒跟着说，再往下', async () => {
+  const a = await load(); await myTurn(a); a.deck.spoke({ echo: true }); a.deck.setTimer(Date.now() - 1); over(); expect(at(a)).toEqual(['idle', 3, false]); a.deck.toggle(); expect(at(a)).toEqual(['echo', 3, true]); over(); expect(at(a)).toEqual(['line', 4, true]);
+});

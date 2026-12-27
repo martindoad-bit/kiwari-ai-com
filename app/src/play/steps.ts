@@ -26,10 +26,11 @@ export const roomOf = (secs: number) => Math.max(2, 0.8 + secs * 1.3);
 /** 拨在「慢」上：每句后面多停半句那么长 */
 const airOf = (secs: number) => Math.min(3, Math.max(0.6, secs / 2));
 
-export interface Cur { line: number; round: number }
+/** echo：换你说的示范放完，再空几秒跟着说（deck.spoke） */
+export interface Cur { line: number; round: number; echo?: true }
 export type Act =
-  /** model：你刚说过的那句，放一遍示范 */
-  | { do: 'line'; line: number; round: number; model?: true }
+  /** model：你刚说过的那句，放一遍示范。echo：示范放完空着跟着说 */
+  | { do: 'line'; line: number; round: number; model?: true; echo?: true }
   /** 停一会儿再做 then。echo：空着给你跟着说 */
   | { do: 'hush'; secs: number; as: 'gap' | 'echo'; line: number; then: Act }
   /** 停下来等他点，点了做 then。turn 轮到你说，line 是你的那一句 */
@@ -57,10 +58,11 @@ export const enter = (c: Ctx, i: number): Act => (isTurn(c, i) ? { do: 'wait', a
 /** 第 i 句过去了，去下一句 */
 export const follow = (c: Ctx, i: number): Act => (i + 1 < c.lines.length ? enter(c, i + 1) : { do: 'end' });
 /** 第 cur.line 句放完一遍以后 */
-export function after(c: Ctx, { line, round }: Cur): Act {
+export function after(c: Ctx, { line, round, echo }: Cur): Act {
   const then = follow(c, line), secs = c.len(line);
   if (c.twice) return round < 2 ? { do: 'hush', secs: Math.max(REST, secs), as: 'gap', line, then: { do: 'line', line, round: 2 } } : { do: 'hush', secs: REST, as: 'gap', line, then };
-  if (isEcho(c, line)) return { do: 'hush', secs: roomOf(secs), as: 'echo', line, then };
+  // 示范后面的那几秒只有「换你说」有：半路换成「听」就不空了
+  if (isEcho(c, line) || (echo && isTurn(c, line))) return { do: 'hush', secs: roomOf(secs), as: 'echo', line, then };
   if (then.do === 'end') return then;
   if (c.play.stop) return { do: 'wait', as: 'gap', line, then };
   return { do: 'hush', secs: c.slow ? airOf(secs) : BREATH, as: 'gap', line, then };

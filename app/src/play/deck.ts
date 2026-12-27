@@ -23,7 +23,7 @@ import type { Clip, Prefs } from '../types';
 import { baseOf, filling, isMade, nextAt, placeOf, queueOf, stayKey, switched, turns, unitAt, type Source } from './list';
 import { missed } from './missed';
 import { fixSaved, type Saved } from './queue';
-import { after, enter, follow, goesOn, PLAIN, playOf, restOf, straight, type Act, type Ctx } from './steps';
+import { after, enter, follow, goesOn, PLAIN, playOf, restOf, straight, type Act, type Ctx, type Cur } from './steps';
 import { nextStored } from './stored';
 import { whereOf } from './title';
 import { loadClip } from './virtual';
@@ -182,6 +182,8 @@ class Deck {
   asker: ((clip: Clip) => number | null) | null = null;
   /** 提问的时候：calm 他碰过屏幕，不再倒数；chose 他选了，在等页面叫 answered */
   private calm = false; private chose = false;
+  /** 正在放示范的是第几句，放完要空着给他跟着说；-1 不用。停在半句再接着放，也还记着 */
+  private room = -1;
   /** 这一遍里他自己往后跳过：不是整段放下来的，放完不问 */
   private jumped = false;
 
@@ -352,7 +354,7 @@ class Deck {
   private run(a: Act, flowed = false) {
     this.then = null; this.held = null;
     const { clip } = this.view; if (!clip) return;
-    if (a.do === 'line') { this.flowed = flowed; this.sing(a.line, a.round, undefined, a.model); return; }
+    if (a.do === 'line') { this.flowed = flowed; this.room = a.echo ? a.line : -1; this.sing(a.line, a.round, undefined, a.model); return; }
     if (a.do === 'end') { this.over(); return; }
     crowdOff();
     if (a.do === 'wait') { this.drop(); this.then = a.then; this.set({ playing: false, loading: false, waiting: true, phase: a.as, line: a.line, round: 1, touched: true, ended: false, hush: 0, model: false }); this.clock(false); return; }
@@ -441,6 +443,7 @@ class Deck {
   }
   /** 停在半路上：再点就从这里接着放 */
   private halted() { crowdOff(); this.held = { track: this.onTrack, pos: this.pos }; this.set({ playing: false, loading: false }); this.clock(false); this.check(); this.pin(); }
+  private cur(line: number, round: number): Cur { return { line, round, ...(line === this.room ? { echo: true } : {}) }; }
   private lineOver(i: number, round: number) {
     if (this.view.asking !== null) { this.wait(); return; }
     this.check();
@@ -455,7 +458,7 @@ class Deck {
       if (then.do === 'wait') this.run(then); else this.then = then;
       return;
     }
-    const then = after(c, { line: i, round });
+    const then = after(c, this.cur(i, round));
     // 定时到了，放完这一句就停；正好是最后一句，就当这一段放完了
     if (this.late() && follow(c, i).do !== 'end') { this.then = then; this.doze(); return; }
     this.run(then, true);
@@ -619,6 +622,15 @@ class Deck {
     if (this.then) { const a = this.then; if (v.waiting) this.set({ hop: v.hop + 1 }); this.run(a); return; }
     this.playFrom(v.line);
   };
+  /**
+   * 轮到你的这一句，好了：放示范，走的就是「说完了」那条路。echo：放完再空几秒跟着说，然后往下。不是轮到你的时候，什么都不做。
+   * 要在点击里直接叫
+   */
+  spoke = ({ echo }: { echo: boolean }) => {
+    if (this.view.phase !== 'turn' || this.then?.do !== 'line') return;
+    if (echo) this.then = { ...this.then, echo: true };
+    this.toggle();
+  };
   /** 停着的时候定时已经过了：这会儿他又来放，那个定时不算了 */
   private awake() { if (!this.view.playing && this.late()) this.set({ timer: null }); }
   pause = () => {
@@ -641,7 +653,7 @@ class Deck {
   };
   /** 只放第 i 句，放完停着。这一段已经放完了的，放完还回到结尾 */
   only = (i: number, o: Omit<Solo, 'line'> = {}) => { const { clip, ended, solo } = this.view; if (!clip?.lines[i]) return; if (ended || solo?.end) o = { ...o, end: true }; if (i > Math.max(this.view.furthest, this.view.line)) this.jumped = true; if (this.view.asking !== null) this.set({ asking: null }); this.single(i, o); };
-  private single(i: number, o: Omit<Solo, 'line'> = { end: true }) { this.drop(); this.then = null; this.flowed = false; this.set({ solo: { line: i, ...o } }); this.sing(i, 1); }
+  private single(i: number, o: Omit<Solo, 'line'> = { end: true }) { this.drop(); this.then = null; this.flowed = false; this.room = -1; this.set({ solo: { line: i, ...o } }); this.sing(i, 1); }
   /**
    * 「没听懂」：停住，把那一句慢放一遍，放完停着；再点「放」从那句后面接着走。连着按，还是那一句，从头再慢放。
    * 返回说的是哪一段的第几句，字露到哪由界面管（missed.ts 里写着怎么认是哪一句）
@@ -693,7 +705,7 @@ class Deck {
     const c = this.ctx();
     // 停着等、留空的时候换了放法：照新的重新想。新的放法在这里不用等，就接着走，不用他再点一下
     if (waiting || (playing && (phase === 'gap' || phase === 'echo'))) {
-      const a = phase === 'turn' ? enter(c, line) : after(c, { line, round });
+      const a = phase === 'turn' ? enter(c, line) : after(c, this.cur(line, round));
       const same = waiting ? a.do === 'wait' : a.do === 'hush' && Math.abs(a.secs - hush) < 0.1;
       if (same && 'as' in a && a.as === phase && a.line === line) this.then = a.then; else this.run(a, true);
     } else if (!playing && this.then && !this.view.ended) this.then = follow(c, line);

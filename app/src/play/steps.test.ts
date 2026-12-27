@@ -18,6 +18,11 @@ describe('一句放完以后', () => {
   it('听：一句接一句', () => expect(walk(ctx())).toBe('0 1 2 3 end'));
   it('每句停一下，最后一句放完就结束', () => expect(walk(ctx({ stop: true }))).toBe('0 … 1 … 2 … 3 end'));
   it('换你说：你的话停下来等，说完放一遍示范；光应一声的照放', () => expect(walk(ctx({ mode: 'role' }))).toBe('0 ?1 1 2 3 end'));
+  it('换你说，要跟着说的：示范后面空几秒，最后一句也空；换成了「听」就不空；没说要跟的，照旧', () => {
+    const c = ctx({ mode: 'role' }), cur = { line: 1, round: 1, echo: true } as const, tail = ctx({ mode: 'role' }, { lines: lines.slice(0, 2) }), hush = { do: 'hush', as: 'echo', secs: 0.8 + 2 * 1.3, line: 1 };
+    expect(after(c, cur)).toEqual({ ...hush, then: { do: 'line', line: 2, round: 1 } }); expect(after(tail, cur)).toEqual({ ...hush, then: { do: 'end' } });
+    expect(after(ctx(), cur)).toEqual(after(ctx(), { line: 1, round: 1 })); expect(after(c, { line: 1, round: 1 })).toMatchObject({ as: 'gap', secs: 0.4 }); expect(after(tail, { line: 1, round: 1 })).toEqual({ do: 'end' });
+  });
   it('跟读：只在你的话后面空着，店员的敬语不用跟，光应一声的也不用', () => expect(walk(ctx({ mode: 'echo' }))).toBe('0 1 ~ 2 3 end'));
   it('跟读一段你没开口的（广播、问法）：每句后面都空着', () => expect(walk(ctx({ mode: 'echo' }, { lines: lines.filter((l) => !l.isMe) }))).toBe('0 ~ 1 ~ end'));
   it('整段里你只应了一声的：那一声也算', () => { const c = ctx({ mode: 'role' }, { lines: [lines[0], lines[3]] }); expect(walk(c)).toBe('0 ?1 1 end'); expect(isEcho({ ...c, play: { ...c.play, mode: 'echo' } }, 1)).toBe(true); });
