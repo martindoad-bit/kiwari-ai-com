@@ -1,8 +1,9 @@
 import fs from 'node:fs';
 import { beforeAll, describe, expect, it, vi } from 'vitest';
 import leads from '../data/leads.json';
+import { YES } from '../data/quiz';
 import { getUnit, LONGS, UNITS } from '../content';
-import { review as words } from '../copy';
+import { askSaid, review as words } from '../copy';
 import { addNote, dayNo, toggleLater } from '../engine';
 import { emptyLearn } from '../store/shape';
 import type { Learn, Note } from '../types';
@@ -22,11 +23,11 @@ const kept = async (clip: string, line: number, l = emptyLearn()) => { const x =
 
 describe('一张卡怎么来', () => {
   it('对方说的：头一次放原来那句，选对方在说什么；第二次换个说法，换着考；再往后更绕', async () => {
-    const k = noteKey('l:1.1-01/0'); let l = await kept('1.1-01', 0); const a = as(await show(k, {}, l), 'pick'); expect([a.kind, a.opts.length, a.opts.filter((o) => o.right).map((o) => o.text)]).toEqual(['intent', 3, ['要不要袋子']]);
+    const k = noteKey('l:1.1-01/0'); let l = await kept('1.1-01', 0); const ask = (await getUnit('1.1')).asks[0], a = as(await show(k, {}, l), 'pick'); expect([a.kind, a.opts.length, a.opts.filter((o) => o.right).map((o) => o.text)]).toEqual(['intent', 3, [askSaid(ask.intent)]]);
     expect([a.said.ja, a.same, a.reply?.ja, a.scene, a.unit, a.to]).toEqual(['いらっしゃいませー。袋ご利用ですかー？', true, '大丈夫です。', 1, '1.1', { clip: '1.1-01', line: 0 }]);
     l = answer(l, k, { ...pick(), kind: 'intent', v: a.v, at: lineOf(a) }, on(1)); const b = as(await show(k, {}, l), 'pick'); expect(b.same).toBe(false); expect(b.yes).toBeDefined();
     // 头一次见过原来那句了，这回就换着考：你不要袋子，答はい还是いえ
-    expect([b.kind, b.opts.map((o) => o.text).sort()]).toEqual(['yes', ['いえ', 'はい'].sort()]); expect(b.q).toMatch(/袋子/); const ask = (await getUnit('1.1')).asks[0]; expect(ask.variants[b.v!].lv).toBe(1);
+    expect([b.kind, b.opts.map((o) => o.text).sort()]).toEqual(['yes', ['いえ', 'はい'].sort()]); expect(YES[ask.id].map((x) => x[0])).toContain(b.q); expect(ask.variants[b.v!].lv).toBe(1);
     // 每次都是没听过的说法；到了第三关给更绕的
     l = answer(l, k, pick(b.v), on(4)); const c = as(await show(k, {}, l), 'pick'); expect(c.v).not.toBe(b.v); expect(ask.variants[c.v!].lv).toBe(3);
   });
@@ -85,7 +86,7 @@ describe('一张卡怎么来', () => {
     for (const n of [5, 100, 108, 2342, 90]) { const xs = nearby(n, 'a'); expect(new Set([n, ...xs]).size, String(n)).toBe(3); for (const x of xs) expect(String(x)).toHaveLength(String(n).length); }
   });
   it('你说的：对方先开口；没有对方的就看场合', async () => {
-    const x = as(await show(noteKey('l:1.1-01/1'), {}, await kept('1.1-01', 1)), 'say'); expect([x.said.ja, x.them?.ja, x.clip?.scene]).toEqual(['大丈夫です。', 'いらっしゃいませー。袋ご利用ですかー？', '工作日早上八点，你赶时间，只买一瓶水。']);
+    const x = as(await show(noteKey('l:1.1-01/1'), {}, await kept('1.1-01', 1)), 'say'); expect([x.said.ja, x.them?.ja, x.clip?.scene]).toEqual(['大丈夫です。', 'いらっしゃいませー。袋ご利用ですかー？', (await getUnit('1.1')).clips.find((c) => c.id === '1.1-01')!.scene]); expect(x.clip?.scene).toBeTruthy();
     const u = await getUnit('1.4'), k = lineKey('1.4-say', 0), y = as(await show(k, {}, answer(emptyLearn(), k, say, NOW)), 'say'); expect(y.said.ja).toBe(u.say[0].ja);
     const r = as(await show(noteKey('l:1.1-Q1/r/0'), {}, addNote(emptyLearn(), note('l:1.1-Q1/r/0', 'line', 'x', '1.1-Q1/r', 0), NOW)), 'say'); expect(r.them).toBeDefined();
   });

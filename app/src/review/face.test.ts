@@ -16,9 +16,9 @@ const rows = new Set([...Object.values(says).map((g) => `${g.ja}/${g.zh}`), ...O
 
 it('过了三天还（没退）：大字是「3日たっても」，下面一行小的才是「〜ても：就算……也……」', () => {
   const n: Note = { id: 'g:temo', kind: 'say', ja: '3日たっても', base: '〜ても', read: 'みっかたっても', zh: '过了三天还', why: '条件变了', from: { clip: 'x', line: 0, ja: '3日たっても熱が下がらなくて。', zh: '', recording: 'a' }, at: 1, again: 0 }, l = { ja: n.from.ja };
-  const on = spanIn(n, l)!; expect(l.ja.slice(on.s, on.e)).toBe('3日たっても'); expect(faceOf(n, l, on, undefined, dict)).toEqual({ ja: '3日たっても', read: 'みっかたっても', zh: '过了三天还', of: { ja: '〜ても', zh: '就算……也……' }, why: '条件变了' });
+  const on = spanIn(n, l)!; expect(l.ja.slice(on.s, on.e)).toBe('3日たっても'); expect(faceOf(n, l, on, undefined, dict)).toEqual({ ja: '3日たっても', read: 'みっかたっても', zh: '过了三天还', of: { ja: '〜ても', zh: says.temo.zh }, why: '条件变了' });
   // 换到别的句子里：大字跟着换，没有人写过这一截的中文，就不写；不拿上一句的意思顶
-  const m = { ja: '待っても来ないです。', g: [[0, 4, 'temo'] as [number, number, string]] }, at = spanIn(n, m)!; expect(faceOf(n, m, at, undefined, dict)).toMatchObject({ ja: '待っても', of: { ja: '〜ても', zh: '就算……也……' } }); expect(faceOf(n, m, at, undefined, dict).zh).toBeUndefined();
+  const m = { ja: '待っても来ないです。', g: [[0, 4, 'temo'] as [number, number, string]] }, at = spanIn(n, m)!; expect(faceOf(n, m, at, undefined, dict)).toMatchObject({ ja: '待っても', of: { ja: '〜ても', zh: says.temo.zh } }); expect(faceOf(n, m, at, undefined, dict).zh).toBeUndefined();
 });
 it('给程序认的括号，给人看的地方没有：5分（ごぶ）→ 5分；眼前就是这个字的，不写「← 5分」', () => {
   const l = { ja: '今朝、38度5分でした。', ruby: '{今朝|けさ}、{38度|さんじゅうはちど}{5分|ごぶ}でした。' }, w: Dict = [{ '5分（ごぶ）': { read: 'ごぶ', zh: '（体温）0.5 度' }, 'かける（座る）': { read: 'かける', zh: '坐（椅子）' } } as unknown as Dict[0], {}];
