@@ -137,13 +137,15 @@ function talkFor(learn: Learn, today: number, all: One[]): string | null {
   return id ? `c:${id}` : cs.sort(oldest)[0]?.key ?? null;
 }
 
-/** 今天这一组有哪些，最多 8 张，已经排好先后：头一张就是最近没过的那句（首页写着「昨天没听懂的」，点进来就是它），再来两张有把握的；最后一张是接话。一张都没到日子是空的。more：不管到没到日子，从最久没见的里拿 */
-export function groupOf(learn: Learn, now: number, more = false): string[] {
+/** 今天这一组有哪些，最多 8 张，已经排好先后：头一张就是最近没过的那句（首页写着「昨天没听懂的」，点进来就是它），再来两张有把握的；最后一张是接话。一张都没到日子是空的。more：不管到没到日子，从最久没见的里拿。
+ * did：今天这一组里已经答过的。给了，就只排还剩的：它们照样占着位子和各样的份额（同一件事最多两张、套话最多两张……），接过一段话了不再接。宁可少一两张，不多出来 */
+export function groupOf(learn: Learn, now: number, more = false, did: string[] = []): string[] {
   const today = dayNo(now), whole = ones(learn, today), every = whole.filter((x) => x.how !== 'talk'), all = every.filter((x) => !x.full), due = queue(all.filter((x) => x.c.due <= today && x.seen < today));
-  const talk = talkFor(learn, today, whole), size = talk ? SIZE - 1 : SIZE, full = talk ? FULL - 1 : FULL, spot = Math.max(0, SPOT - all.filter((x) => x.wait >= RARE && x.seen === today).length);
+  const topics = new Set(did.map((k) => topicOf(learn, k))), into = every.filter((x) => topics.has(topicOf(learn, x.key))), talked = did.some((k) => k[0] === 'c');
+  const talk = talked ? null : talkFor(learn, today, whole), size = talk || talked ? SIZE - 1 : SIZE, full = talk || talked ? FULL - 1 : FULL, spot = Math.max(0, SPOT - all.filter((x) => x.wait >= RARE && x.seen === today && !into.includes(x)).length);
   // 练过的最多三张，让着收藏的和没听懂的；今天一样收藏的、没听懂的都没有，就不让了
-  const drill = due.some((x) => x.c.from !== 'drill') ? DRILL : SIZE;
-  let got = fill([], due, size, drill, spot);
+  const drill = [...into, ...due].some((x) => x.c.from !== 'drill') ? DRILL : SIZE;
+  let got = fill(into, due, size, drill, spot).slice(into.length);
   // 该练的一张都没有，只为接话不开一组；他自己收藏的那段到了日子，才开
   if (!got.length && !more && !whole.some((x) => x.key === talk && x.c.from !== 'drill' && x.c.due <= today)) return [];
   if (more) {
@@ -158,7 +160,9 @@ export function groupOf(learn: Learn, now: number, more = false): string[] {
   }
   const sure = (x: One) => !x.missed && x.c.step > 0 && x.c.tried.length > 0;
   // 到日子的只有一两张，点进来就完了，没意思：从没到日子的里借几张，三天没见的才借，有把握的正好放开头
-  if (!more && got.length < full) got = fill(got, all.filter((x) => !x.plain && x.c.due > today && x.seen && today - x.seen >= 3).sort((a, b) => varied(a, b) || Number(sure(b)) - Number(sure(a)) || oldest(a, b)), full, SIZE, 0);
+  // 今天已经答过几张的，连今天见过的一起数
+  const room = into.length ? full - every.filter((x) => x.seen === today).length : full;
+  if (!more && got.length < room) got = fill(got, all.filter((x) => !x.plain && x.c.due > today && x.seen && today - x.seen >= 3).sort((a, b) => varied(a, b) || Number(sure(b)) - Number(sure(a)) || oldest(a, b)), room, SIZE, 0);
   const head = got.filter((x) => x.missed && x.seen < today).sort((a, b) => Number(b.raw) - Number(a.raw) || b.open - a.open || b.seen - a.seen || Number(a.how === 'word') - Number(b.how === 'word') || RANK[a.c.from] - RANK[b.c.from]).slice(0, 1), rest = got.filter((x) => !head.includes(x));
   const easy = got.length < 3 ? [] : spread(rest.filter((x) => sure(x) && x.how !== 'word').sort((a, b) => b.c.step - a.c.step).slice(0, got.length < 5 ? 1 : 2), head[0]);
   return loosen(wordsLater([...head, ...easy, ...spread(rest.filter((x) => !easy.includes(x)).sort((a, b) => Number(b.missed) - Number(a.missed)), easy.at(-1) ?? head[0])], head.length)).map((x) => x.key).concat(talk ?? []);
