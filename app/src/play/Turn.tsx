@@ -1,5 +1,5 @@
 /**
- * 「换你说」轮到你（docs/裁决.md 111）：给中文，三句日文里选一句，对不对当场知道，放示范，空几秒跟着说。隔天再来、以前选对过的盖住，旁边一个「提示」。
+ * 「换你说」轮到你（docs/裁决.md 111）：给中文，三句日文里选一句，对不对当场知道，放示范，空几秒跟着说。隔天再来、以前选对过的盖住，一样接着问「用日语怎么说？」，底下一个「提示」。
  * 出题在 steps/turn-pick.ts，声音和等在 deck.ts，摆什么、记不记在 pages/PlayTurn.ts；这里只把它们接起来，摆出来。
  */
 import { useEffect, useRef, useSyncExternalStore } from 'react';
@@ -104,9 +104,9 @@ export function TurnCard({ a, clip }: { a: Turning; clip: string }) {
   const { stage, item } = a, { kana } = useLearn().prefs, box = useShow(stage), settle = useSettle(stage), opts = item?.pick?.opts ?? [], mine = item?.picked ?? null, ok = mine !== null && !!opts[mine]?.right;
   return (
     <div ref={box} className={`tn af${grave(clip) ? ' sober' : ''}`} data-stage={stage} {...settle}>
+      {stage === 'cover' || stage === 'ask' || stage === 'mark' ? <h2 id="tn-q"><Zh>{t.pick}</Zh></h2> : null}
       {stage === 'cover' ? <Btn small className="tn-hint" onClick={a.hint}>{t.hint}</Btn> : null}
       {stage === 'ask' || stage === 'mark' ? <>
-        <h2 id="tn-q"><Zh>{t.pick}</Zh></h2>
         <div className="af-opts" role="group" aria-labelledby="tn-q">{opts.map((o, i) => {
           const state = mine === null ? undefined : o.right ? 'right' : i === mine ? 'wrong' : 'rest';
           return <Btn key={i} wide data-mark={state} disabled={mine !== null} onClick={() => a.choose(i)}><span><Ja p={{ ja: o.text, ruby: o.ruby }} kana={kana} /></span>{state === 'right' ? <Check aria-label={review.aria.right} /> : state === 'wrong' ? <X aria-label={review.aria.wrong} /> : null}</Btn>;

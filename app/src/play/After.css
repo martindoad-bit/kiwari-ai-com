@@ -5,7 +5,7 @@
 .af-horn{flex:none;display:grid;place-items:center;width:42px;height:42px;border-radius:50%;color:var(--accent);transition:background .15s,color .15s} .on>.af-horn,.on>button>.af-horn{background:var(--accent);color:var(--cream)}
 .af>h2{margin:0 4px -2px;font-size:calc(18px*min(var(--fz),1.24));font-weight:700;line-height:1.4}
 /* 三个选项：整宽，图标的地方先留着，选了以后字不跳 */
-.af-opts{display:flex;flex-direction:column;gap:9px} .af-opts .btn{position:relative;justify-content:flex-start;min-height:52px;padding:7px 46px 7px 16px;text-align:left;font-size:calc(17px*min(var(--fz),1.24));line-height:1.35}
+.af-opts{display:flex;flex-direction:column;gap:9px} .af-opts .btn{position:relative;justify-content:flex-start;min-height:52px;padding:7px 46px 7px 16px;text-align:left;font-size:calc(17px*min(var(--fz),1.24));line-height:1.35} /* 一行放不下，先在逗号、顿号后面折：「告诉你满了，／问你换不换时间」 */ .af-bit{display:inline-block}
 .af-opts .btn>svg{position:absolute;right:11px;top:50%;margin-top:-13px}
 .af :is(.btn,.af-mark)>svg{flex:none;width:26px;height:26px;padding:4px;border-radius:8px;stroke-width:4;color:var(--cream);background:var(--accent)} .af :is(.btn[data-mark=wrong],.af-mark.wrong)>svg{background:var(--warm)}
 .af-opts .btn:disabled{background:var(--cream);border-color:var(--pen);color:var(--ink);box-shadow:var(--up)}
@@ -20,7 +20,7 @@
 .af-row .ja{display:block;font-size:calc(19px*var(--fz));line-height:1.5;font-weight:600} .af-row .ja.rb{line-height:1.8} .af-row p{font-size:calc(15px*var(--fz));line-height:1.45}
 .af-added{padding:6px 6px 0;font-size:calc(14px*var(--fz));line-height:1.5;color:var(--muted)}
 /* 答满五句 */
-.af-recap{display:flex;flex-direction:column;gap:20px;padding-top:6px;outline:0;animation:fade .2s} .af-recap h2{margin:0 6px 8px;font-size:calc(18px*min(var(--fz),1.24));font-weight:700;line-height:1.4} .af-recap li{padding:3px 8px 4px 4px;border-top:1.5px dashed var(--dash)} .af-recap li:first-child{border-top:0} .af-recap .ja{font-size:calc(18px*var(--fz))}
+.af-recap{display:flex;flex-direction:column;gap:20px;padding-top:6px;outline:0;animation:fade .2s} /* 标题跟复习、我的那几页最上面的一样大 */ .af-recap>h2{margin:0 6px -6px;font-size:calc(22px*min(var(--fz),1.16));font-weight:700;line-height:1.3} .af-recap h3{margin:0 6px 8px;font-size:calc(18px*min(var(--fz),1.24));font-weight:700;line-height:1.4} .af-recap li{padding:3px 8px 4px 4px;border-top:1.5px dashed var(--dash)} .af-recap li:first-child{border-top:0} .af-recap .ja{font-size:calc(18px*var(--fz))}
 .pl-dock .af-keys{display:grid;grid-template-columns:minmax(0,1.32fr) minmax(0,3.2fr);gap:9px;padding-top:14px} .af-keys .btn{min-height:60px;padding:0 8px;font-size:calc(18px*min(var(--fz),1.24));white-space:nowrap}
 @media(hover:hover){.af-row:not(.on):hover{background:var(--soft)}}
 /* 矮的屏幕：收紧一点，三个选项都在底下那排键上面 */

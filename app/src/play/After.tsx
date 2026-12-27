@@ -6,7 +6,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalS
 import { Check, Volume2, X } from 'lucide-react';
 import { getUnit } from '../content';
 import { common, phrases, play as words, review } from '../copy';
-import { enter, flowsOn, canAsk, isFull, leave, opened, streakOf, tally, turnOver, type Round, type Row } from '../pages/PlayRound';
+import { enter, flowsOn, canAsk, FULL, isFull, leave, opened, streakOf, tally, turnOver, type Round, type Row } from '../pages/PlayRound';
 import { calm } from '../quiet';
 import { answer, askKey } from '../review';
 import type { After } from '../steps/after';
@@ -179,7 +179,7 @@ export function AfterCard({ a, v }: { a: Asking; v: DeckView }) {
         <h2 id="af-q"><Zh>{stem ?? phrases.saying}</Zh></h2>
         <div className="af-opts" role="group" aria-labelledby="af-q">{opts.map((o, i) => {
           const state = picked === null ? undefined : o.right ? 'right' : i === picked ? 'wrong' : 'rest';
-          return <Btn key={i} wide data-mark={state} disabled={picked !== null} onClick={() => a.choose(i)}><Zh>{o.text}</Zh>{state === 'right' ? <Check aria-label={review.aria.right} /> : state === 'wrong' ? <X aria-label={review.aria.wrong} /> : null}</Btn>;
+          return <Btn key={i} wide data-mark={state} disabled={picked !== null} onClick={() => a.choose(i)}><span>{bits(o.text).map((x, k) => <span key={k} className="af-bit"><Zh>{x}</Zh></span>)}</span>{state === 'right' ? <Check aria-label={review.aria.right} /> : state === 'wrong' ? <X aria-label={review.aria.wrong} /> : null}</Btn>;
         })}</div>
       </>}
       <div role="status">{open ? <>
@@ -191,6 +191,8 @@ export function AfterCard({ a, v }: { a: Asking; v: DeckView }) {
     </section>
   );
 }
+/** 一个选项，断成几小句：标点跟着前面 */
+const bits = (s: string): string[] => s.match(/[^，、]+[，、]*/g) ?? [s];
 const Horn = () => <span className="af-horn" aria-hidden="true"><Volume2 size={23} /></span>;
 /** 一句：喇叭、日文、中文。点哪儿都是放 */
 function Said({ p, on, onHear }: { p: Phrase; on: boolean; onHear(): void }) {
@@ -205,8 +207,11 @@ export function Recap({ a, rows }: { a: Asking; rows: Row[] }) {
   // 离开这一页，正放着的那句也停；点了「继续听」的，播放器已经接着放了，别碰它
   useEffect(() => () => { if (!deck.view.playing) a.ear.stop(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
   return (
-    <div className="af-recap" ref={box} tabIndex={-1}>{piles.map(({ name, xs }): ReactNode => (
-      <section key={name}><h2>{name}</h2><ul className="box">{xs.map((x) => <li key={x.at}><Said p={x.p} on={a.ear.on(x.at)} onHear={() => { if (a.ear.on(x.at)) a.ear.stop(); else void a.ear.play(x.at, x.p); }} /></li>)}</ul></section>
+    <div className="af-recap" ref={box} tabIndex={-1}>
+      {/* 标题里写着 5 句：满了没看、又接着答到第六句的（pages/PlayRound.ts 的 tally），不出，免得写的不是真的 */}
+      {rows.length === FULL ? <h2><Zh>{t.title}</Zh></h2> : null}
+      {piles.map(({ name, xs }): ReactNode => (
+      <section key={name}><h3>{name}</h3><ul className="box">{xs.map((x) => <li key={x.at}><Said p={x.p} on={a.ear.on(x.at)} onHear={() => { if (a.ear.on(x.at)) a.ear.stop(); else void a.ear.play(x.at, x.p); }} /></li>)}</ul></section>
     ))}</div>
   );
 }
