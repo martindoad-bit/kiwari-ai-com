@@ -41,8 +41,8 @@ const secsFor = (p: Voice, led: boolean) => Math.min(8, 3 + Math.max(0, [...p.ka
 export interface Answer { ok: boolean; how: 'pick' | 'self'; kind: Asked; v?: number; pace: Pace }
 /** 先不出声：说的卡改成三句里选一句，照记；凑不齐三句的、接话的照走，在心里说，不问说出来了没有，也不记 */
 export interface Quiet { on: boolean; set(on: boolean): void }
-/** onAnswer：答了，还能改，去下一张时才算数。onNext：去下一张；没答就去的，不记。回来的时候 was 是刚才答的，直接是揭开的样子 */
-interface Of<X> { x: X; was: Answer | null; last: boolean; quiet: Quiet; onAnswer(a: Answer): void; onNext(): void; /** 去那段对话 */ link: ReactNode }
+/** onAnswer：答了，还能改，去下一张时才算数。onNext：去下一张；没答就去的，不记。onSkip：点了「跳过」，没走完就去下一张。回来的时候 was 是刚才答的，直接是揭开的样子 */
+interface Of<X> { x: X; was: Answer | null; last: boolean; quiet: Quiet; onAnswer(a: Answer): void; onNext(): void; onSkip(): void; /** 去那段对话 */ link: ReactNode }
 
 /* ---------- 放一句 ---------- */
 function useVoice(x: Shown) {
@@ -315,7 +315,7 @@ function Vocab({ x, was, last, onAnswer, onNext, link }: Of<Word>) {
 
 /* ---------- 对话 ---------- */
 /** 换你说，走一遍：对方说的一句句放；轮到你是三秒的圈，走完停住等他点，再放示范。没有你的话的（广播），从头听到尾 */
-function Role({ x, was, last, quiet, onAnswer, onNext, link }: Of<Talk>) {
+function Role({ x, was, last, quiet, onAnswer, onNext, onSkip, link }: Of<Talk>) {
   const { clip, turns } = x, ear = useVoice(x), mine = turns.some((t) => t.me !== null), all = turns.flatMap((t) => [...t.them.map((i) => ({ i, me: false })), ...(t.me === null ? [] : [{ i: t.me, me: true }])]);
   const [n, setN] = useState(was ? all.length : 0), [asking, setAsking] = useState(true), [due, setDue] = useState(false), [held, setHeld] = useState(false), [open, setOpen] = useState(!!was), end = n >= all.length, now = all[n], l = now && clip.lines[now.i], foot = useRef<HTMLDivElement>(null);
   const secs = l ? secsFor(l, true) : 0;
@@ -337,7 +337,7 @@ function Role({ x, was, last, quiet, onAnswer, onNext, link }: Of<Talk>) {
         : <Bubble key={k} x={x} p={clip.lines[a.i]} k={`l${a.i}`} me={a.me} at={a.i} ear={ear} open={a.me || open || (end && mine)} onTap={end ? undefined : () => {}} />))}
       {end ? <>{open && clip.todo ? <p className="wk-why"><Zh>{clip.todo}</Zh></p> : null}{link}</> : null}
       <div ref={foot} />
-      <Foot on={`${end}/${turn}/${open}`}>{!end ? <div className="pair rg-pair"><Btn onClick={() => { ear.stop(); onNext(); }}>{words.skip}</Btn>{turn ? <Btn big kind={due ? 'primary' : 'secondary'} data-main={due || undefined} onClick={model}>{words.model}</Btn> : <Btn big onClick={() => { if (!held) ear.stop(); setHeld(!held); }}>{held ? <Play size={20} fill="currentColor" aria-hidden="true" /> : <Pause size={20} fill="currentColor" aria-hidden="true" />}{held ? common.play : common.pause}</Btn>}</div> : open || hushed ? <Next last={last} onNext={onNext} /> : <div className="pair"><Btn big onClick={() => judge(false)}>{mine ? names.unsaid : names.lost}<Kbd>1</Kbd></Btn><Btn big onClick={() => judge(true)}>{mine ? names.saidIt : names.got}<Kbd>2</Kbd></Btn></div>}</Foot>
+      <Foot on={`${end}/${turn}/${open}`}>{!end ? <div className="pair rg-pair"><Btn onClick={() => { ear.stop(); onSkip(); }}>{words.skip}</Btn>{turn ? <Btn big kind={due ? 'primary' : 'secondary'} data-main={due || undefined} onClick={model}>{words.model}</Btn> : <Btn big onClick={() => { if (!held) ear.stop(); setHeld(!held); }}>{held ? <Play size={20} fill="currentColor" aria-hidden="true" /> : <Pause size={20} fill="currentColor" aria-hidden="true" />}{held ? common.play : common.pause}</Btn>}</div> : open || hushed ? <Next last={last} onNext={onNext} /> : <div className="pair"><Btn big onClick={() => judge(false)}>{mine ? names.unsaid : names.lost}<Kbd>1</Kbd></Btn><Btn big onClick={() => judge(true)}>{mine ? names.saidIt : names.got}<Kbd>2</Kbd></Btn></div>}</Foot>
     </>
   );
 }

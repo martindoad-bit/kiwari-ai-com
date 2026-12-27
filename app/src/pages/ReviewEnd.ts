@@ -1,0 +1,19 @@
+/** 练完那一页，图下面写哪一句。纯函数，测试在 ReviewEnd.test.ts */
+import { review as words } from '../copy';
+import type { Ending, Run } from '../review/run';
+
+/** 一组走下来，run 里没记的两样 */
+export interface Went extends Run { /** 有一段点了「跳过」 */ skipped?: boolean; /** 点了「不再复习」、没撤销的 */ out?: string[] }
+
+/**
+ * 都答过、都对，才说「都听懂了」。
+ * 跳过了一段的，没练的说不上听懂，也说不上练完：null，这一句不摆，只留下面列着的。
+ * 走完了、可是有没答的（不方便出声、在心里说的，点了「不再复习」的），还有错过的：只写练完了
+ */
+export function titleOf(run: Went, all: Ending['all']): string | null {
+  if (run.skipped) return null;
+  const whole = run.done.length === run.at && !run.out?.length;
+  return all && whole ? allRight(all, run.done.some((d) => d.picked)) : words.done;
+}
+/** 一句都没错：听的、说的，有哪样写哪样。只有几个词的，就写练完了。picked：有三句里选的，没都说出口：全是选的写都答对了，掺着自己说的，只写练完了 */
+const allRight = ({ ear, say }: { ear: boolean; say: boolean }, picked: boolean): string => (picked && say ? words.done : ear && say ? words.allRight.both : ear ? words.allRight.ear : say ? words.allRight.say : picked ? words.allRight.read : words.done);
