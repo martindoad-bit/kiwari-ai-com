@@ -54,7 +54,7 @@ export const PEOPLE = {
 
   不出声: { who: '头一天「换你说」老选错；后两天在电车上复习，只能不出声', secs: 40, run: async (me) => {
     await start(me); await me.tap(/^换你说$/);
-    for (const end = Date.now() + me.secs * 1000; Date.now() < end && !me.sees(/^下一段$/);) { if (me.sees(/^选出对应/) && await me.quiz()) { await me.wait(1); await me.answer('乱'); await me.wait(2); } await me.wait(1); }
+    for (const end = Date.now() + me.secs * 1000; Date.now() < end && !me.sees(/^下一段$/);) { if ((await me.quiz())?.turn) { await me.wait(1); await me.answer('乱'); await me.wait(2); } await me.wait(1); }
     await me.leave('睡觉');
     for (const word of ['第二天', '第三天', '第四天']) {
       await me.open({ later: DAY, word }); me.think('看看首页写的是哪天，复习写几句'); if (!await me.tap(/^复习$/)) return; await me.wait(2); await me.shot(`${word}复习`); if (word === '第四天') return;

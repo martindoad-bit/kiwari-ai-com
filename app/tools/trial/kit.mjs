@@ -45,7 +45,7 @@ export async function serve(dir) {
 const CLAIMS = [
   { re: /难一点|简单点/, on: 'btn' }, { re: /试 ?\d+ ?个新句子/ },
   { re: /听懂了|说出来了|认识了|都答对|听懂的|没听懂的|没说出来的|不认识的|需要再练|练熟/, on: 'text' },
-  { re: /^答对了|^答错了|没答对|已加入复习/, on: 'text' }, { re: /已掌握/ }, { re: /^(昨天|前天|前几天|前一阵)/ },
+  { re: /^答对了|^答错了|没答对|已加入复习/, on: 'text' }, { re: /已掌握/ }, { re: /复习完成|^今天 \d+ 句$/, on: 'text' }, { re: /^(昨天|前天|前几天|前一阵)/ },
 ];
 const claimIn = (l) => CLAIMS.some((c) => (c.on === 'btn' ? l.btn : c.on === 'text' ? !l.btn : true) && c.re.test(l.t));
 const cut = (s, n = 46) => { const a = [...s]; return a.length > n ? `${a.slice(0, n).join('')}…` : s; };
@@ -54,8 +54,8 @@ const same = (s) => s.normalize('NFKC').replace(/[\s\p{P}\p{S}]/gu, '');
 
 /* ---------- 一个人 ---------- */
 export class Person {
-  constructor({ browser, url, name, out, server, secs, say }) {
-    Object.assign(this, { browser, url, name, out, server, secs, say }); fs.mkdirSync(out, { recursive: true });
+  constructor({ browser, url, name, out, server, secs, sharp = 1 }) {
+    Object.assign(this, { browser, url, name, out, server, secs, sharp }); fs.mkdirSync(out, { recursive: true });
     this.log = []; this.errors = new Map(); this.claims = new Map(); this.shots = 0; this.taps = 0; this.lost = 0; this.inClip = 0; this.inPage = 0; this.answers = [];
     /** 他的钟比真的快几秒 */
     this.shift = 0; this.t0 = 0; this.last = null; this.wait1 = null; this.clip = ''; this.still = 0; this.quietAt = 0; this.net = true;
@@ -69,7 +69,7 @@ export class Person {
   /* ----- 开、关 ----- */
   async start() {
     this.epoch = 0;
-    this.ctx = await this.browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1, isMobile: true, hasTouch: true, locale: 'zh-CN', timezoneId: 'Asia/Tokyo' });
+    this.ctx = await this.browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: this.sharp, isMobile: true, hasTouch: true, locale: 'zh-CN', timezoneId: 'Asia/Tokyo' });
     // 页面自己读到的内容，顺手记下来：老实答题的人靠它知道刚才那句录音在说什么
     this.ctx.on('response', (r) => { if (/\/content\/[^/]+\.json/.test(r.url()) && r.ok()) void r.json().then((x) => this.learnFrom(x), () => {}); });
   }
@@ -78,8 +78,8 @@ export class Person {
     for (const a of x.asks ?? []) { this.asks.set(a.id, a.intent); for (const v of a.variants ?? []) if (v.recording) this.lines.set(v.recording, { ja: v.ja, zh: v.zh, q: [a.id], yes: v.yes, reply: v.reply?.ja }); for (const r of [...a.replies ?? [], ...(a.variants ?? []).map((v) => v.reply)]) if (r?.recording && !this.lines.has(r.recording)) this.lines.set(r.recording, { ja: r.ja, zh: r.zh, q: [] }); }
     for (const c of x.clips ?? (x.lines ? [x] : [])) { for (const l of c.lines ?? []) if (l.recording) { const old = this.lines.get(l.recording); this.lines.set(l.recording, { ja: l.ja, zh: l.zh, ...old, q: [...new Set([...(old?.q ?? []), ...[l.q ?? []].flat()])], me: l.isMe }); } if (c.track) this.tracks.set(c.track.path, c); }
   }
-  /** 打开。later：离上回关掉过了多久（秒）；word：时间线上写什么 */
-  async open({ later = 0, word } = {}) {
+  /** 打开。later：离上回关掉过了多久（秒）；word：时间线上写什么；at：直接打开哪一页（'#/review'）；first：页面读记录以前先跑的一段（猜一遍用） */
+  async open({ later = 0, word, at = '', first } = {}) {
     if (later) { this.shift += later; this.epoch++; }
     const p = await this.ctx.newPage(); this.page = p; this.t0 = Date.now(); this.last = null; this.wait1 = null; this.sound = null; this.clip = ''; this.quietAt = 0; this.still = 0; this.changed = Date.now();
     p.on('pageerror', (e) => this.fault(`程序报错：${cut(e.message, 120)}`));
@@ -88,9 +88,10 @@ export class Person {
     p.on('requestfailed', (r) => { const why = r.failure()?.errorText ?? ''; if (!/ABORTED/.test(why)) this.fault(`读不到（${why}）：${cut(decodeURIComponent(new URL(r.url()).pathname), 80)}`); });
     p.on('dialog', (d) => { this.put(`弹出：${d.message()}`); void d.accept().catch(() => {}); });
     if (this.shift) await p.addInitScript(`(() => { const D = Date, by = ${this.shift * 1000}; const F = class extends D { constructor(...a) { if (a.length) super(...a); else super(D.now() + by); } static now() { return D.now() + by; } }; globalThis.Date = F; })()`);
+    if (first) await p.addInitScript(first);
     await p.addInitScript(EYES);
-    this.put(later ? `——${word}，又打开——` : '——第一次打开——');
-    await p.goto(this.url, { waitUntil: 'domcontentloaded', timeout: 20000 }).catch((e) => this.fault(`打不开：${cut(e.message, 100)}`));
+    this.put(word ? `——${word}，又打开——` : '——第一次打开——');
+    await p.goto(this.url + at, { waitUntil: 'domcontentloaded', timeout: 20000 }).catch((e) => this.fault(`打不开：${cut(e.message, 100)}`));
     this.watching = true; this.loop = this.watch(); await this.wait(2.5); await this.shot('打开');
   }
   /** 走了：回桌面、关掉。跟真的一样，先离开这一页，再关 */
@@ -157,34 +158,36 @@ export class Person {
   async until(re, secs) { const t = Date.now() + secs * 1000; while (Date.now() < t) { if (this.sees(re)) return true; await sleep(300); } return this.sees(re); }
   /** 按一下写着这几个字的。看不见就往下找。按不到的原样记下来，那也是发现 */
   async tap(want, { quiet } = {}) {
-    const say = want instanceof RegExp ? want.source.replace(/\(\?![^)]*\)|[\^$()\\]/g, '').replaceAll('|', '／') : want, arg = want instanceof RegExp ? { re: want.source } : { t: want };
+    const say = want.sel ? want.say ?? want.sel : want instanceof RegExp ? want.source.replace(/\(\?![^)]*\)|[\^$()\\]/g, '').replaceAll('|', '／') : want, arg = want instanceof RegExp ? { re: want.source } : want.sel ? { sel: want.sel } : { t: want };
     let x = await this.eyes('find', arg);
     if (x && (!x.view || x.covered) && !x.off) { await this.eyes('find', { ...arg, scroll: true }); this.think(`滑到「${cut(x.t, 20)}」`); await this.wait(0.6); x = await this.eyes('find', arg); }
     if (!x || !x.view || x.covered || x.off) { if (!quiet) this.put(`想按「${say}」，${!x ? '没找到' : x.off ? '按不了' : x.covered ? '被挡住了' : '滑不到'}`); return false; }
     this.taps++; this.inClip++; this.inPage++; if (x.t === '没听懂') this.lost++; this.changed = Date.now(); this.still = 0;
     this.put(`按：${cut(x.t, 30)}`); await this.page.touchscreen.tap(x.x, x.y); await this.wait(0.6); return true;
   }
-  /** 眼前的选择题：几个选项的字。没有是 null */
+  /** 眼前的选择题：{ opts 几个选项的字, stem 题面, turn 是不是换你说 }。没有是 null */
   quiz() { return this.eyes('quiz'); }
   /**
-   * 答眼前这道题。how：'乱' 随便挑 ／ '懂' 真听懂了的人：照刚才那句录音，在内容里查出他在说什么，跟哪个选项对得上就选哪个；对不上就猜，时间线里写「猜的」。
+   * 答眼前这道题。how：'乱' 随便挑 ／ '懂' 真听懂了的人：照刚才那句录音，在内容里查出他在说什么，跟哪个选项对得上就选哪个；对不上就猜，时间线里写「猜的」；'错' 知道哪个对，偏不选它。
    * 没有题返回 null
    */
   async answer(how) {
-    const opts = await this.quiz(); if (!opts) return null;
-    const i = how === '懂' ? this.rightOf(opts) : -1, pick = i < 0 ? Math.floor(Math.random() * opts.length) : i;
-    this.think(`有题，选项：${opts.map((o) => cut(o, 20)).join('／')}。${how === '乱' ? '乱点一个' : i < 0 ? '看不出，猜的' : '听懂了'}`);
+    const q = await this.quiz(); if (!q) return null;
+    const { opts } = q, i = how === '乱' ? -1 : this.rightOf(q), any = Math.floor(Math.random() * opts.length), pick = i < 0 ? any : how === '错' ? (i + 1) % opts.length : i;
+    this.think(`有题${q.stem ? `「${cut(q.stem, 30)}」` : ''}，选项：${opts.map((o) => cut(o, 20)).join('／')}。${how === '乱' ? '乱点一个' : i < 0 ? '看不出，猜的' : how === '错' ? '故意选错' : '听懂了'}`);
     if (!await this.tap(opts[pick])) return null; await this.wait(0.5);
-    this.answers.push({ how: how === '乱' ? '乱点' : i < 0 ? '猜的' : '听懂了', pick: opts[pick] }); return opts[pick];
+    this.answers.push({ how: how === '乱' ? '乱点' : i < 0 ? '猜的' : how === '错' ? '故意选错' : '听懂了', pick: opts[pick] }); return opts[pick];
   }
-  rightOf(opts) {
+  rightOf({ opts, stem }) {
+    const xs = opts.map(same), only = (f) => { const hit = xs.flatMap((o, i) => (f(o) ? [i] : [])); return hit.length === 1 ? hit[0] : -1; };
+    // 给中文、选日语的（换你说、不出声）：哪一句的中文正写在屏幕上
+    if (opts.length > 2 && opts.every((o) => /[\u3040-\u30ff]/.test(o))) { const seen = same(this.last?.lines.filter((l) => !l.btn).map((l) => l.t).join('') ?? ''), i = only((o) => [...this.lines.values()].some((l) => l.zh && same(l.ja) === o && same(l.zh).length > 1 && seen.includes(same(l.zh)))); if (i >= 0) return i; }
     const x = this.ear; if (!x) return -1;
-    const intents = (x.q ?? []).map((q) => this.asks.get(q)).filter(Boolean).map(same), xs = opts.map(same), only = (f) => { const hit = xs.flatMap((o, i) => (f(o) ? [i] : [])); return hit.length === 1 ? hit[0] : -1; };
-    // 「你想要一个袋子，怎么答」：答「はい」等于「要」还是「不要」，跟他想的对一对
-    const stem = this.last?.lines.find((l) => !l.btn && /怎么答/.test(l.t))?.t, no = (s) => /不|没/.test(s);
-    if (stem && x.yes && opts.length === 2) return opts.findIndex((o) => (/はい|うん/.test(o)) === (no(x.yes) === no(stem)));
-    // 选项上写的比内容里的短：「问你要不要袋子」写成「要不要袋子」
-    for (const f of [(o) => intents.some((i) => i.endsWith(o)), (o) => o === same(x.zh ?? '') || o === same(x.ja ?? ''), (o) => !!x.reply && o === same(x.reply), (o) => /\d/.test(o) && (same(x.zh ?? '').match(/\d+/g) ?? []).join() === (o.match(/\d+/g) ?? []).join(), (o) => o.length > 2 && same(x.zh ?? '').includes(o)]) { const i = only(f); if (i >= 0) return i; }
+    const intents = (x.q ?? []).map((q) => this.asks.get(q)).filter(Boolean).map(same), no = (s) => /不|没/.test(s), core = (s) => s.replace(/^(问你你?|告诉你)/, '');
+    // 「你想要一个袋子，怎么回答？」：答「はい」等于「要」还是「不要」，跟他想的对一对。两个选项里有一个是はい，就是这种
+    const yes = (o) => /はい|うん/.test(o); if (stem && x.yes && opts.length === 2 && opts.filter(yes).length === 1) return opts.findIndex((o) => yes(o) === (no(x.yes) === no(stem)));
+    // 选项跟内容里写的差一点：「问你，你懂了吗」写成「问你懂了吗」，「打 #7119，问你急不急」只留后半句
+    for (const f of [(o) => intents.some((i) => i.endsWith(o) || core(i) === core(o)), (o) => o === same(x.zh ?? '') || o === same(x.ja ?? ''), (o) => !!x.reply && o === same(x.reply), (o) => /\d/.test(o) && (same(x.zh ?? '').match(/\d+/g) ?? []).join() === (o.match(/\d+/g) ?? []).join(), (o) => o.length > 2 && same(x.zh ?? '').includes(o)]) { const i = only(f); if (i >= 0) return i; }
     return -1;
   }
 }

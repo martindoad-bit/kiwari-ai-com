@@ -28,27 +28,31 @@
   /** 句子里一个个能点的词，不算按钮，算那一句的字 */
   const inline = (b) => getComputedStyle(b).display === 'inline' && textOf(block(b)) !== textOf(b);
 
-  const look = () => {
+  /** 眼前看得见的每一样，从上到下。el 是它自己，box 是它在哪 */
+  const scan = () => {
     const out = [], had = new Set(), add = (el, btn) => {
       if (had.has(el)) return; had.add(el);
       const r = el.getBoundingClientRect(); if (!inView(r) || !seen(el) || covered(el, r)) return;
       const words = textOf(el), t = words || clean(el.getAttribute('aria-label') ?? ''); if (!t) return;
-      out.push({ t, btn, icon: btn && !words, green: btn && green(el), off: btn && off(el), on: el.getAttribute('aria-checked') === 'true' || el.getAttribute('aria-selected') === 'true', y: r.top, x: r.left });
+      out.push({ t, btn, icon: btn && !words, green: btn && green(el), off: btn && off(el), on: el.getAttribute('aria-checked') === 'true' || el.getAttribute('aria-selected') === 'true', y: r.top, x: r.left, el, box: { x: r.left, y: r.top, w: r.width, h: r.height } });
     };
-    const root = document.body; if (!root) return null;
+    const root = document.body; if (!root) return out;
     const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
     while (w.nextNode()) { const p = w.currentNode.parentElement; if (!p || !w.currentNode.data.trim() || p.closest('rt,rp,kbd,script,style,noscript,.vh')) continue; const b = p.closest(TAP); const btn = b && !inline(b); add(btn ? b : block(p), !!btn); }
     for (const b of root.querySelectorAll(TAP)) if (!inline(b)) add(b, true);
-    out.sort((a, b) => (Math.abs(a.y - b.y) > 8 ? a.y - b.y : a.x - b.x));
+    return out.sort((a, b) => (Math.abs(a.y - b.y) > 8 ? a.y - b.y : a.x - b.x));
+  };
+  const look = () => {
+    if (!document.body) return null; const out = scan();
     let sound = null;
     for (const a of heard) if (!a.paused && !a.ended && a.readyState > 2 && /\/audio\//.test(a.currentSrc)) sound = { url: decodeURIComponent(new URL(a.currentSrc).pathname.split('/audio/')[1]), at: a.currentTime, rate: a.playbackRate };
-    return { hash: location.hash || '#/', lines: out.map(({ x, y, ...o }) => o), sound };
+    return { hash: location.hash || '#/', lines: out.map(({ x, y, el, box, ...o }) => o), sound };
   };
 
-  /** 找一个能按的。want：字，或者 { re } 。先找一字不差的，再找带着这几个字的 */
+  /** 找一个能按的。want：字、{ re }，或者 { sel }（照位置找，不看上面写什么）。先找一字不差的，再找带着这几个字的 */
   const find = (want) => {
-    const re = want.re ? new RegExp(want.re) : null, all = [...document.querySelectorAll(TAP)].filter(seen).map((el) => ({ el, t: nameOf(el) })).filter((x) => x.t);
-    const hits = re ? all.filter((x) => re.test(x.t)) : [...all.filter((x) => x.t === want.t), ...all.filter((x) => x.t !== want.t && x.t.includes(want.t))];
+    const re = want.re ? new RegExp(want.re) : null, all = [...document.querySelectorAll(want.sel ?? TAP)].filter(seen).map((el) => ({ el, t: nameOf(el) })).filter((x) => x.t);
+    const hits = want.sel ? all : re ? all.filter((x) => re.test(x.t)) : [...all.filter((x) => x.t === want.t), ...all.filter((x) => x.t !== want.t && x.t.includes(want.t))];
     const spot = ({ el, t }) => { const r = el.getBoundingClientRect(); return { t, x: (Math.max(0, r.left) + Math.min(W(), r.right)) / 2, y: (Math.max(0, r.top) + Math.min(H(), r.bottom)) / 2, view: inView(r), covered: inView(r) && covered(el, r), off: !!off(el), el }; };
     const xs = hits.map(spot), best = xs.find((x) => x.view && !x.covered && !x.off) ?? xs.find((x) => !x.view && !x.off) ?? xs[0];
     if (!best) return null; if ((!best.view || best.covered) && want.scroll) best.el.scrollIntoView({ block: 'center' });
@@ -56,18 +60,44 @@
   };
 
   /**
-   * 眼前有没有一道选择题：两到四个能按的选项。先认写着 opt、quiz 的一组；没有，就认「对方在说什么」这样的题干后面的几个按钮。
-   * 改了样子、认不出来的话，时间线里还是看得见题，只是人不会答：来改这里。
+   * 眼前有没有一道选择题。只认结构，不认字：一组（role=group）里两到四个能按的选项，类名带 opts，或者选项自己的类名是 opt。题面是它挂的标题（aria-labelledby），没挂就是选项上面那几行字。
+   * 改了结构、认不出来的话，时间线里还是看得见题，只是人不会答：来改这里。
    */
-  const quiz = () => {
-    const live = (b) => { const r = b.getBoundingClientRect(); return seen(b) && !off(b) && r.width > 40 && textOf(b) && !b.dataset.mark; }, give = (bs) => bs.map((b) => textOf(b));
-    for (const g of document.querySelectorAll('[class*=opts],[class*=quiz],[role=group]')) {
-      if (g.closest('[role=radiogroup]')) continue; const bs = [...g.querySelectorAll('button')].filter((b) => live(b) && (/opt/.test(b.className) || /opt|quiz/.test(g.className)) && !/^(没听懂|不知道|别的说法|收藏|能出声了|不方便出声)$/.test(textOf(b)));
-      if (bs.length >= 2 && bs.length <= 4) return give(bs);
+  const asking = () => {
+    const live = (b) => { const r = b.getBoundingClientRect(); return seen(b) && !off(b) && r.width > 40 && textOf(b) && !b.dataset.mark; };
+    for (const g of document.querySelectorAll('[role=group]')) {
+      const all = [...g.querySelectorAll('button')], named = all.filter((b) => /(^|[\s-])opt(\s|$)/.test(b.className)); if (!named.length && !/opts(\s|$)/.test(g.className)) continue;
+      const bs = (named.length ? named : all.filter((b) => b.parentElement === g)).filter(live); if (bs.length < 2 || bs.length > 4) continue;
+      const title = document.getElementById(g.getAttribute('aria-labelledby') ?? ''), own = [...g.querySelectorAll('p,small,h2,h3')].filter((e) => !e.closest('button')), up = g.previousElementSibling;
+      const stem = title ? [title] : own.length ? own : up && up.matches('p,h2,h3') ? [up] : [];
+      // 换你说轮到他的那三句，外面那一层写着走到哪一步（data-stage）
+      return { bs, stem: stem.filter((e) => textOf(e)), turn: !!g.closest('[data-stage]') };
     }
-    const stem = [...document.querySelectorAll('p,h2,h3,legend,span')].find((e) => /^(对方在说什么|多少钱？|对方说的是)/.test(textOf(e)) && seen(e) && inView(e.getBoundingClientRect())); if (!stem) return null;
-    const bs = [...document.querySelectorAll('button')].filter((b) => stem.compareDocumentPosition(b) & 4 && live(b) && !b.closest('footer,[role=radiogroup]')).slice(0, 3);
-    return bs.length >= 2 ? give(bs) : null;
+    return null;
+  };
+  const quiz = () => { const q = asking(); return q && { opts: q.bs.map(textOf), stem: q.stem.map(textOf).join(' '), turn: q.turn }; };
+
+  /** 播放页走到哪了：ask 等他选 ／ right、wrong 揭开了，对没对 ／ cover 盖住让他自己说 ／ recap 五句小结。都不是，是空的。只认结构 */
+  const stage = () => {
+    const see = (sel) => [...document.querySelectorAll(sel)].find((e) => seen(e) && inView(e.getBoundingClientRect()));
+    if (see('.af-recap')) return 'recap'; if (see('[data-stage=cover]')) return 'cover'; if (asking()) return 'ask';
+    const m = see('.af-mark'); return m ? (m.matches('.wrong') ? 'wrong' : 'right') : '';
+  };
+
+  /** 一个键上写着几行的，一行行分开 */
+  const rowsOf = (el) => { const out = []; let was = null; const w = document.createTreeWalker(el, NodeFilter.SHOW_TEXT); while (w.nextNode()) { const p = w.currentNode.parentElement; if (!w.currentNode.data.trim() || p.closest('rt,rp,kbd,.vh')) continue; const b = block(p); if (b === was) out[out.length - 1] += w.currentNode.data; else out.push(w.currentNode.data); was = b; } return out.map(clean); };
+  /** 猜一遍用的：眼前每一样是键、题面还是字，在哪。rows：键上不止一行字的，每一行。nav：底下那排标签，每页都有。say 是图标给读屏的名字，只给对答案的人看。ja：整句都是日语 */
+  const list = () => {
+    const q = asking(), isJa = (el) => { const w = document.createTreeWalker(el, NodeFilter.SHOW_TEXT); let n = 0; while (w.nextNode()) { const p = w.currentNode.parentElement; if (!w.currentNode.data.trim() || p.closest('rt,rp,kbd,.vh')) continue; if (p.closest('[lang]')?.lang !== 'ja') return false; n++; } return n > 0; };
+    // 字：框住字本身，不框整行；能拖的条（role=slider）也算一样能碰的
+    const words = (el) => { const r = document.createRange(); r.selectNodeContents(el); const b = r.getBoundingClientRect(); return { x: b.left, y: b.top, w: b.width, h: b.height }; }, bars = [...document.querySelectorAll('[role=slider]')].flatMap((el) => { const r = el.getBoundingClientRect(); return seen(el) && inView(r) && !covered(el, r) ? [{ el, t: el.getAttribute('aria-label') ?? '', btn: true, icon: true, x: r.left, y: r.top, box: { x: r.left, y: r.top, w: r.width, h: r.height } }] : []; });
+    // 露出来不到一半的不算：图上看不清
+    return [...scan(), ...bars].sort((a, b) => (Math.abs(a.y - b.y) > 8 ? a.y - b.y : a.x - b.x)).filter(({ box: b }) => Math.min(H(), b.y + b.h) - Math.max(0, b.y) > b.h / 2).map(({ el, x, y, t, btn, icon, box, ...o }) => ({ ...o, btn, icon, box: btn ? box : words(el), t: icon ? '' : t, say: icon ? t : '', ja: isJa(el), rows: btn && !icon && rowsOf(el).length > 1 ? rowsOf(el) : [], nav: !!el.closest('nav'), kind: q?.stem.some((e) => e === el || el.contains(e) || e.contains(el)) && !btn ? '题' : q?.bs.includes(el) ? '选项' : btn ? '键' : '字' }));
+  };
+  /** 往下翻大半屏。到底了、翻不动，回 false */
+  const down = () => {
+    let e = document.elementFromPoint(W() / 2, H() / 2); while (e && e !== document.documentElement && !(e.scrollHeight > e.clientHeight + 4 && /auto|scroll/.test(getComputedStyle(e).overflowY))) e = e.parentElement;
+    const box = e && e !== document.documentElement && e !== document.body ? e : document.scrollingElement, was = box.scrollTop; box.scrollTo({ top: was + box.clientHeight * 0.75, behavior: 'instant' }); return box.scrollTop > was + 8;
   };
 
   /** 字太大挤坏了的地方：横着滑得动、字被切掉、按钮出了屏幕 */
@@ -88,5 +118,5 @@
     for (const k of Object.keys(localStorage)) { const m = /^kiwari\.(\d+)$/.exec(k); if (!m || Number(m[1]) <= n) continue; try { const x = JSON.parse(localStorage.getItem(k)); if (x && x.clips) { best = x; n = Number(m[1]); } } catch { /* 不是这一份 */ } }
     return best && { clips: best.clips, cards: best.cards ?? {}, blooms: best.blooms ?? {}, stays: best.stays ?? {}, level: best.prefs?.level, size: best.prefs?.size };
   };
-  window.__eyes = { look, find, quiz, tight, record };
+  window.__eyes = { look, find, quiz, stage, list, down, tight, record };
 })();
