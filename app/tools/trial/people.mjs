@@ -8,7 +8,7 @@ const home = async (me) => { for (let i = 0; i < 4 && me.last?.hash !== '#/'; i+
 /** 坐着听这么多秒；放完一段出了题，照 how 答 */
 const listen = async (me, secs, how) => { const end = Date.now() + secs * 1000; while (Date.now() < end) { if (how && await me.quiz()) { await me.wait(how === '乱' ? 0.5 : 2.5); await me.answer(how); await me.wait(3); } await me.wait(1); } };
 /** 自己去找「练一练」：首页 → 便利店 → 结账 → 对方常说里的一行 */
-const toDrill = async (me) => { await home(me); if (!await me.tap(/^便利店(?! ·)/)) return; await me.wait(1.5); if (!await me.tap(/^结账/)) return; await me.wait(1.5); await me.tap('练一练', { quiet: true }) || (await me.tap(/袋子/) && (await me.wait(2), await me.tap('练一练'))); await me.wait(2); };
+const toDrill = async (me) => { await home(me); if (!await me.tap(/^便利店(?! ·)/)) return; await me.wait(1.5); if (!await me.tap(/^结账$/)) return; await me.wait(1.5); await me.tap('练一练', { quiet: true }) || (await me.tap(/袋子/) && (await me.wait(2), await me.tap('练一练'))); await me.wait(2); };
 /** 一组题做到底。自己说的那种，等圈走完，听示范，照 say 说 */
 const drill = async (me, how, secs = 150) => {
   const end = Date.now() + secs * 1000; let stuck = 0; if (!/^#\/(drill|review\/go)/.test(me.last?.hash ?? '')) { me.think('没走到做题的地方'); return; }
@@ -49,6 +49,16 @@ export const PEOPLE = {
       await me.open({ later, word }); me.think('看看首页接不接得上'); await me.wait(4);
       if (await me.tap(/^复习$/)) { await me.wait(3); if (await me.tap('开始复习')) { await me.wait(2); await drill(me, '懂', 180); await me.wait(2); } }
       await home(me); await start(me); await me.wait(15); if (word === '第二天') await me.leave();
+    }
+  } },
+
+  不出声: { who: '头一天「换你说」老选错；后两天在电车上复习，只能不出声', secs: 40, run: async (me) => {
+    await start(me); await me.tap(/^换你说$/);
+    for (const end = Date.now() + me.secs * 1000; Date.now() < end && !me.sees(/^下一段$/);) { if (me.sees(/^选出对应/) && await me.quiz()) { await me.wait(1); await me.answer('乱'); await me.wait(2); } await me.wait(1); }
+    await me.leave('睡觉');
+    for (const word of ['第二天', '第三天', '第四天']) {
+      await me.open({ later: DAY, word }); me.think('看看首页写的是哪天，复习写几句'); if (!await me.tap(/^复习$/)) return; await me.wait(2); await me.shot(`${word}复习`); if (word === '第四天') return;
+      if (await me.tap('开始复习')) { await me.wait(2); await me.tap('不方便出声', { quiet: true }); await drill(me, '懂', 120); await me.tap(/^(结束练习|退出)$/); await me.wait(2); } await me.leave();
     }
   } },
 
