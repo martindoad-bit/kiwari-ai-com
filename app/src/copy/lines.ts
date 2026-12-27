@@ -38,7 +38,7 @@ export const lines = {
   others: {
     title: names.other,
     /** 【学习】 */
-    answers: '怎么答',
+    answers: '怎么回答？',
   },
   /** 【学习】原文最后 */
   tail: { picks: '常用表达' },

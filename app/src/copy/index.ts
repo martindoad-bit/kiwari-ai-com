@@ -10,7 +10,7 @@ export { talk } from './talk';
 export { tell } from './tell';
 export { review } from './review';
 export { find } from './find';
-export { askName, phrases } from './phrases';
+export { askName, askSaid, phrases } from './phrases';
 export { practice } from './practice';
 export { records } from './records';
 export { settings } from './settings';

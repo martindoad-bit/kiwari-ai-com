@@ -23,7 +23,7 @@ it('iPhone、iPad 上一律先去 Safari，安卓不提 Safari', () => {
   expect(install.about('browser', null) + install.steps('browser', null, true).join()).not.toContain('Safari');
 });
 it('一周不打开会清除，只对 iPhone、iPad 说；安卓不吓人', () => {
-  for (const w of ['safari', 'share'] as const) for (const d of PADS) expect(install.about(w, d)).toBe(`一周不打开，${d} 会清除学习记录。添加后就不会。`);
+  for (const w of ['safari', 'share'] as const) for (const d of PADS) expect(install.about(w, d)).toBe(`一周不打开，${d} 会清除学习记录。添加后就不会了。`);
   for (const w of ['browser', 'prompt', 'menu'] as const) expect(install.about(w, null)).not.toMatch(/清除|丢/);
 });
 it('只有点一下就能装的写「添加」', () => {
