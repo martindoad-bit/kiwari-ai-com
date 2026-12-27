@@ -105,8 +105,12 @@ describe('单拿一句来考（复习里考原句）', () => {
 });
 
 describe('念出来的表', () => {
+  it('「差 70 日元」不摆「卡为什么刷不了」；「还要做什么」跟「还要你做什么」一样太宽，不从别的事里拿', () => {
+    for (const s of SEEDS) expect(lineQuiz(NEW, at('4.9'), clip('4.9-01').lines[3], '4.9-Q3', '4.9-01/3', s, MATES.get('4.9')!)!.opts.map((o) => o.of)).not.toContain('4.9-Q2');
+    for (const name of ['还要你做什么', '告诉你还要做什么']) for (const u of [at('7.1'), at('7.2')]) for (const c of u.clips) for (const s of SEEDS) { const r = afterOf(NEW, c, u, s + c.id, MATES.get(u.id)!.map((m) => (m.id === '7.3-Q4' ? { ...m, intent: name } : m))); expect(r?.quiz.opts.map((o) => o.of) ?? [], c.id).not.toContain('7.3-Q4'); }
+  });
   it('写的都还在：NOT 里的问，SKIP 里的句子（对话改了，回来再念一遍）', () => {
-    const ids = new Set(units.flatMap((u) => u.asks.map((a) => a.id))); expect(Object.entries(NOT).flat(2).filter((x) => !ids.has(x))).toEqual([]);
-    expect([...SKIP].filter((x) => { const [c, i] = x.split('/'), l = clips.find((y) => y.c.id === c)?.c.lines[Number(i)]; return !l?.q || l.isMe; })).toEqual([]);
+    const ids = new Set(units.flatMap((u) => u.asks.map((a) => a.id))); expect(Object.entries(NOT).flat(2).filter((x) => !ids.has(x) && !x.includes('/'))).toEqual([]);
+    expect([...SKIP, ...Object.keys(NOT).filter((x) => x.includes('/'))].filter((x) => { const [c, i] = x.split('/'), l = clips.find((y) => y.c.id === c)?.c.lines[Number(i)]; return !l?.q || l.isMe; })).toEqual([]);
   });
 });

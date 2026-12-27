@@ -5,7 +5,7 @@ import type { Learn, Unit } from '../types';
 import { askName, askSaid } from '../copy/phrases';
 import { ALSO, LOOSE } from './clash';
 import { alike } from './options';
-import { also, bringBack, choicesFor, otherWay, SIZE, speaksFor, spread, turnsFor, waysFor } from './walk';
+import { also, bringBack, choicesFor, otherWay, SIZE, PALS, speaksFor, spread, turnsFor, waysFor } from './walk';
 
 const dir = new URL('../../site/content/', import.meta.url);
 const units = readdirSync(dir).filter((f) => /^\d+\.\d+\.json$/.test(f)).map((f) => JSON.parse(readFileSync(new URL(f, dir), 'utf8')) as Unit), asked = units.filter((u) => u.asks.length);
@@ -70,6 +70,13 @@ describe('三个选项', () => {
   });
   it('都是在问的先挑：听语气选不出来', () => { for (const s of 'abcdefghij') expect(choicesFor(at('1.1'), { ask: '1.1-Q1', v: 0 }, s).filter((x) => x.text.startsWith('让你'))).toEqual([]); });
   it('写成整句，接在「这句话是什么意思？」后面念得通（裁决 118）：「告诉你」「问你」都留着', () => { for (const s of 'abcdefghijkl') { for (const x of choicesFor(at('5.4'), { ask: '5.4-Q1', v: 0 }, s)) expect(x.text).toMatch(/^告诉你/); expect(choicesFor(at('1.1'), { ask: '1.1-Q1', v: 0 }, s).find((x) => x.right)!.text).toBe('问你要不要袋子'); } });
+  it('开头不露馅：对的是「告诉你」，错的不会两个都是「问你」；反过来也是', () => {
+    const asks = (x: string) => /^问|问你|接着问|提问/.test(x), bad: string[] = [];
+    for (const u of asked) if (u.asks.length > 1) for (const a of u.asks) for (const v of waysFor(NEW, a, 'x')) for (const s of SEEDS) { const xs = choicesFor(u, { ask: a.id, v }, s + v, more(u)), r = asks(xs.find((x) => x.right)!.text); if (xs.every((x) => x.right || asks(x.text) !== r)) bad.push(`${a.id}/${v} ${xs.map((x) => x.text).join('｜')}`); }
+    expect(bad).toEqual([]);
+  });
+  it('借来的（PALS）都还在，都是同一个地方别的事里的', () => { const ids = new Set(heads.map((a) => a.id)), place = (x: string) => x.split('.')[0]; expect(Object.entries(PALS).filter(([k, xs]) => !ids.has(k) || xs.some((x) => !ids.has(x) || place(x) !== place(k) || x.split('-')[0] === k.split('-')[0]))).toEqual([]); });
+  it('两个都对的不摆：今天不回来了／人现在不在，下个月哪天来不了／哪天能来', () => { for (const s of 'abcdefghijkl') { for (const v of [0, 1, 2, 3]) expect(choicesFor(at('14.2'), { ask: '14.2-Q2', v }, s, more(at('14.2'))).map((x) => x.of)).not.toContain('14.2-Q1'); expect(choicesFor(at('7.8'), { ask: '7.8-Q3', v: 2 }, s, more(at('7.8'))).map((x) => x.of)).not.toContain('7.8-Q1'); } });
   it('只有一问的，选这句的意思', () => { const xs = choicesFor(at('0.1'), { ask: '0.1-Q1', v: 3 }, 'a'); expect(xs.find((x) => x.right)!.text).toBe('听得见吗？'); });
   it('表里写的，内容里都有', () => {
     const ok = (k: string) => { const [q, v] = k.split('/'), a = asked.flatMap((u) => u.asks).find((x) => x.id === q); return !!a && (v === undefined || (!!a.variants[Number(v)] && !a.variants[Number(v)].off)); };

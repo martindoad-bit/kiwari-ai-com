@@ -94,10 +94,36 @@ export function bringBack<T>(list: T[], at: number, make: () => T, id: (x: T) =>
 
 /* ---------- 三个选项 ---------- */
 export interface Choice { text: string; right: boolean; /** 错的那个是哪一问的名字 */ of?: string }
-/** 是在问，还是在说：混在一起，听语气就选得出 */
-const asking = (intent: string) => /问/.test(intent);
-/** 编辑写了「也说得通」的（clash.ts） */
-export const apart = (t: Turn, id: string) => !!ALSO[t.ask]?.includes(id) || !!ALSO[keyOf(t)]?.includes(id);
+/** 是在问，还是在说：混在一起，听语气就选得出。「让你填问诊表」「去厨房帮你问」不是在问他；「让你提问」那几句听着是问句 */
+const asking = (intent: string) => /^问|问你|接着问|提问/.test(intent);
+/** 选项开头长什么样：在问的、「告诉你」的、「让你」的、别的 */
+const looks = (intent: string): string => (asking(intent) ? 'ask' : /^(?:告诉|让)你/.exec(intent)?.[0] ?? '');
+/**
+ * 对的那个开头跟别的都不一样，同一件事里又换不出一样的，从同一个地方别的事里借哪几问来当错的：左边的借右边的。
+ * 2026-12 跟左边这一问的每种说法、对话里的每一句念过，两个都对的没写（「5番でお待ちください」不借「让你等叫号」）。没写的就不借。内容改了要回来看。
+ */
+export const PALS: Record<string, string[]> = Object.fromEntries(`
+  1.1-Q5 1.4-Q5 1.5-Q2 ｜ 1.1-Q6 1.4-Q5 1.5-Q2 ｜ 1.4-Q2 1.1-Q1 1.1-Q3 1.1-Q4 1.6-Q4 ｜ 1.4-Q5 1.1-Q5 1.5-Q2 ｜ 1.5-Q1 1.4-Q3 1.8-Q4 ｜ 1.5-Q2 1.1-Q5 1.1-Q6 1.8-Q3 ｜ 1.5-Q3 1.1-Q3 1.1-Q4 1.2-Q1 ｜ 1.5-Q4 1.1-Q3 1.1-Q4 1.6-Q4
+  1.6-Q5 1.4-Q1 1.7-Q3 1.7-Q4 ｜ 1.7-Q4 1.4-Q1 1.4-Q3 1.6-Q5 ｜ 1.8-Q1 1.4-Q1 1.6-Q5 1.7-Q3 ｜ 1.8-Q3 1.4-Q5 1.5-Q2
+  2.1-Q5 2.3-Q3 2.6-Q5 2.7-Q3 ｜ 2.2-Q5 2.5-Q4 2.7-Q2 ｜ 2.3-Q2 2.1-Q1 2.4-Q1 2.8-Q1 ｜ 2.3-Q4 2.4-Q5 2.6-Q5 2.8-Q2 ｜ 2.4-Q5 2.3-Q4 2.3-Q5 2.6-Q5 ｜ 2.5-Q4 2.2-Q5 ｜ 2.6-Q5 2.3-Q4 2.4-Q5 2.8-Q2 ｜ 2.7-Q2 2.2-Q5 ｜ 2.7-Q3 2.3-Q4 2.6-Q5 2.8-Q2 ｜ 2.8-Q2 2.3-Q4 2.3-Q5 2.6-Q5
+  3.1-Q2 3.4-Q3 3.5-Q3 3.8-Q1 ｜ 3.4-Q4 3.1-Q1 3.7-Q1 3.8-Q3 ｜ 3.8-Q1 3.4-Q3 3.5-Q1 3.6-Q3
+  4.1-Q1 4.2-Q3 4.8-Q5 4.9-Q3 ｜ 4.1-Q3 4.2-Q3 4.9-Q2 4.9-Q3 ｜ 4.1-Q5 4.3-Q4 4.7-Q4 4.8-Q3 ｜ 4.7-Q5 4.2-Q3 4.8-Q5 4.9-Q3 ｜ 4.8-Q5 4.1-Q3 4.2-Q2 4.2-Q3 ｜ 4.9-Q1 4.7-Q2 4.7-Q4 4.8-Q3
+  5.1-Q3 5.4-Q1 5.5-Q4 5.6-Q5 ｜ 5.1-Q4 5.4-Q1 5.5-Q1 ｜ 5.2-Q4 5.4-Q1 5.4-Q3 5.5-Q1 ｜ 5.6-Q5 5.1-Q3 5.5-Q1 5.5-Q3
+  6.1-Q2 6.8-Q2 ｜ 6.3-Q4 6.8-Q2 ｜ 6.5-Q2 6.2-Q1 6.3-Q3 6.3-Q5 ｜ 6.6-Q3 6.7-Q1 6.7-Q3 6.7-Q5 ｜ 6.8-Q2 6.1-Q2 6.3-Q4 ｜ 6.8-Q3 6.2-Q1 6.3-Q1 6.3-Q5 ｜ 6.10-Q1 6.2-Q1 6.3-Q5 ｜ 6.10-Q3 6.7-Q3 6.7-Q5 ｜ 6.10-Q5 6.1-Q1 6.9-Q1
+  7.1-Q4 7.6-Q1 7.7-Q1 7.7-Q2 ｜ 7.2-Q2 7.5-Q4 ｜ 7.2-Q3 7.7-Q1 7.7-Q2 7.8-Q3 ｜ 7.3-Q4 7.8-Q4 ｜ 7.4-Q4 7.5-Q4 ｜ 7.5-Q4 7.8-Q4 ｜ 7.8-Q4 7.2-Q4 7.5-Q4
+  8.4-Q4 8.6-Q4 8.7-Q1 ｜ 8.6-Q1 8.4-Q3 8.8-Q1 ｜ 8.6-Q4 8.4-Q4 8.7-Q1 8.8-Q4 ｜ 8.7-Q1 8.4-Q4 8.6-Q4 8.8-Q4 ｜ 8.7-Q2 8.6-Q2 8.6-Q4 ｜ 8.8-Q4 8.6-Q4 8.7-Q1 ｜ 9.1-Q3 9.3-Q2 9.3-Q3 ｜ 9.2-Q3 9.3-Q2 9.3-Q3
+  10.2-Q4 10.5-Q3 ｜ 10.5-Q1 10.1-Q1 10.1-Q2 10.3-Q3 ｜ 10.5-Q3 10.2-Q4 ｜ 10.5-Q4 10.2-Q4 10.4-Q2
+  11.1-Q3 11.4-Q4 11.6-Q6 ｜ 11.1-Q4 11.3-Q3 11.4-Q1 11.5-Q2 11.5-Q5 ｜ 11.2-Q1 11.3-Q1 11.6-Q1 11.7-Q2 ｜ 11.2-Q4 11.3-Q3 11.4-Q1 11.5-Q5 ｜ 11.2-Q5 11.3-Q3 11.4-Q1 11.5-Q5 ｜ 11.3-Q2 11.1-Q2 11.6-Q4 11.7-Q2 ｜ 11.3-Q3 11.2-Q5 11.4-Q1 11.5-Q2 ｜ 11.3-Q4 11.2-Q5 11.4-Q1 11.5-Q2
+  11.4-Q1 11.1-Q4 11.3-Q4 11.5-Q5 ｜ 11.4-Q2 11.1-Q4 11.3-Q4 ｜ 11.4-Q3 11.1-Q1 11.3-Q1 11.6-Q1 11.7-Q2 ｜ 11.4-Q4 11.1-Q3 11.5-Q3 ｜ 11.5-Q1 11.3-Q1 11.6-Q1 11.7-Q2 ｜ 11.5-Q3 11.4-Q4 11.6-Q6 ｜ 11.5-Q5 11.1-Q4 11.2-Q5
+  11.6-Q3 11.1-Q4 11.7-Q4 ｜ 11.6-Q5 11.2-Q5 11.3-Q4 11.4-Q1 ｜ 11.6-Q6 11.1-Q3 11.5-Q3 ｜ 11.7-Q4 11.1-Q4 11.4-Q1 ｜ 11.8-Q1 11.3-Q1 11.6-Q1 11.7-Q2
+  12.1-Q1 12.2-Q1 12.3-Q3 12.3-Q4 ｜ 12.2-Q2 12.3-Q1 12.3-Q3 ｜ 12.2-Q4 12.1-Q2 12.1-Q5 12.1-Q6 ｜ 12.3-Q5 12.1-Q2 12.1-Q5 ｜ 12.4-Q1 12.1-Q2 12.1-Q6 ｜ 12.4-Q3 12.1-Q1 12.2-Q1 12.2-Q3 ｜ 12.4-Q4 12.2-Q1 12.2-Q2
+  13.1-Q4 13.6-Q4 ｜ 13.1-Q5 13.4-Q4 ｜ 13.4-Q3 13.1-Q2 13.3-Q1 13.3-Q2 ｜ 13.4-Q4 13.1-Q5 ｜ 13.6-Q4 13.1-Q4 ｜ 13.7-Q1 13.1-Q1 13.3-Q1 13.3-Q2
+  14.1-Q4 14.2-Q2 14.5-Q2 ｜ 14.1-Q5 14.2-Q2 14.3-Q4 14.5-Q2 ｜ 14.2-Q1 14.1-Q5 14.4-Q1 ｜ 14.2-Q2 14.1-Q4 14.1-Q5 14.4-Q1 ｜ 14.3-Q3 14.1-Q1 14.2-Q4 14.4-Q2 ｜ 14.3-Q4 14.5-Q3 ｜ 14.5-Q3 14.3-Q4 ｜ 14.5-Q4 14.1-Q3 14.2-Q4 14.4-Q2 ｜ 15.2-Q2 15.3-Q4
+`.trim().split(/\s*[｜\n]\s*/).map((x) => { const [id, ...xs] = x.split(' '); return [id, xs]; }));
+/** 改题目名称的时候又念出来的几处两个都对，写法跟 ALSO 一样：「今日はもう帰りましたね」也是人现在不在，「それは粗大ゴミですね」也是在教你怎么分 */
+const TOO: Record<string, string[]> = { '4.9-Q3/1': ['4.9-Q2'], '6.5-Q2/4': ['6.5-Q1'], '6.5-Q2/5': ['6.5-Q1'], '6.5-Q2/6': ['6.5-Q1'], '6.7-Q4/0': ['6.7-Q3'], '7.2-Q2/4': ['7.2-Q1'], '7.2-Q4/3': ['7.2-Q1'], '7.8-Q3/2': ['7.8-Q1'], '14.2-Q2': ['14.2-Q1'] };
+/** 编辑写了「也说得通」的（clash.ts，还有上面几处） */
+export const apart = (t: Turn, id: string) => [ALSO, TOO].some((m) => !!m[t.ask]?.includes(id) || !!m[keyOf(t)]?.includes(id));
 /** 这一句，也说得上是在问那件事 */
 export function also(unit: Unit, t: Turn, b: Ask): boolean {
   const ja = bare(unit.asks.find((a) => a.id === t.ask)!.variants[t.v].ja);
@@ -116,6 +142,12 @@ export function choicesFor(unit: Unit, t: Turn, seed: string, more: { id: string
   const like = (xs: { id: string; intent: string }[]) => shuffle(xs, seed).sort((a, b) => Number(asking(a.intent) !== asking(ask.intent)) - Number(asking(b.intent) !== asking(ask.intent)));
   const own = like(unit.asks.filter((a) => a !== ask && !also(unit, t, a) && !skip(a))), far = like(more.filter((a) => !unit.asks.some((x) => x.id === a.id) && !apart(t, a.id) && !skip(a))), wrong: { id: string; intent: string }[] = [];
   for (const { id, intent } of [...own, ...far]) if (wrong.length < 2 && ![ask, ...wrong].some((x) => alike(askName(x.intent), askName(intent)))) wrong.push({ id, intent });
+  // 对的那个跟另外两个开头都不一样（只有它是「告诉你」），不听也选得出：后一个错的换成开头一样的。同一件事里有就拿它；没有，再看 PALS 里念过的
+  const pal = (x: { id: string }) => !!PALS[ask.id]?.includes(x.id), same = (x: { intent: string }) => looks(x.intent) === looks(ask.intent);
+  if (wrong.length > 1 && !wrong.some(same)) {
+    const fits = (x: { intent: string }) => ![ask, ...wrong].some((y) => alike(askName(y.intent), askName(x.intent))), swap = own.find((x) => same(x) && fits(x)) ?? far.find((x) => pal(x) && fits(x));
+    if (swap) wrong[1] = swap;
+  }
   // 像不像，比的是去掉「问你」「告诉你」的（askName），不然都是「问你」开头的显得像；给人看的是整句（askSaid），接在「这句话是什么意思？」后面念
   return shuffle([{ text: askSaid(ask.intent), right: true }, ...wrong.map((x) => ({ text: askSaid(x.intent), right: false, of: x.id }))], seed);
 }
