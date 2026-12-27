@@ -70,7 +70,7 @@ export default function Review() {
   return (
     <main className="page">
       <header className="rv-top"><h1>{words.title}</h1>{(lost.length && shown) || (kept.length && tab !== 'talk') ? <IconBtn up label={words.eye} aria-pressed={eye} onClick={() => setEye(!eye)}>{eye ? <Eye size={22} /> : <EyeOff size={22} />}</IconBtn> : null}<IconBtn up label={words.add} onClick={() => setAdd('')}><Plus size={22} /></IconBtn></header>
-      {!items.length && none ? <div className="rv-none"><Pix name="wen-read" size={150} />{last ? <LastTalk id={last} /> : <><p className="rv-empty">{words.empty}</p><Btn kind="primary" big onClick={() => go('/')}>{words.listen}</Btn></>}</div> : <>
+      {!items.length && none ? <div className="rv-none"><Pix name="wen-read" size={150} /><p className="rv-empty">{words.empty}</p>{last ? <LastTalk id={last} /> : <Btn kind="primary" big onClick={() => go('/')}>{words.listen}</Btn>}</div> : <>
         {none ? null : <TodayCard today={today} hands={hands} />}
         {lost.length ? <section>
           {due ? <h2 className="box rv-fold"><button type="button" aria-expanded={shown} onClick={() => setPeek(shown ? null : day)}>{words.today.fold}<ChevronDown size={20} aria-hidden="true" /></button></h2> : null}
