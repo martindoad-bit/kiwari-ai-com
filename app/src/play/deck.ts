@@ -614,11 +614,8 @@ class Deck {
     if (v.ended) { if (this.more() && !v.before && !this.how().play.loop) this.on(GLANCE); else this.restart(); return; }
     if (!v.touched) { this.playFrom(v.line); return; }
     if (this.held && v.phase === 'line') { const { track, pos } = this.held; this.held = null; if (v.solo) this.set({ solo: { ...v.solo, go: true } }); if (track === this.byWhole(v.clip)) this.sing(v.line, v.round, pos, v.model); else this.sing(v.line, v.round, undefined, v.model); return; }
-    if (this.then?.do === 'end') {
-      const n = this.finish(), loop = this.how().play.loop;
-      if (!loop && !v.before && this.ahead().done && this.lingers()) this.rest(n); else if (!loop && !v.before && this.more()) this.on(GLANCE); else this.restart();
-      return;
-    }
+    // 最后一句过去了才停的（点了「没听懂」、按了停）：跟自己放完一样，先到段尾。要从头来的，马上来，不空那一下
+    if (this.then?.do === 'end') { if (this.how().play.loop || isMade(v.clip.id)) { this.finish(); this.restart(); } else this.over(); return; }
     if (this.then) { const a = this.then; if (v.waiting) this.set({ hop: v.hop + 1 }); this.run(a); return; }
     this.playFrom(v.line);
   };

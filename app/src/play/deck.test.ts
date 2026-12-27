@@ -254,6 +254,32 @@ it('提问时按的：页面当场都揭了、收了题，等着的那两下不�
   const a = await load(), { lostNow } = await import('./lost'), { reveal, seenIn } = await import('./shown'); await counting(a); vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] }); lostNow(); reveal('1.1-01', 2, 'ja'); reveal('1.1-01', 2, 'zh'); a.deck.answered(false); const was = seenIn('1.1-01'); vi.advanceTimersByTime(9000); expect(seenIn('1.1-01')).toBe(was); expect([...see(a), a.deck.view.solo?.line]).toEqual([null, 'line', true, true, 2]);
 });
 
+/** 正放着最后一句，点了没听懂；慢放完，停着 */
+const lostLast = async (a: App, set: (a: App) => void = () => {}) => {
+  const f = vi.fn((): number | null => 2); location.hash = '#/play'; a.playUnit('1.1', { clip: '1.1-01' }); await settle(); set(a); a.deck.asker = f; audio().open(); const n = a.deck.view.clip!.lines.length - 1;
+  for (let i = 0; i < 60 && a.deck.view.line < n; i++) { audio().open(); if (a.deck.view.waiting) a.deck.toggle(); else if (audio().src.startsWith('blob:') || !/1\.1-01\.mp3$/.test(audio().src)) audio().finish(); else { audio().currentTime = a.deck.view.clip!.track!.starts[n] + 1.2; audio().run(0); } }
+  // 一句一个录音的，也放了一会儿了：才开口就按，算的是前一句
+  audio().open(); if (!/1\.1-01\.mp3$/.test(audio().src)) { audio().currentTime = 1.2; audio().run(0); }
+  expect(a.deck.lost()!.line).toBe(n); said(a); expect([a.deck.view.line, a.deck.view.playing, a.deck.view.ended, a.deck.view.told, f.mock.calls.length]).toEqual([n, false, false, false, 0]); return f;
+};
+it('最后一句点没听懂，慢放完停着，再按放：跟平常放完一段一样，先到段尾问一句；不替他去下一段', async () => {
+  const a = await load(), f = await lostLast(a); a.deck.toggle(); await settle(); expect([...see(a), a.deck.view.told, now(a), f.mock.calls.length]).toEqual([2, 'gap', true, true, true, '1.1-01', 1]);
+  over(); expect(see(a)).toEqual([2, 'line', true, true]); said(a); expect(see(a)).toEqual([2, 'rest', true, true]); expect(a.deck.view.misses).toBe(1);
+  // 没有能问的（问的就是刚揭开的那句）：留几秒，看得完「常用表达」
+  const b = await fresh(), g = await lostLast(b); g.mockReturnValue(null); b.deck.toggle(); await settle(); expect([...see(b), b.deck.view.hush, b.deck.view.told, now(b)]).toEqual([null, 'rest', true, true, 12, true, '1.1-01']);
+});
+it('跟读、换你说、每句停一下，最后一句点没听懂再按放：也先到段尾；停在段尾的再按放，才去下一段', async () => {
+  for (const [p, want] of [[{ mode: 'echo' }, [null, 'rest', true, true]], [{ mode: 'role' }, REST], [{ stop: true }, [2, 'gap', true, true]]] as const) {
+    const a = await fresh(); await lostLast(a, (x) => x.store.setPrefs({ way: x.steps.wayOf({ mode: 'listen', stop: false, loop: false, ...p }) })); a.deck.toggle(); await settle(); expect([...see(a), a.deck.view.told, now(a)], JSON.stringify(p)).toEqual([...want, true, '1.1-01']);
+    if (want === REST) { a.deck.toggle(); await settle(); expect(now(a)).not.toBe('1.1-01'); }
+  }
+});
+it('最后一句点没听懂再按放，不停在段尾的照旧：循环的从头来；锁着屏的接下一段', async () => {
+  const a = await load(); await lostLast(a, (x) => x.store.setPrefs({ way: x.steps.wayOf({ mode: 'listen', stop: false, loop: true }) })); a.deck.toggle(); expect([now(a), a.deck.view.line, a.deck.view.phase, a.deck.view.playing]).toEqual(['1.1-01', 0, 'line', true]);
+  const b = await fresh(); await lostLast(b); Object.assign(document, { hidden: true }); b.deck.toggle(); await settle(); expect([now(b) !== '1.1-01', b.deck.view.playing]).toEqual([true, true]);
+});
+it('不是最后一句点没听懂，再按放：接着放下一句', async () => { const a = await load(); await begin(a); a.deck.playFrom(2); a.deck.lost(); said(a); expect(a.deck.view.playing).toBe(false); a.deck.toggle(); expect([now(a), a.deck.view.line, a.deck.view.phase, a.deck.view.playing]).toEqual(['1.1-01', 3, 'line', true]); });
+
 /* ---------- 换你说：选完了、说完了，放示范，再空几秒跟着说（裁决 111） ---------- */
 /** 停在轮到你的第 3 句（从 0 数）。end：那一句就是这一段的最后一句 */
 const myTurn = async (a: App, end = false) => {
