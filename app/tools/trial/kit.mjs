@@ -26,6 +26,7 @@ export async function serve(dir) {
   // 出包目录里没有录音、图、内容的，用仓库里的
   const homes = [dir, ROOT, path.join(APP, 'site')], state = { down: false };
   if (!homes.some((h) => fs.existsSync(path.join(h, 'audio')))) console.log('！没找到录音（audio/）：下面看到的「没放出来」是这个原因，不是产品的毛病');
+  if (!fs.existsSync(path.join(dir, 'sw.js'))) console.log('！这个目录里没有 sw.js：没网的时候关掉再开，一定是空白，不是产品的毛病。要试这个，得用正式出的包');
   const find = (p) => { const rel = p === '/' ? 'index.html' : p.slice(1), own = path.join(dir, rel), borrow = /^\/(audio|art|content)\//.test(p); return (borrow ? homes.map((h) => path.join(h, rel)) : [own]).find((f) => fs.existsSync(f) && fs.statSync(f).isFile()); };
   const server = http.createServer((req, res) => {
     if (state.down) { req.socket.destroy(); return; }
@@ -133,7 +134,7 @@ export class Person {
   /** 产品下了判断、劝了他：到这时他做过什么 */
   async weigh(said, at, s) {
     const r = summary(await this.record()), listening = s.hash.startsWith('#/play') && this.clip, none = listening && !this.inClip && !r.answers.length, did = (n) => (n ? `按过 ${n} 下` : '一下都没碰');
-    this.put(`☞ 它说「${said.map((x) => cut(x, 30)).join('」「')}」。到这时：听完 ${r.heard.length} 段，按过没听懂 ${this.lost} 次，答过 ${r.answers.length} 题${r.answers.length ? `（对 ${r.answers.filter((a) => a.ok).length}）` : ''}；${listening ? `这一段（${this.clip}）里${did(this.inClip)}` : `这一页上${did(this.inPage)}`}`, at);
+    this.put(`☞ 它说「${said.map((x) => cut(x, 30)).join('」「')}」。到这时：听过 ${r.heard.length} 段，按过没听懂 ${this.lost} 次，答过 ${r.answers.length} 题${r.answers.length ? `（对 ${r.answers.filter((a) => a.ok).length}）` : ''}；${listening ? `这一段（${this.clip}）里${did(this.inClip)}` : `这一页上${did(this.inPage)}`}`, at);
     for (const x of said) { const c = this.claims.get(x) ?? { n: 0, none: 0 }; c.n++; if (none) c.none++; this.claims.set(x, c); if (c.n <= 2) await this.shot(`它说${x}`); }
   }
   /** 听见什么。整段的一段记一次，单句的一句记一次 */
@@ -201,7 +202,7 @@ export function report(p, who) {
     `# ${p.name}：${who}`, '', '记号：＋多出来的字　－没了的字　【】能按的　♪ 听见的　☞ 产品下了判断、劝了他，旁边是到这时他做过什么　！报错', '',
     ...folded(p.log.map((x, i) => ({ ...x, i })).sort((a, b) => a.at - b.at || a.i - b.i).map((x) => x.row)), '',
     '## 它替他下过的判断', ...(p.claims.size ? [...p.claims].map(([x, c]) => `- 「${cut(x, 40)}」${c.n} 次${c.none ? `，其中 ${c.none} 次：这一段他一下都没碰，一题都没答过` : ''}`) : ['- 没有']), '',
-    '## 走的时候存下的学习记录', ...(p.kept ? [`- 听完 ${r.heard.length} 段：${some(r.heard)}`, `- 复习里 ${r.cards.length} 张：${some(r.cards, 8)}`, `- 答过 ${r.answers.length} 次，对 ${ok}：${some(r.answers.map((a) => `${a.k}${a.kind ? `·${a.kind}` : ''} ${a.ok ? '对' : '没对'}`), 16)}`, `- 已掌握：${some(r.known)}；停在：${some(r.stays, 4)}；难度：${r.level}`] : ['- 读不到']), `- 他一共按了 ${p.taps} 下，其中「没听懂」${p.lost} 下；答题 ${p.answers.length} 道（${some([...new Set(p.answers.map((a) => a.how))].map((h) => `${h} ${p.answers.filter((a) => a.how === h).length}`))}）`, '',
+    '## 走的时候存下的学习记录', ...(p.kept ? [`- 听过 ${r.heard.length} 段：${some(r.heard)}`, `- 复习里 ${r.cards.length} 张：${some(r.cards, 8)}`, `- 答过 ${r.answers.length} 次，对 ${ok}：${some(r.answers.map((a) => `${a.k}${a.kind ? `·${a.kind}` : ''} ${a.ok ? '对' : '没对'}`), 16)}`, `- 已掌握：${some(r.known)}；停在：${some(r.stays, 4)}；难度：${r.level}`] : ['- 读不到']), `- 他一共按了 ${p.taps} 下，其中「没听懂」${p.lost} 下；答题 ${p.answers.length} 道（${some([...new Set(p.answers.map((a) => a.how))].map((h) => `${h} ${p.answers.filter((a) => a.how === h).length}`))}）`, '',
     '## 报错', ...(p.errors.size ? [...p.errors].map(([x, n]) => `- ${x}${n > 1 ? ` ×${n}` : ''}`) : ['- 没有']), '',
   ].join('\n');
 }

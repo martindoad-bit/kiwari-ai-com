@@ -29,7 +29,7 @@ export const PEOPLE = {
   没听懂: { who: '每一句都听不懂，一句按一次「没听懂」，听完慢放再接着放', secs: 120, run: async (me) => {
     await start(me); const end = Date.now() + me.secs * 1000;
     // 同一句按过两次还不懂，就算了，往下走
-    for (let n = 1; Date.now() < end; n++) { await me.wait(2.5); await me.tap('没听懂'); await me.wait(6); if (me.sound || await me.tap(/^播放$/, { quiet: true })) n = 0; else if (n >= 2) { me.think('还是不懂，算了，往下走'); await me.tap(/^(下一段|继续听|继续|练一练)$/); n = 0; } }
+    for (let n = 1; Date.now() < end; n++) { await me.wait(2.5); await me.tap('没听懂'); await me.wait(6); for (let i = 0; i < 10 && me.sound && !me.quietAt; i++) await me.wait(1); if (await me.tap(/^播放$/, { quiet: true })) n = 0; else if (n >= 2) { me.think('还是不懂，算了，往下走'); await me.tap(/^(下一段|继续听|继续|练一练)$/); n = 0; } }
     await home(me); if (await me.tap(/^复习$/)) await me.wait(4);
   } },
 
