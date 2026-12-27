@@ -178,8 +178,9 @@ export function saidBefore(learn: Learn, key: string, today: number, ja?: string
 export function cameDue(learn: Learn, key: string, today: number): boolean {
   const c = learn.cards[key], xs = all(learn, key).map((x) => x.t), now = xs.filter((t) => t.day === today), past = xs.filter((t) => t.day < today), last = past.at(-1)?.day; if (!now.length) return false;
   if (last === undefined) return dayNo(c.at) < today;
-  if (past.some((t) => t.day === last && !t.ok)) return last + rest(past) <= today;
   const waits = waitsOf(learn, key), good = now.every((t) => t.ok); if (good && c.due !== today + waits[c.step]) return false;
+  // 上次没过的：歇几天，看的是那天以前连着几天没过（plan）；听的时候按的「没听懂」、那天先过了后来又错的，都是第二天就来
+  const then = past.filter((t) => t.day === last); if (then.some((t) => !t.ok)) return last + (then[0].ok || then.some((t) => !t.ok && t.how === 'self' && t.kind === 'hear') ? 1 : rest(past.filter((t) => t.day < last))) <= today;
   // 过了的往前走了一关，没过的退了一步
   return last + waits[good ? Math.max(0, c.step - 1) : Math.min(TOP, now[0].ok ? c.step : c.step + 1)] <= today;
 }

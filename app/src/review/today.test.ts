@@ -2,6 +2,7 @@ import { expect, it } from 'vitest';
 import { addNote, dayNo } from '../engine';
 import { emptyLearn } from '../store/shape';
 import type { Learn, Note } from '../types';
+import { cameDue, isPlain } from './cards';
 import { answer, askKey, clipKey, groupOf, knowsLine, lineKey, lost, mute, replyKey, todayOf, turnKey } from './index';
 
 const DAY = 86400000, NOW = new Date(2026, 0, 5, 20).getTime(), on = (d: number) => NOW + d * DAY, pace = 'normal' as const;
@@ -20,9 +21,28 @@ it('今天才放进来的，明天复习；明天到了日子，写这一组几�
   // 做了一半：还有到日子的
   expect(todayOf(answer(l, Q, pick(true, 5), on(1)), on(1))).toEqual({ state: 'due', n: 2 }); // 剩一句，加接话
 });
-it('一组最多 8 张：还剩的，下一组接着是今天的', () => {
-  let l = emptyLearn(); for (const u of ['1.1', '1.2', '2.1', '2.2', '2.3', '3.1', '3.2', '4.1', '4.2', '4.3', '5.1', '5.2']) l = lost(l, `${u}-01`, 0, NOW); expect(todayOf(l, on(1))).toEqual({ state: 'due', n: 8 });
-  const once = all(l, 1); expect(todayOf(once, on(1)).state).toBe('due'); expect(todayOf(all(once, 1), on(1)).state).toBe('done');
+/** 十二件事，各没听懂一句 */
+const dozen = () => ['1.1', '1.2', '2.1', '2.2', '2.3', '3.1', '3.2', '4.1', '4.2', '4.3', '5.1', '5.2'].reduce((l, u) => lost(l, `${u}-01`, 0, NOW), emptyLearn());
+it('今天的复习就是一组：到日子的比 8 张多，做完 8 张就是完成了；剩下的「再来一组」拿得到，不拿就明天', () => {
+  let l = dozen(); for (const u of ['1.1', '1.2', '2.1', '2.2', '2.3', '3.1', '3.2', '4.1']) l = lost(l, `${u}-02`, 0, NOW); const ks = Object.keys(l.cards).filter((k) => l.cards[k].due <= dayNo(on(1))); expect(ks.length).toBeGreaterThan(15); expect(todayOf(l, on(1))).toEqual({ state: 'due', n: 8 });
+  for (const ok of [true, false]) { const once = all(l, 1, ok); expect(todayOf(once, on(1)), String(ok)).toEqual({ state: 'done', n: 0, next: 1 }); const more = groupOf(once, on(1), true); expect(more.filter((k) => ks.includes(k) && !once.cards[k].tried.some((t) => t.day === dayNo(on(1)))).length).toBeGreaterThan(3); expect(todayOf(once, on(2))).toMatchObject({ state: 'due', n: 8 }); }
+});
+it('做了 3 张就走的，写还剩 5 句；一张一张做，一张一张少，做满 8 张才完成', () => {
+  let l = dozen(); const g = groupOf(l, on(1)), left: number[] = []; expect(g).toHaveLength(8); for (const k of g) { l = answer(l, k, k[0] === 'c' ? { ok: true, how: 'self', kind: 'talk', pace } : pick(true, 5), on(1)); left.push(todayOf(l, on(1)).n); }
+  expect(left).toEqual([7, 6, 5, 4, 3, 2, 1, 0]); expect(todayOf(l, on(1)).state).toBe('done');
+});
+it('一组里听的、换不出样子的只来两张：剩下的只有它们，就是完成了，不再写「今天 2 句」；明天才来', () => {
+  const plain = ['1.2-01', '3.1-01', '5.1-01', '5.2-01'], l = [...['1.1', '2.1', '2.2', '3.2'].map((u) => `${u}-01`), ...plain].reduce((s, c) => lost(s, c, 0, NOW), emptyLearn()), g = groupOf(l, on(1)), ps = plain.map((c) => lineKey(c, 0)); expect(ps.every((k) => isPlain(l, k))).toBe(true);
+  expect([g.length, g.filter((k) => ps.includes(k)).length]).toEqual([7, 2]); expect(todayOf(l, on(1))).toEqual({ state: 'due', n: 7 });
+  const done = all(l, 1); expect(groupOf(done, on(1)).filter((k) => ps.includes(k))).toHaveLength(2); expect(todayOf(done, on(1))).toEqual({ state: 'done', n: 0, next: 1 }); expect(todayOf(done, on(2)).state).toBe('due'); expect(groupOf(done, on(1), true)).toEqual(expect.arrayContaining(ps.filter((k) => !g.includes(k))));
+});
+it('练一练里答过的、又按了没听懂的，不算进今天这一组', () => {
+  let l = dozen(); l = answer(l, askKey('1.3-Q1'), pick(true), NOW); // 三天后才到日子
+  const did = lost(answer(answer(l, askKey('1.3-Q1'), pick(true, 1), on(1)), askKey('4.4-Q1'), pick(true), on(1)), '1.3-02', 0, on(1)); expect(todayOf(did, on(1))).toEqual({ state: 'due', n: 8 });
+});
+it('昨天没过的，今天在复习里过了、又没过，都认得出；连着两天没过要歇三天的，没到日子就练，不算', () => {
+  const l = answer(emptyLearn(), Q, pick(false), NOW), day = (d: number) => dayNo(on(d)); expect([true, false].map((ok) => cameDue(answer(l, Q, pick(ok, 1), on(1)), Q, day(1)))).toEqual([true, true]);
+  const two = answer(l, Q, pick(false, 1), on(1)); expect(two.cards[Q].due).toBe(day(4)); expect([2, 4].flatMap((d) => [true, false].map((ok) => cameDue(answer(two, Q, pick(ok, 2), on(d)), Q, day(d))))).toEqual([false, false, true, true]);
 });
 it('没到日子，只是听的时候答了一问、练一练练了几句：不说「今天的复习完成了」', () => {
   const l = answer(emptyLearn(), Q, pick(true), NOW); expect(todayOf(l, NOW)).toMatchObject({ state: 'later', next: 3 });
