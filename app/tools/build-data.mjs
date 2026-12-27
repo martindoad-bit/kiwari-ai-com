@@ -113,7 +113,7 @@ for (const s of scenes) for (const id of s.units) {
     a.variants.forEach((v, i) => { if (off.includes(i)) v.off = true; else delete v.off; if (yes[i]) v.yes = yes[i]; else delete v.yes; });
     delete a.kind; for (const k of ['diff', 'both']) if (EDIT.kind[k]?.includes(a.id)) a.kind = k;
   }
-  for (const t of u.tests) { const own = PATCH.tests?.[t.id]; if (own) t.correct = { ...own, tts: own.ja }; t.context = you(t.context); t.listen.zh = solid(t.listen.zh); for (const p of [t.correct, ...t.wrong]) p.zh = solid(p.zh); t.why = PATCH.why[t.id] ?? you(t.why); t.lv = L.tests[t.id] ?? 2; for (const p of [t.listen, t.correct, ...t.wrong]) if (/[ぁ-んァ-ン一-龥]/.test(p.ja) && KANA[p.ja]) { p.kana = KANA[p.ja]; ruby(p); } }
+  for (const t of u.tests) { const own = PATCH.tests?.[t.id]; if (own) t.correct = { ...own, tts: own.ja }; t.context = you(t.context); t.listen.zh = solid(PATCH.listens?.[t.id] ?? t.listen.zh); for (const p of [t.correct, ...t.wrong]) p.zh = solid(p.zh); t.why = PATCH.why[t.id] ?? you(t.why); t.lv = L.tests[t.id] ?? 2; for (const p of [t.listen, t.correct, ...t.wrong]) if (/[ぁ-んァ-ン一-龥]/.test(p.ja) && KANA[p.ja]) { p.kana = KANA[p.ja]; ruby(p); } }
   for (const p of [...u.say, ...u.keywords]) kana(p);
   for (const b of u.bank) { b.why = BANK_WHY[b.id] ?? PATCH.bankWhy[b.id] ?? b.why; b.group = PATCH.bank[b.id] ?? b.group; b.group = PATCH.groups[b.group] ?? b.group; b.lv = L.groups?.[b.group] ?? 2; delete b.ruby; delete b.kana; const z = BANK_LINES[b.id]; if (z && z[0].replaceAll('\u200b', '') === b.audio) { if (z[0] !== b.audio) b.ruby = z[0]; if (z[1]) b.kana = z[1]; } }
   units[id] = {
