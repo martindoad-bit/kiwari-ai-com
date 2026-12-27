@@ -34,10 +34,15 @@ it('空的栏不出：只收过词的，就只有词', () => {
   // 十几个词、一句话：先开「词」
   let w = l; for (let i = 0; i < 9; i++) w = addNote(w, note(`w:${i}`, '1.1-01', 0, { kind: 'word' }), NOW); expect(homeTab(itemsIn(w))).toBe('word'); expect(tabsOf(itemsIn(emptyLearn()))).toEqual([]);
 });
-it('「换你说」里选错的一句：写「没答对」，不写「没说出来」；换一天对了，写「答对了」；自己真没说出来的，才写「没说出来」', () => {
+it('「换你说」里选错的一句：写「没答对」，不写「没说出来」；后来三句里选对了，写「答对了」，自己说出来了，写「说出来了」；自己真没说出来的，才写「没说出来」', () => {
   const k = turnKey('1.1-01', 1), say = (ok: boolean, how: 'pick' | 'self') => ({ ok, how, kind: 'say' as const, ja: '大丈夫です。', pace: 'normal' as const }), tag = (x: Learn, d: number) => itemsIn(x, NOW + d * DAY).map((y) => [y.line, y.missed, !!y.mended]);
   const no = answer(emptyLearn(), k, say(false, 'pick'), NOW); expect(tag(no, 0)).toEqual([['1.1-01/1', 'wrong', false]]); expect(howOf(no, k)).toBe('say');
-  expect(tag(answer(no, k, say(true, 'self'), NOW + DAY), 1)).toEqual([['1.1-01/1', 'wrong', true]]); expect(tag(answer(no, k, say(false, 'self'), NOW + DAY), 1)).toEqual([['1.1-01/1', 'say', false]]);
+  expect(tag(answer(no, k, say(true, 'pick'), NOW + DAY), 1)).toEqual([['1.1-01/1', 'wrong', true]]); expect(tag(answer(no, k, say(true, 'self'), NOW + DAY), 1)).toEqual([['1.1-01/1', 'say', true]]);
+  // 没过的当天又对了，也一样；同一天先选对、又说出来了，算说出来了；再选错，回到「没答对」
+  expect(tag(answer(no, k, say(true, 'pick'), NOW), 0)).toEqual([['1.1-01/1', 'wrong', true]]); expect(tag(answer(no, k, say(true, 'self'), NOW), 0)).toEqual([['1.1-01/1', 'say', true]]);
+  for (const d of [0, 1]) for (const hows of [['pick', 'self'], ['self', 'pick']] as const) expect(tag(hows.reduce((x, h) => answer(x, k, say(true, h), NOW + d * DAY), no), d), `${d} ${hows}`).toEqual([['1.1-01/1', 'say', true]]);
+  expect(tag(answer(answer(no, k, say(true, 'self'), NOW), k, say(false, 'pick'), NOW), 0)).toEqual([['1.1-01/1', 'wrong', false]]);
+  expect(tag(answer(no, k, say(false, 'self'), NOW + DAY), 1)).toEqual([['1.1-01/1', 'say', false]]);
   // 跟「你要怎么说」里一字不差的是同一句：一起排日子，本子里一行
   const both = answer(no, 'm:1.1-Q1/r/0', say(false, 'self'), NOW + DAY); expect(itemsIn(both, NOW + DAY)).toHaveLength(1); expect(both.cards[k].due).toBe(both.cards['m:1.1-Q1/r/0'].due);
 });

@@ -2,7 +2,7 @@
 import { SCENES, UNITS } from '../content';
 import { dayNo } from '../engine/day';
 import { bloomed } from '../review';
-import { answered, fateOf, topicOf } from '../review/cards';
+import { fateOf, topicOf, wonAs } from '../review/cards';
 import type { Learn } from '../types';
 
 export interface KnownUnit { unit: string; /** 开了花的几问，新的在前 */ asks: { id: string; day: number }[]; /** 熟了：整枝 */ done: boolean; /** 最近一次是第几天 */ day: number }
@@ -18,14 +18,14 @@ export function knownIn(learn: Pick<Learn, 'blooms' | 'done'>): KnownPlace[] {
   }).sort(late);
 }
 
-/** 以前没听懂、没说出来、没答对的一句，后来过了 */
+/** 以前没听懂、没说出来、没答对的一句，后来过了。how：听懂了 ／ 自己说出来了 ／ 答对了（说的是三句里选对的，也是它），跟本子的小签一个说法 */
 export interface Won { /** 哪一句：1.1-01/3 */ at: string; how: 'ear' | 'say' | 'wrong'; /** 过了的那天 */ day: number }
 /** 离开本子的每一句都在这儿（review/cards.ts 的 fateOf），一句不少：它自己换一天对了的，这一问开了花的，换着说法两天没再错的。最近的在前 */
 export function wonIn(learn: Learn): Won[] {
   const out = new Map<string, Won>(), topics = new Set<string>();
   for (const key of Object.keys(learn.cards)) {
     const topic = topicOf(learn, key); if (topics.has(topic)) continue; topics.add(topic);
-    for (const x of fateOf(learn, key)) if (x.won !== undefined && x.line && x.lane !== 'word') { const id = `${x.lane} ${x.at}`; if (x.won > (out.get(id)?.day ?? 0)) out.set(id, { at: x.line, how: x.lane === 'say' ? 'say' : answered(x) ? 'wrong' : 'ear', day: x.won }); }
+    for (const x of fateOf(learn, key)) if (x.won !== undefined && x.line && x.lane !== 'word') { const id = `${x.lane} ${x.at}`; if (x.won > (out.get(id)?.day ?? 0)) out.set(id, { at: x.line, how: wonAs(x) as Won['how'], day: x.won }); }
   }
   return [...out.values()].sort((a, b) => b.day - a.day);
 }

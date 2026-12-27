@@ -3,7 +3,7 @@ import { UNITS, unitOf } from '../content';
 import { headOf, sceneNoOf } from '../engine';
 import { dayNo } from '../engine/day';
 import type { Learn } from '../types';
-import { answered, idOf, noteOf, shownOf, spotOf, topicOf, type Lane, type Told } from './cards';
+import { answered, idOf, noteOf, shownOf, spotOf, topicOf, wonAs, type Lane, type Told } from './cards';
 import { howOf, keysOf, unitIn } from './group';
 import { minesIn } from './turns';
 
@@ -11,11 +11,11 @@ export type Tab = 'line' | 'word' | 'talk';
 export interface Item {
   /** 一行一个 */ id: string; key: string; tab: Tab;
   /** 没过的是哪一句（1.1-01/3、1.1-Q1/2）。整张卡就是这一句的（收藏的），不写 */ line?: string;
-  /** 他自己收藏的 */ kept: boolean; /** 还没过来的：没听懂 ／ 没答对 ／ 没说出来 ／ 不认识 */ missed?: Lane | 'wrong'; /** 小签换成「听懂了」「说出来了」：没过的那天，后来就是这一句又对了，过两天再考一回才拿走；或者就是今天过的，明天拿走 */ mended?: boolean;
+  /** 他自己收藏的 */ kept: boolean; /** 还没过来的：没听懂 ／ 没答对 ／ 没说出来 ／ 不认识 */ missed?: Lane | 'wrong'; /** 小签换成「听懂了」「说出来了」：没过的那天，后来就是这一句又对了，过两天再考一回才拿走；或者就是今天过的，明天拿走。这时候 missed 是又对了叫什么（cards.ts 的 wonAs） */ mended?: boolean;
   /** 哪件事，跟着他在哪段对话里听到的走；自己加的没有 */ unit: string | null; /** 哪个地方的号；自己加的、没归地方的是 null */ scene: number | null; at: number; /** 点过「不再复习」 */ off: boolean;
   /** 这一句多长，字还没读到的时候画声波用。不知道的给个大概 */ len: number;
 }
-const DAY = 86400000, whyOf = (x: Told): Lane | 'wrong' => (answered(x) ? 'wrong' : x.lane);
+const DAY = 86400000, whyOf = (x: Told): Lane | 'wrong' => (x.mended ? wonAs(x) : answered(x) ? 'wrong' : x.lane);
 /**
  * 本子里只有两样：他自己收藏的，和还没过来的那几句：要那一句自己过了才拿走，拿走的同时就在「会了的」最上面（cards.ts 的 fateOf）。从来没错过的照样到日子回来考，不摆出来——摆出来，他收藏的就被淹了。
  * 今天过的那几句，今天还摆着，小签当场换掉，明天才拿走。

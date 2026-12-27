@@ -118,9 +118,11 @@ export const isFull = (learn: Learn, key: string, today: number): boolean => tim
 export function stuck(learn: Learn, key: string): boolean { const xs = all(learn, key), day = xs.at(-1)?.t.day; return xs.some((x) => x.t.day === day && !x.t.ok); }
 
 /** 一句：最近那天过了没有；以前哪天没过 */
-export interface Told { at: string; lane: Lane; /** 放的是哪一句 */ line: string | null; /** 没过的那次考的是什么 */ kind?: Asked; /** 没过的那次是三句里选一句，不是自己说的 */ pick?: boolean; /** 没过的：连着错了几次 */ times: number; ok: boolean; day: number; /** 没过的那天，后来这一句自己又对了：小签照最后一回写，日子还照没过的排 */ mended?: boolean; /** 过了的：上一回没过是哪天。从来没错过的没有 */ was?: number }
+export interface Told { at: string; lane: Lane; /** 放的是哪一句 */ line: string | null; /** 没过的那次考的是什么 */ kind?: Asked; /** 没过的那次是三句里选一句，不是自己说的 */ pick?: boolean; /** 没过的：连着错了几次 */ times: number; ok: boolean; day: number; /** 没过的那天，后来这一句自己又对了：小签照最后一回写，日子还照没过的排 */ mended?: boolean; /** 过了的：上一回没过是哪天。从来没错过的没有 */ was?: number; /** 说的，又对了的那次（换了一天的、当天的都算）：自己说出来的 true，三句里选对的 false。没有那一次的不写 */ aloud?: boolean }
 /** 听懂了他在说什么，只是没答对（はい还是いえ、该怎么回）：不说他「没听懂」。三句里选错了一句的，也是没答对：没让他自己说，不说他「没说出来」 */
 export const answered = (x: Pick<Told, 'lane' | 'kind' | 'pick'>): boolean => (x.lane === 'say' ? !!x.pick : x.lane === 'ear' && (x.kind === 'yes' || x.kind === 'reply'));
+/** 又对了，叫什么：听懂了 ／ 说出来了 ／ 认识了 ／ 答对了（wrong）。说的看又对了的那次：自己说出来的才写说出来了，三句里选对的写答对了；没有那一次、换着说法两天没错才算过的，看以前是怎么没过的。本子的小签和「会了的」都用它 */
+export const wonAs = (x: Pick<Told, 'lane' | 'kind' | 'pick' | 'aloud'>): Lane | 'wrong' => (x.aloud === undefined ? answered(x) : !x.aloud) ? 'wrong' : x.lane;
 /** 说的，是三句里选的，没让他自己说 */
 const chosen = (lane: Lane, t: Pick<Tried, 'how'>): boolean => lane === 'say' && t.how === 'pick';
 /** 他练过的每一句，各是各的：同一问的两种说法，一句懂了不算另一句懂了 */
@@ -130,9 +132,11 @@ export function toldOf(learn: Learn, key: string): Told[] {
     const id = `${lane} ${at}`, had = by.get(id), base = { at, lane, line, day: t.day };
     // 三句里选对，不等于说得出口：自己没说出来的那句，要自己说出来了才算，选对选错都不动它
     if (chosen(lane, t) && had && !had.ok && !had.pick) return;
-    if (!t.ok) { const { mended: _, pick: __, ...same } = had ?? {} as Told, pick = t.how === 'pick' ? { pick: true } : {}; by.set(id, had && !had.ok && had.day === t.day ? { ...same, ...pick, times: had.times + 1 } : { ...pick, ...base, ok: false, times: (had && !had.ok ? had.times : 0) + 1, ...(t.kind ? { kind: t.kind } : {}) }); return; }
+    if (!t.ok) { const { mended: _, pick: __, aloud: ___, ...same } = had ?? {} as Told, pick = t.how === 'pick' ? { pick: true } : {}; by.set(id, had && !had.ok && had.day === t.day ? { ...same, ...pick, times: had.times + 1 } : { ...pick, ...base, ok: false, times: (had && !had.ok ? had.times : 0) + 1, ...(t.kind ? { kind: t.kind } : {}) }); return; }
     // 没过的那天，后来再对也不算；换一天对了才算
-    if (!had) by.set(id, { ...base, ok: true, times: 0 }); else if (!had.ok) by.set(id, t.day > had.day ? { ...base, ok: true, times: 0, was: had.day, ...(had.kind ? { kind: had.kind } : {}), ...(had.pick ? { pick: true } : {}) } : { ...had, mended: true });
+    // 同一天里先选对、后来又自己说出来了的，算说出来了
+    const aloud = lane === 'say' ? { aloud: !chosen(lane, t) || (!!had?.aloud && had.day === t.day) } : {};
+    if (!had) by.set(id, { ...base, ok: true, times: 0 }); else if (had.ok) { if (had.was !== undefined && had.day === t.day) by.set(id, { ...had, ...aloud }); } else by.set(id, t.day > had.day ? { ...base, ok: true, times: 0, was: had.day, ...(had.kind ? { kind: had.kind } : {}), ...(had.pick ? { pick: true } : {}), ...aloud } : { ...had, mended: true, ...aloud });
   };
   for (const { t, lane, at, line } of whole(learn, key)) {
     if (at) mark(lane, at, line, t);
