@@ -84,8 +84,10 @@ export interface DeckView {
   hop: number;
   /** 有一句、一段放不出来，自己跳过去了；stored：没网，跳到了后面存下来的。每跳一次换一个新的，界面拿它说一声 */
   skipped: { what: 'line' | 'clip' | 'stored' } | null;
+  /** 一段放完，正在问第几句（asker 给的）。这时候 ended、told 一直是 true；playing 且 phase 是 rest，就是在倒数 */
+  asking: number | null;
 }
-const CLIP = { clip: null, bad: null, line: 0, round: 1, phase: 'idle', waiting: false, hush: 0, solo: null, ended: false, picked: null, touched: false, told: false, furthest: 0, error: null, offline: false, weak: false, model: false, misses: 0, clean: true } as const;
+const CLIP = { clip: null, bad: null, line: 0, round: 1, phase: 'idle', waiting: false, hush: 0, solo: null, ended: false, picked: null, touched: false, told: false, furthest: 0, error: null, offline: false, weak: false, model: false, misses: 0, clean: true, asking: null } as const;
 const FRESH: DeckView = { src: null, ids: [], at: 0, ...CLIP, playing: false, loading: false, timer: null, fill: false, before: null, visit: 0, hop: 0, skipped: null };
 
 /* ---------- 无声 ---------- */
@@ -118,6 +120,8 @@ const BACK = 1;
 const LAP = 1.4;
 /** 听一件事，一段放完留几秒：再来一遍、换你说、下一段。有「这段常用的」那张卡的，多留一会儿，看得完 */
 const LINGER = 6, READ = 12;
+/** 一段放完问一句：先停一下，再放那一句；放完等他这么多秒，不答就照常往下 */
+const PAUSE = 0.6, WAIT = 15;
 /** 场合至少看这么多秒：他自己点的下一段 ／ 留过那几秒、自己接下去的 */
 const GLANCE = 1, LOOK = 2;
 /** 耳机上的「上一首」：这一段放过这么多秒，回这段开头；不到，去上一段 */
@@ -172,6 +176,12 @@ class Deck {
   private ran = new Set<string>();
   /** 他自己点进来的是哪一处。自己接过去的别的事，只记那件事停在哪，首页的「接着听」不换成它 */
   private own: string | null = null;
+  /** 一段放完，问他第几句；null 不问。播放页装上，离开时拿掉。一段放完一次只叫一次 */
+  asker: ((clip: Clip) => number | null) | null = null;
+  /** 提问的时候：calm 他碰过屏幕，不再倒数；chose 他选了，在等页面叫 answered */
+  private calm = false; private chose = false;
+  /** 这一遍里他自己往后跳过：不是整段放下来的，放完不问 */
+  private jumped = false;
 
   /* ---------- 画面 ---------- */
   subscribe = (f: () => void) => { this.subs.add(f); return () => { this.subs.delete(f); }; };
@@ -183,7 +193,7 @@ class Deck {
   private save(now?: boolean) {
     clearTimeout(this.saveTimer);
     const go = () => {
-      const { src, ids, at, line, ended, before: b } = this.view, id = ids[at]; if (!id || !src) return;
+      const { src, ids, at, ended, before: b } = this.view, line = this.spot(), id = ids[at]; if (!id || !src) return;
       const saved: Saved = { src, id, line, t: Date.now(), ...(ended ? { end: true } : {}), ...(this.peek === id ? { peek: true } : {}), ...(b?.src ? { before: { src: b.src, id: b.ids[b.at], line: b.line, ...(b.end ? { end: true } : {}), ...(b.live ? { live: true } : {}) } } : {}) };
       try { localStorage.setItem(KEY, JSON.stringify(saved)); } catch { /* 存不了，下次从记下的那一处接 */ }
     };
@@ -209,7 +219,7 @@ class Deck {
     }
     const away = () => { this.settle(); this.mark(); this.save(true); };
     addEventListener('pagehide', away);
-    document.addEventListener('visibilitychange', () => { if (document.visibilityState !== 'hidden') return; away(); if (this.view.phase === 'rest' && this.view.playing) this.on(LOOK); });
+    document.addEventListener('visibilitychange', () => { if (document.visibilityState !== 'hidden') return; away(); if (this.view.asking !== null) this.offstage(); else if (this.view.phase === 'rest' && this.view.playing) this.on(LOOK); });
     for (const e of ['online', 'offline']) addEventListener(e, () => this.probe());
     let was = getLearn().prefs;
     watchLearn(() => { const p = getLearn().prefs, old = was; if (p === old) return; was = p; this.apply(old); });
@@ -230,7 +240,7 @@ class Deck {
   open(src: Source, ids: string[], at = 0, o: { line?: number; play?: boolean; aside?: boolean; peek?: boolean } = {}) {
     if (!ids.length) return;
     readyToSay();
-    const v = this.view, before: Before | null = o.aside && v.ids.length && v.bad !== 'missing' ? v.before ?? { src: v.src, ids: v.ids, at: v.at, line: v.line, ...(v.ended ? { end: true } : {}), ...(v.playing ? { live: true } : {}) } : null;
+    const v = this.view, before: Before | null = o.aside && v.ids.length && v.bad !== 'missing' ? v.before ?? { src: v.src, ids: v.ids, at: v.at, line: this.spot(), ...(v.ended ? { end: true } : {}), ...(v.playing ? { live: true } : {}) } : null;
     this.mark(); this.swap(src, ids, before);
     // 先放下旧的那一段，再改放法：反过来的话，停在「轮到你」的那段一看不用等了，自己就接着放
     if (!o.aside && src.by !== 'made') setPrefs({ way: PLAIN });
@@ -250,7 +260,7 @@ class Deck {
     if (b.end) this.set({ ended: true, touched: true, told: true, clean: false, furthest: b.line + 1 });
   };
   /** 离开播放页：点出去听的到此为止，回到原来那一处。原来正放着、刚才也没按停的，接着出声 */
-  leave = () => { const { before, playing, ended } = this.view; this.settle(); this.mark(); if (before) this.goBack({ play: !!before.live && (playing || ended) }); };
+  leave = () => { const { before, playing, ended } = this.view; this.settle(); this.mark(); if (before) this.goBack({ play: !!before.live && (playing || ended) }); else if (this.view.asking !== null) this.offstage(); };
   /** 「接着听」：从停的那句放 */
   resume = () => { if (this.view.before) this.goBack({ play: true }); else if (!this.view.playing) this.toggle(); };
   hasMore = () => this.more();
@@ -276,7 +286,7 @@ class Deck {
     const at = ((i % n) + n) % n, id = this.view.ids[at], me = ++this.serial, hit = isMade(id) ? undefined : this.ready.get(id), { clip: was, touched } = this.view;
     if (was && touched && !o.back && was.id !== id) this.trail = [...this.trail, was.id].slice(-100);
     const first = o.line ?? (o.resume ? this.left.get(id) : undefined) ?? 0;
-    this.all = this.whole = this.paid = 0; this.counted = false; this.then = null; this.held = null; this.wants = !!o.play; this.flowed = !!o.between; this.pos = 0;
+    this.all = this.whole = this.paid = 0; this.counted = false; this.then = null; this.held = null; this.wants = !!o.play; this.flowed = !!o.between; this.pos = 0; this.jumped = false;
     // 没网等到了，还在原来那一句的，不算换了地方
     const moved = was?.id !== id || this.view.line !== first;
     this.set({ ...CLIP, ...(moved ? { visit: this.view.visit + 1 } : {}), at, ...(was?.id === id ? {} : { fill: filling(this.view.src, this.view.ids, at, this.isPast) }), playing: !!o.play, loading: !hit && !!o.play, line: first });
@@ -358,7 +368,7 @@ class Deck {
     this.job = me; this.onTrack = whole;
     this.stopAt = whole && (solo || !flat) ? stopOf(clip.track!.starts, i) : null;
     this.pos = from ?? (whole ? seekOf(clip.track!.starts, i) : 0);
-    this.set({ playing: true, waiting: false, phase: 'line', line: i, round, ended: false, touched: true, error: null, offline: false, hush: 0, model });
+    this.set({ playing: true, waiting: false, phase: 'line', line: i, round, ended: this.view.asking !== null, touched: true, error: null, offline: false, hush: 0, model });
     this.session(); this.clock(true);
     start(me, absolute(`./audio/${whole ? clip.track!.path : clip.lines[i].recording}`), this.pos, this.rate(i));
     if (this.job !== me) return;
@@ -374,7 +384,7 @@ class Deck {
       failed: () => {}, // 手机念的时候会把声音抢走，不算坏了
     };
     this.job = me; this.onTrack = false; this.stopAt = null; this.pos = 0;
-    this.set({ playing: true, loading: false, waiting: false, phase: 'line', line: i, round, ended: false, touched: true, error: null, offline: false, hush: 0, model });
+    this.set({ playing: true, loading: false, waiting: false, phase: 'line', line: i, round, ended: this.view.asking !== null, touched: true, error: null, offline: false, hush: 0, model });
     this.session(); this.clock(true); crowdOff();
     start(me, silence(30), 0, 1);
     // 念假名，免得汉字念错；假名是空的、其实还是汉字的，就照原文念
@@ -382,6 +392,7 @@ class Deck {
     if (off) { this.tongue = off; return; }
     rest(me); this.job = null;
     // 这台设备没有日语声音：跳过这句。一句都放不了，停下
+    if (this.view.asking !== null) { this.unheard(words.now.failed); return; }
     if (solo || clip.lines.every((x) => !x.recording)) { this.set({ solo: null, playing: false, phase: 'idle', error: words.now.failed }); this.clock(false); return; }
     this.lineOver(i, 9);
   }
@@ -392,7 +403,9 @@ class Deck {
       stays: true,
       tick: (t) => mine(() => {
         // 锁屏时一秒多才报一次；真的跳句子会重新开始放，不从这里过
-        const gone = t - this.pos; if (gone > 0 && gone < 4) { this.dead = 0; this.all += gone; if (!this.view.solo) this.whole += gone; }
+        const gone = t - this.pos; if (gone > 0 && gone < 4) this.dead = 0;
+        // 问的时候多放的那一句，不算他听的
+        if (gone > 0 && gone < 4 && this.view.asking === null) { this.all += gone; if (!this.view.solo) this.whole += gone; }
         this.pos = t;
         if (!this.onTrack) return;
         // 定时到了：放完这一句就停
@@ -414,6 +427,7 @@ class Deck {
         const { clip } = this.view;
         if (!this.onTrack && clip?.track && this.byTrack !== clip.id) { this.byTrack = clip.id; this.sing(i, round, undefined, this.view.model); return; }
         crowdOff();
+        if (this.view.asking !== null) { this.unheard(UNLOADED); return; }
         if (this.flows() && !this.view.solo) { this.stall(this.view.at, this.onTrack ? this.view.line : i, this.onTrack); return; }
         this.held = { track: this.onTrack, pos: t }; this.set({ playing: false, loading: false, phase: 'idle', error: UNLOADED }); this.clock(false);
       }),
@@ -424,6 +438,7 @@ class Deck {
   /** 停在半路上：再点就从这里接着放 */
   private halted() { crowdOff(); this.held = { track: this.onTrack, pos: this.pos }; this.set({ playing: false, loading: false }); this.clock(false); this.check(); this.pin(); }
   private lineOver(i: number, round: number) {
+    if (this.view.asking !== null) { this.wait(); return; }
     this.check();
     const { solo } = this.view, c = this.ctx();
     if (solo) {
@@ -461,22 +476,61 @@ class Deck {
     if (play.loop || isMade(this.view.clip!.id)) { this.view.furthest = 0; this.set({ line: 0, round: 1, misses: 0, phase: 'between', hush: LAP, playing: true, model: false }); this.quiet(LAP, () => { if (this.late()) this.doze(); else this.run(enter(this.ctx(), 0), true); }); return; }
     // 点出去听的放完了：原来那一处本来在放，就接着放；本来停着的，停在这里等他返回
     if (before) { if (before.live) this.goBack({ play: true, soft: true }); else this.rest(n); return; }
+    const i = this.asker && play.mode === 'listen' && !this.jumped && this.lingers() ? this.asker(this.view.clip!) : null;
+    if (i !== null && this.view.clip!.lines[i]) { this.ask(i); return; }
     // 一件事都放完了，他就在播放页上：停下，不替他换一件。锁着、切走的，在别的页听着小播放条的，照旧接着放
     if (this.flows() && this.more() && !this.alone()) { if (!this.lingers()) this.on(); else if (this.ahead().done) this.rest(n); else this.linger(n); return; }
     this.rest(n);
   }
   /** 看着播放页、听的是一件事，才留。混着听的、锁着屏的、去了别的页面的，直接接下去 */
   private lingers() { return this.view.src?.by === 'unit' && !document.hidden && location.hash.startsWith('#/play'); }
-  private linger(n: number) {
-    const secs = this.view.clip!.picks?.length ? READ : LINGER; this.drop(); this.then = null; this.held = null;
-    this.set({ playing: true, loading: false, waiting: false, phase: 'rest', ended: true, picked: null, line: n - 1, hush: secs });
+  private linger(n: number, secs = this.view.clip!.picks?.length ? READ : LINGER) {
+    this.drop(); this.then = null; this.held = null;
+    this.set({ playing: true, loading: false, waiting: false, phase: 'rest', ended: true, picked: null, line: n - 1, hush: secs, asking: null });
     this.quiet(secs, () => { if (this.late()) { this.set({ timer: null }); this.rest(n); } else this.on(LOOK); });
   }
-  /** 留着的那几秒里他碰了屏幕：不自己往下接了，停在这儿等他 */
-  still = () => { if (this.view.phase === 'rest') this.rest(this.view.clip!.lines.length); };
+  /** 留着的那几秒里他碰了屏幕：不自己往下接了，停在这儿等他。提问的时候也是：倒数停掉，正放着的那一句放完，题还在 */
+  still = () => { if (this.view.asking !== null) { this.calm = true; if (this.view.phase === 'rest') this.park(); } else if (this.view.phase === 'rest') this.rest(this.view.clip!.lines.length); };
   /** 往下接一段 */
   private on(between: number | true = true) { const x = this.ahead(); this.adopt(x); if (navigator.onLine || isStored(x.ids[x.to])) this.goto(x.to, { play: true, between }); else this.stall(x.to); }
-  private rest(n: number) { this.drop(); this.then = null; this.held = null; this.set({ playing: false, loading: false, waiting: false, phase: 'idle', ended: true, picked: null, line: n - 1, hush: 0 }); this.view.furthest = n; this.clock(false); }
+  private rest(n: number) { this.drop(); this.then = null; this.held = null; this.set({ playing: false, loading: false, waiting: false, phase: 'idle', ended: true, picked: null, line: n - 1, hush: 0, asking: null }); this.view.furthest = n; this.clock(false); }
+
+  /* ---------- 一段放完问一句。题和对错归页面，这里只管声音和等 ---------- */
+  /** 停在第几句。提问的时候 line 指着问的那句，别处要的还是这一段的结尾 */
+  private spot() { const { asking, line, clip } = this.view; return asking === null || !clip ? line : clip.lines.length - 1; }
+  /** 不问的话，这会儿会自己接下一段。这件事放完了、每句都停的，不接 */
+  private flowing() { return this.flows() && this.more() && !this.ahead().done; }
+  private ask(i: number) {
+    this.drop(); this.then = null; this.held = null; this.calm = false;
+    this.set({ playing: true, loading: false, waiting: false, phase: 'gap', ended: true, picked: null, line: i, hush: PAUSE, asking: i });
+    this.quiet(PAUSE, () => { if (this.late()) { this.set({ timer: null }); this.rest(this.view.clip!.lines.length); } else this.single(i); });
+  }
+  /** 那一句放完了：等他答，倒数走完照常往下。碰过屏幕的、后面不自己接的，停着等 */
+  private wait() {
+    crowdOff(); if (this.calm || !this.flowing()) { this.park(); return; }
+    this.set({ solo: null, playing: true, loading: false, phase: 'rest', hush: WAIT });
+    this.quiet(WAIT, () => { if (this.late() || !this.flowing()) { if (this.late()) this.set({ timer: null }); this.rest(this.view.clip!.lines.length); } else this.on(LOOK); });
+  }
+  /** 停声音、停倒数，题还在 */
+  private park() { this.drop(); crowdOff(); this.held = null; this.set({ solo: null, playing: false, loading: false, phase: 'idle', hush: 0, error: null }); this.clock(false); }
+  /** 问的那一句放不出来：他没碰过的，不问了，照常往下；他自己点的，照实说，题还在 */
+  private unheard(error: string) {
+    const n = this.view.clip!.lines.length; this.set({ solo: null });
+    if (this.calm) { this.set({ playing: false, loading: false, error }); this.clock(false); } else if (this.flowing()) this.linger(n); else this.rest(n);
+  }
+  /** 收掉这一题，停着。正放着那一句的，让它放完 */
+  private shut() { const { solo, playing, clip } = this.view; if (solo && playing) this.set({ asking: null }); else this.rest(clip!.lines.length); }
+  /** 锁屏、去了别的页：不问了。没碰过的马上接下一段；他已经选了的，等页面叫 answered 再接 */
+  private offstage() { const { chose } = this; if (this.view.playing && !this.calm && this.flowing()) { this.on(LOOK); return; } this.shut(); this.chose = chose; }
+  /** 问的那一句再放一遍，放完重新倒数（碰过屏幕的不倒数） */
+  replayAsked = () => { const { asking } = this.view; if (asking === null) return; this.awake(); this.single(asking); };
+  /** 他选了一个：停声音、停倒数，等页面叫 answered。这中间页面可以自己放一句别的说法 */
+  holdAsk = () => { if (this.view.asking === null) return; this.calm = true; this.park(); this.chose = true; };
+  /** 答完了。flow：过几秒自己接下一段；不然停着等他点。题已经收掉了的（他点了下一段），什么都不做 */
+  answered = (flow: boolean) => {
+    if (this.view.asking === null && !this.chose) return;
+    if (!flow || !this.flowing()) this.shut(); else if (this.lingers()) this.linger(this.view.clip!.lines.length, LINGER); else this.on(LOOK);
+  };
   private late() { return typeof this.view.timer === 'number' && Date.now() >= this.view.timer; }
 
   /** 放一段无声，放完做 then */
@@ -495,7 +549,7 @@ class Deck {
   private stall(to: number, line = 0, track = true) {
     const n = this.view.ids.length, at = ((to % n) + n) % n, me = ++this.serial, since = Date.now(), id = this.view.ids[at], key = `${id}/${track ? '' : line}`;
     this.stuck = { key, n: this.stuck.key === key ? this.stuck.n + 1 : 0 }; this.wants = true;
-    this.set({ playing: true, loading: false, offline: true, weak: navigator.onLine, error: null, phase: 'idle', waiting: false, hush: 0 });
+    this.set({ playing: true, loading: false, offline: true, weak: navigator.onLine, error: null, phase: 'idle', waiting: false, hush: 0, asking: null });
     const mine = () => me === this.serial && this.view.offline, whole = () => straight(this.how(), { track: { path: '', starts: [] } });
     let looked = false, busy = false;
     /** 真的连不上：找后面存下来的 */
@@ -535,7 +589,7 @@ class Deck {
     this.gone = this.dead = 0; this.drop(); this.set({ playing: false, offline: false, error: UNLOADED }); this.clock(false);
   }
   /** 放下现在的声音，不改画面 */
-  private drop() { const j = this.job; this.job = null; if (j) rest(j); this.quit(); }
+  private drop() { const j = this.job; this.job = null; this.chose = false; if (j) rest(j); this.quit(); }
   private crowd() { const { clip } = this.view; if (clip?.noise === 1 && getLearn().prefs.noise) crowdOn(clip.lv); else crowdOff(); }
 
   /* ---------- 按钮 ---------- */
@@ -544,6 +598,8 @@ class Deck {
     const v = this.view; if (!v.clip) { if (v.ids.length && !v.playing) this.reload(); else if (v.playing) this.pause(); return; }
     if (v.playing) { this.pause(); return; }
     this.awake();
+    // 问的那一句还没放完就停了的（按了停、来电话、没读到），先把它放完
+    if (v.asking !== null && (v.phase === 'line' || v.phase === 'gap')) { this.single(v.asking); return; }
     if (v.ended) { if (this.more() && !v.before && !this.how().play.loop) this.on(GLANCE); else this.restart(); return; }
     if (!v.touched) { this.playFrom(v.line); return; }
     if (this.held && v.phase === 'line') { const { track, pos } = this.held; this.held = null; if (v.solo) this.set({ solo: { ...v.solo, go: true } }); if (track === this.byWhole(v.clip)) this.sing(v.line, v.round, pos, v.model); else this.sing(v.line, v.round, undefined, v.model); return; }
@@ -558,6 +614,8 @@ class Deck {
   /** 停着的时候定时已经过了：这会儿他又来放，那个定时不算了 */
   private awake() { if (!this.view.playing && this.late()) this.set({ timer: null }); }
   pause = () => {
+    // 去了「复述」「和文桑聊」：题不留着
+    if (this.view.asking !== null && !location.hash.startsWith('#/play')) { this.rest(this.view.clip!.lines.length); return; }
     if (!this.view.playing) return;
     if (this.view.phase === 'rest') { this.still(); return; }
     const j = this.job; this.wants = false;
@@ -569,12 +627,13 @@ class Deck {
   /** 从第 i 句开始，照现在的放法往下放 */
   playFrom = (i: number) => {
     const { clip } = this.view; if (!clip) return;
-    this.awake();
-    this.drop(); this.set({ solo: null, hop: this.view.hop + 1 });
+    this.awake(); this.jumped = i > 0 && (this.jumped || this.view.ended || i > Math.max(this.view.furthest, this.view.line));
+    this.drop(); this.set({ solo: null, asking: null, hop: this.view.hop + 1 });
     this.run(enter(this.ctx(), Math.max(0, Math.min(clip.lines.length - 1, i))));
   };
   /** 只放第 i 句，放完停着。这一段已经放完了的，放完还回到结尾 */
-  only = (i: number, o: Omit<Solo, 'line'> = {}) => { const { clip, ended, solo } = this.view; if (!clip?.lines[i]) return; if (ended || solo?.end) o = { ...o, end: true }; this.drop(); this.then = null; this.flowed = false; this.set({ solo: { line: i, ...o } }); this.sing(i, 1); };
+  only = (i: number, o: Omit<Solo, 'line'> = {}) => { const { clip, ended, solo } = this.view; if (!clip?.lines[i]) return; if (ended || solo?.end) o = { ...o, end: true }; if (i > Math.max(this.view.furthest, this.view.line)) this.jumped = true; if (this.view.asking !== null) this.set({ asking: null }); this.single(i, o); };
+  private single(i: number, o: Omit<Solo, 'line'> = { end: true }) { this.drop(); this.then = null; this.flowed = false; this.set({ solo: { line: i, ...o } }); this.sing(i, 1); }
   /**
    * 「没听懂」：停住，把那一句慢放一遍，放完停着；再点「放」从那句后面接着走。连着按，还是那一句，从头再慢放。
    * 返回说的是哪一段的第几句，字露到哪由界面管（missed.ts 里写着怎么认是哪一句）
@@ -582,22 +641,23 @@ class Deck {
   lost = (): { clip: Clip; line: number; /** 慢放一遍大约几秒 */ secs: number } | null => {
     const v = this.view; if (!v.clip) return null;
     const { lines, track } = v.clip, pos = this.held?.pos ?? this.pos, secs = (this.onTrack && track ? pos - track.starts[v.line] : pos) / this.rate(v.line);
-    const again = v.phase === 'between' && v.told, line = missed({ lines, line: v.line, phase: v.solo ? 'idle' : v.phase, secs, flowed: this.flowed && !v.model, again }), c = this.ctx();
+    const again = v.phase === 'between' && v.told, line = v.asking ?? missed({ lines, line: v.line, phase: v.solo ? 'idle' : v.phase, secs, flowed: this.flowed && !v.model, again }), c = this.ctx();
     // 放完以后接着做什么：轮到你说的还是轮到你；停着等他点的照旧；不然就是下一句
     const o: Omit<Solo, 'line'> = v.solo ? { then: v.solo.then, ...(v.solo.end ? { end: true } : {}) } : v.ended ? { end: true } : v.phase === 'turn' ? { then: enter(c, v.line) } : !v.playing && this.then ? { then: this.then } : { then: again ? enter(c, 0) : follow(c, line) };
-    this.set({ solo: null, misses: v.misses + 1, clean: false }); const rate = slowly(this.rate(line)); this.only(line, { ...o, rate });
+    if (v.asking !== null) this.calm = true;
+    this.set({ solo: null, misses: v.misses + 1, clean: false }); const rate = slowly(this.rate(line)); this.single(line, { ...o, rate });
     return { clip: v.clip, line, secs: this.len(v.clip, line) };
   };
   /** 上一句。这句放了一会儿了，或者已经放完、停着等他点，先回这句开头：多半是刚才没听清。第一句再往前，是上一段的最后一句 */
   back = () => {
-    const { line, phase, clip, touched, told, ended } = this.view; if (!clip) return;
+    const { phase, clip, touched, told, ended } = this.view, line = this.spot(); if (!clip) return;
     if (phase === 'between' && told) { this.playFrom(clip.lines.length - 1); return; }
     const pos = this.held?.pos ?? this.pos, from = this.onTrack && clip.track ? pos - clip.track.starts[line] : pos;
     const again = touched && (ended || phase === 'gap' || phase === 'echo' || phase === 'idle' || (phase === 'line' && from > BACK));
     if (again || line) this.playFrom(again ? line : line - 1); else this.prev(1e6);
   };
   /** 还有下一句可以去 */
-  hasNext = () => { const { clip, line } = this.view; return !!clip && (line + 1 < clip.lines.length || this.how().play.loop || this.more()); };
+  hasNext = () => { const { clip } = this.view, line = this.spot(); return !!clip && (line + 1 < clip.lines.length || this.how().play.loop || this.more()); };
   /** 下一句。停着等的时候，就是「好了，走」。最后一句再往后，是下一段 */
   forward = () => {
     const { line, clip, phase, waiting, ended, hop } = this.view; if (!clip || !this.hasNext()) return;
@@ -612,11 +672,12 @@ class Deck {
   unhold = () => {
     if (this.holds) this.holds--; const k = this.kept; if (this.holds || !k) return;
     this.kept = null; if (this.view.playing || this.view.clip?.id !== k.id) return;
-    if (k.solo) this.only(k.line, k.solo); else this.playFrom(k.line);
+    if (this.view.asking !== null) this.replayAsked(); else if (k.solo) this.only(k.line, k.solo); else this.playFrom(k.line);
   };
   /** 怎么放、多快变了：马上生效，正在放的那句不断 */
   private apply(old: Prefs) {
     const { clip, playing, line, round, waiting, phase, solo, hush } = this.view, now = getLearn().prefs; if (!clip) return;
+    if (this.view.asking !== null && now.way !== old.way) { this.rest(clip.lines.length); return; }
     // 单独放着一句的时候换了放法：放完以后往下走的，也照新的来
     if (now.way !== old.way && solo?.then && solo.then.do !== 'end') { solo.then = enter(this.ctx(), solo.then.line); }
     if (this.job && phase === 'line') { setRate(this.job, this.rate(line)); this.crowd(); if (this.onTrack && !solo) this.stopAt = straight(this.ctx(), clip) ? null : stopOf(clip.track!.starts, line); return; }

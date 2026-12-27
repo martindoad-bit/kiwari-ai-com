@@ -108,3 +108,106 @@ it('留多久：有「这段常用的」那张卡的十二秒，没有的六秒�
   const a = await load(); location.hash = '#/play'; await begin(a); location.hash = '#/play'; hear(a); expect([a.deck.view.phase, a.deck.view.hush]).toEqual(['rest', 12]); a.deck.still(); expect([a.deck.view.playing, a.deck.view.ended]).toEqual([false, true]);
   const clip = a.deck.view.clip!; a.deck.view = { ...a.deck.view, clip: { ...clip, picks: [] } }; hear(a); expect(a.deck.view.hush).toBe(6);
 });
+
+/* ---------- 一段放完问一句（裁决 106） ---------- */
+/** 装上提问，问第 i 句；播到 1.1-01 整段放完，正停在问之前的那一下 */
+async function asked(a: App, { i = 2 as number | null, clip = '1.1-01', id = '' } = {}) {
+  const asker = vi.fn((c: { id: string }) => (id && c.id !== id ? null : i)); location.hash = '#/play'; a.playUnit('1.1', { clip }); await settle(); a.deck.asker = asker; over(); return asker;
+}
+const see = (a: App) => { const v = a.deck.view; return [v.asking, v.phase, v.playing, v.ended]; };
+/** 问的那一句放到了头（整段录音里的一截） */
+const said = (a: App) => { const { clip, line } = a.deck.view, s = clip!.track!.starts; audio().open(); if (line + 1 < s.length) { audio().currentTime = s[line + 1] - .1; audio().run(0); } else audio().finish(); };
+/** 问完了，正在倒数 */
+const counting = async (a: App, o?: Parameters<typeof asked>[1]) => { const f = await asked(a, o); over(); said(a); expect(see(a)).toEqual([o?.i ?? 2, 'rest', true, true]); return f; };
+/** 这件事只剩这一段：放完就 done */
+const last = async (a: App) => { const { pileOf } = await import('./list'), all = pileOf('1.1', 'easy'), id = all.at(-1)!; a.store.update((l) => ({ ...l, clips: Object.fromEntries(all.filter((x) => x !== id).map((x) => [x, { heard: 1, at: 1 }])) })); return id; };
+const hide = (on = true) => { Object.assign(document, { hidden: on, visibilityState: on ? 'hidden' : 'visible' }); document.dispatchEvent(new Event('visibilitychange')); };
+/** 另开一个 App：同一条测试里要从头来几次的 */
+const fresh = () => { for (const x of apps.splice(0)) { x.deck.clear(); x.store.flush(); } vi.resetModules(); box.clear(); FakeAudio.all = []; Object.assign(document, { hidden: false, visibilityState: 'visible' }); return load(); };
+const REST = [null, 'idle', false, true];
+
+it('放完一段：停一下，那一句原速再放一遍，倒数十五秒，不答就接下一段；只叫一次；全程一个 <audio>', async () => {
+  const a = await load(), f = await asked(a), v = () => a.deck.view; expect([...see(a), v().told, v().line, v().hush]).toEqual([2, 'gap', true, true, true, 2, .6]); expect(audio().src).toMatch(/^blob:/);
+  over(); expect([...see(a), v().told]).toEqual([2, 'line', true, true, true]); expect(audio().src).toMatch(/1\.1-01\.mp3$/); audio().open(); expect(audio().currentTime).toBeCloseTo(v().clip!.track!.starts[2] - .05); expect(audio().playbackRate).toBe(1);
+  said(a); expect([...see(a), v().hush, v().told]).toEqual([2, 'rest', true, true, 15, true]); expect(audio().src).toMatch(/^blob:/);
+  over(); await settle(); expect([see(a)[0], v().phase, v().playing, v().ended]).toEqual([null, 'between', true, false]); expect(now(a)).not.toBe('1.1-01'); expect(f).toHaveBeenCalledTimes(1); expect(f.mock.calls[0][0].id).toBe('1.1-01'); expect(FakeAudio.all.filter((x) => /1\.1-01|^blob/.test(x.src)).length).toBeLessThanOrEqual(1);
+});
+it('问的是最后一句也一样；照他拨的快慢', async () => { const a = await load(); a.store.setPrefs({ pace: 'fast' }); await asked(a, { i: 4 }); over(); expect(audio().playbackRate).toBeCloseTo(1.2); said(a); expect(see(a)).toEqual([4, 'rest', true, true]); });
+it('不该问的都不叫', async () => {
+  const ask = async (set: (a: App) => void | Promise<void>) => { const a = await fresh(), f = vi.fn(() => 2); location.hash = '#/play'; a.playUnit('1.1', { clip: '1.1-01' }); await settle(); a.deck.asker = f; await set(a); over(); expect(a.deck.view.asking).toBeNull(); return f.mock.calls.length; };
+  const way = (a: App, p: object) => a.store.setPrefs({ way: a.steps.wayOf({ mode: 'listen', stop: false, loop: false, ...p }) });
+  expect({
+    锁屏: await ask(() => { Object.assign(document, { hidden: true }); }), 别的页: await ask(() => { location.hash = '#/'; }), 循环: await ask((a) => way(a, { loop: true })), 放完这段停: await ask((a) => a.deck.setTimer('clip')), 定时到了: await ask((a) => a.deck.setTimer(Date.now() - 1)),
+    跟读: await ask((a) => { way(a, { mode: 'echo' }); a.deck.playFrom(4); }), 随便听听: await ask(async (a) => { a.playMix(1); await settle(); }), 点出去听的: await ask(async (a) => { a.playClip('1.1-03'); await settle(); }), 自己跳到最后一句: await ask((a) => a.deck.playFrom(4)), 装了又拿掉: await ask((a) => { a.deck.asker = null; }),
+  }).toEqual({ 锁屏: 0, 别的页: 0, 循环: 0, 放完这段停: 0, 定时到了: 0, 跟读: 0, 随便听听: 0, 点出去听的: 0, 自己跳到最后一句: 0, 装了又拿掉: 0 });
+});
+it('没有能问的（null）：跟现在一样留几秒', async () => { const a = await load(), f = await asked(a, { i: null }); expect([...see(a), a.deck.view.hush]).toEqual([null, 'rest', true, true, 12]); expect(f).toHaveBeenCalledTimes(1); });
+it('从停的那句接着听、往回退过的，放完也问', async () => {
+  const a = await load(), f = vi.fn(() => 2); await begin(a, 3); location.hash = '#/play'; a.deck.asker = f; a.deck.playFrom(2); over(); expect([f.mock.calls.length, a.deck.view.asking]).toEqual([1, 2]);
+});
+it('再放一遍：放完重新倒数；碰过屏幕的，放完停着', async () => {
+  const a = await load(), f = await counting(a); a.deck.replayAsked(); expect(see(a)).toEqual([2, 'line', true, true]); said(a); expect([...see(a), a.deck.view.hush]).toEqual([2, 'rest', true, true, 15]);
+  a.deck.still(); expect([...see(a), a.deck.view.hush]).toEqual([2, 'idle', false, true, 0]); expect(audio().playing).toBe(false); a.deck.replayAsked(); said(a); expect(see(a)).toEqual([2, 'idle', false, true]); expect(f).toHaveBeenCalledTimes(1);
+});
+it('那一句正放着就碰了屏幕：声音不断，放完不倒数', async () => { const a = await load(); await asked(a); a.deck.still(); expect(see(a)[2]).toBe(true); over(); a.deck.still(); expect(audio().paused).toBe(false); said(a); expect(see(a)).toEqual([2, 'idle', false, true]); });
+it('按停、来电话：再按放，把那一句放完；停着的再按放，去下一段', async () => {
+  const a = await load(); await asked(a); a.deck.pause(); expect(see(a)).toEqual([2, 'gap', false, true]); a.deck.toggle(); expect(see(a)).toEqual([2, 'line', true, true]); audio().open(); audio().pause(); audio().dispatchEvent(new Event('pause')); expect(see(a)).toEqual([2, 'line', false, true]);
+  a.deck.toggle(); said(a); expect(see(a)).toEqual([2, 'rest', true, true]); a.deck.pause(); expect(see(a)).toEqual([2, 'idle', false, true]); a.deck.toggle(); await settle(); expect([a.deck.view.asking, now(a) !== '1.1-01', a.deck.view.playing]).toEqual([null, true, true]);
+});
+it('没听懂：说的是问的那句，慢放，放完停着，题还在；页面收题的时候，慢放不断', async () => {
+  const a = await load(); await counting(a); const x = a.deck.lost(); expect([x!.line, x!.clip.id, a.deck.view.misses]).toEqual([2, '1.1-01', 1]); expect(audio().playbackRate).toBeCloseTo(.8); said(a); expect(see(a)).toEqual([2, 'idle', false, true]); a.deck.answered(false); expect(see(a)).toEqual(REST);
+  const b = a.deck; b.restart(); over(); over(); b.lost(); b.answered(false); audio().open(); expect([...see(a), audio().playing]).toEqual([null, 'line', true, true, true]); said(a); expect(see(a)).toEqual(REST);
+});
+it('选了一个：声音、倒数都停；页面自己放一句别的说法，两边不抢；放完叫 answered(true)，六秒后接下一段', async () => {
+  const a = await load(), { stopOthers } = await import('../audio/engine'); await counting(a); a.deck.holdAsk(); expect(see(a)).toEqual([2, 'idle', false, true]); expect(audio().paused).toBe(true); const ok = a.one.playOne('x.mp3', { key: 'k' }); expect(audio().src).toMatch(/x\.mp3$/);
+  a.deck.still(); audio().open(); expect(audio().playing).toBe(true); expect(see(a)).toEqual([2, 'idle', false, true]); audio().finish(); expect(await ok).toBe(true); a.deck.answered(true); expect([...see(a), a.deck.view.hush]).toEqual([null, 'rest', true, true, 6]);
+  stopOthers(); a.deck.answered(true); expect(a.deck.view.hush).toBe(6); over(); expect([a.deck.view.phase, now(a) !== '1.1-01']).toEqual(['between', true]);
+});
+it('那一句还没放完就选了：停住，不会自己又响', async () => { const a = await load(); await asked(a); over(); a.deck.holdAsk(); expect([...see(a), audio().paused]).toEqual([2, 'idle', false, true, true]); a.deck.answered(false); expect(see(a)).toEqual(REST); });
+it('别的说法还在放，他点了下一段：晚到的 answered 不算数', async () => {
+  const a = await load(); await counting(a); a.deck.holdAsk(); const ok = a.one.playOne('x.mp3', { key: 'k' }); a.deck.next(); await settle(); expect(await ok).toBe(false); const v = a.deck.view; a.deck.answered(true); expect(a.deck.view).toBe(v); expect(v.asking).toBeNull();
+});
+it('选了以后锁屏：题收掉，别的说法照放；放完叫 answered(true)，马上接下一段', async () => {
+  const a = await load(); await counting(a); a.deck.holdAsk(); const ok = a.one.playOne('x.mp3', { key: 'k' }); audio().open(); hide(); expect(see(a)).toEqual(REST); expect(audio().playing).toBe(true); audio().finish(); await ok; a.deck.answered(true); await settle(); expect([a.deck.view.playing, a.deck.view.phase, now(a) !== '1.1-01']).toEqual([true, 'between', true]);
+});
+it.each(['停一下的时候', '那一句放着', '倒数中'])('%s锁屏、去别的页：题收掉，马上接下一段', async (when) => {
+  for (const go of [() => hide(), (a: App) => { location.hash = '#/unit/1.1'; a.deck.leave(); }]) {
+    const a = await fresh(); const f = await asked(a); if (when !== '停一下的时候') over(); if (when === '倒数中') said(a); go(a); await settle(); expect([a.deck.view.asking, a.deck.view.phase, a.deck.view.playing, now(a) !== '1.1-01']).toEqual([null, 'between', true, true]); expect(f).toHaveBeenCalledTimes(1);
+  }
+});
+it('碰过屏幕停着的，锁屏、去别的页、去复述：收掉，不出声', async () => {
+  for (const go of [() => hide(), (a: App) => { location.hash = '#/'; a.deck.leave(); }, (a: App) => { location.hash = '#/tell/1.1-01'; a.deck.pause(); }]) { const a = await fresh(); await counting(a); a.deck.still(); go(a); expect(see(a)).toEqual(REST); expect(now(a)).toBe('1.1-01'); }
+});
+it('定时到了：倒数走完就停，不接；停一下的时候到的，不再放那一句', async () => {
+  const a = await load(); await counting(a); a.deck.setTimer(Date.now() - 1); over(); expect([...see(a), a.deck.view.timer]).toEqual([...REST, null]);
+  a.deck.restart(); over(); a.deck.setTimer(Date.now() - 1); over(); expect([...see(a), a.deck.view.timer]).toEqual([...REST, null]);
+});
+it('那一句读不到：不问了，照常留几秒往下；他自己点的，照实说，题还在，再按放就再试', async () => {
+  const broken = () => { Object.assign(audio(), { error: {} }); audio().dispatchEvent(new Event('error')); Object.assign(audio(), { error: null }); };
+  const a = await load(); await asked(a); over(); broken(); expect([...see(a), a.deck.view.error]).toEqual([null, 'rest', true, true, null]);
+  a.deck.restart(); over(); over(); said(a); a.deck.still(); a.deck.replayAsked(); broken(); expect(see(a)).toEqual([2, 'line', false, true]); expect(a.deck.view.error).toBeTruthy(); a.deck.toggle(); expect([...see(a), a.deck.view.error]).toEqual([2, 'line', true, true, null]);
+});
+it('断着网倒数完：题收掉，等网；断着网点下一段也是', async () => {
+  for (const go of [over, (a: App) => a.deck.next()]) { vi.stubGlobal('navigator', { onLine: true }); const a = await fresh(); await counting(a); vi.stubGlobal('navigator', { onLine: false }); go(a); expect([a.deck.view.asking, a.deck.view.offline]).toEqual([null, true]); }
+});
+it('这件事放完了：问，不倒数，停着等；答对了也停着，不替他换一件', async () => {
+  const a = await load(), id = await last(a), f = await asked(a, { clip: id, i: 0 }); expect(a.deck.ahead().done).toBe(true); over(); said(a); expect(see(a)).toEqual([0, 'idle', false, true]); a.deck.replayAsked(); said(a); expect(see(a)).toEqual([0, 'idle', false, true]); a.deck.holdAsk(); a.deck.answered(true); expect(see(a)).toEqual(REST); expect([now(a), f.mock.calls.length]).toEqual([id, 1]);
+});
+it('每句停一下：问，不倒数，答完停着', async () => { const a = await load(), f = vi.fn(() => 2); location.hash = '#/play'; await begin(a); a.store.setPrefs({ way: a.steps.wayOf({ mode: 'listen', stop: true, loop: false }) }); location.hash = '#/play'; a.deck.asker = f; a.deck.playFrom(0); for (let i = 0; i < 4; i++) { over(); expect(a.deck.view.waiting).toBe(true); a.deck.forward(); } over(); expect(a.deck.view.asking).toBe(2); over(); said(a); expect(see(a)).toEqual([2, 'idle', false, true]); a.deck.answered(true); expect(see(a)).toEqual(REST); });
+it('再来一遍、上一句、点别的句子、换放法、点列表：题都收掉；再来一遍放完再问一次', async () => {
+  const a = await load(), f = await counting(a); a.deck.restart(); expect(see(a)).toEqual([null, 'line', true, false]); over(); expect([a.deck.view.asking, f.mock.calls.length]).toEqual([2, 2]);
+  a.deck.back(); expect([...see(a), a.deck.view.line]).toEqual([null, 'line', true, false, 4]); over(); expect([see(a)[0], a.deck.view.phase, f.mock.calls.length]).toEqual([null, 'rest', 2]);
+  a.deck.restart(); over(); over(); a.deck.only(0); expect([see(a)[0], a.deck.view.solo]).toEqual([null, { line: 0, end: true }]); said(a); expect([...see(a), a.deck.view.picked]).toEqual([...REST, 0]);
+  a.deck.restart(); over(); over(); mode(a, 'role'); expect(see(a)).toEqual(REST); mode(a, 'listen');
+  a.deck.restart(); over(); over(); a.deck.jump(2); await settle(); expect([see(a)[0], a.deck.view.playing]).toEqual([null, true]); expect(f).toHaveBeenCalledTimes(5);
+});
+it('提问时点开一个词再关上：那一句重放，题还在', async () => { const a = await load(); await asked(a); over(); a.deck.hold(); expect(see(a)).toEqual([2, 'line', false, true]); a.deck.unhold(); expect(see(a)).toEqual([2, 'line', true, true]); });
+it('提问时点出去听一段例句：回来停在这一段的结尾，没有半截的题', async () => { const a = await load(); await counting(a); a.deck.still(); a.playClip('1.1-03'); await settle(); expect([a.deck.view.asking, a.deck.view.before!.line]).toEqual([null, 4]); a.deck.goBack({ play: false }); await settle(); expect([...see(a), now(a)]).toEqual([...REST, '1.1-01']); });
+it('记账不变：几遍、停在哪、几秒，问跟不问一个样；关掉再开也没有半截的题', async () => {
+  const count = async (ask: boolean) => {
+    const a = await fresh(); location.hash = '#/play'; a.playUnit('1.1', { clip: '1.1-01' }); await settle(); a.deck.asker = ask ? () => 2 : null; audio().open(); for (let i = 0; i < 6; i++) audio().run(2); audio().finish();
+    if (ask) { over(); audio().open(); for (let i = 0; i < 2; i++) audio().run(1); said(a); a.deck.replayAsked(); audio().open(); audio().run(1); audio().run(.9); said(a); }
+    dispatchEvent(new Event('pagehide')); const q = JSON.parse(box.get('kiwari.queue')!) as { line: number; end?: boolean }, l = a.store.getLearn(), out = { clips: { ...l.clips['1.1-01'], at: 0 }, stay: { ...l.stays['1.1'], at: 0 }, days: l.days, q: [q.line, q.end] }; return out;
+  };
+  const no = await count(false), yes = await count(true); expect(yes).toEqual(no); expect(no.clips.heard).toBe(1); expect(no.q).toEqual([4, true]);
+});
