@@ -18,7 +18,8 @@ const t = play.menu;
 /** 只看中文的那一档没有了，以前拨在那儿的当成两样都看 */
 export const showNow = (s: Show) => (s === 'cn' ? 'zh' : s);
 const SHOWS = ['none', 'ja', 'zh'] as const;
-export const nextShow = (s: Show) => { coverAll(); setPrefs({ show: SHOWS[(SHOWS.indexOf(showNow(s)) + 1) % 3] }); };
+const setShow = (show: Show) => { coverAll(); setPrefs({ show }); };
+export const nextShow = (s: Show) => setShow(SHOWS[(SHOWS.indexOf(showNow(s)) + 1) % 3]);
 
 export const Switch = ({ on, name, icon: Icon, onClick }: { on: boolean; name: string; icon?: LucideIcon; onClick(): void }) => (
   <button type="button" className="li pm-row" role="switch" aria-checked={on} onClick={onClick}>{Icon ? <Icon size={22} aria-hidden="true" /> : null}<b className="grow">{name}</b><i className="pm-sw" aria-hidden="true" /></button>
@@ -35,7 +36,7 @@ export function TextPanel({ onClose }: { onClose(): void }) {
   return (
     <div className="pm-out" onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}>
       <div className="box pm-text" role="dialog" aria-label={play.text.name} tabIndex={-1} ref={box}>
-        <Seg label={play.text.name} value={showNow(prefs.show)} options={SHOWS.map((s) => ({ v: s, name: play.text[s] }))} onPick={(show) => { coverAll(); setPrefs({ show }); }} />
+        <Seg label={play.text.name} value={showNow(prefs.show)} options={SHOWS.map((s) => ({ v: s, name: play.text[s] }))} onPick={setShow} />
         {/* 只有开关本身能点：想点外面关掉的人，碰到这一行不会把读音弄没 */}
         <div className="li pm-row pm-kana"><b className="grow">{play.text.kana}</b><button type="button" role="switch" aria-checked={prefs.kana} aria-label={play.text.kana} onClick={() => setPrefs({ kana: !prefs.kana })}><i className="pm-sw" aria-hidden="true" /></button></div>
       </div>

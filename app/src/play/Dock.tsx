@@ -14,7 +14,6 @@ import { thing } from '../world/things';
 import { deck, type DeckView } from './deck';
 import { turnFor } from './level';
 import { hasBoth, isMade, unitAt } from './list';
-import { lostNow } from './lost';
 import { atEnd, nowOf, type Main } from './now';
 import { MODES, playOf, wayOf, type Mode, type Play as How } from './steps';
 import './Dock.css';
@@ -28,7 +27,9 @@ let stops = false;
 export const setHow = (p: Partial<How>) => { const old = playOf(getLearn().prefs.way); if (old.mode === 'listen') stops = old.stop; setPrefs({ way: wayOf({ ...old, ...(p.mode === 'listen' && old.mode !== 'listen' ? { stop: stops } : {}), ...p }) }); };
 export const setMode = (mode: Mode) => setHow({ mode });
 
-export default function Dock({ v, note }: { v: DeckView; /** 自己跳过去了：说一声，过一会儿自己没有 */ note: string }) {
+/** 一段放完问的那一句（After.tsx）。asking 还没答完；onLost 「没听懂」；onNext 往下走，答满五句的先去看小结 */
+interface Asked { asking: boolean; streak: number; wrong: boolean; onLost(): void; onNext(go: () => void): void }
+export default function Dock({ v, note, ask }: { v: DeckView; /** 自己跳过去了：说一声，过一会儿自己没有 */ note: string; ask: Asked }) {
   const { prefs } = useLearn(), { clip } = v, how = playOf(prefs.way), hands = !!clip && isMade(clip.id), /** 广播、通知：里面没有「你」的话，「换你说」点了什么也不会发生，不摆 */ alone = !!clip && !clip.lines.some((l) => l.isMe), now = nowOf(v, deck.hasNext()), main = MAIN[now.main], word = now.main === 'said', said = now.note || note;
   return (
     <footer className="pl-dock">
@@ -41,8 +42,8 @@ export default function Dock({ v, note }: { v: DeckView; /** 自己跳过去了�
           {v.timer !== null ? <IconBtn label={play.menu.timer} aria-pressed onClick={() => deck.setTimer(null)}><AlarmClock size={19} /></IconBtn> : null}
         </div>
         {/* 两套按钮换过来的时候，绿的换了意思的时候，都等一等再接点按。「没听懂」不等：两套里位置、意思都一样，人又常常慢半拍才按 */}
-        {atEnd(v) ? <End v={v} how={how} /> : <><div className="pl-keys">
-          <Btn small disabled={!clip} onClick={lostNow}>{common.names.lost}</Btn>
+        {atEnd(v) ? <End v={v} how={how} ask={ask} /> : <><div className="pl-keys">
+          <Btn small disabled={!clip} onClick={ask.onLost}>{common.names.lost}</Btn>
           <Settle>
             <IconBtn up label={common.prevLine} disabled={!clip} onClick={deck.back}><StepBack size={23} fill="currentColor" /></IconBtn>
             {/* 还在读、正在放，点下去都是停，算一个意思 */}
@@ -67,24 +68,25 @@ const Ring = ({ secs }: { secs: number }) => <i className="push" style={{ '--ms'
  * 一段放完：「没听懂」还在原来的地方，说的是刚放完的；右边是绿的「下一段」，底下是再来一遍、换你说。
  * 听一件事的时候，「下一段」上有一圈在走，走完自己接下去（deck 里的 linger）。
  * 中间有时多一个「容易点」「难一点」（level.ts）：点了就是拨那个开关，马上从那一堆里放起，后面一直是那一堆。
+ * 正在问一句的时候（After.tsx）也是这一排，那一圈就是等他答的倒数；中间那个不出，答完再说。
  * 拨着的这一堆一段不剩了，这件事就放完了：绿的是练一练，下一件写在旁边，不自己接。循环开着、后面没有了的，绿的是「再来一遍」。
  */
-function End({ v, how }: { v: DeckView; how: How }) {
+function End({ v, how, ask }: { v: DeckView; how: How; ask: Asked }) {
   const t = play.end, clip = v.clip!, { level } = useLearn().prefs, role = how.mode === 'role', two = clip.lines.some((l) => l.isMe);
   const more = !v.before && deck.hasMore(), step = deck.ahead(), done = !v.before && step.done, unit = unitAt(v.src, v.ids, v.at), after = unitAt(step.src, step.ids, step.to), to = done && more && after !== unit ? after : null;
-  const main = greenOf(v, how), turn = v.before || !hasBoth(unit) ? null : turnFor({ level, misses: v.misses, clean: v.clean, done });
+  const main = greenOf(v, how), turn = v.before || ask.asking || !hasBoth(unit) ? null : turnFor({ level, misses: v.misses, done, streak: ask.streak, wrong: ask.wrong }), onward = () => ask.onNext(deck.next);
   const as = (m: Mode) => () => { setMode(m); deck.restart(); };
   const again = <Btn key="again" onClick={deck.restart}><RotateCcw size={20} aria-hidden="true" />{t.again}</Btn>;
-  const next = to ? <Btn key="next" onClick={deck.nextThing}><span className="pl-to"><i>{t.thing}</i><i>{thing(to).name}</i></span></Btn> : more && !done ? <Btn key="next" onClick={deck.next}><SkipForward size={20} fill="currentColor" aria-hidden="true" />{t.next}</Btn> : null;
+  const next = to ? <Btn key="next" onClick={() => ask.onNext(deck.nextThing)}><span className="pl-to"><i>{t.thing}</i><i>{thing(to).name}</i></span></Btn> : more && !done ? <Btn key="next" onClick={onward}><SkipForward size={20} fill="currentColor" aria-hidden="true" />{t.next}</Btn> : null;
   const mine = two ? <Btn key="mine" onClick={as(role ? 'listen' : 'role')}>{role ? <Headphones size={20} aria-hidden="true" /> : <Mic size={20} aria-hidden="true" />}{role ? t.listen : t.mine}</Btn> : null;
   // 下一件的名字长，总在右边
   const pair = (to ? [main === 'again' ? mine : again, next] : [main === 'again' ? null : again, main === 'next' ? null : next, mine]).filter(Boolean).slice(0, 2);
   return (
     <>
       <div className={`pl-keys pl-end${turn ? ' three' : ''}`}>
-        <Btn small onClick={lostNow}>{common.names.lost}</Btn>
-        {turn ? <Settle on={turn}><Btn small onClick={() => { setPrefs({ level: turn }); deck.next(); }}>{t[turn]}</Btn></Settle> : null}
-        <Settle on={main}><Btn kind="primary" className="pl-main" onClick={main === 'drill' ? () => go(`/drill/${unit}`) : main === 'next' ? deck.next : deck.restart}>
+        <Btn small onClick={ask.onLost}>{common.names.lost}</Btn>
+        {turn ? <Settle on={turn}><Btn small onClick={() => { setPrefs({ level: turn }); onward(); }}>{t[turn]}</Btn></Settle> : null}
+        <Settle on={main}><Btn kind="primary" className="pl-main" onClick={main === 'drill' ? () => go(`/drill/${unit}`) : main === 'next' ? onward : deck.restart}>
           {v.phase === 'rest' && v.playing ? <Ring secs={v.hush} /> : null}
           {main === 'next' ? <SkipForward size={22} fill="currentColor" aria-hidden="true" /> : main === 'again' ? <RotateCcw size={22} aria-hidden="true" /> : null}{t[main]}
         </Btn></Settle>

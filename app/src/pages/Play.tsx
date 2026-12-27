@@ -4,15 +4,15 @@ import { AlarmClock, ChevronLeft, Ellipsis, Eye, EyeOff } from 'lucide-react';
 import { common, play, title } from '../copy';
 import { headOf } from '../engine';
 import { deck, nowId, useDeck } from '../play/deck';
+import { AfterCard, Recap, RecapDock, useAfter } from '../play/After';
 import Dock, { setHow, setMode } from '../play/Dock';
 import Lines from '../play/Lines';
 import { homeOf, isMade, levelOf, queueOf } from '../play/list';
 import ListSheet from '../play/ListSheet';
-import { lostNow } from '../play/lost';
 import { MoreMenu, nextShow, showNow, TextPanel } from '../play/Menu';
 import { MODES, playOf } from '../play/steps';
 import { whereOf } from '../play/title';
-import { back, layer, replace } from '../router';
+import { back, layer, replace, up } from '../router';
 import { Clauses, useLeave } from '../steps/practice';
 import { getLearn, useLearn } from '../store';
 import type { Clip } from '../types';
@@ -49,7 +49,7 @@ const Nothing = ({ text = play.nothing }: { text?: string }) => (
 );
 
 function Playing() {
-  const v = useDeck(), id = nowId(v)!, name = whereOf(v), note = useSkipped(v.skipped), { show } = useLearn().prefs;
+  const v = useDeck(), id = nowId(v)!, name = whereOf(v), note = useSkipped(v.skipped), { show } = useLearn().prefs, a = useAfter(v), { quiz } = a;
   const [pop, setPop] = useState<'text' | 'more' | 'list' | null>(null), shut = () => setPop(null);
   // 去别的页面，点出去听的那一段就到此为止；去「复述」不算，还要回来
   useLeave(() => { if (!/^#\/(play|tell|talk)\b/.test(location.hash)) deck.leave(); });
@@ -58,15 +58,19 @@ function Playing() {
   useEffect(() => (aside ? layer(() => deck.goBack()) : undefined), [aside]);
   // 标签页上只写地方和事，对话的标题常常就是答案。等一下再写：换页面时 App 也写一次，它在后面
   useEffect(() => { const t = setTimeout(() => { document.title = name ? title.page(name) : title.home; }); return () => clearTimeout(t); }, [name]);
-  // 一段放完留着的那几秒：碰一下屏幕、滚一下、按个键，就不自己往下接了
-  const resting = v.phase === 'rest' && v.playing;
+  /** 往下走。答满五句的，先停下来看一眼小结 */
+  const [then, setThen] = useState<(() => void) | null>(null), next = (go: () => void) => { if (!a.full) { go(); return; } setThen(() => go); a.openRecap(); }, more = () => { a.closeRecap(); then?.(); };
+  // 一段放完留着的那几秒、问他一句的时候：碰一下屏幕、滚一下、按个键，就不自己往下接了
+  const resting = (v.phase === 'rest' && v.playing) || v.asking !== null, poke = useRef(a.poke); poke.current = a.poke;
   useEffect(() => {
     if (!resting) return; const on = ['pointerdown', 'wheel', 'touchmove', 'keydown'];
-    for (const e of on) document.addEventListener(e, deck.still, { capture: true, passive: true }); return () => { for (const e of on) document.removeEventListener(e, deck.still, { capture: true }); };
+    const f = (e: Event) => poke.current(e); for (const e of on) document.addEventListener(e, f, { capture: true, passive: true }); return () => { for (const e of on) document.removeEventListener(e, f, { capture: true }); };
   }, [resting]);
-  useKeys({
-    ' ': deck.toggle, ArrowLeft: deck.back, ArrowRight: deck.forward, ArrowDown: lostNow, Enter: deck.next, Escape: leave,
+  useKeys(a.recap ? { Enter: more, ArrowRight: more, Escape: leave } : {
+    ' ': quiz && a.sealed ? deck.replayAsked : deck.toggle, ArrowLeft: deck.back, ArrowRight: a.full ? () => next(deck.next) : deck.forward, ArrowDown: a.lost, Enter: () => next(deck.next), Escape: leave,
     s: () => nextShow(getLearn().prefs.show), l: () => setHow({ loop: !playOf(getLearn().prefs.way).loop }), ...Object.fromEntries(MODES.map((m, i) => [String(i + 1), () => setMode(m)])),
+    // 问的时候，数字键是选第几个
+    ...(quiz && a.sealed ? { 0: a.lost, 1: () => a.choose(0), 2: () => a.choose(1), 3: () => a.choose(2) } : {}),
   });
   return (
     // 用鼠标、手指点过的，焦点不留在上面：空格一直是放和停。用 capture：里面有的按钮不往外传点击
@@ -78,12 +82,12 @@ function Playing() {
         <IconBtn up label={isMade(id) ? play.menu.timer : play.more} aria-haspopup="dialog" onClick={() => setPop('more')}>{isMade(id) ? <AlarmClock size={22} /> : <Ellipsis size={22} />}</IconBtn>
       </header>
       <main className="pl-body"><div>
-        {v.clip ? <><Stage key={v.clip.id} clip={v.clip} /><Lines key={`${v.clip.id}/${v.visit}`} clip={v.clip} /></>
+        {a.recap ? <Recap a={a} rows={a.recap} /> : v.clip ? <><Stage key={v.clip.id} clip={v.clip} /><Lines key={`${v.clip.id}/${v.visit}`} clip={v.clip} asked={quiz?.after.line ?? null} sealed={a.sealed} after={quiz ? <AfterCard key={quiz.key} a={a} v={v} /> : null} /></>
           : v.bad === 'failed' ? <Failed retry={deck.reload} text={navigator.onLine ? undefined : common.offline.clip} />
           : v.bad ? <div className="pl-lost"><p>{common.noClip}</p><Btn onClick={() => replace('/')}>{common.toHome}</Btn></div>
           : <div className="pl-wait"><Loading text={v.offline && !v.weak ? play.now.offline : undefined} /></div>}
       </div></main>
-      <Dock v={v} note={note} />
+      {a.recap ? <RecapDock onMore={more} onLeave={() => up('/')} /> : <Dock v={v} note={note} ask={{ asking: v.asking !== null, streak: a.streak, wrong: a.wrong, onLost: a.lost, onNext: next }} />}
       {pop === 'text' ? <TextPanel onClose={shut} /> : pop === 'more' ? <MoreMenu v={v} title={name} onList={() => setPop('list')} onClose={shut} /> : pop === 'list' ? <ListSheet onClose={shut} /> : null}
     </div>
   );

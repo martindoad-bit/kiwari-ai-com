@@ -1,0 +1,29 @@
+/* 一段放完问一句：对话后面的一张卡。字的大小跟着 --fz 走，选项最多放到「大」，三个要一眼看得全 */
+.af{display:flex;flex-direction:column;gap:11px;padding:12px;overflow:visible;animation:af-in .24s ease-out} @keyframes af-in{from{opacity:0;transform:translateY(12px)}}
+/* 再放一遍 */
+.af-say{display:flex;align-items:center;gap:6px;width:100%;min-height:54px;padding:3px 14px 3px 5px;border:2px solid var(--wood);border-radius:16px;background:var(--cream);text-align:left;transition:border-color .15s} .af-say.on{border-color:var(--accent)} .af-say .bt-wave{flex:1}
+.af-horn{flex:none;display:grid;place-items:center;width:42px;height:42px;border-radius:50%;color:var(--accent);transition:background .15s,color .15s} .on>.af-horn,.on>button>.af-horn{background:var(--accent);color:var(--cream)}
+.af>h2{margin:0 4px -2px;font-size:calc(18px*min(var(--fz),1.24));font-weight:700;line-height:1.4}
+/* 三个选项：整宽，图标的地方先留着，选了以后字不跳 */
+.af-opts{display:flex;flex-direction:column;gap:9px} .af-opts .btn{position:relative;justify-content:flex-start;min-height:52px;padding:7px 46px 7px 16px;text-align:left;font-size:calc(17px*min(var(--fz),1.24));line-height:1.35}
+.af-opts .btn>svg{position:absolute;right:11px;top:50%;margin-top:-13px}
+.af :is(.btn,.af-mark)>svg{flex:none;width:26px;height:26px;padding:4px;border-radius:8px;stroke-width:4;color:var(--cream);background:var(--accent)} .af :is(.btn[data-mark=wrong],.af-mark.wrong)>svg{background:var(--warm)}
+.af-opts .btn:disabled{background:var(--cream);border-color:var(--pen);color:var(--ink);box-shadow:var(--up)}
+.af-opts .btn[data-mark=right]{background:var(--light);border-color:var(--accent);color:var(--accent-press)} .af-opts .btn[data-mark=wrong]{background:var(--warm-soft);border-color:var(--warm);color:var(--warm)} .af-opts .btn[data-mark=rest]{opacity:.5}
+.af:not(.sober) .btn[data-mark=right]{animation:af-pop .28s} @keyframes af-pop{40%{transform:scale(1.025)}}
+/* 结果 */
+/* 空着的时候也留在那儿，不然读屏不念新出来的；只是不占地方 */
+.af>[role=status]:empty{position:absolute} .af.open>[role=status]{animation:fade .2s}
+.af-mark{display:flex;align-items:center;flex-wrap:wrap;gap:4px 9px;padding:2px 4px 7px;font-size:calc(18px*min(var(--fz),1.24));font-weight:700;line-height:1.4;color:var(--accent-press)} .af-mark.wrong{color:var(--warm)} .af-mark>span{font-size:calc(15px*min(var(--fz),1.24));font-weight:400;color:var(--muted);text-decoration:line-through;text-decoration-color:var(--warm)}
+.af h3{margin:4px 0 0;padding:9px 6px 0;border-top:1.5px dashed var(--dash);font-size:calc(14px*var(--fz));font-weight:700;color:var(--muted)}
+.af-row{display:flex;align-items:center;gap:6px;min-height:56px;padding:4px 8px 4px 0;border-radius:12px;cursor:pointer;-webkit-tap-highlight-color:transparent} .af-row>button{flex:none;display:grid;place-items:center;width:46px;min-height:46px} .af-row>div{flex:1;min-width:0;overflow-wrap:anywhere} .af-row.on{background:var(--light)}
+.af-row .ja{display:block;font-size:calc(19px*var(--fz));line-height:1.5;font-weight:600} .af-row .ja.rb{line-height:1.8} .af-row p{font-size:calc(15px*var(--fz));line-height:1.45}
+.af-added{padding:6px 6px 0;font-size:calc(14px*var(--fz));line-height:1.5;color:var(--muted)}
+/* 答满五句 */
+.af-recap{display:flex;flex-direction:column;gap:20px;padding-top:6px;outline:0;animation:fade .2s} .af-recap h2{margin:0 6px 8px;font-size:calc(18px*min(var(--fz),1.24));font-weight:700;line-height:1.4} .af-recap li{padding:3px 8px 4px 4px;border-top:1.5px dashed var(--dash)} .af-recap li:first-child{border-top:0} .af-recap .ja{font-size:calc(18px*var(--fz))}
+.pl-dock .af-keys{display:grid;grid-template-columns:minmax(0,1.32fr) minmax(0,3.2fr);gap:9px;padding-top:14px} .af-keys .btn{min-height:60px;padding:0 8px;font-size:calc(18px*min(var(--fz),1.24));white-space:nowrap}
+@media(hover:hover){.af-row:not(.on):hover{background:var(--soft)}}
+/* 矮的屏幕：收紧一点，三个选项都在底下那排键上面 */
+@media(max-height:719px){.af{gap:8px;padding:9px} .af-say{min-height:48px} .af-horn{width:38px;height:38px} .af-opts{gap:7px} .af-opts .btn{min-height:46px;padding-block:5px}}
+/* 手机横过来：声波和题目一行，三个选项并排 */
+@media(max-height:480px) and (min-width:600px){.af:not(.open){display:grid;grid-template-columns:minmax(0,1fr) 244px;align-items:center} .af:not(.open)>h2{order:-1;margin:0 4px} .af>[role=status]{grid-column:1/-1} .af-opts{grid-column:1/-1;flex-direction:row} .af-opts .btn{flex:1 1 0;padding-inline:10px 40px} .pl-dock .af-keys{padding-top:8px} .af-keys .btn{min-height:48px}}
