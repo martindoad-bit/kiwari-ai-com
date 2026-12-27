@@ -2,7 +2,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { dayNo } from '../engine/day';
 import type { Learn, Unit } from '../types';
-import { askName } from '../copy/phrases';
+import { askName, askSaid } from '../copy/phrases';
 import { ALSO, LOOSE } from './clash';
 import { alike } from './options';
 import { also, bringBack, choicesFor, otherWay, SIZE, speaksFor, spread, turnsFor, waysFor } from './walk';
@@ -60,8 +60,8 @@ describe('三个选项', () => {
     for (const u of asked) for (const a of u.asks) for (const v of waysFor(NEW, a, 'x')) for (const s of SEEDS) {
       n++; const t = { ask: a.id, v }, xs = choicesFor(u, t, s + v, more(u)), wrong = xs.filter((x) => !x.right);
       if (xs.length !== 3 || wrong.length !== 2 || new Set(xs.map((x) => x.text)).size !== 3) bad.push(`${a.id}/${v} ${xs.map((x) => x.text).join('｜')}`);
-      if (u.asks.length > 1) for (const w of wrong) { const b = u.asks.find((x) => askName(x.intent) === w.text); if (b && also(u, t, b)) bad.push(`${a.id}/${v} 也说得通：${w.text}`); }
-      for (const w of wrong) if (alike(w.text, xs.find((x) => x.right)!.text)) bad.push(`${a.id}/${v} 太像：${w.text}`);
+      if (u.asks.length > 1) for (const w of wrong) { const b = u.asks.find((x) => askSaid(x.intent) === w.text); if (b && also(u, t, b)) bad.push(`${a.id}/${v} 也说得通：${w.text}`); }
+      for (const w of wrong) if (alike(askName(w.text), askName(xs.find((x) => x.right)!.text))) bad.push(`${a.id}/${v} 太像：${w.text}`);
     }
     expect(bad).toEqual([]); expect(n).toBeGreaterThan(7000);
   });
@@ -69,7 +69,7 @@ describe('三个选项', () => {
     const u = at('1.1'), i = u.asks[5].variants.findIndex((v) => v.ja.includes('あちらの精算機')); for (const s of 'abcdefghij') expect(choicesFor(u, { ask: '1.1-Q6', v: i }, s).map((x) => x.text)).not.toContain('让你刷卡、按屏幕');
   });
   it('都是在问的先挑：听语气选不出来', () => { for (const s of 'abcdefghij') expect(choicesFor(at('1.1'), { ask: '1.1-Q1', v: 0 }, s).filter((x) => x.text.startsWith('让你'))).toEqual([]); });
-  it('名字跟「对方会怎么说」那一页的一样：不会一个写「告诉你」一个不写', () => { for (const s of 'abcdefghijkl') for (const x of choicesFor(at('5.4'), { ask: '5.4-Q1', v: 0 }, s)) expect(x.text).not.toMatch(/^告诉你|^问你/); });
+  it('写成整句，接在「这句话是什么意思？」后面念得通（裁决 118）：「告诉你」「问你」都留着', () => { for (const s of 'abcdefghijkl') { for (const x of choicesFor(at('5.4'), { ask: '5.4-Q1', v: 0 }, s)) expect(x.text).toMatch(/^告诉你/); expect(choicesFor(at('1.1'), { ask: '1.1-Q1', v: 0 }, s).find((x) => x.right)!.text).toBe('问你要不要袋子'); } });
   it('只有一问的，选这句的意思', () => { const xs = choicesFor(at('0.1'), { ask: '0.1-Q1', v: 3 }, 'a'); expect(xs.find((x) => x.right)!.text).toBe('听得见吗？'); });
   it('表里写的，内容里都有', () => {
     const ok = (k: string) => { const [q, v] = k.split('/'), a = asked.flatMap((u) => u.asks).find((x) => x.id === q); return !!a && (v === undefined || (!!a.variants[Number(v)] && !a.variants[Number(v)].off)); };

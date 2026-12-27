@@ -6,7 +6,7 @@ import { FITS, NUMBER, YES } from '../data/quiz';
 import { answer } from '../review';
 import { sceneOf } from '../content';
 import NEAR from '../data/near.json';
-import { askName } from '../copy/phrases';
+import { askSaid } from '../copy/phrases';
 import { repliesOf } from './ask';
 import { ALONE, HARD, SAME, TWICE } from './clash';
 import { groupFor, kindFor, kindsLeft, kindsOf, nearOf, optionsFor, softerOf, wayTo, wrongsOf, type Kind, type Quiz, type QuizOpt } from './kinds';
@@ -128,7 +128,7 @@ describe('没听懂，对方换个说法', () => {
     if (q.kind === 'number') { const [stem, ok] = NUMBER[`${a.id}/${i}`]?.split('|') ?? []; return stem === q.q && ok === o.text; }
     if (q.kind === 'reply') return bare(w.reply?.ja ?? '') === bare(o.text) || (!o.right && ![...nearOf(u, a.id, i), ...wrongsOf(u, a.id, i)].some((x) => x.ja === o.text));
     if (u.asks.length < 2) return alike(o.text, w.zh);
-    return askName(a.intent) === o.text || u.asks.some((b) => b !== a && askName(b.intent) === o.text && also(u, { ask: a.id, v: i }, b)) || (!!o.of && apart({ ask: a.id, v: i }, o.of));
+    return askSaid(a.intent) === o.text || u.asks.some((b) => b !== a && askSaid(b.intent) === o.text && also(u, { ask: a.id, v: i }, b)) || (!!o.of && apart({ ask: a.id, v: i }, o.of));
   };
   it('换过去以后，正解还是那句的正解；意思就是那句的，不会算错', () => {
     const bad = new Set<string>(); let n = 0;

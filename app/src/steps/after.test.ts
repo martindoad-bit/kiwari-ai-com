@@ -1,7 +1,7 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { sceneOf } from '../content';
-import { askName } from '../copy/phrases';
+import { askSaid } from '../copy/phrases';
 import { NUMBER } from '../data/quiz';
 import { dayNo } from '../engine/day';
 import type { Clip, Learn, Line, Unit } from '../types';
@@ -29,7 +29,7 @@ describe('真的每一段', () => {
     for (const { u, c, r } of got) {
       const l = c.lines[r.line], a = u.asks.find((x) => x.id === r.ask)!, id = `${c.id}/${r.line}`;
       expect(r.quiz.kind, id).toBe('intent'); expect(r.quiz.opts, id).toHaveLength(3); expect(new Set(r.quiz.opts.map((o) => bare(o.text))).size, id).toBe(3);
-      expect(r.quiz.opts.filter((o) => o.right).map((o) => o.text), id).toEqual([askName(a.intent)]);
+      expect(r.quiz.opts.filter((o) => o.right).map((o) => o.text), id).toEqual([askSaid(a.intent)]);
       expect(!l.isMe && !!l.recording && !c.parts && !SKIP.has(id), id).toBe(true); expect([l.q].flat(), id).toEqual([r.ask]);
     }
   });

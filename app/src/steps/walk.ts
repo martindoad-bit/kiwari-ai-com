@@ -2,7 +2,7 @@
  * 练一练：一组八句挑哪几句、三个选项怎么出、没过的什么时候再来；练说的一组怎么挑。
  * 纯函数，测试在 walk.test.ts。什么算会了、隔几天再来，在 review/index.ts。
  */
-import { askName } from '../copy/phrases';
+import { askName, askSaid } from '../copy/phrases';
 import { tiny } from '../engine';
 import { dayNo } from '../engine/day';
 import { askKey, askKnown, lineKey } from '../review';
@@ -116,8 +116,8 @@ export function choicesFor(unit: Unit, t: Turn, seed: string, more: { id: string
   const like = (xs: { id: string; intent: string }[]) => shuffle(xs, seed).sort((a, b) => Number(asking(a.intent) !== asking(ask.intent)) - Number(asking(b.intent) !== asking(ask.intent)));
   const own = like(unit.asks.filter((a) => a !== ask && !also(unit, t, a) && !skip(a))), far = like(more.filter((a) => !unit.asks.some((x) => x.id === a.id) && !apart(t, a.id) && !skip(a))), wrong: { id: string; intent: string }[] = [];
   for (const { id, intent } of [...own, ...far]) if (wrong.length < 2 && ![ask, ...wrong].some((x) => alike(askName(x.intent), askName(intent)))) wrong.push({ id, intent });
-  // 写法跟「对方会怎么说」那一页的名字一样
-  return shuffle([{ text: askName(ask.intent), right: true }, ...wrong.map((x) => ({ text: askName(x.intent), right: false, of: x.id }))], seed);
+  // 像不像，比的是去掉「问你」「告诉你」的（askName），不然都是「问你」开头的显得像；给人看的是整句（askSaid），接在「这句话是什么意思？」后面念
+  return shuffle([{ text: askSaid(ask.intent), right: true }, ...wrong.map((x) => ({ text: askSaid(x.intent), right: false, of: x.id }))], seed);
 }
 
 /* ---------- 你要怎么说 ---------- */
