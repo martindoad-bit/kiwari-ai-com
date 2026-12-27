@@ -154,7 +154,9 @@ function Listen({ x, was, last, onAnswer, onNext, link }: Of<Ear>) {
 
 /** 一个选项：日文的照设置标读音 */
 const Opt = ({ o }: { o: QuizOpt }) => { const { kana } = useLearn().prefs; return o.ja ? <Ja p={{ ja: o.text, ruby: o.ruby }} kana={kana} /> : <Zh>{o.text}</Zh>; };
-/** 换个说法：选他在说什么、答はい还是いえ、多少、该怎么回。对了放一遍怎么答，自己往下走；这时候碰一下屏幕就停住 */
+/** 场合里就写着要选的那个数（「房租 76000 日元」）：选之前不写 */
+const givesAway = (x: Which): boolean => { const nums = (s = ''): string[] => s.match(/\d+/g) ?? [], told = x.same ? nums(x.clip?.scene) : []; return x.kind === 'number' && nums(x.opts.find((o) => o.right)?.text).some((n) => told.includes(n)); };
+/** 选他在说什么、答はい还是いえ、多少、该怎么回。头一次就是原来那句，场合写得出来。揭开以后先写对没对，再是那句的日文中文，跟一段放完问的那张（play/After.tsx）一样。对了放一遍怎么答，自己往下走；这时候碰一下屏幕就停住 */
 function Choose({ x, was, last, onAnswer, onNext, link }: Of<Which>) {
   const ear = useVoice(x), { said, reply, opts } = x, right = opts.findIndex((o) => o.right), [picked, setPicked] = useState<number | null>(was ? (was.ok ? right : -1) : null), [open, setOpen] = useState(!!was), [auto, setAuto] = useState(0), [hold, setHold] = useState(!!was), [soft, setSoft] = useState(false), held = useRef(!!was), ok = picked === right;
   /** 揭开以前放的：换了说法的放那句，没有别的说法的慢放 */
@@ -179,13 +181,14 @@ function Choose({ x, was, last, onAnswer, onNext, link }: Of<Which>) {
   const wrong = !ok && picked !== null && picked >= 0 ? opts[picked] : null, stem = x.kind === 'yes' && x.q ? phrases.soHow(x.q) : x.q ?? (x.kind === 'intent' ? phrases.saying : undefined);
   return (
     <div className="rg-fill" onPointerDown={() => { if (open && ok && !soft) { held.current = true; setHold(true); } }}>
-      <Where x={x} />
+      <Where x={x} scene={open || !givesAway(x)} />
+      {/* 空着的时候也留在那儿，不然读屏不念新出来的。点「没听懂」的，他自己知道，不写 */}
+      <div role="status" className="rg-res">{open && picked !== null && picked >= 0 ? <p className={cx('rg-mark', !ok && 'wrong')}>{ok ? <Check aria-hidden="true" /> : <X aria-hidden="true" />}{ok ? words.mended.wrong : words.tags.wrong}{wrong ? <span>{/* 日文的不标读音：标了，划的线就断了 */}<s>{wrong.ja ? <span lang="ja">{wrong.text}</span> : <Zh>{wrong.text}</Zh>}</s>{wrong.zh ? <small><Zh>{wrong.zh}</Zh></small> : null}</span> : null}</p> : null}</div>
       <Them x={x} soft={soft} ear={ear} open={open} onTap={again}>{open && x.yes ? <Yes means={x.yes} /> : null}</Them>
       {open ? (
         <div className="wk-told">
-          {x.q ? <p className="rg-q"><Zh>{x.q}</Zh></p> : null}
-          {/* 选怎么回的，下面那句就是它，不再写一遍 */}
-          <div className="wk-marks">{wrong ? <p className="wrong"><X size={20} aria-label={words.aria.wrong} /><span><Opt o={wrong} />{wrong.zh ? <small><Zh>{wrong.zh}</Zh></small> : null}</span></p> : null}{x.kind === 'reply' && reply ? null : <p className="right"><Check size={20} aria-label={words.aria.right} /><Opt o={opts[right]} /></p>}</div>
+          {/* 别的几样，对的那个就在上面的中文、下面的答法里；只有答はい还是いえ，得写出来 */}
+          {x.kind === 'yes' ? <p className="rg-key"><span><Zh>{stem ?? ''}</Zh></span><b><Opt o={opts[right]} /></b></p> : null}
           {reply ? <Reply x={x} p={reply} ear={ear} /> : null}{link}
         </div>
       ) : (

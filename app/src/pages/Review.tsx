@@ -1,11 +1,17 @@
-/** 复习 /review：开始复习、只听；下面是他自己的本子：收藏的（有书签）、没听懂的、没说出来的，按事分，没懂的在前，日文中文都写着。想考自己的，按右上角的眼睛把日文盖上，只剩中文。?add=日文 直接打开「加一条」 */
+/**
+ * 复习 /review。上面一张卡说今天的事（review/today.ts，docs/裁决.md 110）；下面是他自己的本子，分两块，都按事分：
+ *   没过来的几句（没听懂、没答对、没说出来；自己也收藏了的，带书签）：今天的还没做，收成一行，不把答案摆在题下面；做完了、没到日子，摊开。
+ *   收藏的（有书签）：一直摊开。
+ * 日文中文都写着。想考自己的，按右上角的眼睛把日文盖上，只剩中文。?add=日文 直接打开「加一条」
+ */
 import { useEffect, useMemo, useState } from 'react';
 import { Bookmark, ChevronDown, Eye, EyeOff, Plus, Volume2 } from 'lucide-react';
 import { playOne, rateNow, say, stopAll, useCanSay, usePlaying, useSaying, whyFailed } from '../audio';
 import { common, review as words } from '../copy';
 import { headOf } from '../engine';
+import { dayNo } from '../engine/day';
 import { playHands } from '../play/open';
-import { groupOf, keysOf } from '../review';
+import { groupOf, todayOf, type Today } from '../review';
 import { idOf, noteOf } from '../review/cards';
 import { plainFace, rubyOf } from '../review/face';
 import { heapsIn, homeTab, itemsIn, lastHeard, tabsOf, type Heap, type Item, type Tab } from '../review/list';
@@ -15,6 +21,7 @@ import { Wave } from '../steps/Bits';
 import { getLearn, useLearn } from '../store';
 import type { Learn } from '../types';
 import { Btn, IconBtn, Ja, Pix, Seg, toast, Zh } from '../ui';
+import { useSettle } from '../ui/settle';
 import { nameAt } from '../world';
 import { thing } from '../world/things';
 import { cx, useKept, useKeepScroll } from './ca-kit';
@@ -29,6 +36,15 @@ function handsOf(l: Learn): string[] {
   const now = Date.now(), first = groupOf(l, now, true), on = new Set(first);
   return [...first, ...[...new Set(itemsIn(l).filter((x) => !x.off).map((x) => x.key))].filter((k) => l.cards[k] && !on.has(k)).sort((a, b) => (l.cards[a].tried.at(-1)?.day ?? 0) - (l.cards[b].tried.at(-1)?.day ?? 0))].filter((k) => k[0] !== 'c').slice(0, 40);
 }
+/** 今天是第几天。开着不关、跨过换天的时候（早上 4 点），自己换过去；切走了再回来，也看一眼 */
+function useDay(): number {
+  const [day, set] = useState(() => dayNo(Date.now()));
+  useEffect(() => {
+    const look = () => set(dayNo(Date.now())), t = setInterval(look, 30000); document.addEventListener('visibilitychange', look); addEventListener('pageshow', look);
+    return () => { clearInterval(t); document.removeEventListener('visibilitychange', look); removeEventListener('pageshow', look); };
+  }, []);
+  return day;
+}
 type Text = Pick<Voice, 'ja' | 'zh' | 'ruby'>;
 /** 没收藏过的几句，字在内容文件里，要用的时候才读 */
 const texts = new Map<string, Voice>();
@@ -40,40 +56,64 @@ function useText(line: string | undefined): Voice | null {
 const titleOf = (h: Pick<Heap, 'scene' | 'unit'>) => (h.scene === null ? words.mine : nameAt(h.scene, h.unit));
 
 export default function Review() {
-  const path = usePath(), learn = useLearn(), query = new URLSearchParams(path.split('?')[1] ?? ''), items = useMemo(() => itemsIn(learn), [learn]);
-  const tabs = useMemo(() => tabsOf(items), [items]), [want, setTab] = useKept<Tab | null>('rvTab', null), [all, setAll] = useKept<string[]>('rvAll', []), [flip, setFlip] = useKept<string[]>('rvFlip', []), [eye, setEye] = useKept('rvEye', true), [add, setAdd] = useState<string | null>(() => query.get('add')), [open, setOpen] = useState<{ key: string; line?: string } | null>(null);
+  const path = usePath(), learn = useLearn(), day = useDay(), query = new URLSearchParams(path.split('?')[1] ?? ''), items = useMemo(() => itemsIn(learn), [learn, day]); // eslint-disable-line react-hooks/exhaustive-deps
+  const today = useMemo(() => todayOf(learn, Date.now()), [learn, day]), hands = useMemo(() => handsOf(learn).length > 0, [learn, day]), due = today.state === 'due'; // eslint-disable-line react-hooks/exhaustive-deps
+  const [open, setOpen] = useState<{ key: string; line?: string } | null>(null), [add, setAdd] = useState<string | null>(() => query.get('add')), [eye, setEye] = useKept('rvEye', true), [want, setTab] = useKept<Tab | null>('rvTab', null);
+  /** 收着的那一行，哪天点开的：过了一天，又收着 */
+  const [peek, setPeek] = useKept<number | null>('rvPeek', null), shown = !due || peek === day;
   useKeepScroll();
   useEffect(() => { if (query.has('add')) replace('/review'); }, []); // eslint-disable-line react-hooks/exhaustive-deps
-  const tab: Tab = want && tabs.includes(want) ? want : homeTab(items);
-  const heaps = useMemo(() => heapsIn(items, tab), [items, tab]), can = keysOf(learn).length > 0, hands = useMemo(() => handsOf(learn).length > 0, [learn]), last = items.length ? null : lastHeard(learn);
-  const turn = (id: string) => setFlip(flip.includes(id) ? flip.filter((x) => x !== id) : [...flip, id]);
+  const [lost, kept] = useMemo(() => { const bad = (x: Item) => x.tab === 'line' && !!x.missed; return [items.filter(bad), items.filter((x) => !bad(x))]; }, [items]);
+  const tabs = useMemo(() => tabsOf(kept), [kept]), tab: Tab = want && tabs.includes(want) ? want : homeTab(kept), last = items.length ? null : lastHeard(learn), none = today.state === 'none', onOpen = (x: Item) => { stopAll(); setOpen(x); };
   return (
     <main className="page">
-      <header className="rv-top"><h1>{words.title}</h1>{items.length && tab !== 'talk' ? <IconBtn up label={words.eye} aria-pressed={eye} onClick={() => setEye(!eye)}>{eye ? <Eye size={22} /> : <EyeOff size={22} />}</IconBtn> : null}<IconBtn up label={words.add} onClick={() => setAdd('')}><Plus size={22} /></IconBtn></header>
-      {!items.length && !can ? <div className="rv-none"><Pix name="wen-read" size={150} />{last ? <LastTalk id={last} /> : <><p className="rv-empty">{words.empty}</p><Btn kind="primary" big onClick={() => go('/')}>{words.listen}</Btn></>}</div> : <>
-        {can ? (
-          <section className="box rv-start"><Pix name="wen-read" size={104} /><div>
-            <Btn kind="primary" big wide onClick={() => go('/review/go')}>{words.start}</Btn>
-            {hands ? <Btn wide onClick={() => playHands(handsOf(getLearn()))}><Pix name="headphones" size={28} />{words.hands}</Btn> : null}
-          </div></section>
-        ) : null}
-        {tabs.length > 1 ? <Seg<Tab> className="rv-tabs" label={words.tabs.label} value={tab} options={tabs.map((v) => ({ v, name: words.tabs[v] }))} onPick={setTab} /> : null}
-        {heaps.map((h) => {
-          const on = h.open !== flip.includes(h.id), more = !all.includes(h.id) && h.items.length > FEW + 1, xs = more ? h.items.slice(0, FEW) : h.items, name = titleOf(h);
-          return (
-            <section key={h.id} className={cx('rv-heap', on && 'on')}><h2><button type="button" aria-expanded={on} onClick={() => turn(h.id)}><span><Zh>{name}</Zh></span><ChevronDown size={20} aria-hidden="true" /></button></h2>
-              {on ? <div className="box">
-                {xs.map((x, i) => <Row key={x.id} x={x} eye={eye} label={words.aria.row(name, i + 1)} onOpen={() => { stopAll(); setOpen(x); }} />)}
-                {more ? <button type="button" className="rv-more" onClick={() => setAll([...all, h.id])}>{common.showMore}</button> : null}
-              </div> : null}
-            </section>
-          );
-        })}
+      <header className="rv-top"><h1>{words.title}</h1>{(lost.length && shown) || (kept.length && tab !== 'talk') ? <IconBtn up label={words.eye} aria-pressed={eye} onClick={() => setEye(!eye)}>{eye ? <Eye size={22} /> : <EyeOff size={22} />}</IconBtn> : null}<IconBtn up label={words.add} onClick={() => setAdd('')}><Plus size={22} /></IconBtn></header>
+      {!items.length && none ? <div className="rv-none"><Pix name="wen-read" size={150} />{last ? <LastTalk id={last} /> : <><p className="rv-empty">{words.empty}</p><Btn kind="primary" big onClick={() => go('/')}>{words.listen}</Btn></>}</div> : <>
+        {none ? null : <TodayCard today={today} hands={hands} />}
+        {lost.length ? <section>
+          {due ? <h2 className="box rv-fold"><button type="button" aria-expanded={shown} onClick={() => setPeek(shown ? null : day)}>{words.today.fold}<ChevronDown size={20} aria-hidden="true" /></button></h2> : null}
+          {shown ? <Heaps id="lost" items={lost} tab="line" eye={eye} onOpen={onOpen} /> : null}
+        </section> : null}
+        {kept.length ? <section>
+          {/* 只有收藏的，不用写：每一条都有书签 */}
+          {lost.length ? <h2 className="rv-name">{common.names.keep}</h2> : null}
+          {tabs.length > 1 ? <Seg<Tab> className="rv-tabs" label={words.tabs.label} value={tab} options={tabs.map((v) => ({ v, name: words.tabs[v] }))} onPick={setTab} /> : null}
+          <Heaps id="kept" items={kept} tab={tab} eye={eye} onOpen={onOpen} />
+        </section> : null}
       </>}
       {add !== null ? <ReviewAdd ja={add} onClose={() => setAdd(null)} onOpen={(k) => { setAdd(null); setOpen({ key: k }); }} /> : null}
       {open ? <ReviewItem key={`${open.key} ${open.line}`} id={open.key} line={open.line} onClose={() => setOpen(null)} /> : null}
     </main>
   );
+}
+
+/** 今天的事，一次一种：今天几句 ／ 做完了，下次哪天 ／ 没到日子，哪天复习。只有今天真有要复习的，按钮才是绿的 */
+function TodayCard({ today: { state, n, next }, hands }: { today: Today; hands: boolean }) {
+  const t = words.today, when = next === undefined ? null : t.next(next), due = state === 'due', title = due ? t.due(n) : state === 'done' ? t.done : when;
+  return (
+    <section className="box rv-start" {...useSettle(state)}><Pix name="wen-read" size={104} /><div>
+      {title ? <div className="rv-today"><h2><Zh>{title}</Zh></h2>{state === 'done' && when ? <p>{when}</p> : null}</div> : null}
+      <Btn kind={due ? 'primary' : 'secondary'} big wide onClick={() => go(due ? '/review/go' : '/review/go?more=1')}>{due ? words.start : state === 'done' ? common.names.again : t.early}</Btn>
+      {hands ? <Btn wide onClick={() => playHands(handsOf(getLearn()))}><Pix name="headphones" size={28} />{words.hands}</Btn> : null}
+    </div></section>
+  );
+}
+
+/** 一块里的几件事，一件一堆，名字点了收起、打开。id 分得开两块：同一件事两块里都有，各开各的 */
+function Heaps({ id, items, tab, eye, onOpen }: { id: string; items: Item[]; tab: Tab; eye: boolean; onOpen(x: Item): void }) {
+  const [all, setAll] = useKept<string[]>(`rvAll-${id}`, []), [flip, setFlip] = useKept<string[]>(`rvFlip-${id}`, []), heaps = useMemo(() => heapsIn(items, tab), [items, tab]);
+  const turn = (h: string) => setFlip(flip.includes(h) ? flip.filter((x) => x !== h) : [...flip, h]);
+  return <>{heaps.map((h) => {
+    const on = h.open !== flip.includes(h.id), more = !all.includes(h.id) && h.items.length > FEW + 1, xs = more ? h.items.slice(0, FEW) : h.items, name = titleOf(h);
+    return (
+      <section key={h.id} className={cx('rv-heap', on && 'on')}><h3><button type="button" aria-expanded={on} onClick={() => turn(h.id)}><span><Zh>{name}</Zh></span><ChevronDown size={20} aria-hidden="true" /></button></h3>
+        {on ? <div className="box">
+          {xs.map((x, i) => <Row key={x.id} x={x} eye={eye} label={words.aria.row(name, i + 1)} onOpen={() => onOpen(x)} />)}
+          {more ? <button type="button" className="rv-more" onClick={() => setAll([...all, h.id])}>{common.showMore}</button> : null}
+        </div> : null}
+      </section>
+    );
+  })}</>;
 }
 
 /** 还空着：最近听过的那段，换他说 */
