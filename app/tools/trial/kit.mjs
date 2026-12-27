@@ -1,0 +1,207 @@
+// 【系统：试用】一个人、一部手机：开、看、按、走、回来，边用边把屏幕上的变化记成时间线。
+import fs from 'node:fs';
+import http from 'node:http';
+import path from 'node:path';
+import { createRequire } from 'node:module';
+import { fileURLToPath } from 'node:url';
+
+const HERE = path.dirname(fileURLToPath(import.meta.url)), APP = path.resolve(HERE, '../..');
+export const ROOT = path.resolve(APP, '..');
+const EYES = fs.readFileSync(path.join(HERE, 'eyes.js'), 'utf8'), sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+export const MIN = 60, HOUR = 3600, DAY = 86400;
+
+/* ---------- 浏览器从哪来 ---------- */
+export function findPlaywright() {
+  const env = process.env.PLAYWRIGHT, tried = [...(env ? [env, path.join(env, 'node_modules')] : []), path.join(APP, 'node_modules'), path.join(ROOT, 'node_modules'), '/opt/npm-tools/node_modules'];
+  for (const dir of tried) for (const name of ['playwright', 'playwright-core']) {
+    // PLAYWRIGHT 可以写到包里面，也可以写到装它的 node_modules
+    for (const at of [path.join(dir, name), ...(path.basename(dir) === name ? [dir] : [])]) if (fs.existsSync(path.join(at, 'package.json'))) return createRequire(path.join(at, 'package.json'))(at).chromium;
+  }
+  throw new Error(`没找到 playwright。找过：\n${tried.map((x) => `  ${x}`).join('\n')}\n装在项目外面就行，不要加进 package.json：\n  mkdir -p ~/pw && cd ~/pw && npm init -y && npm i playwright && npx playwright install chromium\n  PLAYWRIGHT=~/pw/node_modules node tools/trial/run.mjs`);
+}
+
+/* ---------- 把成品起成网站 ---------- */
+const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'application/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json; charset=utf-8', '.webp': 'image/webp', '.avif': 'image/avif', '.png': 'image/png', '.svg': 'image/svg+xml', '.mp3': 'audio/mpeg', '.webmanifest': 'application/manifest+json' };
+export async function serve(dir) {
+  // 出包目录里没有录音、图、内容的，用仓库里的
+  const homes = [dir, ROOT, path.join(APP, 'site')], state = { down: false };
+  if (!homes.some((h) => fs.existsSync(path.join(h, 'audio')))) console.log('！没找到录音（audio/）：下面看到的「没放出来」是这个原因，不是产品的毛病');
+  const find = (p) => { const rel = p === '/' ? 'index.html' : p.slice(1), own = path.join(dir, rel), borrow = /^\/(audio|art|content)\//.test(p); return (borrow ? homes.map((h) => path.join(h, rel)) : [own]).find((f) => fs.existsSync(f) && fs.statSync(f).isFile()); };
+  const server = http.createServer((req, res) => {
+    if (state.down) { req.socket.destroy(); return; }
+    let p; try { p = decodeURIComponent(new URL(req.url, 'http://x').pathname); } catch { p = '/..'; }
+    const f = p.split('/').includes('..') ? undefined : find(p); if (!f) { res.writeHead(404, { 'Content-Type': 'text/plain' }); res.end(); return; }
+    const all = fs.readFileSync(f), head = { 'Content-Type': TYPES[path.extname(f)] ?? 'application/octet-stream', 'Cache-Control': 'max-age=0', 'Accept-Ranges': 'bytes' }, m = /^bytes=(\d+)-(\d*)/.exec(req.headers.range ?? '');
+    if (m && Number(m[1]) < all.length) { const a = Number(m[1]), b = m[2] ? Math.min(Number(m[2]), all.length - 1) : all.length - 1; res.writeHead(206, { ...head, 'Content-Range': `bytes ${a}-${b}/${all.length}`, 'Content-Length': b - a + 1 }); res.end(all.subarray(a, b + 1)); return; }
+    res.writeHead(200, { ...head, 'Content-Length': all.length }); res.end(all);
+  });
+  await new Promise((ok, no) => { server.once('error', no); server.listen(0, '127.0.0.1', ok); });
+  return { url: `http://127.0.0.1:${server.address().port}/`, state, close: () => { server.closeAllConnections?.(); server.close(); } };
+}
+
+/* ---------- 产品说的话 ---------- */
+/** 产品在替他下判断、劝他的话：每出现一次，把「到这时他做过什么」记在旁边。凭什么这么说，由看时间线的人判。btn：只算按钮 ／ text：不算按钮（「听懂了」是按钮的时候，是他在说） */
+const CLAIMS = [
+  { re: /难一点|简单点/, on: 'btn' }, { re: /试 ?\d+ ?个新句子/ },
+  { re: /听懂了|说出来了|认识了|都答对|听懂的|没听懂的|没说出来的|不认识的|需要再练|练熟/, on: 'text' },
+  { re: /^答对了|^答错了|没答对|已加入复习/, on: 'text' }, { re: /已掌握/ }, { re: /^(昨天|前天|前几天|前一阵)/ },
+];
+const claimIn = (l) => CLAIMS.some((c) => (c.on === 'btn' ? l.btn : c.on === 'text' ? !l.btn : true) && c.re.test(l.t));
+const cut = (s, n = 46) => { const a = [...s]; return a.length > n ? `${a.slice(0, n).join('')}…` : s; };
+const show = (l) => (l.btn ? `${l.green ? '绿' : ''}【${l.icon ? '图标 ' : ''}${cut(l.t)}${l.on ? ' ✓' : ''}${l.off ? '（按不了）' : ''}】` : cut(l.t));
+const same = (s) => s.normalize('NFKC').replace(/[\s\p{P}\p{S}]/gu, '');
+
+/* ---------- 一个人 ---------- */
+export class Person {
+  constructor({ browser, url, name, out, server, secs, say }) {
+    Object.assign(this, { browser, url, name, out, server, secs, say }); fs.mkdirSync(out, { recursive: true });
+    this.log = []; this.errors = new Map(); this.claims = new Map(); this.shots = 0; this.taps = 0; this.lost = 0; this.inClip = 0; this.inPage = 0; this.answers = [];
+    /** 他的钟比真的快几秒 */
+    this.shift = 0; this.t0 = 0; this.last = null; this.wait1 = null; this.clip = ''; this.still = 0; this.quietAt = 0; this.net = true;
+    this.lines = new Map(); this.tracks = new Map(); this.asks = new Map(); this.trail = Promise.resolve();
+  }
+  now() { return Math.round((Date.now() - this.t0) / 1000); }
+  put(text, at = this.now()) { const row = `${String(at).padStart(4)}秒  ${text}`; this.log.push({ row, at: this.epoch * 1e6 + at }); }
+  /** 他心里想的、手上做的，写进时间线 */
+  think(text) { this.put(`（${text}）`); }
+
+  /* ----- 开、关 ----- */
+  async start() {
+    this.epoch = 0;
+    this.ctx = await this.browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1, isMobile: true, hasTouch: true, locale: 'zh-CN', timezoneId: 'Asia/Tokyo' });
+    // 页面自己读到的内容，顺手记下来：老实答题的人靠它知道刚才那句录音在说什么
+    this.ctx.on('response', (r) => { if (/\/content\/[^/]+\.json/.test(r.url()) && r.ok()) void r.json().then((x) => this.learnFrom(x), () => {}); });
+  }
+  learnFrom(x) {
+    if (!x || typeof x !== 'object') return;
+    for (const a of x.asks ?? []) { this.asks.set(a.id, a.intent); for (const v of a.variants ?? []) if (v.recording) this.lines.set(v.recording, { ja: v.ja, zh: v.zh, q: [a.id], yes: v.yes, reply: v.reply?.ja }); for (const r of [...a.replies ?? [], ...(a.variants ?? []).map((v) => v.reply)]) if (r?.recording && !this.lines.has(r.recording)) this.lines.set(r.recording, { ja: r.ja, zh: r.zh, q: [] }); }
+    for (const c of x.clips ?? (x.lines ? [x] : [])) { for (const l of c.lines ?? []) if (l.recording) { const old = this.lines.get(l.recording); this.lines.set(l.recording, { ja: l.ja, zh: l.zh, ...old, q: [...new Set([...(old?.q ?? []), ...[l.q ?? []].flat()])], me: l.isMe }); } if (c.track) this.tracks.set(c.track.path, c); }
+  }
+  /** 打开。later：离上回关掉过了多久（秒）；word：时间线上写什么 */
+  async open({ later = 0, word } = {}) {
+    if (later) { this.shift += later; this.epoch++; }
+    const p = await this.ctx.newPage(); this.page = p; this.t0 = Date.now(); this.last = null; this.wait1 = null; this.sound = null; this.clip = ''; this.quietAt = 0; this.still = 0; this.changed = Date.now();
+    p.on('pageerror', (e) => this.fault(`程序报错：${cut(e.message, 120)}`));
+    p.on('console', (m) => { if (m.type() === 'error' && !/Failed to load resource/.test(m.text())) this.fault(`控制台：${cut(m.text(), 120)}`); });
+    p.on('response', (r) => { if (r.status() >= 400) this.fault(`读不到（${r.status()}）：${cut(decodeURIComponent(new URL(r.url()).pathname), 80)}`); });
+    p.on('requestfailed', (r) => { const why = r.failure()?.errorText ?? ''; if (!/ABORTED/.test(why)) this.fault(`读不到（${why}）：${cut(decodeURIComponent(new URL(r.url()).pathname), 80)}`); });
+    p.on('dialog', (d) => { this.put(`弹出：${d.message()}`); void d.accept().catch(() => {}); });
+    if (this.shift) await p.addInitScript(`(() => { const D = Date, by = ${this.shift * 1000}; const F = class extends D { constructor(...a) { if (a.length) super(...a); else super(D.now() + by); } static now() { return D.now() + by; } }; globalThis.Date = F; })()`);
+    await p.addInitScript(EYES);
+    this.put(later ? `——${word}，又打开——` : '——第一次打开——');
+    await p.goto(this.url, { waitUntil: 'domcontentloaded', timeout: 20000 }).catch((e) => this.fault(`打不开：${cut(e.message, 100)}`));
+    this.watching = true; this.loop = this.watch(); await this.wait(2.5); await this.shot('打开');
+  }
+  /** 走了：回桌面、关掉。跟真的一样，先离开这一页，再关 */
+  async leave(why = '走了，关掉') {
+    await this.shot('走的时候'); this.kept = await this.record(); this.put(`按：${why}`); this.watching = false; await this.loop;
+    await this.page.goto('about:blank').catch(() => {}); await this.page.close().catch(() => {}); this.page = null;
+  }
+  async online(on) { this.net = on; if (this.server) this.server.state.down = !on; await this.ctx.setOffline(!on); this.put(on ? '——网回来了——' : '——没网了——'); }
+  async finish() {
+    if (this.page) { await this.wait(1); await this.shot('最后'); this.kept = await this.record() ?? this.kept; this.watching = false; await this.loop; }
+    await this.ctx?.close().catch(() => {}); if (this.server) this.server.state.down = false;
+  }
+  fault(x) { const k = this.net || !/^读不到/.test(x) ? x : '没网的时候有东西读不到。这是当然的，要看的是屏幕上说清楚了没有'; if (!this.errors.has(k)) this.put(`！${k}`); this.errors.set(k, (this.errors.get(k) ?? 0) + 1); }
+
+  /* ----- 看 ----- */
+  async eyes(name, arg) { for (let i = 0; i < 3 && this.page; i++) { try { return await this.page.evaluate(([n, a]) => window.__eyes?.[n](a) ?? null, [name, arg]); } catch { await sleep(150); } } return null; }
+  record() { return this.eyes('record'); }
+  async watch() { while (this.watching) { const s = await this.eyes('look'); if (s && this.watching) await this.note(s).catch((e) => this.put(`！试用脚本自己出错：${e.message}`)); await sleep(350); } }
+  /** 比上一眼多了什么、少了什么。同样的字连着看见两眼才记，一闪就过的不记 */
+  async note(s) {
+    this.hear(s.sound);
+    const key = JSON.stringify([s.hash, s.lines.map(show)]);
+    if (this.wait1?.key !== key) { this.wait1 = { key, at: this.now() }; return; }
+    if (this.last?.key === key) {
+      // 没声、没变、他也没按：半分钟说一次
+      const idle = Math.round((Date.now() - Math.max(this.changed, this.quietAt || 0)) / 1000); if (!this.sound && idle >= 30 * (this.still + 1)) { this.still++; this.put(`…… ${idle} 秒没有声音，屏幕也没变`); }
+      return;
+    }
+    const at = this.wait1.at, old = this.last, was = new Set(old?.lines.map(show) ?? []), is = new Set(s.lines.map(show)), add = s.lines.filter((l) => !was.has(show(l))), gone = (old?.lines ?? []).filter((l) => !is.has(show(l)));
+    this.last = { key, hash: s.hash, lines: s.lines }; this.changed = Date.now(); this.still = 0;
+    const moved = old?.hash !== s.hash, uniq = (ls) => [...new Set(ls.map(show))].join('｜');
+    // 一屏全写；以后只写新出来的。这一页上写过的按钮、小图标，再出来不写，绿的和它劝人的话除外
+    if (moved) { this.met = new Set(); this.inPage = 0; }
+    const fresh = add.filter((l) => !/^第 \d+ 句|^(听|收藏)：/.test(l.t) && (!this.met.has(l.t) || !l.btn || (l.green && !l.icon) || claimIn(l))); for (const l of s.lines) this.met.add(l.t);
+    const left = gone.filter((l) => !l.btn), few = [...new Set(left.map(show))];
+    if (moved) this.put(`${s.hash}  屏幕上：${uniq(s.lines.filter((l) => !/^第 \d+ 句|^(听|收藏)：/.test(l.t)))}`, at); else if (fresh.length) this.put(`＋${uniq(fresh)}`, at); else if (few.length) this.put(`－${few.slice(0, 3).join('｜')}${few.length > 3 ? `……${few.length} 样` : ''}`, at);
+    const said = add.filter(claimIn); if (said.length) await this.weigh([...new Set(said.map((l) => l.t))], at, s);
+    if (moved && old) await this.shot(s.hash.replace(/^#\//, '') || '首页');
+    if (this.big && moved) for (const x of await this.eyes('tight') ?? []) this.put(`挤：${x}`, at);
+  }
+  /** 产品下了判断、劝了他：到这时他做过什么 */
+  async weigh(said, at, s) {
+    const r = summary(await this.record()), listening = s.hash.startsWith('#/play') && this.clip, none = listening && !this.inClip && !r.answers.length, did = (n) => (n ? `按过 ${n} 下` : '一下都没碰');
+    this.put(`☞ 它说「${said.map((x) => cut(x, 30)).join('」「')}」。到这时：听完 ${r.heard.length} 段，按过没听懂 ${this.lost} 次，答过 ${r.answers.length} 题${r.answers.length ? `（对 ${r.answers.filter((a) => a.ok).length}）` : ''}；${listening ? `这一段（${this.clip}）里${did(this.inClip)}` : `这一页上${did(this.inPage)}`}`, at);
+    for (const x of said) { const c = this.claims.get(x) ?? { n: 0, none: 0 }; c.n++; if (none) c.none++; this.claims.set(x, c); if (c.n <= 2) await this.shot(`它说${x}`); }
+  }
+  /** 听见什么。整段的一段记一次，单句的一句记一次 */
+  hear(x) {
+    const had = this.sound; if (!x) { if (had && !this.quietAt) this.quietAt = Date.now(); if (had && Date.now() - this.quietAt > 2500) { this.put('♪ 停了', Math.round((this.quietAt - this.t0) / 1000)); this.sound = null; } return; }
+    this.quietAt = 0; const c = this.tracks.get(x.url), slow = x.rate < 0.85 ? '，慢放' : '';
+    this.ear = c ? { ...c.lines[Math.max(0, c.track.starts.findLastIndex((t) => t <= x.at + 0.05))] } : this.lines.get(x.url); if (c) this.ear = { ...this.lines.get(this.ear.recording), ...this.ear, q: [this.ear.q ?? []].flat() };
+    // 同一段里往回跳了：把刚才的一句又放了一遍
+    const k = `${x.url}${slow}`, back = had === k && c && x.at < this.pos - 1; this.pos = x.at; if (back) this.put(`♪ 倒回第 ${c.track.starts.findLastIndex((t) => t <= x.at + 0.05) + 1} 句`); if (had === k) return; this.sound = k;
+    const id = c?.id ?? /([^/]+)\.mp3$/.exec(x.url)?.[1]; if (/^full\//.test(x.url) && id !== this.clip) { this.clip = id; this.inClip = 0; }
+    this.put(/^full\//.test(x.url) ? `♪ 整段 ${id}${slow}` : `♪ 一句「${cut(this.lines.get(x.url)?.ja ?? id, 30)}」${slow}`);
+  }
+  async shot(name) { if (!this.page || this.shots >= 40) return; const f = `${String(++this.shots).padStart(2, '0')}-${this.now()}秒-${name.replace(/[^\p{L}\p{N}.]+/gu, '-').slice(0, 30)}.png`; await this.page.screenshot({ path: path.join(this.out, f) }).then(() => { const x = this.log.at(-1); if (x) x.row += `［图 ${f.slice(0, 2)}］`; }, () => {}); }
+
+  /* ----- 动手 ----- */
+  wait(secs) { return sleep(secs * 1000); }
+  /** 看得见的字里有没有。re 是正则 */
+  sees(re) { return !!this.last?.lines.some((l) => re.test(l.t)); }
+  /** 等到看见，最多等这么多秒 */
+  async until(re, secs) { const t = Date.now() + secs * 1000; while (Date.now() < t) { if (this.sees(re)) return true; await sleep(300); } return this.sees(re); }
+  /** 按一下写着这几个字的。看不见就往下找。按不到的原样记下来，那也是发现 */
+  async tap(want, { quiet } = {}) {
+    const say = want instanceof RegExp ? want.source.replace(/\(\?![^)]*\)|[\^$()\\]/g, '').replaceAll('|', '／') : want, arg = want instanceof RegExp ? { re: want.source } : { t: want };
+    let x = await this.eyes('find', arg);
+    if (x && !x.view && !x.off) { await this.eyes('find', { ...arg, scroll: true }); this.think(`滑到「${cut(x.t, 20)}」`); await this.wait(0.6); x = await this.eyes('find', arg); }
+    if (!x || !x.view || x.covered || x.off) { if (!quiet) this.put(`想按「${say}」，${!x ? '没找到' : x.off ? '按不了' : x.covered ? '被挡住了' : '滑不到'}`); return false; }
+    this.taps++; this.inClip++; this.inPage++; if (x.t === '没听懂') this.lost++; this.changed = Date.now(); this.still = 0;
+    this.put(`按：${cut(x.t, 30)}`); await this.page.touchscreen.tap(x.x, x.y); await this.wait(0.6); return true;
+  }
+  /** 眼前的选择题：几个选项的字。没有是 null */
+  quiz() { return this.eyes('quiz'); }
+  /**
+   * 答眼前这道题。how：'乱' 随便挑 ／ '懂' 真听懂了的人：照刚才那句录音，在内容里查出他在说什么，跟哪个选项对得上就选哪个；对不上就猜，时间线里写「猜的」。
+   * 没有题返回 null
+   */
+  async answer(how) {
+    const opts = await this.quiz(); if (!opts) return null;
+    const i = how === '懂' ? this.rightOf(opts) : -1, pick = i < 0 ? Math.floor(Math.random() * opts.length) : i;
+    this.think(`有题，选项：${opts.map((o) => cut(o, 20)).join('／')}。${how === '乱' ? '乱点一个' : i < 0 ? '看不出，猜的' : '听懂了'}`);
+    if (!await this.tap(opts[pick])) return null; await this.wait(0.5);
+    this.answers.push({ how: how === '乱' ? '乱点' : i < 0 ? '猜的' : '听懂了', pick: opts[pick] }); return opts[pick];
+  }
+  rightOf(opts) {
+    const x = this.ear; if (!x) return -1;
+    const intents = (x.q ?? []).map((q) => this.asks.get(q)).filter(Boolean).map(same), xs = opts.map(same), only = (f) => { const hit = xs.flatMap((o, i) => (f(o) ? [i] : [])); return hit.length === 1 ? hit[0] : -1; };
+    // 「你想要一个袋子，怎么答」：答「はい」等于「要」还是「不要」，跟他想的对一对
+    const stem = this.last?.lines.find((l) => !l.btn && /怎么答/.test(l.t))?.t, no = (s) => /不|没/.test(s);
+    if (stem && x.yes && opts.length === 2) return opts.findIndex((o) => (/はい|うん/.test(o)) === (no(x.yes) === no(stem)));
+    // 选项上写的比内容里的短：「问你要不要袋子」写成「要不要袋子」
+    for (const f of [(o) => intents.some((i) => i.endsWith(o)), (o) => o === same(x.zh ?? '') || o === same(x.ja ?? ''), (o) => !!x.reply && o === same(x.reply), (o) => /\d/.test(o) && (same(x.zh ?? '').match(/\d+/g) ?? []).join() === (o.match(/\d+/g) ?? []).join(), (o) => o.length > 2 && same(x.zh ?? '').includes(o)]) { const i = only(f); if (i >= 0) return i; }
+    return -1;
+  }
+}
+
+/* ---------- 学习记录 ---------- */
+export function summary(r) {
+  const cards = Object.entries(r?.cards ?? {});
+  return { heard: Object.entries(r?.clips ?? {}).filter(([, c]) => c.heard > 0).map(([id, c]) => (c.heard > 1 ? `${id}×${c.heard}` : id)), cards: cards.filter(([, c]) => !c.off).map(([k, c]) => `${k}（${{ lost: '没听懂', drill: '练过', keep: '收藏' }[c.from] ?? c.from}，第 ${c.step} 关）`), answers: cards.flatMap(([k, c]) => (c.tried ?? []).map((t) => ({ k, ok: t.ok, how: t.how, kind: t.kind, at: t.at, day: t.day }))), known: Object.keys(r?.blooms ?? {}), stays: Object.entries(r?.stays ?? {}).map(([k, s]) => `${k} 停在 ${s.clip} 第 ${s.line + 1} 句`), level: { easy: '简单', hard: '稍难' }[r?.level] ?? '没拨过' };
+}
+/** 连着按同一个键、什么也没变的，合成一行 */
+const folded = (rows) => { const out = []; for (const r of rows) { const t = r.replace(/^ *\d+秒 +/, ''), was = out.at(-1); if (was && was.t === t && t.startsWith('按：')) was.n++; else out.push({ r, t, n: 1 }); } return out.map((x) => (x.n > 1 ? `${x.r} ×${x.n}` : x.r)); };
+export function report(p, who) {
+  const r = summary(p.kept), some = (xs, n = 12) => (xs.length ? `${xs.slice(0, n).join('、')}${xs.length > n ? `……共 ${xs.length}` : ''}` : '没有'), ok = r.answers.filter((a) => a.ok).length;
+  return [
+    `# ${p.name}：${who}`, '', '记号：＋多出来的字　－没了的字　【】能按的　♪ 听见的　☞ 产品下了判断、劝了他，旁边是到这时他做过什么　！报错', '',
+    ...folded(p.log.map((x, i) => ({ ...x, i })).sort((a, b) => a.at - b.at || a.i - b.i).map((x) => x.row)), '',
+    '## 它替他下过的判断', ...(p.claims.size ? [...p.claims].map(([x, c]) => `- 「${cut(x, 40)}」${c.n} 次${c.none ? `，其中 ${c.none} 次：这一段他一下都没碰，一题都没答过` : ''}`) : ['- 没有']), '',
+    '## 走的时候存下的学习记录', ...(p.kept ? [`- 听完 ${r.heard.length} 段：${some(r.heard)}`, `- 复习里 ${r.cards.length} 张：${some(r.cards, 8)}`, `- 答过 ${r.answers.length} 次，对 ${ok}：${some(r.answers.map((a) => `${a.k}${a.kind ? `·${a.kind}` : ''} ${a.ok ? '对' : '没对'}`), 16)}`, `- 已掌握：${some(r.known)}；停在：${some(r.stays, 4)}；难度：${r.level}`] : ['- 读不到']), `- 他一共按了 ${p.taps} 下，其中「没听懂」${p.lost} 下；答题 ${p.answers.length} 道（${some([...new Set(p.answers.map((a) => a.how))].map((h) => `${h} ${p.answers.filter((a) => a.how === h).length}`))}）`, '',
+    '## 报错', ...(p.errors.size ? [...p.errors].map(([x, n]) => `- ${x}${n > 1 ? ` ×${n}` : ''}`) : ['- 没有']), '',
+  ].join('\n');
+}
