@@ -9,8 +9,10 @@ import Dock, { setHow, setMode } from '../play/Dock';
 import Lines from '../play/Lines';
 import { homeOf, isMade, levelOf, queueOf } from '../play/list';
 import ListSheet from '../play/ListSheet';
+import { useTurn } from '../play/Turn';
 import { MoreMenu, nextShow, showNow, TextPanel } from '../play/Menu';
 import { MODES, playOf } from '../play/steps';
+import { mustPick } from './PlayTurn';
 import { whereOf } from '../play/title';
 import { back, layer, replace, up } from '../router';
 import { Clauses, useLeave } from '../steps/practice';
@@ -49,7 +51,7 @@ const Nothing = ({ text = play.nothing }: { text?: string }) => (
 );
 
 function Playing() {
-  const v = useDeck(), id = nowId(v)!, name = whereOf(v), note = useSkipped(v.skipped), { show } = useLearn().prefs, a = useAfter(v), { quiz } = a;
+  const v = useDeck(), id = nowId(v)!, name = whereOf(v), note = useSkipped(v.skipped), { show } = useLearn().prefs, a = useAfter(v), { quiz } = a, turning = useTurn(v), must = mustPick(turning.stage);
   const [pop, setPop] = useState<'text' | 'more' | 'list' | null>(null), shut = () => setPop(null);
   // 去别的页面，点出去听的那一段就到此为止；去「复述」不算，还要回来
   useLeave(() => { if (!/^#\/(play|tell|talk)\b/.test(location.hash)) deck.leave(); });
@@ -67,9 +69,11 @@ function Playing() {
     const f = (e: Event) => poke.current(e); for (const e of on) document.addEventListener(e, f, { capture: true, passive: true }); return () => { for (const e of on) document.removeEventListener(e, f, { capture: true }); };
   }, [resting]);
   useKeys(a.recap ? { Enter: more, ArrowRight: more, Escape: leave } : {
-    ' ': quiz && a.sealed ? deck.replayAsked : deck.toggle, ArrowLeft: deck.back, ArrowRight: a.full ? () => next(deck.next) : deck.forward, ArrowDown: a.lost, Enter: () => next(deck.next), Escape: leave,
+    ' ': must ? () => {} : quiz && a.sealed ? deck.replayAsked : deck.toggle, ArrowLeft: deck.back, ArrowRight: a.full ? () => next(deck.next) : deck.forward, ArrowDown: a.lost, Enter: () => next(deck.next), Escape: leave,
     s: () => nextShow(getLearn().prefs.show), l: () => setHow({ loop: !playOf(getLearn().prefs.way).loop }), ...Object.fromEntries(MODES.map((m, i) => [String(i + 1), () => setMode(m)])),
     // 问的时候，数字键是选第几个。揭开以后也不还回去：手慢半拍，不能变成换放法
+    // 换你说的时候也是。早按了半拍的，也不能变成换放法
+    ...(playOf(getLearn().prefs.way).mode === 'role' && !v.ended ? { 1: () => turning.choose(0), 2: () => turning.choose(1), 3: () => turning.choose(2) } : {}),
     ...(quiz ? { 0: a.lost, 1: () => a.choose(0), 2: () => a.choose(1), 3: () => a.choose(2) } : {}),
   });
   return (
@@ -82,12 +86,12 @@ function Playing() {
         <IconBtn up label={isMade(id) ? play.menu.timer : play.more} aria-haspopup="dialog" onClick={() => setPop('more')}>{isMade(id) ? <AlarmClock size={22} /> : <Ellipsis size={22} />}</IconBtn>
       </header>
       <main className="pl-body"><div>
-        {a.recap ? <Recap a={a} rows={a.recap} /> : v.clip ? <><Stage key={v.clip.id} clip={v.clip} /><Lines key={`${v.clip.id}/${v.visit}`} clip={v.clip} asked={quiz?.after.line ?? null} sealed={a.sealed} after={quiz ? <AfterCard key={quiz.key} a={a} v={v} /> : null} /></>
+        {a.recap ? <Recap a={a} rows={a.recap} /> : v.clip ? <><Stage key={v.clip.id} clip={v.clip} /><Lines key={`${v.clip.id}/${v.visit}`} clip={v.clip} asked={quiz?.after.line ?? null} sealed={a.sealed} turning={turning} after={quiz ? <AfterCard key={quiz.key} a={a} v={v} /> : null} /></>
           : v.bad === 'failed' ? <Failed retry={deck.reload} text={navigator.onLine ? undefined : common.offline.clip} />
           : v.bad ? <div className="pl-lost"><p>{common.noClip}</p><Btn onClick={() => replace('/')}>{common.toHome}</Btn></div>
           : <div className="pl-wait"><Loading text={v.offline && !v.weak ? play.now.offline : undefined} /></div>}
       </div></main>
-      {a.recap ? <RecapDock onMore={more} onLeave={() => up('/')} /> : <Dock v={v} note={note} ask={{ asking: v.asking !== null, choosing: a.choosing, streak: a.streak, wrong: a.wrong, onLost: a.lost, onNext: next }} />}
+      {a.recap ? <RecapDock onMore={more} onLeave={() => up('/')} /> : <Dock v={v} note={note} must={must} ask={{ asking: v.asking !== null, choosing: a.choosing, streak: a.streak, wrong: a.wrong, onLost: a.lost, onNext: next }} />}
       {pop === 'text' ? <TextPanel onClose={shut} /> : pop === 'more' ? <MoreMenu v={v} title={name} onList={() => setPop('list')} onClose={shut} /> : pop === 'list' ? <ListSheet onClose={shut} /> : null}
     </div>
   );

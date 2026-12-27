@@ -16,6 +16,8 @@
 .pl-keys .pl-main{position:relative;min-height:62px;border-radius:17px;font-size:calc(18px*min(var(--fz),1.24))} .pl-main .spin{animation:pl-spin .9s linear infinite} @keyframes pl-spin{to{transform:rotate(1turn)}}
 /* 该你说了：跟气泡、句子条上「你」的颜色一样 */
 .pl-keys .pl-main.said{background:linear-gradient(#eeb074,#dc9451);border-color:#7a4a20;color:var(--ink);text-shadow:none;box-shadow:inset 0 2px #ffdcb0,0 2px #a86a30,0 4px #69401b;white-space:nowrap}
+/* 得先选一句：这儿只留个话筒，不像个能点的键 */
+.pl-keys .pl-main.must{background:none;border-color:transparent;color:var(--me-ink);box-shadow:none}
 /* 一段放完：没听懂还在原处，右边一整条是下一段；底下两个 */
 .pl-keys.pl-end{grid-template-columns:minmax(0,1.32fr) minmax(0,5.2fr)} .pl-keys.pl-end .pl-main{gap:9px;font-size:calc(18px*min(var(--fz),1.12));white-space:nowrap} .pl-end .pl-main>svg{flex:none}
 /* 中间多一个：容易点、难一点 */

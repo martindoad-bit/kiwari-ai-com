@@ -51,6 +51,9 @@ const nowQuiz = (v: DeckView) => (quiz && quiz.key === keyOf(v) && (v.asking !==
 /** 出题的脚本和题库不小，等第一段录音出了声再读 */
 let make: typeof import('../steps/after') | null = null;
 
+/** 播放页上选了一个，记进练习记录。这一页只从这里写：一段放完问的、换你说选的（Turn.tsx）都是它 */
+export const picked = (key: string, r: Omit<Parameters<typeof answer>[2], 'how' | 'pace'>) => { update((l) => answer(l, key, { ...r, how: 'pick', pace: l.prefs.pace }, Date.now())); keep(); };
+
 /** 记下来：这一轮的几句；进没进复习，看记录里真有没有 */
 function mark(q: Quiz, ok: boolean) {
   const l = q.clip.lines[q.after.line], c = getLearn().cards[askKey(q.after.ask)], v = deck.view, { ja, zh, kana, ruby, recording } = l;
@@ -125,7 +128,7 @@ export function useAfter(v: DeckView): Asking {
     choose: (i) => {
       const x = nowQuiz(deck.view); if (!x || x.picked !== null || x.given || gaveOf(deck.view) || deck.view.asking === null || !x.after.quiz.opts[i]) return;
       const { opts, kind } = x.after.quiz, ok = opts[i].right; poked.current = false; at.current = performance.now(); deck.holdAsk();
-      update((l) => answer(l, askKey(x.after.ask), { ok, how: 'pick', kind, at: `${x.clip.id}/${x.after.line}`, pace: l.prefs.pace }, Date.now())); keep();
+      picked(askKey(x.after.ask), { ok, kind, at: `${x.clip.id}/${x.after.line}` });
       put({ picked: i }); mark(x, ok);
     },
     lost: () => {

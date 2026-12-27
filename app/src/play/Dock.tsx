@@ -29,7 +29,7 @@ export const setMode = (mode: Mode) => setHow({ mode });
 
 /** 一段放完问的那一句（After.tsx）。asking 还没答完；choosing 正等着他选，绿的先让开；onLost 「没听懂」；onNext 往下走，答满五句的先去看小结 */
 interface Asked { asking: boolean; choosing: boolean; streak: number; wrong: boolean; onLost(): void; onNext(go: () => void): void }
-export default function Dock({ v, note, ask }: { v: DeckView; /** 自己跳过去了：说一声，过一会儿自己没有 */ note: string; ask: Asked }) {
+export default function Dock({ v, note, must, ask }: { v: DeckView; /** 自己跳过去了：说一声，过一会儿自己没有 */ note: string; /** 轮到你，得先选一句（Turn.tsx）：「说完了」不给点 */ must: boolean; ask: Asked }) {
   const { prefs } = useLearn(), { clip } = v, how = playOf(prefs.way), hands = !!clip && isMade(clip.id), /** 广播、通知：里面没有「你」的话，「换你说」点了什么也不会发生，不摆 */ alone = !!clip && !clip.lines.some((l) => l.isMe), now = nowOf(v, deck.hasNext()), main = MAIN[now.main], word = now.main === 'said', said = now.note || note;
   return (
     <footer className="pl-dock">
@@ -47,9 +47,9 @@ export default function Dock({ v, note, ask }: { v: DeckView; /** 自己跳过�
           <Settle>
             <IconBtn up label={common.prevLine} disabled={!clip} onClick={deck.back}><StepBack size={23} fill="currentColor" /></IconBtn>
             {/* 还在读、正在放，点下去都是停，算一个意思 */}
-            <Settle on={now.main === 'load' ? 'pause' : now.main}><button type="button" className={`btn primary pl-main ${now.main}`} aria-label={main.name} disabled={v.bad === 'missing'} onClick={deck.toggle}>
+            <Settle on={must ? 'must' : now.main === 'load' ? 'pause' : now.main}><button type="button" className={`btn primary pl-main ${must ? 'must' : now.main}`} aria-label={must ? play.now.turn : main.name} disabled={must || v.bad === 'missing'} onClick={deck.toggle}>
               {now.ring ? <Ring key={`${v.line}/${v.phase}`} secs={now.ring} /> : null}
-              {word ? main.name : <main.icon size={30} strokeWidth={2.2} fill={now.main === 'play' || now.main === 'pause' ? 'currentColor' : 'none'} className={now.main === 'load' ? 'spin' : undefined} aria-hidden="true" />}
+              {must ? <Mic size={26} aria-hidden="true" /> : word ? main.name : <main.icon size={30} strokeWidth={2.2} fill={now.main === 'play' || now.main === 'pause' ? 'currentColor' : 'none'} className={now.main === 'load' ? 'spin' : undefined} aria-hidden="true" />}
             </button></Settle>
             <IconBtn up label={common.nextLine} disabled={!deck.hasNext()} onClick={deck.forward}><StepForward size={23} fill="currentColor" /></IconBtn>
             <Btn small aria-label={play.paces.now(play.paces[prefs.pace])} className={prefs.pace === 'normal' ? undefined : 'set'} onClick={turnPace}><PaceMark pace={prefs.pace} /></Btn>

@@ -33,6 +33,7 @@ import { isMade } from './list';
 import { atEnd } from './now';
 import { faceOf, reveal, useSeen } from './shown';
 import { playOf } from './steps';
+import { TurnCard, TurnSaid, type Turning } from './Turn';
 import './Lines.css';
 
 // 点了才出来的几块，带着比对读音、AI 这些脚本：打开 App 时不等它们，第一段录音出了声就读好
@@ -40,8 +41,8 @@ const Record = lazySheet(work, 'Record'), Dictate = lazySheet(work, 'Dictate'), 
 type Panel = { kind: 'record' | 'dictate'; line: number };
 const cx = (...a: (string | false | undefined)[]) => a.filter(Boolean).join(' ');
 
-/** after：放完了问一句的那张卡，排在对话后面；asked 问的是第几句：它的字揭开了也只写在卡上，他自己点开才在气泡里出；sealed 还没揭开：「常用表达」先不出，里头有答案 */
-export default function Lines({ clip, asked, sealed, after }: { clip: Clip; asked: number | null; sealed: boolean; after: ReactNode }) {
+/** after：放完了问一句的那张卡，排在对话后面；asked 问的是第几句：它的字揭开了也只写在卡上，他自己点开才在气泡里出；sealed 还没揭开：「常用表达」先不出，里头有答案；turning「换你说」轮到他的那一句（Turn.tsx） */
+export default function Lines({ clip, asked, sealed, after, turning }: { clip: Clip; asked: number | null; sealed: boolean; after: ReactNode; turning: Turning }) {
   const v = useDeck(), { prefs, book, clips } = useLearn(), [had] = useState(() => !!clips[clip.id]?.heard), { show, kana, size } = prefs, { mode } = playOf(prefs.way), made = isMade(clip.id), seen = useSeen(clip.id);
   const dict = useWords(), home = useHome(clip), asks = useAsks(clip);
   const kept = useMemo(() => { const ids = new Set(book.map((n) => n.id)); return (id: string) => ids.has(id); }, [book]);
@@ -75,22 +76,24 @@ export default function Lines({ clip, asked, sealed, after }: { clip: Clip; aske
   }, [panel]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const line = (l: Line, i: number, head: boolean) => {
-    const here = (v.touched || v.line > 0) && v.line === i && (!v.ended || v.picked === i || v.asking === i || v.solo?.line === i), loud = here && v.playing && v.phase === 'line', turn = here && v.phase === 'turn', echo = here && v.phase === 'echo', mine = panel?.line === i ? panel.kind : null, on = at === i;
-    const { ja, zh } = mine === 'dictate' || (i === asked && !tapped && show === 'none') ? { ja: false, zh: false } : faceOf({ show, mode, twice: made, lines: clip.lines, i, at: v, seen }), veil = !ja && !zh, name = who(l), h = home(i);
+    const here = (v.touched || v.line > 0) && v.line === i && (!v.ended || v.picked === i || v.asking === i || v.solo?.line === i), loud = here && v.playing && v.phase === 'line', turn = here && v.phase === 'turn', echo = here && v.phase === 'echo', mine = panel?.line === i ? panel.kind : null, on = at === i, stage = here && !mine && turning.line === i ? turning.stage : null, /** 对错还亮着：字先不揭，看得清选的是哪一个 */ held = stage === 'mark', asking = stage === 'wait' || stage === 'ask' || held;
+    const { ja, zh } = mine === 'dictate' || (i === asked && !tapped && show === 'none') ? { ja: false, zh: false } : held ? { ja: false, zh: true } : faceOf({ show, mode, twice: made, lines: clip.lines, i, at: v, seen }), veil = !ja && !zh, name = who(l), h = home(i);
     const marks = picks.filter((p) => p.line === i && (p.g || !p.w)).map((p): [number, number, string] => [p.s, p.s + p.ja.length, pickId(p)]);
     return (
-      <li ref={f.row(i)} data-line={i} className={cx('ln-line', l.isMe && 'me', here && 'here', loud && 'loud', turn && 'turn', echo && 'echo', head && 'head')} aria-current={here ? 'true' : undefined}>
+      <li ref={f.row(i)} data-line={i} className={cx('ln-line', l.isMe && 'me', here && 'here', loud && 'loud', (turn || held) && 'turn', echo && !held && 'echo', head && 'head')} aria-current={here ? 'true' : undefined}>
         {made ? null : <div className="ln-face">{head ? <Face clip={clip} line={l} size={42} /> : null}</div>}
         <div className="ln-say">
           {head && many && !l.isMe && lines.slice(0, i).filter((x) => !x.isMe).at(-1)?.speaker !== l.speaker ? <p className="ln-who">{name}</p> : null}
-          <div className="ln-hold"><div className={cx('ln-bub', veil && 'veil')} data-again={(sealed && i === asked) || undefined} onClick={(e: MouseEvent<HTMLElement>) => { if (!picking(e)) tap(i); }}>
-            <button type="button" className={veil ? 'ln-hit' : 'vh'} aria-label={ja ? common.hear(l.ja) : copy.hidden(i + 1, name)} onClick={(e) => { e.stopPropagation(); tap(i); }}>{veil ? <Waves ja={l.ja} /> : null}</button>
-            {turn || echo ? <p className="ln-turn"><Mic size={17} aria-hidden="true" />{turn ? words.now.turn : words.now.echo}</p> : null}
+          <div className="ln-hold"><div className={cx('ln-bub', veil && 'veil')} data-again={(sealed && i === asked) || undefined} onClick={(e: MouseEvent<HTMLElement>) => { if (!asking && !picking(e)) tap(i); }}>
+            {/* 等他选的时候，点气泡不放：放出来就是答案 */}
+            {asking ? null : <button type="button" className={veil ? 'ln-hit' : 'vh'} aria-label={ja ? common.hear(l.ja) : copy.hidden(i + 1, name)} onClick={(e) => { e.stopPropagation(); tap(i); }}>{veil ? <Waves ja={l.ja} /> : null}</button>}
+            {turn || held || echo ? <p className="ln-turn"><Mic size={17} aria-hidden="true" />{turn || held ? words.now.turn : words.now.echo}</p> : null}
             {ja ? <Tap line={l} kana={kana || echo || seen.ja.includes(i)} marks={marks} kept={kept} lit={on} keys={on} on={card?.line === i ? card.spot : null} onPick={(s) => word(i, s)} /> : null}
             {zh ? <p className={cx('ln-zh', !ja && 'only')}><Zh>{l.zh}</Zh></p> : null}
             {on && !mine ? <Tools h={h} ways={made ? [] : waysFor(l, asks)} n={i} onWays={(xs) => { deck.hold(); setOthers(xs); }} onMore={() => setMore(i)} /> : null}
-          </div>{here && !on && !turn && !echo && v.playing && !sealed ? <Corner h={h} /> : null}</div>
+          </div>{here && !on && !turn && !held && !echo && v.playing && !sealed ? <Corner h={h} /> : null}</div>
         </div>
+        {stage && stage !== 'wait' ? <TurnCard a={turning} clip={clip.id} /> : null}
         {mine === 'record' ? <div className="ln-under"><Record line={l} no={i} rate={rateNow(clip, l.isMe)} onClose={fold} /></div>
           : mine === 'dictate' ? <div className="ln-under"><Dictate key={i} line={l} loud={loud} onHear={() => deck.only(i)} onClose={fold} onNext={i + 1 < lines.length ? () => { f.mine(i + 1); setPanel({ kind: 'dictate', line: i + 1 }); deck.only(i + 1); } : undefined} /></div> : null}
       </li>
@@ -98,7 +101,8 @@ export default function Lines({ clip, asked, sealed, after }: { clip: Clip; aske
   };
   const gaps = new Map(clip.parts?.filter((p) => p.gap && p.from).map((p) => [p.from, p.gap!]));
   return (
-    <div className="ln" ref={f.root}>
+    <div className={cx('ln', mode === 'role' && !v.ended && 'taking')} ref={f.root}>
+      <TurnSaid a={turning} lines={clip.lines} />
       <ol className="ln-list">
         {lines.map((l, i) => {
           const gap = gaps.get(i), last = lines[i - 1];
