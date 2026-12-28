@@ -310,7 +310,7 @@ export const undo = (learn: Learn, was: Record<string, Card | undefined>): Learn
 
 /* ---------- 手机的时间调快过 ---------- */
 /** 比这更早的「今天」，是手机没对好时间（没电重开、刚刷机），不照它改 */
-const SINCE = dayNo(Date.UTC(2026, 5, 1));
+export const SINCE = dayNo(Date.UTC(2026, 5, 1));
 /**
  * 手机时间调快过，那几天练的都记在以后：下次哪天来，要等到真过了那天；那一问的花也开不了。打开的时候收回来：以后的日子算今天，等的日子最多照那一关该等的。
  * 差一天的不动：坐飞机往东往西，本来就会差。
