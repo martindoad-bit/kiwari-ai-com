@@ -6,7 +6,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { MessageCircle, Mic, Volume2, VolumeX } from 'lucide-react';
 import { preload, useRecorder, whyFailed } from '../audio';
-import { UNITS } from '../content';
 import { common, practice, review, speak } from '../copy';
 import { deck } from '../play/deck';
 import { Wave, PaceBtn } from '../steps/Bits';
@@ -19,6 +18,7 @@ import type { Phrase } from '../types';
 import { Btn, Pix, Task, Zh } from '../ui';
 import { useKeys } from '../ui/keys';
 import { useSettle } from '../ui/settle';
+import { nameOf } from '../world';
 import { plain } from '../world/cast';
 import { setQuiet, useQuiet } from './SpeakQuiet';
 import Compare from './SpeakRecord';
@@ -74,7 +74,7 @@ function One({ t, quiet, onQuiet, onLost, onDone }: { t: Turn; quiet: boolean; o
   useKeys({ ' ': open ? () => void ear.play('me', p) : them ? () => ask(told) : null, 0: !open && !!them && !told && lost, 1: mine && (() => judge(false)), 2: mine && (() => judge(true)), Enter: phase === 'me' && model });
   return (
     <div className={cx('wk say sk', told && 'told', open && 'open')} {...settle}>
-      {unit ? <Where unit={unit} place={UNITS[unit].name} /> : null}
+      {unit ? <Where unit={unit} place={nameOf(unit)} /> : null}
       <div className="wk-in">
         {them ? <div className={cx('wk-them', ear.on('them') && 'on')}><button type="button" className="wk-say" aria-label={common.replay} onClick={() => (open ? void ear.play('them', them) : ask(told))}><span className="wk-horn" aria-hidden="true"><Volume2 size={24} /></span><span className="wk-tx">{open || told ? <Text p={them} /> : <Wave ja={them.ja} on={ear.on('them')} />}</span></button></div> : null}
         {open && them ? null : (
