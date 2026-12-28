@@ -3,7 +3,7 @@
  * 哪天再来、什么算会了不在这里，在 review/words.ts。
  */
 import type { CourseHead, CourseWord, Lesson } from '../course';
-import { finishLesson, sift, wordState, type Due } from '../review/words';
+import { finishLesson, nextLesson, sift, wordState, type Due } from '../review/words';
 import type { Base, WordMark } from '../store';
 
 export type Words = Record<string, CourseWord>;
@@ -92,6 +92,10 @@ export function hearAt(l: Pick<Lesson, 'hear'>, again: number[], n: number): { i
 /** 学完这一节，接着学哪一节：往后头一节没学过的；后面都学过了，从头找。都学过了是 null */
 export function lessonAfter(b: Base, head: Pick<CourseHead, 'lessons'>, id: string): string | null {
   const at = head.lessons.findIndex((l) => l.id === id); return [...head.lessons.slice(at + 1), ...head.lessons.slice(0, Math.max(0, at))].find((l) => b.lessons[l.id] === undefined && l.id !== id)?.id ?? null;
+}
+/** 课程页的卡上是哪一节：学到一半的先（half），没有就是接下来该学的。那一节后来学完了、课程里撤掉了的，不算学到一半 */
+export function lessonNow(b: Base, head: CourseHead): { id: string | null; half: boolean } {
+  const on = b.on?.lesson; return on !== undefined && b.lessons[on] === undefined && head.lessons.some((l) => l.id === on) ? { id: on, half: true } : { id: nextLesson(b, head), half: false };
 }
 /** 课程写齐了没有：第一层的词，节节都有着落。没写齐的时候，学完了手上这几节，不能说「全部学完了」 */
 export function whole(head: Pick<CourseHead, 'sets' | 'lessons'>): boolean {

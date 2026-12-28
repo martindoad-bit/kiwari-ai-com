@@ -12,7 +12,7 @@ import { headOf } from '../engine';
 import { cx, Empty, useKept } from '../pages/ca-kit';
 import { homeOf } from '../play/list';
 import { playClip } from '../play/open';
-import { answerSay, finishLesson, wordState } from '../review/words';
+import { answerSay, finishLesson, startLesson, wordState } from '../review/words';
 import { back, replace } from '../router';
 import { PaceBtn } from '../steps/Bits';
 import { getBase, updateBase, useBase } from '../store';
@@ -47,20 +47,23 @@ function Page({ head, all, lesson }: { head: CourseHead; all: Words; lesson: Bod
   // 浏览记录里也留一份：去听一段再点返回，还是小结
   const sound = useSound(), [left, setLeft] = useKept<Left>(`bsLeft-${lesson.id}`, useMemo(() => startOf(lesson, all), [])), { ids, again } = left; // eslint-disable-line react-hooks/exhaustive-deps
   const ask = useMemo(() => ids.flatMap((id) => (Object.hasOwn(all, id) ? [all[id]] : [])), [ids, all]), size = sizes(lesson, ask.length, again.length), { step, n } = land(left.at, size), sounds = useMemo(() => soundsOf(lesson, ask), [lesson, ask]);
-  const next = () => setLeft({ ...left, at: land({ step, n: n + 1 }, size) });
+  // 答了一张、翻过一张，才算学起来了：只是点进来看一眼的，课程页不写「上次学到这一节」
+  const begin = () => updateBase((b) => startLesson(b, lesson.id, Date.now()));
+  const next = () => { begin(); setLeft({ ...left, at: land({ step, n: n + 1 }, size) }); };
   // 先都读好：进了隧道也走得完
   useEffect(() => { preload(sounds.flatMap((x) => x.recording ?? [])); }, [sounds]);
-  // 每翻一张记一次。到了小结才算学完，位置就不用记了：再从目录点进来，是想重学，从头
-  useEffect(() => { if (step < 4) { leaveAt(lesson.id, { ids, again, at: { step, n } }); return; } forget(lesson.id); setLeft({ ids, again, at: { step, n } }); updateBase((b) => finishLesson(b, lesson, Date.now())); }, [step, n, again]); // eslint-disable-line react-hooks/exhaustive-deps
+  // 每翻一张记一次。到了小结才算学完，位置就不用记了：再从目录点进来，是想重学，从头。
+  // 听完那段对话退回小结，什么都没学，不写：不然首页以为他刚才在学课
+  useEffect(() => { if (step < 4) { leaveAt(lesson.id, { ids, again, at: { step, n } }); return; } forget(lesson.id); setLeft({ ids, again, at: { step, n } }); updateBase((b) => { const x = finishLesson(b, lesson, Date.now()); return x.words === b.words && x.lessons === b.lessons ? b : x; }); }, [step, n, again]); // eslint-disable-line react-hooks/exhaustive-deps
   // 换了一张，从上面看起
   useEffect(() => { document.querySelector('.taskbody')?.scrollTo(0, 0); }, [step, n]);
   const card = `${step}/${n}`, w = step === 0 ? ask[n] : undefined, h = step === 1 ? hearAt(lesson, again, n) : null, s = step === 3 ? lesson.say[n] : undefined;
-  const heard = (ok: boolean) => { if (h && !ok && !h.back) setLeft({ ...left, again: [...again, againOf(h.i, h.h, !!sound.can(h.h.vs))] }); };
+  const heard = (ok: boolean) => { begin(); if (h && !ok && !h.back) setLeft({ ...left, again: [...again, againOf(h.i, h.h, !!sound.can(h.h.vs))] }); };
   return (
     <Task title={lesson.title} closeIcon="back" onClose={leave} right={<PaceBtn />} foot={FOOT}>
       <Steps at={{ step, n }} size={size} />
       <div className="bs-in" onClickCapture={() => wakePhone(sounds)}>
-        {w ? <WordCard key={card} w={w} sound={sound} onAnswer={(yes) => updateBase((b) => meet(b, w.id, yes, Date.now()))} onNext={next} /> : null}
+        {w ? <WordCard key={card} w={w} sound={sound} onAnswer={(yes) => { begin(); updateBase((b) => meet(b, w.id, yes, Date.now())); }} onNext={next} /> : null}
         {h ? <Hear key={card} h={h.h} sound={sound} onAnswer={heard} onNext={next} /> : null}
         {step === 2 ? <Note lesson={lesson} sound={sound} onNext={next} /> : null}
         {s ? <SayCard key={card} p={s} sound={sound} onAnswer={(ok) => updateBase((b) => answerSay(b, `${lesson.id}/${n}`, ok, Date.now()))} onNext={next} /> : null}

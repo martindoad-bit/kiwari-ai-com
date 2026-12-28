@@ -18,7 +18,8 @@ import { useSettle } from '../ui/settle';
 import { Foot, FOOT, Lost, Mute, useLoad, useSound, wakePhone, WordCard, WordFace, type Sound } from './parts';
 import { choose, markOf, nextSet, setState, thenOf, toAsk, type Words } from './plan';
 
-const HOME = '/basics', leave = () => back(HOME);
+/** 直接打开的，返回到「词汇表」那一栏 */
+const HOME = '/basics?t=words', leave = () => back(HOME);
 type SetHead = CourseHead['sets'][number];
 
 export default function WordSet({ id }: { id: string }) {

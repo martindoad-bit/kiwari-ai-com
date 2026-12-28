@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import type { CourseHead, CourseWord, Lesson } from '../course';
-import { answerWord, finishLesson, sift, wordsDue } from '../review/words';
+import { answerWord, finishLesson, sift, startLesson, wordsDue } from '../review/words';
 import type { Base } from '../store';
-import { againOf, askable, choose, hearAt, holds, land, lessonAfter, markOf, meet, nextSet, resume, setState, sizes, thenOf, toAsk, whole, wordsIn } from './plan';
+import { againOf, askable, choose, hearAt, holds, land, lessonAfter, lessonNow, markOf, meet, nextSet, resume, setState, sizes, thenOf, toAsk, whole, wordsIn } from './plan';
 
 const DAY = 86400000, NOW = Date.UTC(2026, 11, 28, 3);
 const none: Base = { words: {}, says: {}, lessons: {}, topics: {} };
@@ -75,6 +75,12 @@ describe('一节', () => {
   it('学下一节：跳着学的往后走，后面没有了回到前面', () => {
     const b = { ...none, lessons: { '1-02': 1 } }, c = { ...none, lessons: { '1-02': 1, '1-03': 1 } };
     expect(lessonAfter(b, head, '1-02')).toBe('1-03'); expect(lessonAfter(c, head, '1-03')).toBe('1-01'); expect(lessonAfter({ ...none, lessons: { '1-01': 1, ...c.lessons } }, head, '1-03')).toBeNull();
+  });
+  it('卡上是哪一节：学到一半的先，不管是不是接下来该学的；学完了、课程里没有了，回到该学的', () => {
+    const on = startLesson(none, '1-02', NOW);
+    expect(lessonNow(none, head)).toEqual({ id: '1-01', half: false }); expect(lessonNow(on, head)).toEqual({ id: '1-02', half: true });
+    expect(lessonNow(finishLesson(on, { id: '1-02', words: ['b'] }, NOW), head)).toEqual({ id: '1-01', half: false }); expect(lessonNow({ ...on, lessons: { '1-02': 1 } }, head)).toEqual({ id: '1-01', half: false });
+    expect(lessonNow(startLesson(none, '9-99', NOW), head)).toEqual({ id: '1-01', half: false });
   });
   it('正文没写齐的时候看得出来', () => { expect(whole(head)).toBe(true); expect(whole({ ...head, lessons: head.lessons.slice(0, 1) })).toBe(false); });
 });

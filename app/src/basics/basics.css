@@ -6,7 +6,7 @@
 .bs-go{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:14px 12px;padding:14px 16px 18px 12px} .bs-go .btn{grid-column:1/-1;width:auto;margin:0 0 0 4px}
 .bs-go small{display:block;font-size:calc(14px*var(--fz));line-height:1.4;font-weight:700;color:var(--accent)} .bs-go h2{font-size:calc(21px*min(var(--fz),1.2));font-weight:700;line-height:1.35} .bs-go p{margin-top:3px;font-size:calc(15px*var(--fz));line-height:1.45;color:var(--muted)}
 .bs-review small{color:var(--muted)} .bs-review .btn{flex:none;padding:0 12px;font-size:calc(15px*min(var(--fz),1.2));white-space:nowrap} .bs-review:active .btn{transform:translateY(2.5px);box-shadow:var(--down)} .bs-go+.bs-review{border-top:1.5px dashed var(--dash)} .bs-review.box.li{border:2px solid var(--wood)}
-.bs-tabs{margin:22px 0 6px}
+.bs-tabs{margin:22px 0 6px;scroll-margin-top:calc(12px + env(safe-area-inset-top))}
 /* 一组一块，名字点了收起、打开 */
 .bs-heap{margin-top:4px} .bs-heap+.bs-heap{border-top:1.5px dashed var(--dash)} .bs-heap.on{padding-bottom:16px} .bs-heap.on+.bs-heap{border-top:0}
 .bs-heap h2 button{display:flex;align-items:center;gap:10px;width:100%;min-height:60px;padding:8px 6px;text-align:left} .bs-heap h2 button>span{flex:1;min-width:0} .bs-heap h2 b{display:block;font-size:calc(17px*min(var(--fz),1.24));font-weight:700;line-height:1.4} .bs-heap h2 small{display:block;font-size:calc(14px*var(--fz));font-weight:400;line-height:1.45;color:var(--muted)} .bs-heap h2 svg.lucide-chevron-down{flex:none;color:var(--muted);transition:transform .16s} .bs-heap.on h2 svg.lucide-chevron-down{transform:rotate(180deg)}

@@ -1,16 +1,15 @@
 // 【系统：页·基础】先读 docs/系统.md。
 /**
- * 课程 /basics。最上面一张卡说今天：接下来学哪一节，点一下就开始；下面一行是到日子的词，开始学之前、学完以后都顺手（一天只学不复习，记不住）。做不做他定。
+ * 课程 /basics，/basics?t=words 直接开在「词汇表」那一栏。最上面一张卡说今天：上次学到一半的，或者接下来该学的那一节，点一下就开始；下面一行是到日子的词，开始学之前、学完以后都顺手（一天只学不复习，记不住）。做不做他定。
  * 往下分两栏：目录（五组，一组 16 节，最底下是寺子屋的专项题）、词汇表（核心五组，扩展一长条）。哪一节、哪一张都能直接点，不锁。
  */
-import { useEffect, type ReactNode } from 'react';
+import { useEffect, useRef, type ReactNode } from 'react';
 import { Check, ChevronDown, ChevronRight } from 'lucide-react';
 import { preload } from '../audio';
 import { basics as words, common, home } from '../copy';
 import { getCourse, getLesson, type CourseHead } from '../course';
 import { cx, Top, useKeepScroll, useKept } from '../pages/ca-kit';
-import { nextLesson } from '../review/words';
-import { go } from '../router';
+import { go, usePath } from '../router';
 import { useBase, type Base } from '../store';
 import { Btn, Link, Loading, Pix, Seg, Zh } from '../ui';
 import { useKeys } from '../ui/keys';
@@ -18,7 +17,7 @@ import { useSettle } from '../ui/settle';
 import { signOf } from '../world';
 import { thing } from '../world/things';
 import { Lost, Point, ReviewRow, useLoad, wakePhone } from './parts';
-import { setState, whole, wordsIn, type Words } from './plan';
+import { lessonNow, setState, whole, wordsIn, type Words } from './plan';
 
 type SetHead = CourseHead['sets'][number];
 type Tab = 'lessons' | 'words';
@@ -27,27 +26,29 @@ const GROUPS = [1, 2, 3, 4, 5];
 const TEMPLE = 0;
 
 export default function Basics() {
-  const { got, bad, retry } = useLoad(getCourse, 'course');
+  const { got, bad, retry } = useLoad(getCourse, 'course'), tab: Tab = new URLSearchParams(usePath().split('?')[1] ?? '').get('t') === 'words' ? 'words' : 'lessons';
   return (
     <main className="page bs-page">
       <Top title={words.title} to="/" />
-      {got ? <Page head={got.head} all={got.words} /> : bad ? <Lost off={words.off.home} retry={retry} /> : <Loading />}
+      {got ? <Page key={tab} from={tab} head={got.head} all={got.words} /> : bad ? <Lost off={words.off.home} retry={retry} /> : <Loading />}
     </main>
   );
 }
 
-function Page({ head, all }: { head: CourseHead; all: Words }) {
+function Page({ from, head, all }: { /** 地址里写的是哪一栏。进来以后换栏不改地址：改了页面会跳回最上面 */ from: Tab; head: CourseHead; all: Words }) {
   useKeepScroll();
-  const b = useBase(), [tab, setTab] = useKept<Tab>('bsTab', 'lessons'), next = nextLesson(b, head);
+  const b = useBase(), [tab, setTab] = useKept<Tab>('bsTab', from), [came, setCame] = useKept('bsCame', false), bar = useRef<HTMLDivElement>(null), { id: next, half } = lessonNow(b, head);
+  // 头一回从「词汇表」进来，屏幕矮、字大的，表还在底下：卷到看得见。点返回回来的，还在原来的地方
+  useEffect(() => { if (came) return; setCame(true); const el = bar.current; if (from === 'words' && el && el.getBoundingClientRect().top > innerHeight * 0.55) el.scrollIntoView(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
   return <>
-    <Today b={b} head={head} all={all} next={next} />
-    <Seg<Tab> className="bs-tabs" label={words.tabs.label} value={tab} options={[{ v: 'lessons', name: words.tabs.lessons }, { v: 'words', name: words.tabs.words }]} onPick={setTab} />
+    <Today b={b} head={head} all={all} next={next} half={half} />
+    <div className="bs-tabs" ref={bar}><Seg<Tab> label={words.tabs.label} value={tab} options={[{ v: 'lessons', name: words.tabs.lessons }, { v: 'words', name: words.tabs.words }]} onPick={setTab} /></div>
     {tab === 'lessons' ? <Lessons b={b} head={head} next={next} /> : <Sets b={b} head={head} />}
   </>;
 }
 
-/** 今天：下一节，和到日子的词。绿的只有「开始学」；都学完了，没有绿的 */
-function Today({ b, head, all, next }: { b: Base; head: CourseHead; all: Words; next: string | null }) {
+/** 今天：学到一半的或者下一节，和到日子的词。绿的只有「继续学」「开始学」；都学完了，没有绿的 */
+function Today({ b, head, all, next, half }: { b: Base; head: CourseHead; all: Words; next: string | null; half: boolean }) {
   const l = head.lessons.find((x) => x.id === next), settle = useSettle(next), first = !Object.keys(b.lessons).length, start = () => { if (!l) return; wakePhone(l.words.flatMap((id) => all[id] ?? [])); go(`/basics/lesson/${l.id}`); };
   useKeys({ Enter: !!l && start });
   // 点了马上就有：正文和头几个词的声音先读好
@@ -55,7 +56,7 @@ function Today({ b, head, all, next }: { b: Base; head: CourseHead; all: Words; 
   const done = !l && whole(head);
   return (
     <div className="box bs-today" {...settle}>
-      {l ? <div className="bs-go"><Pix name="wen-read" size={92} /><div><small>{first ? words.card.first : words.card.next}</small><h2><Zh>{l.title}</Zh></h2><p><Point>{l.point}</Point></p></div><Btn kind="primary" big wide data-main onClick={start}>{words.card.start}</Btn></div>
+      {l ? <div className="bs-go"><Pix name="wen-read" size={92} /><div><small>{half ? words.card.on : first ? words.card.first : words.card.next}</small><h2><Zh>{l.title}</Zh></h2><p><Point>{l.point}</Point></p></div><Btn kind="primary" big wide data-main onClick={start}>{half ? words.card.resume : words.card.start}</Btn></div>
         : done ? <div className="bs-go"><Pix name="wen-done" size={92} /><div><h2>{words.card.done}</h2><p><Zh>{words.card.after}</Zh></p></div></div> : null}
       <ReviewRow all={all} />
     </div>
