@@ -135,6 +135,8 @@ export const basics = {
     again: '这些词明天会再出现',
     /** 【学习】练完，今天头一回算「听得懂」「说得出」的几个，小标题。每个词右边是 mark.ear、mark.say */
     fresh: '新掌握的词',
+    /** 没有词要复习：review.vocab.none 下面的按钮，去 /basics。多半是从「复习」点进来的，没去过课程，所以不用 end.leave（返回课程） */
+    course: '去课程',
   },
 
   /* ---------- 打不开 ---------- */
