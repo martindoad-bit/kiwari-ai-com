@@ -6,15 +6,16 @@ import { beforeEach, expect, it, vi } from 'vitest';
 import { common, settings } from '../copy';
 import { install } from '../copy/install';
 import type { Way } from '../install';
+import type { Base } from '../store';
 import { emptyLearn } from '../store/shape';
 import type { Learn } from '../types';
 import Me from './Me';
 import Settings from './Settings';
 
-/** 测试里拨的：图鉴的开关、谁的记录、这台设备存不存得了、怎么添加到主屏幕（null 是不用加）。开关两头都自己拨，不看 flags.ts 现在写的是开是关：哪天关掉它，这里不拦 */
-const set = vi.hoisted(() => ({ atlas: true, learn: null as unknown, can: false, way: null as Way | null }));
+/** 测试里拨的：图鉴的开关、谁的记录、课程学到哪了、这台设备存不存得了、怎么添加到主屏幕（null 是不用加）。开关两头都自己拨，不看 flags.ts 现在写的是开是关：哪天关掉它，这里不拦 */
+const set = vi.hoisted(() => ({ atlas: true, learn: null as unknown, base: { words: {}, says: {}, lessons: {}, topics: {} } as Base, can: false, way: null as Way | null }));
 vi.mock('../flags', async (real) => { const m = await real<typeof import('../flags')>(); return { ...m, FLAGS: { ...m.FLAGS, get atlas() { return set.atlas; } } }; });
-vi.mock('../store', async (real) => ({ ...(await real<typeof import('../store')>()), useLearn: () => set.learn, useLost: () => false }));
+vi.mock('../store', async (real) => ({ ...(await real<typeof import('../store')>()), useLearn: () => set.learn, useBase: () => set.base, useLost: () => false }));
 vi.mock('../offline', async (real) => ({ ...(await real<typeof import('../offline')>()), useCanSave: () => set.can }));
 vi.mock('../install', async (real) => ({ ...(await real<typeof import('../install')>()), useInstall: () => ({ way: set.way, device: set.way ? 'iPhone' : null, closed: true }) }));
 
@@ -29,7 +30,8 @@ const rows = (learn: Learn, can = false) => {
   return [...box.matchAll(/<a class="li" href="#([^"]*)">(.*?)<\/a>/gs)].map(([, to, inside]) => ({ to, icon: /<img class="pix" src="\.\/art\/i-([^"]*)\.webp"/.exec(inside)?.[1], name: /<b>([^<]*)<\/b>/.exec(inside)?.[1], sub: inside.includes('<small>') }));
 };
 const tos = (learn: Learn, can = false) => rows(learn, can).map((r) => r.to);
-beforeEach(() => { set.atlas = true; set.way = null; });
+const NONE: Base = { words: {}, says: {}, lessons: {}, topics: {} };
+beforeEach(() => { set.atlas = true; set.way = null; set.base = NONE; });
 
 it('图鉴独立后，「我的」不再重复放入口。个人记录、下载和设置保持原来的条件和顺序', () => {
   expect(tos(fresh())).toEqual(['/settings']);
@@ -68,4 +70,15 @@ it('「添加到主屏幕」在第一行，关过首页的卡片也在；不用�
     const st = draw(Settings);
     expect(st).toContain(settings.backup); expect(st).not.toContain(install.title);
   }
+});
+
+it('设置：什么都没有，备份按不了，也不出「清除」；只有课程的记录也算有，哪一样都算', () => {
+  const look = (learn: Learn, base: Base) => {
+    set.learn = learn; set.base = base;
+    const html = renderToStaticMarkup(createElement(Settings)), save = [...html.matchAll(/<button[^>]*>(?:(?!<\/button>).)*<\/button>/gs)].map((m) => m[0]).find((b) => b.endsWith(`${settings.save}</button>`))!;
+    return { save: !/^<button[^>]* disabled/.test(save), clear: html.includes(settings.clear) };
+  };
+  expect(look(fresh(), NONE)).toEqual({ save: false, clear: false });
+  expect(look(used(), NONE)).toEqual({ save: true, clear: true });
+  for (const base of [{ ...NONE, words: { 袋: { sift: { yes: true, day: 1 } } } }, { ...NONE, says: { '1-03/2': { step: 0, due: 1, tried: [] } } }, { ...NONE, lessons: { '1-01': 1 } }, { ...NONE, topics: { food: 1 } }]) expect(look(fresh(), base), JSON.stringify(base)).toEqual({ save: true, clear: true });
 });

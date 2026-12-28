@@ -3,7 +3,8 @@
 .st-row b .wen-ai{margin-left:8px;vertical-align:2px} .st .li .grow small{margin-top:2px}
 .st-switch{flex:none;zoom:var(--tap);width:52px;height:31px;border-radius:12px;border:1.5px solid var(--edge);background:var(--soft);box-shadow:inset 0 2px var(--edge);padding:2px;transition:background .15s} .st-switch i{display:block;width:24px;height:23px;border-radius:9px;background:var(--cream);border:1.5px solid var(--pen);box-shadow:0 1.5px var(--rim);transition:transform .15s}
 [aria-checked=true]>.st-switch{background:var(--mid);border-color:var(--accent-press);box-shadow:inset 0 2px var(--accent)} [aria-checked=true]>.st-switch i{transform:translateX(20px)}
-.st-back{flex-wrap:wrap;gap:10px} .st-back .btn{padding:0 12px;white-space:nowrap} .st-back p{flex-basis:100%;font-size:calc(15px*var(--fz))}
+/* 名字先占够自己的宽；一行放不下，两个键一起到下一行，撑满 */
+.st-back{flex-wrap:wrap;gap:10px} .st-back>b{flex:999 1 auto} .st-two{display:flex;flex:1 1 auto;flex-wrap:wrap;gap:13px} .st-two .btn{flex:1 0 auto;padding:0 12px;white-space:nowrap} .st-back p{flex-basis:100%;font-size:calc(15px*var(--fz))}
 .st-warm,.btn.st-warm{color:var(--warm)} .btn.st-warm{border-color:var(--warm)}
 .st-about{padding:4px 6px;font-size:calc(14px*var(--fz));line-height:1.6;color:var(--muted);overflow-wrap:anywhere} .st-about h2{font-size:inherit;font-weight:700}
 .st-sheet{display:flex;flex-direction:column;gap:14px;font-size:calc(17px*var(--fz))} .st-sheet .pair{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:4px}

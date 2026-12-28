@@ -7,7 +7,7 @@ import { ai, settings } from '../copy';
 import { dayNo } from '../engine';
 import { deck } from '../play/deck';
 import { saveAnki } from '../review/anki';
-import { BackupError, clearAll, exportBackup, heardCount, readBackup, restoreBackup, setPrefs, useLearn, useLost } from '../store';
+import { BackupError, clearAll, exportBackup, heardCount, readBackup, restoreBackup, setPrefs, useBase, useLearn, useLost } from '../store';
 import { Btn, Seg, Sheet, toast, Zh } from '../ui';
 import { Top } from './ca-kit';
 import { dayLabel } from './day';
@@ -30,9 +30,10 @@ const Toggle = ({ on, onChange, title, children }: { on: boolean; onChange: (v: 
 );
 
 export default function Settings() {
-  const learn = useLearn(), lost = useLost(), p = learn.prefs, file = useRef<HTMLInputElement>(null);
+  const learn = useLearn(), base = useBase(), lost = useLost(), p = learn.prefs, file = useRef<HTMLInputElement>(null);
   const [backup, setBackup] = useState<Backup | null>(null), [error, setError] = useState(''), [clearing, setClearing] = useState(false), [ok, setOk] = useState(agreed);
-  const nothing = !learn.book.length && [learn.clips, learn.asks, learn.tests, learn.bank, learn.cards].every((x) => !Object.keys(x).length);
+  // 只学过词、小节、说三句的，也算有记录：那些另存一份（store/base.ts），备份、清除都带着它
+  const nothing = !learn.book.length && [learn.clips, learn.asks, learn.tests, learn.bank, learn.cards, base.words, base.says, base.lessons, base.topics].every((x) => !Object.keys(x).length);
   const put = (b: Backup) => { restoreBackup(b.learn); setBackup(null); toast(settings.restoring.done); };
   // 新手机上什么都没有：直接恢复，不用再问
   const choose = async (f: File | undefined) => {
@@ -51,8 +52,8 @@ export default function Settings() {
       </section>
 
       <section className="box">
-        <div className="li st-back"><b className="grow">{settings.backup}</b>
-          <Btn small onClick={() => void saveFile()} disabled={nothing}><ArrowUpFromLine size={18} />{settings.save}</Btn><Btn small onClick={() => file.current?.click()}><ArrowDownToLine size={18} />{settings.restore}</Btn>
+        <div className="li st-back"><b>{settings.backup}</b>
+          <div className="st-two"><Btn small onClick={() => void saveFile()} disabled={nothing}><ArrowUpFromLine size={18} />{settings.save}</Btn><Btn small onClick={() => file.current?.click()}><ArrowDownToLine size={18} />{settings.restore}</Btn></div>
           <input ref={file} type="file" accept=".json,application/json" className="vh" tabIndex={-1} aria-label={settings.pick} onChange={(e) => { void choose(e.target.files?.[0]); e.target.value = ''; }} />
           {error || lost ? <p className="st-warm" role="alert"><Zh>{error || settings.lost}</Zh></p> : null}
         </div>
