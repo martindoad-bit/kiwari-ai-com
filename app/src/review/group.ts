@@ -4,7 +4,7 @@ import { UNITS, unitOf } from '../content';
 import { headOf } from '../engine';
 import { dayNo } from '../engine/day';
 import type { Card, Learn } from '../types';
-import { idOf, isPlain, isFull, lackOf, noteOf, OFTEN, openOf, playsOf, RARE, spotOf, stuck, tired, topicOf, waitsOf } from './cards';
+import { idOf, isPlain, isFull, lackOf, noteOf, OFTEN, openOf, playsOf, pressed, RARE, spotOf, stuck, tired, topicOf, waitsOf } from './cards';
 import { isSmall } from './small';
 import { mineAt, minesIn } from './turns';
 
@@ -46,13 +46,13 @@ export const keysOf = (learn: Learn): string[] => Object.keys(learn.cards).filte
 
 /** 收藏的最要紧，然后是没听懂的，然后是练过的 */
 const RANK = { keep: 0, lost: 1, drill: 2 };
-interface One { key: string; c: Card; how: How; unit: string | null; ask: string | null; /** 上次见是哪天；没见过的是 0。「先不出声」过了一眼的也算见过 */ seen: number; /** 过了几天了，跟该隔的比：越大越急 */ late: number; /** 该隔几天 */ wait: number; /** 听的、换不出样子的一句 */ plain: boolean; /** 同一段录音三十天里放够了，先歇着 */ full: boolean; /** 最近练的那天没过，或者还有一句没过来 */ missed: boolean; /** 还没过来的那句，最近是哪天没过的；没有是 0 */ open: number; /** 最后一回也没过 */ raw: boolean }
+interface One { key: string; c: Card; how: How; unit: string | null; ask: string | null; /** 上次见是哪天；没见过的是 0。「先不出声」过了一眼的也算见过 */ seen: number; /** 过了几天了，跟该隔的比：越大越急 */ late: number; /** 该隔几天 */ wait: number; /** 听的、换不出样子的一句 */ plain: boolean; /** 同一段录音三十天里放够了，先歇着 */ full: boolean; /** 最近练的那天没过，或者还有一句没过来 */ missed: boolean; /** 还没过来的那句，最近是哪天没过的；没有是 0 */ open: number; /** 最后一回也没过 */ raw: boolean; /** 上次碰到它，按了「没听懂」：是哪天；没有是 0 */ lost: number }
 
 /** 同一件事只来一样：先挑收藏的 */
 function ones(learn: Learn, today: number): One[] {
   const by = new Map<string, One>();
   for (const key of keysOf(learn)) {
-    const c = learn.cards[key], last = c.tried.at(-1), wait = waitsOf(learn, key)[c.step], lack = lackOf(learn, key)[0], open = lack?.day ?? openOf(learn, key)[0]?.day ?? 0, x: One = { key, c, how: howOf(learn, key), unit: unitIn(learn, key), ask: askIn(learn, key), seen: Math.max(last?.day ?? 0, c.saw ?? 0), late: (today - c.due + 1) / wait, wait, plain: isPlain(learn, key), full: isFull(learn, key, today), open, missed: stuck(learn, key) || open > 0, raw: key[0] === 'c' ? !!last && !last.ok : !!lack };
+    const c = learn.cards[key], last = c.tried.at(-1), wait = waitsOf(learn, key)[c.step], lack = lackOf(learn, key)[0], open = lack?.day ?? openOf(learn, key)[0]?.day ?? 0, x: One = { key, c, how: howOf(learn, key), unit: unitIn(learn, key), ask: askIn(learn, key), seen: Math.max(last?.day ?? 0, c.saw ?? 0), late: (today - c.due + 1) / wait, wait, plain: isPlain(learn, key), full: isFull(learn, key, today), open, missed: stuck(learn, key) || open > 0, raw: key[0] === 'c' ? !!last && !last.ok : !!lack, lost: key[0] === 'c' ? 0 : pressed(learn, key, today) };
     const t = topicOf(learn, key), old = by.get(t); if (!old) { by.set(t, x); continue; }
     // 两样都到了日子，或者都没到：留收藏的那样；只有一样到了，就是它。今天已经见过其中一样的，整件事都算见过
     const due = (o: One) => Number(o.c.due <= today), pick = due(x) - due(old) || RANK[old.c.from] - RANK[c.from] || old.c.due - c.due, win = pick > 0 ? x : old;
@@ -164,7 +164,9 @@ export function groupOf(learn: Learn, now: number, more = false, did: string[] =
   const talk = talked ? null : talkFor(learn, today, whole), size = talk || talked ? SIZE - 1 : SIZE, full = talk || talked ? FULL - 1 : FULL, spot = Math.max(0, SPOT - all.filter((x) => x.wait >= RARE && x.seen === today && !into.includes(x)).length);
   // 练过的最多三张，让着收藏的和没听懂的；今天一样收藏的、没听懂的都没有，就不让了
   const drill = [...into, ...due].some((x) => x.c.from !== 'drill') ? DRILL : SIZE;
-  let got = fill(into, due, size, drill, spot).slice(into.length);
+  // 上次按了「没听懂」的几句，今天都来：先占一半，不算进各样的份额；别的照份额排；还有位子，剩下的几句再补进来。他按了三句，今天少一句还说「完成了」，就是漏了
+  const lost = due.filter((x) => x.lost).sort((a, b) => b.lost - a.lost), first = lost.slice(0, Math.max(0, SIZE / 2 - into.filter((x) => x.lost).length)).slice(0, Math.max(0, size - into.length)), most = fill([...into, ...first], due, size, drill, spot);
+  let got = [...most, ...lost.filter((x) => !most.includes(x))].slice(into.length, Math.max(most.length, size));
   // 该练的一张都没有，只为接话不开一组；他自己收藏的那段到了日子，才开
   if (!got.length && !more && !whole.some((x) => x.key === talk && x.c.from !== 'drill' && x.c.due <= today)) return [];
   if (more) {

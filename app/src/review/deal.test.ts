@@ -91,8 +91,8 @@ it('没有别的说法的：连着没听懂，先慢放再放平常的；一组�
   // 店里的套话：陪一次，过了就到六十天
   const p = lineKey(c.id, i); l = lost(emptyLearn(), c.id, i, NOW, c.lines[i]); expect(l.cards[p].due).toBe(dayNo(on(1))); l = answer(l, p, { ok: true, how: 'self', kind: 'hear', pace }, on(1)); expect(l.cards[p].due).toBe(dayNo(on(61)));
 });
-it('听的、换不出样子的，一组里最多两张；「再来一组」不拿它们凑数；只剩它们的时候，点了也得有', async () => {
-  let l = emptyLearn(); for (const id of ['1.1', '2.1', '4.2', '5.2']) for (const c of (await getUnit(id)).clips.slice(0, 6)) c.lines.forEach((y, i) => { if (!y.isMe && isPlain(lost(emptyLearn(), c.id, i, NOW, y), lineKey(c.id, i))) l = lost(l, c.id, i, NOW, y); });
+it('收藏的、换不出样子的，一组里最多两张；「再来一组」不拿它们凑数；只剩它们的时候，点了也得有', async () => {
+  let l = emptyLearn(); for (const id of ['1.1', '2.1', '4.2', '5.2']) for (const c of (await getUnit(id)).clips.slice(0, 6)) c.lines.forEach((y, i) => { if (!y.isMe && isPlain(lost(emptyLearn(), c.id, i, NOW, y), lineKey(c.id, i))) l = addNote(l, lineNote(c.id, i, y), NOW); });
   const many = Object.keys(l.cards).length, g = groupOf(l, on(1)); expect(many).toBeGreaterThan(6); expect(g.filter((k) => isPlain(l, k))).toHaveLength(2); for (const k of g) if (k[0] !== 'c') l = answer(l, k, { ok: true, how: 'self', kind: 'hear', pace }, on(1));
   l = { ...l, cards: Object.fromEntries(g.filter((k) => k[0] !== 'c').map((k) => [k, l.cards[k]])) }; expect(groupOf(l, on(1), true).length).toBeGreaterThan(0); l = answer(l, askKey('1.2-Q1'), { ok: true, how: 'pick', kind: 'intent', v: 0, pace }, NOW); expect(groupOf(l, on(1), true).filter((k) => k[0] !== 'c')).toEqual([askKey('1.2-Q1')]);
 });
@@ -131,7 +131,8 @@ it('说的一组里最多一半；别的不够了，才拿说的补满', async (
   let l = emptyLearn(); for (const u of ['1.1', '2.1', '3.1', '4.3', '5.2', '9.1']) { const c = (await getUnit(u)).clips.slice(0, 3); for (const x of c) for (const [i, y] of x.lines.entries()) if (y.isMe && !isEasy(y.ja)) l = answer(l, turnKey(x.id, i), { ok: false, how: 'pick', kind: 'say', ja: y.ja, pace }, NOW); }
   const says = (x: Learn) => groupOf(x, on(2)).filter((k) => howOf(x, k) === 'say').length, many = says(l); expect(many).toBeGreaterThan(4);
   for (const u of ['1.2', '2.2', '3.2', '4.2', '5.3', '6.1']) l = lost(l, ...await (async () => { const c = (await getUnit(u)).clips.find((x) => x.lines.some((y) => !y.isMe && typeof y.q === 'string'))!; return [c.id, c.lines.findIndex((y) => !y.isMe && typeof y.q === 'string')] as const; })(), on(1));
-  expect([groupOf(l, on(2)).length, says(l)]).toEqual([8, 4]);
+  // 昨天按了「没听懂」的六句先占一半，说的拿剩下的三个，最后一段接话
+  expect([groupOf(l, on(2)).length, says(l)]).toEqual([8, 3]);
 });
 it('词按了「不认识」，后来听懂了、认识了，小签和首页都照最后一回', async () => {
   const c = (await getUnit('1.1')).clips[0], key = 'n:w:袋', word = (ok: boolean) => ({ ok, how: 'self' as const, kind: 'word' as const, pace }), hear = { ok: true, how: 'self' as const, kind: 'hear' as const, pace }, tag = (l: Learn) => { const x = itemsIn(l).find((y) => y.key === key)!; return [x.missed, !!x.mended]; };

@@ -44,8 +44,8 @@ const heap = (us: string[], l = emptyLearn()) => us.reduce((s, u) => Array.from(
 const word = (i: number, u: string): Omit<Note, 'at' | 'again'> => ({ id: `w:${i}`, kind: 'word', ja: `w${i}`, zh: '', from: { clip: `${u}-01`, line: 0, ja: '', zh: '', recording: 'a.mp3' } });
 const words = (us: string[], l = emptyLearn()) => us.reduce((s, u, i) => addNote(s, word(i, u), NOW + i), l), drills = (l: Learn) => ['1.1', '1.2', '2.1', '2.2', '3.2', '4.3'].reduce((s, u) => answer(s, askKey(`${u}-Q2`), pick(false), NOW), l), US = ['1.1', '1.2', '2.1', '2.2', '3.1', '3.2', '4.1', '4.2', '4.3', '5.1'];
 const old = (l: Learn) => ['4.3', '5.1', '5.2'].reduce((s, u) => answer(s, askKey(`${u}-Q1`), pick(true), on(-3)), l);
-it('份额连今天答过的一起数：句子集中在两三件事里，一组排不满 8 张的，做完也是完成了；做到一半，剩下的只少不多', () => {
-  const cases: [string, Learn, number?][] = [['两件事', heap(['1.1', '2.1']), 5], ['三件事', heap(['1.1', '2.1', '3.2']), 7], ['一件事', heap(['1.1']), 8], ['一件多一件少', lost(heap(['1.1']), '2.1-01', 0, NOW)], ['都是词', words(US)], ['词和句子', words(US, heap(['1.1', '2.1']))], ['练错的多', drills(lost(emptyLearn(), '3.1-01', 0, NOW))], ['只有一句，借几张', old(lost(emptyLearn(), '1.1-01', 0, NOW))], ['十二件事', dozen()]];
+it('份额连今天答过的一起数：做完一组就是完成了；做到一半，剩下的只少不多', () => {
+  const cases: [string, Learn, number?][] = [['两件事', heap(['1.1', '2.1']), 8], ['三件事', heap(['1.1', '2.1', '3.2']), 8], ['一件事', heap(['1.1']), 8], ['一件多一件少', lost(heap(['1.1']), '2.1-01', 0, NOW)], ['都是词', words(US)], ['词和句子', words(US, heap(['1.1', '2.1']))], ['练错的多', drills(lost(emptyLearn(), '3.1-01', 0, NOW))], ['只有一句，借几张', old(lost(emptyLearn(), '1.1-01', 0, NOW))], ['十二件事', dozen()]];
   for (const [name, start, size] of cases) for (const ok of [true, false]) {
     let l = start; const g = groupOf(l, on(1)); if (size) expect(g, name).toHaveLength(size); expect(todayKeys(l, on(1)), name).toEqual(g);
     g.forEach((k, i) => {
@@ -59,8 +59,8 @@ it('todayKeys：没到日子的、一样都没有的，是空的；照着它一�
   expect(todayKeys(emptyLearn(), NOW)).toEqual([]); expect(todayKeys(dozen(), NOW)).toEqual([]);
   let l = dozen(), n = 0; for (let k = todayKeys(l, on(1))[0]; k; k = todayKeys(l, on(1))[0]) { l = answer(l, k, pick(true, 5), on(1)); n++; } expect(n).toBe(7); expect(todayOf(l, on(1)).state).toBe('done');
 });
-it('一组里听的、换不出样子的只来两张：剩下的只有它们，就是完成了，不再写「今天 2 句」；明天才来', () => {
-  const plain = ['1.2-01', '3.1-01', '5.1-01', '5.2-01'], l = [...['1.1', '2.1', '2.2', '3.2'].map((u) => `${u}-01`), ...plain].reduce((s, c) => lost(s, c, 0, NOW), emptyLearn()), g = groupOf(l, on(1)), ps = plain.map((c) => lineKey(c, 0)); expect(ps.every((k) => isPlain(l, k))).toBe(true);
+it('一组里听的、换不出样子的只来两张（上次按了「没听懂」的另算）：剩下的只有它们，就是完成了，不再写「今天 2 句」；明天才来', () => {
+  const plain = ['1.2-01', '3.1-01', '5.1-01', '5.2-01'], kept = (c: string): Omit<Note, 'at' | 'again'> => ({ id: `l:${c}/0`, kind: 'line', ja: `${c} の一言`, zh: '', from: { clip: c, line: 0, ja: `${c} の一言`, zh: '', recording: 'a.mp3' } }), l = ['1.1', '2.1', '2.2', '3.2'].map((u) => `${u}-01`).reduce((s, c) => lost(s, c, 0, NOW), plain.reduce((s, c) => addNote(s, kept(c), NOW), emptyLearn())), g = groupOf(l, on(1)), ps = plain.map((c) => `n:l:${c}/0`); expect(ps.every((k) => isPlain(l, k))).toBe(true);
   expect([g.length, g.filter((k) => ps.includes(k)).length]).toEqual([7, 2]); expect(todayOf(l, on(1))).toEqual({ state: 'due', n: 7, lines: 6, talk: true });
   const done = all(l, 1); expect(groupOf(done, on(1)).filter((k) => ps.includes(k))).toHaveLength(2); expect(todayOf(done, on(1))).toEqual({ state: 'done', n: 0, lines: 0, talk: false, next: 1 }); expect(todayOf(done, on(2)).state).toBe('due'); expect(groupOf(done, on(1), true)).toEqual(expect.arrayContaining(ps.filter((k) => !g.includes(k))));
 });
@@ -109,4 +109,16 @@ it('首页和复习页说的是一回事：这一组做到哪一张都一样，�
     g.forEach((k, i) => { l = answer(l, k, k[0] === 'c' ? { ok, how: 'self', kind: 'talk', pace } : k.startsWith('n:w') ? { ok, how: 'pick', kind: 'word', pace } : pick(ok, 5), on(1)); if (todayOf(l, on(1)).state !== 'due') expect(homeHint(l, on(1)), `${name} ${ok} ${i}`).toBeNull(); });
     expect(todayOf(l, on(1)).state, name).toBe('done'); if (todayOf(l, on(2)).state === 'due') expect(homeHint(l, on(2)), name).toMatchObject({ to: 'review' });
   }
+});
+it('上次按了「没听懂」的几句，下一次都来：同一件事的、换不出样子的、「听后回答」里按的，不因为各样的份额少一句', () => {
+  const came = (l: Learn, ks: string[], d = 1) => { const g = groupOf(l, on(d)); expect(g.length).toBeLessThanOrEqual(8); expect(g).toEqual(expect.arrayContaining(ks)); return g; };
+  // 试用里真的走过的一回：长对话里按了两句，「听后回答」里按了一句（积分卡），又有四句没说出来
+  const say4 = ['1.1-Q2/r/0', '1.1-Q5/r/2', '1.1-Q3/r/0', '1.1-Q2/r/1'].reduce((l, k) => answer(l, `m:${k}`, say(false, 'self', k), NOW), answer(emptyLearn(), askKey('1.1-Q2'), { ok: false, how: 'pick', kind: 'hear', v: 0, pace }, NOW)), three = lost(lost(say4, '1.L1', 2, NOW), '1.L1', 6, NOW); came(three, [askKey('1.1-Q2'), 'm:1.L1/2', 'm:1.L1/6']);
+  // 一件事里三句；换不出样子的三句
+  const far = dozen(), same = [0, 2, 4].reduce((l, i) => lost(l, '1.1-01', i, on(3)), far), ks = Object.keys(same.cards).filter((k) => same.cards[k].tried.some((t) => t.day === dayNo(on(3)))); expect(ks).toHaveLength(3); came(same, ks, 4);
+  const plains = ['1.2-01', '3.1-01', '5.1-01'].map((c) => lineKey(c, 0)), l = ['1.2-01', '3.1-01', '5.1-01'].reduce((x, c) => lost(x, c, 0, on(3)), far); expect(plains.every((k) => isPlain(l, k))).toBe(true); came(l, plains, 4);
+  // 停了几天再来也一样；答过两句，剩的那句还在；都答完了，不再往里添
+  came(l, plains, 9); let done = plains.slice(0, 2).reduce((x, k) => answer(x, k, pick(true, 5), on(4)), l); expect(todayKeys(done, on(4))).toContain(plains[2]); const n = groupOf(l, on(4)).length; for (let i = 0, k = todayKeys(done, on(4))[0]; k; k = todayKeys(done, on(4))[0], i++) { expect(i).toBeLessThanOrEqual(n - 2); done = answer(done, k, pick(true, 5), on(4)); }
+  // 一口气按了十二句：还是一组
+  expect(groupOf(far, on(1))).toHaveLength(8);
 });

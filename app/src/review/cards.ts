@@ -123,6 +123,8 @@ export interface Told { at: string; lane: Lane; /** 放的是哪一句 */ line: 
 export const answered = (x: Pick<Told, 'lane' | 'kind' | 'pick'>): boolean => (x.lane === 'say' ? !!x.pick : x.lane === 'ear' && (x.kind === 'yes' || x.kind === 'reply'));
 /** 又对了，叫什么：听懂了 ／ 说出来了 ／ 认识了 ／ 答对了（wrong）。说的看又对了的那次：自己说出来的才写说出来了，三句里选对的写答对了；没有那一次、换着说法两天没错才算过的，看以前是怎么没过的。本子的小签和「会了的」都用它 */
 export const wonAs = (x: Pick<Told, 'lane' | 'kind' | 'pick' | 'aloud'>): Lane | 'wrong' => (x.aloud === undefined ? answered(x) : !x.aloud) ? 'wrong' : x.lane;
+/** 上次碰到它的那天（今天不算），按过「没听懂」：是哪天。没按过的是 0。后来当天听懂了的也算：那天按过，今天就该来 */
+export function pressed(learn: Learn, key: string, today: number): number { const xs = whole(learn, key).filter((x) => x.t.day < today), day = xs.at(-1)?.t.day ?? 0; return xs.some((x) => x.t.day === day && x.t.kind === 'hear' && !x.t.ok) ? day : 0; }
 /** 说的，是三句里选的，没让他自己说 */
 const chosen = (lane: Lane, t: Pick<Tried, 'how'>): boolean => lane === 'say' && t.how === 'pick';
 /** 他练过的每一句，各是各的：同一问的两种说法，一句懂了不算另一句懂了 */
