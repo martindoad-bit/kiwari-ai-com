@@ -2,12 +2,13 @@
  * 连说三句 /speak/three：选一个话题 → 三个中文提示，自己连着说三句 → 听示范，把里头的词换成自己的 → 再说一遍，或者完成。
  * 有反问的话题（topic.back），示范里三句后面多一句，把话递回给对方；听过了，再说一遍的时候才多一条提示。头一遍只说三句。
  * 卡在哪一句，点那一句的灯泡，只看那一句，别的还是自己说。能录下来跟示范对着听，不录也走得完。不听他说了什么，也不判。
+ * 不方便出声的，在心里说：不出录音，完成了也不算说过。
  */
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { ChevronRight, Lightbulb, Volume2 } from 'lucide-react';
+import { ChevronRight, Lightbulb, Volume2, VolumeX } from 'lucide-react';
 import { useRecorder } from '../audio';
 import { getTopics, type Saying, type Topic } from '../course';
-import { common, practice, speak, talk } from '../copy';
+import { common, practice, review, speak, talk } from '../copy';
 import { dayNo } from '../engine/day';
 import { deck } from '../play/deck';
 import { back, go, up, usePath } from '../router';
@@ -20,6 +21,7 @@ import { Btn, Failed, IconBtn, Ja, Loading, Pix, Task, Zh } from '../ui';
 import { Settle } from '../ui/settle';
 import { Missing } from './ca-kit';
 import { cutAt, dayOf, saidAs, topicsFor, type Picks } from './SpeakKit';
+import { setQuiet, useQuiet } from './SpeakQuiet';
 import Compare from './SpeakRecord';
 
 const words = speak.three, HOME = '/speak/three';
@@ -50,7 +52,7 @@ function Pick({ xs, close }: { xs: Topic[]; close(): void }) {
 }
 
 function Talk({ t, close }: { t: Topic; close(): void }) {
-  const ear = useEar(), rec = useRecorder(), [show, setShow] = useState(false), [round, setRound] = useState(0), [due, setDue] = useState(false), [picks, setPicks] = useState<Picks>({}), [tips, setTips] = useState<ReadonlySet<number>>(new Set()), [open, setOpen] = useState<number | null>(null), [all, setAll] = useState(false);
+  const ear = useEar(), rec = useRecorder(), quiet = useQuiet(), [show, setShow] = useState(false), [round, setRound] = useState(0), [due, setDue] = useState(false), [picks, setPicks] = useState<Picks>({}), [tips, setTips] = useState<ReadonlySet<number>>(new Set()), [open, setOpen] = useState<number | null>(null), [all, setAll] = useState(false);
   const mine = useMemo(() => [...saidAs(t, picks), ...(t.back ? [t.back] : [])], [t, picks]), n = t.model.length, asks = round && t.back ? [...t.asks, words.back.ask] : t.asks, secs = SECS + (asks.length > n ? MORE : 0), turn = useRef(0), top = useRef<HTMLDivElement>(null), last = useRef(rec.state);
   useEffect(() => { deck.pause(); return () => { turn.current++; ear.stop(); }; }, []); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { if (show || due) return; const x = setTimeout(() => setDue(true), secs * 1000); return () => clearTimeout(x); }, [show, due, round]);
@@ -72,7 +74,7 @@ function Talk({ t, close }: { t: Topic; close(): void }) {
   const silent = mine.some((p) => !ear.can(p)), line = (p: Saying, i: number) => <Line key={i} t={t} i={i} p={p} pick={picks[i] ?? null} on={ear.on(`m${i}`)} can={ear.can(p)} open={open === i} onOpen={() => setOpen(open === i ? null : i)} onPick={(k) => swap(i, k)} onPlay={() => play(i)} />;
   return (
     <Task title={speak.levels.three.name} closeIcon="back" onClose={close} right={<PaceBtn />} foot={<Settle on={`${show}/${round}`}>{show
-      ? <div className="pair"><Btn onClick={again}>{words.again}</Btn><Btn kind="primary" data-main onClick={() => { said(); close(); }}>{words.done}</Btn></div>
+      ? <div className="pair"><Btn onClick={again}>{words.again}</Btn><Btn kind="primary" data-main onClick={() => { if (!quiet) said(); close(); }}>{words.done}</Btn></div>
       : <Btn wide kind={due ? 'primary' : 'secondary'} data-main={due || undefined} onClick={() => { rec.stop(); setShow(true); void playAll(); }}>{practice.model}</Btn>}</Settle>}>
       <div className="wk say sk" ref={top}>
         <h1 className="bt-h1"><Zh>{t.title}</Zh></h1>
@@ -83,7 +85,7 @@ function Talk({ t, close }: { t: Topic; close(): void }) {
         ) : (
           <div className={cx('wk-turn sk-asks', due && 'due')}>
             <i key={round} className="push" style={{ '--ms': `${secs * 1000}ms` } as object} aria-hidden="true" />
-            <header><Pix name="huahua-speak" size={54} /><p><Zh>{words.ask}</Zh></p></header>
+            <header><Pix name="huahua-speak" size={54} /><p>{quiet ? <small>{review.think}</small> : null}<Zh>{words.ask}</Zh></p></header>
             <ol>{asks.map((q, i) => (
               <li key={i}>
                 <div><b><Zh>{q}</Zh></b>{tips.has(i) && !ear.can(mine[i]) ? null : <IconBtn label={`${talk.hint}：${q}`} aria-pressed={tips.has(i)} onClick={() => tip(i)}>{tips.has(i) ? <Volume2 size={22} /> : <Lightbulb size={22} />}</IconBtn>}</div>
@@ -93,7 +95,8 @@ function Talk({ t, close }: { t: Topic; close(): void }) {
             {[...tips].some((i) => !ear.can(mine[i])) ? <small className="sk-by">{common.sound.none}</small> : null}
           </div>
         )}
-        {rec.supported ? <Compare rec={rec} model={show && !silent ? playAll : undefined} on={all} /> : null}
+        {show ? null : <button type="button" className="wk-more" aria-pressed={quiet} onClick={() => { if (!quiet) rec.stop(); setQuiet(!quiet); }}>{quiet ? <Volume2 size={18} aria-hidden="true" /> : <VolumeX size={18} aria-hidden="true" />}{quiet ? review.loud : review.quiet}</button>}
+        {rec.supported && !quiet ? <Compare rec={rec} model={show && !silent ? playAll : undefined} on={all} /> : null}
       </div>
     </Task>
   );

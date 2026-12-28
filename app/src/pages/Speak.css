@@ -3,11 +3,11 @@
 /* 轮到他说：只给中文的，圈放在上面，字大一点。揭开以后还在原地，示范接在下面 */
 .sk .wk-turn.big{flex-direction:column;gap:12px;margin-top:min(5dvh,40px);padding:24px 18px 26px;text-align:center} .sk .wk-turn.big p{flex:none;font-size:calc(24px*var(--fz))} .sk .wk-turn.big small{margin-bottom:6px;font-size:calc(15px*var(--fz))}
 @media(max-height:700px){.sk .wk-turn.big{margin-top:2px;padding:16px 14px 18px} .sk .wk-turn.big.model .wk-ring,.sk .wk-turn.big.model small{display:none}}
-/* 字大、屏幕矮：没听懂、揭开以后，画让一让 */
-@media(max-height:700px){html[data-size='2'] .sk:is(.told,.open)>.wk-where .sp{display:none}}
+/* 字大、屏幕矮：画让一让，不然「不方便出声」压在底下 */
+@media(max-height:700px){html[data-size='2'] .sk>.wk-where .sp{display:none} html[data-size='2'] .sk>.wk-where p{border:0}}
 /* 示范：上面一行小标题，靠右，跟他说的那边对齐 */
 .sk-eg{display:flex;flex-direction:column;align-items:flex-end;gap:9px;scroll-margin:12px} .sk .sk-eg .wk-me{margin-top:0}
-.sk-h{margin:4px 4px 0;font-size:calc(15px*var(--fz));font-weight:700;line-height:1.4;color:var(--muted)}
+.sk>.wk-in>.wk-more{scroll-margin:4px} .sk-h{margin:4px 4px 0;font-size:calc(15px*var(--fz));font-weight:700;line-height:1.4;color:var(--muted)}
 .sk-by{align-self:flex-end;margin:-3px 6px 0;font-size:calc(14px*var(--fz));line-height:1.5;color:var(--muted)}
 .sk-judge{margin-bottom:9px;text-align:center;font-size:calc(14px*min(var(--fz),1.16));line-height:1.4;color:var(--muted)}
 /* 连说三句：三个提示，写在「轮到你」那张卡上 */
