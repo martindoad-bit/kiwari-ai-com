@@ -206,8 +206,8 @@ export interface Note {
 /* ---------- V17：速度、停在哪、复习 ---------- */
 /** 说话多快。全 App 一个设置，见 docs/产品设计.md 第 5 节 */
 export type Pace = 'slow' | 'normal' | 'fast';
-/** 一件事的对话分两堆：平常的 ／ 难一点的（三、四档，后面接长的） */
-export type Pile = 'easy' | 'hard';
+/** 一件事的对话分三堆：平常的 ／ 难一点的（三、四档） ／ 进阶的（长的，V18）。V18 以前的版本不认识 long，读到当 easy，别的不动 */
+export type Pile = 'easy' | 'hard' | 'long';
 /** 停在哪。键是哪件事（'1.1'）或者哪个地方混着听（'s1'）；难的那一堆自己记一个，后面带个加号（'1.1+'、's1+'） */
 export interface Stay { clip: string; line: number; at: number }
 /** 复习里的一样东西为什么在这儿：keep 收藏的 ／ lost 听的时候按过「没听懂」 ／ drill 练一练里答过的 */
@@ -246,7 +246,7 @@ export interface Prefs {
   speed: number;
   /** V17：慢、平常、快。speed 只留着给旧版读 */
   pace: Pace;
-  /** 放哪一堆：容易的 ／ 难一点的。全 App 一个，拨了就记住。见 src/play/list.ts */
+  /** 放哪一堆：容易的 ／ 难一点的 ／ 进阶的。全 App 一个，拨了就记住。见 src/play/list.ts */
   level: Pile;
   way: Way;
   /** 吵的场合放背景人声 */

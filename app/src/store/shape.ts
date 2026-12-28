@@ -102,7 +102,7 @@ export function fixLearn(x: unknown): Learn {
     cards: Object.fromEntries(Object.entries(each(x.cards, card)).filter(([k]) => /^[ncqm]:/.test(k))),
     blooms: Object.fromEntries(Object.entries(isObj(x.blooms) ? x.blooms : {}).filter((e): e is [string, number] => /-Q\d+$/.test(e[0]) && typeof e[1] === 'number')),
     done: times(x.done), tries: times(x.tries),
-    prefs: { kana: bool(p.kana, d.prefs.kana), zh: bool(p.zh, d.prefs.zh), show: cover(p), list: p.list === 'none' || p.list === 'ja' || p.list === 'cn' ? p.list : 'zh', speed: speed >= 0.5 && speed <= 2 ? speed : 1, pace: p.pace === undefined ? (speed < 0.95 ? 'slow' : speed > 1.1 ? 'fast' : 'normal') : paceOf(p.pace), level: p.level === 'hard' ? 'hard' : 'easy', noise: bool(p.noise, d.prefs.noise), way: way(p.way), size: p.size === 1 || p.size === 2 ? p.size : 0, book: view(p.book) },
+    prefs: { kana: bool(p.kana, d.prefs.kana), zh: bool(p.zh, d.prefs.zh), show: cover(p), list: p.list === 'none' || p.list === 'ja' || p.list === 'cn' ? p.list : 'zh', speed: speed >= 0.5 && speed <= 2 ? speed : 1, pace: p.pace === undefined ? (speed < 0.95 ? 'slow' : speed > 1.1 ? 'fast' : 'normal') : paceOf(p.pace), level: p.level === 'hard' || p.level === 'long' ? p.level : 'easy', noise: bool(p.noise, d.prefs.noise), way: way(p.way), size: p.size === 1 || p.size === 2 ? p.size : 0, book: view(p.book) },
   };
 }
 

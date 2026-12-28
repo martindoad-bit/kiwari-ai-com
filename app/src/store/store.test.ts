@@ -339,6 +339,38 @@ describe('跟 V16 来回', () => {
   });
 });
 
+describe('难度第三档（V18）', () => {
+  const at = { clip: C1, line: 0, ja: '袋は？', zh: '袋子呢', recording: 'a.mp3' };
+  /** 拨在进阶上，别的每样也有一点 */
+  const some = (): Learn => ({ ...lost(moveIn({ ...emptyLearn(), filter: R, clips: { [C1]: { heard: 3, at: 7, sure: 8 } }, book: [{ id: 'w:袋', kind: 'word', ja: '袋', zh: '袋子', from: at, at: 5, again: 0 }], days: { 20000: { clips: 1, secs: 2, study: 3, notes: 4 } } }, 1_000_000_000_000), C2, 1, 1_000_000_000_000), stays: { 1.1: { clip: C1, line: 2, at: 9 } }, done: { 2.1: 8 }, prefs: { ...emptyLearn().prefs, kana: false, speed: 0.85, pace: 'slow', level: 'long' } });
+  const used = async () => { const s = await open(); s.update(() => some()); s.flush(); return s; };
+  /** V17 只认得 easy、hard，别的字段跟现在一样：它读检查记录的那段，跟这一版只差这一句 */
+  const fix17 = (x: unknown): Learn => { const l = fixLearn(x); return l.prefs.level === 'long' ? { ...l, prefs: { ...l.prefs, level: 'easy' } } : l; };
+
+  it('存了再读还是进阶；以前存的两档照旧；认不得的当简单', async () => {
+    await used(); expect((await open()).getLearn()).toEqual(some());
+    for (const [x, y] of [['easy', 'easy'], ['hard', 'hard'], ['long', 'long'], ['max', 'easy'], [3, 'easy'], [undefined, 'easy']]) expect(fixLearn({ v: 15, prefs: { level: x } }).prefs.level).toBe(y);
+  });
+  it('退回 V17：它当成简单，别的一样不少；它存过再升上来，也只有难度变成简单', async () => {
+    await used(); const easy = { ...some(), prefs: { ...some().prefs, level: 'easy' as const } };
+    const l = fix17(stored()); expect(l).toEqual(easy);
+    // V17 只看不动，没存过：升上来还是进阶
+    expect((await open()).getLearn()).toEqual(some());
+    // V17 改了一样，三份都照它的写
+    const x = { ...l, prefs: { ...l.prefs, noise: false } }; data.set(FULL, JSON.stringify({ ...x, show15: 'ja' })); data.set(K16, JSON.stringify({ seal: 17, ...x, show15: 'ja' })); data.set(KEY, JSON.stringify({ seal: 16, ...x, prefs: { ...x.prefs, show: 'ja', show16: x.prefs.show } }));
+    expect((await open()).getLearn()).toEqual({ ...easy, prefs: { ...easy.prefs, noise: false } });
+  });
+  it('退回 V16、V15 用一圈再回来：它们没有难度，还是进阶，别的也不少', async () => {
+    await used(); use16(); expect((await open()).getLearn()).toEqual({ ...some(), prefs: { ...some().prefs, noise: false } });
+    use15(); expect((await open()).getLearn()).toEqual(some());
+  });
+  it('备份带着走；同一份备份给 V17 读，也只有难度当成简单', async () => {
+    const s = await used(), text = await s.exportBackup().text(); s.clearAll(); expect(s.getLearn().prefs.level).toBe('easy');
+    s.restoreBackup((await s.readBackup({ text: async () => text } as File)).learn); expect(s.getLearn()).toEqual(some());
+    expect(fix17(JSON.parse(text).learn)).toEqual({ ...some(), prefs: { ...some().prefs, level: 'easy' } });
+  });
+});
+
 describe('备份', () => {
   const file = (x: unknown) => ({ text: async () => (typeof x === 'string' ? x : JSON.stringify(x)) }) as File;
   it('导出再恢复，一样；前两版的也能读', async () => {

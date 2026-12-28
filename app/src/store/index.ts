@@ -11,8 +11,11 @@ import { catchUp, moveIn } from '../review/move';
 import type { Learn, Prefs } from '../types';
 import { emptyLearn, fixLearn, fromV13, fromV14, fromV15, fromV16, isObj, joinV15, oldPlaces, showOf15, toV15, type Show15 } from './shape';
 import { clearAwards, fixAwards, getAwards, joinAwards, type Awards } from './awards';
+import { clearBase, fixBase, getBase, joinBase, type Base } from './base';
 
 export { emptyLearn };
+/** 底子：词、小节、说三句学到哪了。自己一个键，不在 Learn 里（store/base.ts） */
+export { getBase, updateBase, useBase, type Base, type Lane, type WordMark } from './base';
 const FULL = 'kiwari.17', K16 = 'kiwari.16', K15 = 'kiwari.15', HINT = 'kiwari.14.hint', V14 = 'kiwari.14', V13 = 'kiwari.11.personal.1';
 const WAIT = 400;
 
@@ -147,12 +150,14 @@ export const closeHint = () => { write(HINT, '1'); };
 
 /* ---------- 备份 ---------- */
 const VERSION = 17;
-export const exportBackup = (): Blob => new Blob([JSON.stringify({ app: 'kiwari', version: VERSION, at: Date.now(), learn: { ...state, show15 }, awards: getAwards() })], { type: 'application/json' });
+export const exportBackup = (): Blob => new Blob([JSON.stringify({ app: 'kiwari', version: VERSION, at: Date.now(), learn: { ...state, show15 }, awards: getAwards(), base: getBase() })], { type: 'application/json' });
 /** 备份读不了的原因，文字在 copy/settings.ts */
 export type BadBackup = 'read' | 'other' | 'newer' | 'broken';
 export class BackupError extends Error { constructor(public why: BadBackup) { super(why); } }
 /** 备份里带着的图鉴的星（store/awards.ts，不在学习记录里）：跟着 readBackup 读出来的那份记录走，restoreBackup 时一起还原。老备份没有这一项，就只还原记录 */
 const carried = new WeakMap<Learn, Awards>();
+/** 备份里带着的底子（store/base.ts），一样的办法 */
+const carriedBase = new WeakMap<Learn, Base>();
 /** 检查备份文件，返回里面有什么；不合格就抛 BackupError。以前几版的备份也能读，收藏的、答过的照第一次打开这一版那样搬进复习 */
 export const readBackup = async (f: File): Promise<{ learn: Learn; heard: number; notes: number; at: number | null }> => {
   const x = parse(await f.text().catch(() => { throw new BackupError('read'); }));
@@ -166,10 +171,11 @@ export const readBackup = async (f: File): Promise<{ learn: Learn; heard: number
   } else throw new BackupError('other');
   if (!isObj(x.learn) || !isObj(x.learn.cards)) learn = moveIn(learn, Date.now());
   const stars = fixAwards(x.awards); if (stars) carried.set(learn, stars);
+  const base = fixBase(x.base); if (base) carriedBase.set(learn, base);
   return { learn, heard: heardCount(learn), notes: learn.book.length, at: typeof at === 'number' ? at : null };
 };
 const replaceAll = (l: Learn) => { update(() => l); flush(); };
-/** 记录换成备份里的。图鉴的星不换：跟手上的比，每个地方取星多的，得过的只升不降 */
-export const restoreBackup = (l: Learn) => { replaceAll(onTime(fixLearn(l), Date.now())); const stars = carried.get(l); if (stars) joinAwards(stars); };
-/** 图鉴的星一起清 */
-export const clearAll = () => { replaceAll(emptyLearn()); clearAwards(); };
+/** 记录换成备份里的。图鉴的星、底子不换：跟手上的比，星取多的，底子取走得远的 */
+export const restoreBackup = (l: Learn) => { replaceAll(onTime(fixLearn(l), Date.now())); const stars = carried.get(l), base = carriedBase.get(l); if (stars) joinAwards(stars); if (base) joinBase(base); };
+/** 图鉴的星、底子一起清 */
+export const clearAll = () => { replaceAll(emptyLearn()); clearAwards(); clearBase(); };
