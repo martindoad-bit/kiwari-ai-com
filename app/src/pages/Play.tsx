@@ -22,7 +22,7 @@ import { Btn, Failed, IconBtn, Loading, Pix } from '../ui';
 import { useKeys } from '../ui/keys';
 import { clipArt } from '../world';
 import { FOCUS } from '../world/art';
-import { thing } from '../world/things';
+import { spotOf } from '../world/things';
 import './Play.css';
 
 const leave = () => back('/');
@@ -103,7 +103,7 @@ function Stage({ clip }: { clip: Clip }) {
   if (!clip.scene) return null;
   return (
     <section className={`box pl-stage${art ? '' : ' plain'}`} onErrorCapture={() => setBad(art ? 1 : 2)}>
-      {art ? <img className="art" src={url} alt="" style={{ objectPosition: `50% ${FOCUS[/([\w-]+)\.webp$/.exec(url)?.[1] ?? ''] ?? 50}%` }} /> : bad < 2 ? <Pix name={thing(homeOf(clip.id)).icon} size={46} /> : null}
+      {art ? <img className="art" src={url} alt="" style={{ objectPosition: `50% ${FOCUS[/([\w-]+)\.webp$/.exec(url)?.[1] ?? ''] ?? 50}%` }} /> : bad < 2 ? <Pix name={spotOf(clip.id, homeOf(clip.id))} size={46} /> : null}
       <p><Clauses seg={clip.seg ?? clip.scene} /></p>
     </section>
   );
