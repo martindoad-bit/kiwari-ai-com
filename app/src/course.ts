@@ -1,4 +1,4 @@
-// 【系统：课程】学哪些词、80 小节、说三句的话题。类型和读取都在这一个文件里，别的系统只从这里拿。稿在 tools/course/，由 tools/build-course.mjs 写成 content/ 里的几份。先读 docs/系统.md。
+// 【系统：课程】学哪些词、小节、说三句的话题。类型和读取都在这一个文件里，别的系统只从这里拿。稿在 tools/course/，由 tools/build-course.mjs 写成 content/ 里的几份。先读 docs/系统.md。
 import { V } from './version';
 
 /** 一句：ja 没有标记；ruby 是 {漢字|かな}；recording 没有就由手机念 */

@@ -1,5 +1,5 @@
 // 【系统：课程】把 tools/course/ 里的稿写成 content/ 里的几份：course.json（目录和 1500 词）、lessons-1…5.json（小节正文）、topics.json（说三句的话题）。
-// 稿：words.json 词和分张；lessons/1…5.json 每组 16 节；topics.json 话题。日文带标记 {漢字|かな}，文节之间空半格（换行点，界面上看不见）。怎么写看 tools/course/说明.md。
+// 稿：words.json 词和分张；lessons/1…5.json 一组一个文件；topics.json 话题。日文带标记 {漢字|かな}，文节之间空半格（换行点，界面上看不见）。怎么写看 tools/course/说明.md。
 // 词的读音、中文从词典（tools/words.json）拿，稿里写了的用稿里的。例句写「1.1-01/3」（第几段/第几句，从 0 数）、「5.1-Q1/2」（问法）、「5.1-Q1/r0」（答法），或者自己写一句 {ja, zh}。
 // 要先有 content/编号.json（tools/build-data.mjs 写的）。正文还空着的小节、话题先跳过，目录里也不列。
 // 用法：node tools/build-course.mjs [--all 目录里连没写正文的也列] [--need 只列哪些还没有录音：日文、读音、文件名，配音照这张单子来，读音以 kana 为准] [--out 目录]

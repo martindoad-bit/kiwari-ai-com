@@ -40,16 +40,16 @@ export function check(data) {
     const k = w.kana; sound.set(k, [...(sound.get(k) ?? []), id]);
   }
   // 小节
-  const known = new Map(), order = [1, 2, 3, 4, 5].flatMap((g) => Array.from({ length: 16 }, (_, i) => `${g}-${String(i + 1).padStart(2, '0')}`)), taught = [];
-  if (lessons.map((l) => l.id).join() !== order.join()) err('小节', '要正好 80 节，1-01…5-16，按顺序');
+  const known = new Map(), order = [1, 2, 3, 4, 5].flatMap((g) => lessons.filter((l) => l.id.startsWith(`${g}-`)).map((_, i) => `${g}-${String(i + 1).padStart(2, '0')}`)), taught = [];
+  if (lessons.map((l) => l.id).join() !== order.join()) err('小节', '编号要一组一组从 01 接着往下数，不跳、不重');
   const kanjiOf = (id) => { const w = wordOf(id, src, dict); return w.ja ? [...blocks(w.ja), ...kata(formOf(id))] : []; };
-  /** 教过的字块自己、它的一截，或者几块拼起来的（中国＋人） */
-  const joined = (b) => taught.some((t) => t.includes(b)) || [...b].some((_, i) => i > 0 && taught.includes(b.slice(0, i)) && joined(b.slice(i)));
+  /** 教过的字块自己、它的一截，或者几块拼起来的（中国＋人）。只有一个字的，要一字不差：教了「大丈夫」不算教了「大きい」 */
+  const joined = (b) => taught.some((t) => t === b || (b.length > 1 && t.includes(b))) || [...b].some((_, i) => i > 0 && taught.includes(b.slice(0, i)) && joined(b.slice(i)));
   const used = new Map(), re = (ids) => says.filter((s) => ids.includes(s.id)).map((s) => [s.ja, new RegExp(s.re, 'u')]);
   for (const [n, l] of lessons.entries()) {
     const g = Number(l.id[0]);
     for (const w of l.words) { if (known.has(w)) err(l.id, `${w} 在 ${known.get(w)} 教过了`); known.set(w, l.id); taught.push(...kanjiOf(w)); if (!where.has(w) || groupOf(where.get(w)) !== g || layerOf(where.get(w)) !== 1) err(l.id, `${w} 不在这一组`); }
-    if (l.words.length < 5 || l.words.length > 7) err(l.id, `有 ${l.words.length} 个词，要 6 个上下`);
+    if (l.words.length < 3 || l.words.length > 7) err(l.id, `有 ${l.words.length} 个词，要 3–7 个`);
     if (!l.title || [...l.title].length > 14) err(l.id, `标题要有，14 个字以内：${l.title}`); if (/我/.test(l.title)) err(l.id, '标题里不写「我」'); if (!l.point) err(l.id, '没有 point');
     for (const s of l.says ?? []) if (!says.some((x) => x.id === s)) err(l.id, `说法表里没有 ${s}`);
     if (exam.has(l.clip)) err(l.id, `${l.clip} 是自测用的`);
@@ -80,13 +80,15 @@ export function check(data) {
     const never = l.words.filter((w) => !text.some((t) => hasWord(t, w))); if (never.length) tip(l.id, `这几个词正文里没用上：${never.join('、')}`);
   }
   for (const [w, s] of where) if (layerOf(s) === 1 && !known.has(w)) err(w, '没有哪一节教它');
-  src.sets.filter((s) => layerOf(s.id) === 1).forEach((s, i) => { const four = lessons.slice(i * 4, i * 4 + 4).flatMap((l) => l.words); if (four.length !== 25 || four.some((w) => !s.words.includes(w))) err(s.id, '跟它那四节教的词对不上'); });
+  // 一张词表，正好是挨着的几节教的词，先后也一样
+  for (const g of [1, 2, 3, 4, 5]) if (src.sets.filter((s) => layerOf(s.id) === 1 && groupOf(s.id) === g).flatMap((s) => s.words).join() !== lessons.filter((l) => l.id.startsWith(`${g}-`)).flatMap((l) => l.words).join()) err(`第 ${g} 组`, '四张词表连起来，要跟小节教词的先后一样');
+  for (const s of src.sets.filter((x) => layerOf(x.id) === 1)) { const on = lessons.filter((l) => l.words.some((w) => s.words.includes(w))); if (on.some((l) => l.words.some((w) => !s.words.includes(w)))) err(s.id, '有一节的词分在了两张表上'); }
   // 话题
   for (const t of topics) {
     if (t.asks.length !== 3) err(t.id, '要三个提示'); if (!t.model?.length) continue; if (t.model.length !== 3) err(t.id, '示范要三句');
     for (const s of t.swaps ?? []) { const m = t.model[s.at]; if (!m || !parse(m.ja).ja.includes(s.from)) err(t.id, `第 ${s.at} 句里没有「${s.from}」`); if (!s.to.length) err(t.id, `「${s.from}」没有能换的`); }
   }
-  return { bad, warn, same: [...sound.values()].filter((x) => x.length > 1), dict: Object.keys(at).filter((w) => !dict[w]).map((w) => at[w]), written: lessons.filter((l) => l.hear?.length).length };
+  return { bad, warn, same: [...sound.values()].filter((x) => x.length > 1), dict: Object.keys(at).filter((w) => !dict[w]).map((w) => at[w]), written: lessons.filter((l) => l.hear?.length).length, lessons: lessons.length };
 }
 
 if (process.argv[1] && import.meta.filename === fs.realpathSync(process.argv[1])) {
@@ -96,6 +98,6 @@ if (process.argv[1] && import.meta.filename === fs.realpathSync(process.argv[1])
   if (arg.includes('--taught')) { const ls = load().lessons, i = ls.findIndex((l) => l.id === only); for (const l of ls.slice(0, i + 1)) console.log(`${l.id}　${l.point}　｜　${l.words.join(' ')}`); }
   const tips = r.warn.filter((w) => !only || w.startsWith(only)); for (const x of tips) console.log('提醒　' + x);
   for (const x of r.bad) console.log('错　' + x);
-  console.log(`课程的稿：错 ${r.bad.length}，提醒 ${tips.length}。写了正文的 ${r.written}/80 节，同音的 ${r.same.length} 组，词典里还没有的 ${r.dict.length} 个`);
+  console.log(`课程的稿：错 ${r.bad.length}，提醒 ${tips.length}。写了正文的 ${r.written}/${r.lessons} 节，同音的 ${r.same.length} 组，词典里还没有的 ${r.dict.length} 个`);
   process.exit(r.bad.length ? 1 : 0);
 }

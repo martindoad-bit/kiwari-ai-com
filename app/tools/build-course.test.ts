@@ -37,9 +37,9 @@ it('正文还空着的小节、话题先跳过，目录里也不列；--all 才�
   const ids = made.bodies.flat().map((l: { id: string }) => l.id); expect(ids).toContain('1-01');
   expect(made.course.head.lessons.map((l: { id: string }) => l.id)).toEqual(ids);
   expect(made.course.head.topics.map((t: { id: string }) => t.id)).toEqual(made.topics.map((t: { id: string }) => t.id));
-  expect(build(data, true).course.head.lessons).toHaveLength(80);
+  expect(build(data, true).course.head.lessons).toHaveLength(data.lessons.length);
 });
-it('80 节学完去听哪段都是人挑的：编号写在稿里，第 1、2 组只用前两档难度', () => {
+it('每一节学完去听哪段都是人挑的：编号写在稿里，第 1、2 组只用前两档难度', () => {
   const lv = new Map<string, number>(data.units.flatMap((u: { clips: { id: string; lv: number }[] }) => u.clips.map((c) => [c.id, c.lv] as const)));
   for (const l of data.lessons as { id: string; clip?: string }[]) { expect(l.clip, `${l.id} 没写`).toBeDefined(); if (l.clip) expect(lv.get(l.clip), `${l.id} ${l.clip}`).toBeLessThanOrEqual(/^[12]/.test(l.id) ? 2 : 3); }
 });
