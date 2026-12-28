@@ -23,7 +23,13 @@
    "name": "题库",
    "group": "素材",
    "layer": 1,
-   "paths": "^src/data/(quiz\\.ts|near|tries|pairs|leads|turns|easy|small)|^src/steps/clash|^src/review/(sole|small)|^tools/(intents|bank-|leads|turns|numbers|line-ask|line-reply|variant-replies|reply-|say-more|shared|ask-edit)|^levels/0\\."
+   "paths": "^src/data/(quiz\\.ts|near|tries|pairs|leads|turns|easy|small)|^src/steps/clash|^src/review/(sole|small)|^tools/(details|intents|bank-|leads|turns|numbers|line-ask|line-reply|variant-replies|reply-|say-more|shared|ask-edit)|^levels/0\\."
+  },
+  {
+   "name": "课程",
+   "group": "素材",
+   "layer": 1,
+   "paths": "^tools/(course/|build-course|check-course)|^src/course\\.ts"
   },
   {
    "name": "词和说法",
@@ -47,7 +53,7 @@
    "name": "录音",
    "group": "素材",
    "layer": 1,
-   "paths": "^tools/make-voices|^src/world/voices|^src/audio/(crowd.*mp3|make-crowd)|^\\.\\./audio/"
+   "paths": "^tools/(make-voices|speak)|^src/world/voices|^src/audio/(crowd.*mp3|make-crowd)|^\\.\\./audio/"
   },
   {
    "name": "画",
@@ -144,7 +150,7 @@
    "name": "页·练习",
    "group": "界面",
    "layer": 6,
-   "paths": "^src/steps/|^src/pages/(Drill|Try|BankPage)",
+   "paths": "^src/steps/|^src/pages/(Drill|Try|BankPage|Speak|Detail)",
    "ask": "核心循环的一部分：改用户感觉得到的规矩，先出方案"
   },
   {
@@ -159,6 +165,12 @@
    "group": "界面",
    "layer": 6,
    "paths": "^src/atlas/"
+  },
+  {
+   "name": "页·基础",
+   "group": "界面",
+   "layer": 6,
+   "paths": "^src/basics/"
   },
   {
    "name": "页·首页",
@@ -197,6 +209,7 @@
   "levels",
   "src/ai",
   "src/atlas",
+  "src/basics",
   "src/audio",
   "src/copy",
   "src/data",
@@ -223,6 +236,6 @@
   "6": "752e7112",
   "7": "9e04dfc8",
   "8": "505755f6",
-  "9": "bb7ffa36"
+  "9": "bb7ffa36", "10": "fde6659d"
  }
 }
