@@ -5,7 +5,6 @@ import { say, useCanSay } from '../audio';
 import { soloIn, UNITS } from '../content';
 import { askName, common, place as words } from '../copy';
 import { useSavedClips } from '../offline';
-import { FLAGS } from '../flags';
 import { deck } from '../play/deck';
 import { firstOf, levelIn, pileOf, pilesFor, stayOf } from '../play/list';
 import { playUnit } from '../play/open';
@@ -59,10 +58,9 @@ function Page({ h }: { h: UnitHead }) {
             <Link key={a.id} className="li" to={`/ask/${a.id}`} aria-label={known ? words.doneOf(askName(a.intent)) : undefined}><b className="grow"><Zh>{askName(a.intent)}</Zh></b>{known ? <Blossom id={a.id} size={30} /> : null}<ChevronRight size={20} aria-hidden="true" /></Link>
           ); }) : Array.from({ length: h.asks }, (_, i) => <span key={i} className="li un-wait" aria-hidden="true"><i /></span>)}</Part>
         ) : null}
-        {/* 开口的两行。上面一行是这件事的：要说的几句，练这几句、照这件事和文桑聊都在里面；下面一行去口语页，不分哪件事 */}
+        {/* 开口就这一行：要说的几句，练这几句、照这件事和文桑聊都在里面。口语页（/speak）不分哪件事，从这儿进去会换了地方，不放 */}
         {hasSay(h.id) && !failed ? <div className="box">
           <Link className="li un-say" to={`/say/${h.id}`}>{plain(h.id) ? null : <Pix name="huahua-speak" size={38} />}<b className="grow">{names.mine}</b><ChevronRight size={20} aria-hidden="true" /></Link>
-          {FLAGS.basics ? <Link className="li un-say" to="/speak">{plain(h.id) ? null : <Pix name="friend" size={38} />}<b className="grow">{words.speak}</b><ChevronRight size={20} aria-hidden="true" /></Link> : null}
         </div> : null}
         {unit?.keywords.length ? <Part title={names.words}><Fold name="words" xs={unit.keywords}>{(p, i) => <Word key={i} p={p} />}</Fold></Part> : null}
         {groups.length ? <Part title={quiz ? undefined : names.drill}>{groups.map((g) => <Link key={g} className="li" to={quizPath(h.id, g)}><b className="grow"><Zh>{g}</Zh></b><ChevronRight size={20} aria-hidden="true" /></Link>)}</Part> : null}

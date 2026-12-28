@@ -15,6 +15,8 @@ import { useKeys } from '../ui/keys';
 import { useUnit } from '../useUnit';
 import { thing } from '../world/things';
 import { Missing, phraseNote } from './ca-kit';
+import { PlaceMute } from './PlaceMute';
+import { muteAt } from './place-kit';
 
 export default function AskPage({ id }: { id: string }) {
   const at = unitOf(id), { unit, failed, retry } = useUnit(UNITS[at] ? at : null), ask = unit?.asks.find((a) => a.id === id), close = () => back(`/unit/${at}`);
@@ -29,7 +31,7 @@ function Page({ unit, ask, close }: { unit: Unit; ask: Ask; close: () => void })
   useEffect(() => { rows.tap(first.id, first.p, { quiet: true }); preload(heaps.flatMap((h) => h.ways).slice(1, 6).flatMap((x) => x.p.recording ?? [])); }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const turn = (a: Ask) => replace(`/ask/${a.id}`);
   useKeys({ ArrowLeft: prev && (() => turn(prev)), ArrowRight: next && (() => turn(next)) });
-  const name = askName(ask.intent);
+  const name = askName(ask.intent), mute = muteAt([...heaps.flatMap((h) => h.ways), ...replies], ear.can);
   return (
     <Task title={thing(unit.id).name} closeIcon="back" onClose={close} right={<span className="bt-two"><PaceBtn /><IconBtn up label={cover ? words.uncover : words.cover} onClick={() => { rows.shut(); setPrefs({ list: cover ? 'zh' : 'none' }); }}>{cover ? <EyeOff size={22} /> : <Eye size={22} />}</IconBtn></span>}
       foot={<div className="bt-turn"><IconBtn up label={prev ? words.prev(askName(prev.intent)) : common.prevLine} disabled={!prev} onClick={() => turn(prev!)}><ChevronLeft size={26} /></IconBtn><Btn kind="primary" big data-main onClick={() => go(`/drill/${unit.id}?ask=${ask.id}`)}>{common.names.drill}</Btn><IconBtn up label={next ? words.next(askName(next.intent)) : common.nextLine} disabled={!next} onClick={() => turn(next!)}><ChevronRight size={26} /></IconBtn></div>}>
@@ -40,11 +42,11 @@ function Page({ unit, ask, close }: { unit: Unit; ask: Ask; close: () => void })
           <div className="box">{h.ways.map(({ id, key, i: n, p }) => (
             // 说的事各不一样的（多少钱、怎么走），答哪句要看问的是哪句：点着的那句底下给
             <Row key={id} k={id} p={p} ear={ear} rows={rows} cover={cover} note={phraseNote(key, n, p)} sub={!h.yes && p.yes ? <Yes means={p.yes} /> : null}
-              below={ask.kind && p.reply && rows.now === id && (!cover || rows.open.has(id)) ? <div className="bt-reply"><Row k={`${id}>`} p={p.reply} ear={ear} rows={rows} me also /></div> : null} />
+              below={<>{ask.kind && p.reply && rows.now === id && (!cover || rows.open.has(id)) ? <div className="bt-reply"><Row k={`${id}>`} p={p.reply} ear={ear} rows={rows} me also />{!mute && !ear.can(p.reply) ? <PlaceMute /> : null}</div> : null}{id === mute ? <PlaceMute /> : null}</>} />
           ))}</div>
         </section>
       ))}
-      {replies.length ? <section className="bt-heap me"><h2>{words.replies}</h2><div className="box">{replies.map(({ id, key, i: n, p }) => <Row key={id} k={id} p={p} ear={ear} rows={rows} me note={phraseNote(key, n, p)} />)}</div></section> : null}
+      {replies.length ? <section className="bt-heap me"><h2>{words.replies}</h2><div className="box">{replies.map(({ id, key, i: n, p }) => <Row key={id} k={id} p={p} ear={ear} rows={rows} me note={phraseNote(key, n, p)} below={id === mute ? <PlaceMute /> : null} />)}</div></section> : null}
     </Task>
   );
 }

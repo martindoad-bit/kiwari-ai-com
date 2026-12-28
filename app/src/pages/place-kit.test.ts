@@ -9,7 +9,7 @@ import { OTHERS, TOWN } from '../world/town';
 import { allOf, firstOf, pileOf } from '../play/list';
 import { emptyLearn } from '../store/shape';
 import type { Learn, Pile } from '../types';
-import { beginOf, hasSay, heardIn, nobody, onlyQuiz, pilesOf, playable, quizPath, tilesOf } from './place-kit';
+import { beginOf, hasSay, heardIn, muteAt, nobody, onlyQuiz, pilesOf, playable, quizPath, tilesOf } from './place-kit';
 
 const read = (id: string) => JSON.parse(readFileSync(new URL(`../../site/content/${id}.json`, import.meta.url), 'utf8')) as Unit;
 describe('一件事那一页', () => {
@@ -55,6 +55,12 @@ it('没网的时候，下载过、听过的才放得出来', () => {
   const none = { clips: {} }, have = (...x: string[]) => new Set(x);
   expect(playable('1.1', have(), none)).toBe(false); expect(playable('1.1', have('1.1-05'), none)).toBe(true); expect(playable('1.1', have('1.L1'), none)).toBe(true);
   expect(playable('1.2', have('1.1-05'), none)).toBe(false); expect(playable('1.2', have(), { clips: { '1.2-01': { heard: 1, at: 1 } } })).toBe(true);
+});
+
+it('「放不出来」一页只说一次：跟在放不了的头一句下面；手机念得出、都有录音的，不说', () => {
+  const xs = ['a', '', 'c', '', ''].map((recording, i) => ({ id: `x/${i}`, p: { ja: 'はい。', kana: '', zh: '', ...(recording ? { recording } : {}) } }));
+  expect(muteAt(xs, (p) => !!p.recording)).toBe('x/1'); expect(muteAt(xs.slice(2), (p) => !!p.recording)).toBe('x/3');
+  expect(muteAt(xs, () => true)).toBeUndefined(); expect(muteAt([xs[0]], (p) => !!p.recording)).toBeUndefined();
 });
 
 describe('首页', () => {

@@ -3,7 +3,7 @@ import { SCENES, UNITS, unitOf } from '../content';
 import { headOf } from '../engine';
 import { allOf, firstOf, levelIn, pileOf, pilesFor, stayOf } from '../play/list';
 import { unitState } from '../review';
-import type { ClipHead, Learn, Pile, UnitHead } from '../types';
+import type { ClipHead, Learn, Phrase, Pile, UnitHead } from '../types';
 
 /** 一个地方的那几格 */
 export const tilesOf = (scene: number): string[] => SCENES.find((s) => s.no === scene)?.units ?? [];
@@ -13,6 +13,8 @@ export const shapeOf = (n: number): '' | 'two' | 'few' => (n === 4 || n === 2 ? 
 /** 有没有「你要怎么说」。店员一直在问的（结账、买单），那一页列的是每一问怎么答，也有。没人问话、你也不用开口的（广播、机器、题）没有 */
 const NO_SAY = new Set('1.3 1.9 4.4 4.5 4.6 8.5 0.3 0.4 0.5 0.6 0.7 0.8 0.9 0.10 0.11 0.12'.split(' '));
 export const hasSay = (unit: string): boolean => !!UNITS[unit] && !NO_SAY.has(unit);
+/** 「放不出来」那句话跟在哪一句下面：放不了的头一句，一眼就看见；一页只说一次。都放得了，没有 */
+export const muteAt = (xs: { id: string; p: Phrase }[], can: (p: Phrase) => boolean): string | undefined => xs.find((x) => !can(x.p))?.id;
 /** 只有题，没有对话：价格、片假名 */
 export const onlyQuiz = (h: UnitHead): boolean => !h.clips.length;
 /** 广播和机器，没有人问话 */
