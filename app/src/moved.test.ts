@@ -9,4 +9,4 @@ it('旧地址都到得了新的页面', () => {
     ['/unit/1.1/quick', '/drill/1.1'], ['/unit/1.1/test', '/try/1.1'],
   ]) expect(moved(from), from).toBe(to);
 });
-it('现在的地址不动', () => { for (const p of ['/', '/scene/1', '/unit/1.1', '/unit/0.3/bank?of=*', '/play', '/play/1.1-01/3', '/ask/1.1-Q1', '/review/go', '/search?q=x', '/me']) expect(moved(p), p).toBeNull(); });
+it('现在的地址不动', () => { for (const p of ['/', '/scene/1', '/unit/1.1', '/unit/0.3/bank?of=*', '/play', '/play/1.1-01/3', '/ask/1.1-Q1', '/review/go', '/search?q=x', '/me', '/basics', '/basics/words/1-2', '/basics/lesson/1-03', '/basics/go', '/speak', '/speak/reply', '/speak/swap', '/speak/three?t=dinner', '/detail/5.L1']) expect(moved(p), p).toBeNull(); });

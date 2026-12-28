@@ -1,6 +1,8 @@
 import { useSyncExternalStore } from 'react';
 
 const get = () => location.hash.replace(/^#/, '') || '/';
+/** 现在在哪一页。画面里用 usePath；这个给晚一点才回来的事用：读完了，看人还在不在 */
+export const here = get;
 const sub = (f: () => void) => { addEventListener('hashchange', f); return () => removeEventListener('hashchange', f); };
 /** 当前路径，例如 /unit/1.1 */
 export const usePath = () => useSyncExternalStore(sub, get);
