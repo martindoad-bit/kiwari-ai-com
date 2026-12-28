@@ -19,19 +19,24 @@ import Play from './pages/Play';
 import PlacePage from './pages/Place';
 import UnitPage from './pages/Unit';
 import { tabs, work } from './pages/packs';
-import { lazyPage } from './ui/lazy';
+import { lazyPage, packOf } from './ui/lazy';
 import './App.css';
 
 // 首页、地方页、播放页一打开就有；别的几页晚一点读，第一次打开快些
 const Search17 = lazyPage(tabs, 'Search'), Review = lazyPage(tabs, 'Review'), Me = lazyPage(tabs, 'Me'), Downloads = lazyPage(tabs, 'Downloads'), Records = lazyPage(tabs, 'Records'), Known = lazyPage(tabs, 'Known'), SettingsPage = lazyPage(tabs, 'Settings'), Atlas = lazyPage(tabs, 'Atlas');
-const Tell = lazyPage(work, 'Tell'), Talk = lazyPage(work, 'Talk'), Ask = lazyPage(work, 'Ask'), Say = lazyPage(work, 'Say'), Drill = lazyPage(work, 'Drill'), Try = lazyPage(work, 'Try'), BankPage = lazyPage(work, 'Bank'), ReviewGo = lazyPage(tabs, 'ReviewGo');
+const Tell = lazyPage(work, 'Tell'), Talk = lazyPage(work, 'Talk'), Ask = lazyPage(work, 'Ask'), Say = lazyPage(work, 'Say'), Drill = lazyPage(work, 'Drill'), Try = lazyPage(work, 'Try'), BankPage = lazyPage(work, 'Bank'), ReviewGo = lazyPage(tabs, 'ReviewGo'), Detail = lazyPage(work, 'Detail');
+/** 首页上点一下就到的两样，各自一包：并进上面两包的话，头一回点开要多下三四倍。什么时候先读好看 main.tsx */
+export const basics = packOf(() => import('./basics')), speaking = packOf(() => import('./pages/Speak'));
+const Basics = lazyPage(basics, 'Basics'), BasicsWords = lazyPage(basics, 'BasicsWords'), BasicsLesson = lazyPage(basics, 'BasicsLesson'), BasicsGo = lazyPage(basics, 'BasicsGo'), Speak = lazyPage(speaking, 'default');
 
 const TABS = [
-  { to: '/', name: common.tabs.home, icon: FLAGS.atlas ? 'house' : 'map', on: (p: string) => p === '/' || /^\/(scene|unit|search)\b/.test(p) },
+  { to: '/', name: common.tabs.home, icon: FLAGS.atlas ? 'house' : 'map', on: (p: string) => p === '/' || /^\/(scene|unit|search|basics|speak)\b/.test(p) },
   { to: '/review', name: common.tabs.review, icon: 'notebook', on: (p: string) => p.startsWith('/review') },
   ...(FLAGS.atlas ? [{ to: '/atlas', name: common.names.atlas, icon: 'map', on: (p: string) => /^\/atlas(?:[/?]|$)/.test(p) }] : []),
   { to: '/me', name: common.tabs.me, icon: 'satchel', on: (p: string) => /^\/(me|known|records|settings|downloads)/.test(p) },
 ];
+/** 开关（flags.ts）关了的几页：旧书签回到原先放入口的那一页，返回时不再经过失效的地址 */
+const shut = (page: string | undefined) => (page === 'atlas' && !FLAGS.atlas ? '/me' : (page === 'basics' || page === 'speak') && !FLAGS.basics ? '/' : null);
 /** 占满整屏、不显示导航的页面 */
 function full(p: string[]) {
   if (p[0] === 'play') return <Play id={p[1]} line={p[2]} />;
@@ -42,12 +47,19 @@ function full(p: string[]) {
   if (p[0] === 'drill' && p[1]) return <Drill key={p[1]} unit={p[1]} />;
   if (p[0] === 'try' && p[1]) return <Try key={p[1]} unit={p[1]} />;
   if (p[0] === 'review' && p[1] === 'go') return <ReviewGo />;
+  if (p[0] === 'detail' && p[1]) return <Detail key={p[1]} id={p[1]} />;
+  if (p[0] === 'speak' && p[1]) return <Speak key={p[1]} part={p[1]} />;
+  if (p[0] === 'basics' && p[1] === 'go') return <BasicsGo />;
+  if (p[0] === 'basics' && p[1] === 'words' && p[2]) return <BasicsWords key={p[2]} id={p[2]} />;
+  if (p[0] === 'basics' && p[1] === 'lesson' && p[2]) return <BasicsLesson key={p[2]} id={p[2]} />;
   if (p[0] === 'unit' && p[1] && p[2] === 'bank') return <BankPage key={p[1]} id={p[1]} />;
   return null;
 }
 function normal(p: string[]) {
   if (p[0] === 'search') return <Search17 />;
   if (p[0] === 'review') return <Review />;
+  if (p[0] === 'basics') return <Basics />;
+  if (p[0] === 'speak') return <Speak />;
   if (p[0] === 'me') return <Me />;
   if (p[0] === 'downloads') return <Downloads />;
   if (p[0] === 'scene' && p[1]) return <PlacePage key={p[1]} scene={Number(p[1])} />;
@@ -55,7 +67,7 @@ function normal(p: string[]) {
   if (p[0] === 'known') return <Known />;
   if (p[0] === 'records') return <Records />;
   if (p[0] === 'settings') return <SettingsPage />;
-  if (p[0] === 'atlas' && FLAGS.atlas) return <Atlas />;
+  if (p[0] === 'atlas') return <Atlas />;
   return p.length ? <Missing what={common.noPage} to="/" label={common.toHome} /> : <Home />;
 }
 
@@ -96,8 +108,7 @@ export default function App() {
 
 function Pages() {
   const path = usePath(), parts = path.split('?')[0].split('/').filter(Boolean);
-  // 关掉图鉴时，旧书签回到原先放入口的「我的」，返回时不再经过失效的地址。
-  const old = parts[0] === 'atlas' && !FLAGS.atlas ? '/me' : moved(path);
+  const old = shut(parts[0]) ?? moved(path);
   useEffect(() => { if (old) replace(old); else document.title = titleOf(path); }, [path, old]);
   // 用 layout：要赶在新页面自动放音之前停掉旧的。播放页的对话不停，下面有小播放条
   useLayoutEffect(() => { stopOthers(); scrollTo(0, 0); }, [path]);
