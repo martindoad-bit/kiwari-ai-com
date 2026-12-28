@@ -11,7 +11,7 @@ import { lineNote } from '../notes';
 import { deck, nowId } from '../play/deck';
 import { homeOf, levelOf, queueOf } from '../play/list';
 import { playClip } from '../play/open';
-import { back, replace, up } from '../router';
+import { back, go, replace, up } from '../router';
 import { PaceBtn, Row, useRows, Wave } from '../steps/Bits';
 import { detailsOf, type Detail as Quiz } from '../steps/detail';
 import { useEar } from '../steps/ear';
@@ -62,10 +62,13 @@ function Three({ clip, xs, close }: { clip: Clip; xs: Quiz[]; close(): void }) {
   return <One key={at} clip={clip} x={xs[at]} n={xs.length} at={at} sober={sober} was={picks[at] ?? null} onPick={pick} onNext={next} close={close} />;
 }
 
-/** 回播放页，从第几句放起。播放页上停着的就是这一段的，接着用那一处，不另开 */
-function playFrom(id: string, line: number) {
+/**
+ * 回播放页，从第几句放起。播放页上停着的就是这一段的，接着用那一处，不另开。
+ * hold：题做到一半去听的，在返回记录里留着这道题：点返回先回到题，再返回才是原来的地方。做完了的不留，返回不绕回来
+ */
+function playFrom(id: string, line: number, hold = false) {
   if (nowId(deck.view) !== id) { playClip(id, line); return; }
-  if (line) deck.playFrom(line); else deck.restart(); up('/play');
+  if (line) deck.playFrom(line); else deck.restart(); (hold ? go : up)('/play');
 }
 /** 接着放下一段。后面没有了的是 null */
 function onward(id: string): (() => void) | null {
@@ -85,7 +88,8 @@ function One({ clip, x, n, at, sober, was, onPick, onNext, close }: { clip: Clip
   const ear = useEar(), [picked, setPicked] = useState(was), [open, setOpen] = useState(was !== null), told = useMemo(() => toldAt(clip.lines, x.line), [clip, x]), ok = picked === x.ok, wrong = picked !== null && picked !== UNKNOWN && !ok ? x.opts[picked] : null, settle = useSettle(open), now = useRef(ear), turn = useRef(0); now.current = ear;
   /** 答完听到第几句了：听过的才出字。回来接着的，早听过了 */
   const [heard, setHeard] = useState(was === null ? -1 : x.line), [again, setAgain] = useState(false), box = useSee<HTMLDivElement>(open), end = useSee<HTMLDivElement>(open && heard >= x.line);
-  useEffect(() => { preload([...told, 0, 1].flatMap((i) => clip.lines[i]?.recording || [])); return () => { turn.current++; now.current.stop(); }; }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  // 收走的时候只停自己放的：「从这句听」点了，对话已经在放，不能连它一起停
+  useEffect(() => { preload([...told, 0, 1].flatMap((i) => clip.lines[i]?.recording || [])); return () => { turn.current++; hush(); stopOthers(); }; }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const calm = () => { turn.current++; setAgain(false); ear.stop(); };
   /** 几句连着放。中间点了别的、放不出来，就停。each：放完一句做什么 */
   const run = async (xs: number[], each?: (i: number) => void): Promise<void> => {
@@ -120,7 +124,7 @@ function One({ clip, x, n, at, sober, was, onPick, onNext, close }: { clip: Clip
             <div className="wk-marks" role="status">{wrong ? <p className="wrong"><X size={20} aria-label={practice.aria.wrong} /><span><Zh>{wrong}</Zh></span></p> : null}<p className="right"><Check size={20} aria-label={practice.aria.right} /><span><Zh>{x.opts[x.ok]}</Zh></span></p></div>
             {told.slice(0, -1).map(bubble)}
             <div className="dt-told" ref={end}><h3 className="dt-h">{words.line}</h3>{bubble(x.line)}</div>
-            <button type="button" className={cx('wk-more dt-from', clip.lines[x.line].isMe && 'me')} onClick={() => playFrom(clip.id, x.line)}><Play size={17} fill="currentColor" aria-hidden="true" />{words.from}</button>
+            <button type="button" className={cx('wk-more dt-from', clip.lines[x.line].isMe && 'me')} onClick={() => { calm(); playFrom(clip.id, x.line, true); }}><Play size={17} fill="currentColor" aria-hidden="true" />{words.from}</button>
           </div> : <>
             <button type="button" className={cx('dt-again', again && 'on')} aria-pressed={again} disabled={picked !== null} onClick={relisten}><span className="wk-horn" aria-hidden="true"><Volume2 size={22} /></span><b>{words.again}</b><Wave ja={clip.lines[x.line].ja} on={again} /></button>
             <div className="wk-opts" role="group" aria-labelledby="dt-q">{x.opts.map((o, i) => {
