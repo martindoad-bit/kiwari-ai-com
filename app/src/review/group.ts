@@ -1,6 +1,7 @@
 // 【系统：记忆｜核心循环】改用户感觉得到的规矩，先出方案。先读 docs/系统.md。
 /** 今天这一组有哪些、先后怎么排；哪一问会了、哪件事熟了。纯函数，规则见 docs/产品设计.md 第 3、4 节 */
 import { UNITS, unitOf } from '../content';
+import { headOf } from '../engine';
 import { dayNo } from '../engine/day';
 import type { Card, Learn } from '../types';
 import { idOf, isPlain, isFull, lackOf, noteOf, OFTEN, openOf, playsOf, RARE, spotOf, stuck, tired, topicOf, waitsOf } from './cards';
@@ -25,14 +26,21 @@ export function howOf(learn: Learn, key: string): How {
 }
 /** 说的是哪一问的事：「1.1-Q1」和它的答法「1.1-Q1/r」是同一问。用来把听的说的隔开 */
 const askIn = (learn: Learn, key: string): string | null => { const n = key[0] === 'n' ? noteOf(learn, key) : undefined, topic = topicOf(learn, key); return /^.+-Q\d+/.exec(topic.includes('=') ? n?.from.clip ?? idOf(key) : topic)?.[0] ?? null; };
+/**
+ * 一段对话、一问、一句答法是哪件事里的。长对话的编号（1.L1）里没有写是哪件事，照名册：串着几件的，算同一个地方里的头一件，跟播放页写的（play/list.ts 的 homeOf）一样。
+ * 对话的编号一律从这儿问，别直接用 unitOf：它只认得 1.1-01，拿到 1.L1 还给你 1.L1。没有这件事、那段撤了的，是 null
+ */
+export function homeUnit(id: string): string | null {
+  const h = headOf(id), u = h && 'units' in h ? h.units.find((x) => UNITS[x]?.scene === h.scene) ?? h.units[0] : unitOf(id); return UNITS[u] ? u : null;
+}
 /** 是哪件事里的（1.1）：在哪段对话里听到的，就是那件事。便利店也有人这么问，可他是在定食屋没听懂的，写定食屋。自己加的没有 */
 export function unitIn(learn: Learn, key: string): string | null {
-  const src = key[0] === 'q' ? learn.cards[key]?.src : undefined, id = src ? spotOf(`m:${src}`).clip : key[0] === 'n' ? noteOf(learn, key)?.from.clip : key[0] === 'm' ? spotOf(key).clip : idOf(key), u = id ? unitOf(id) : '';
-  return UNITS[u] ? u : null;
+  const src = key[0] === 'q' ? learn.cards[key]?.src : undefined, id = src ? spotOf(`m:${src}`).clip : key[0] === 'n' ? noteOf(learn, key)?.from.clip : key[0] === 'm' ? spotOf(key).clip : idOf(key);
+  return id ? homeUnit(id) : null;
 }
 
 /** 在不在：收藏的那条删了、那段对话撤了，就当没有 */
-const real = (learn: Learn, key: string) => (key[0] === 'n' ? !!noteOf(learn, key) : unitIn(learn, key) !== null || /\.L\d+$/.test(key));
+const real = (learn: Learn, key: string) => (key[0] === 'n' ? !!noteOf(learn, key) : unitIn(learn, key) !== null);
 /** 复习里全部的东西。点了「不再复习」的不算；「はい、わかりました」这样谁都会的短答也不算（small.ts），他自己收藏的、真没说出来过还没过来的除外 */
 export const keysOf = (learn: Learn): string[] => Object.keys(learn.cards).filter((k) => !learn.cards[k].off && real(learn, k) && (learn.cards[k].from === 'keep' || !isSmall(k) || openOf(learn, k).length > 0));
 

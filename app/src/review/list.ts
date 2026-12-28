@@ -1,10 +1,10 @@
 /** 复习页下面的本子：他收藏的、没听懂的、没说出来的，按事分。纯函数，测试在 list.test.ts */
-import { UNITS, unitOf } from '../content';
-import { headOf, sceneNoOf } from '../engine';
+import { UNITS } from '../content';
+import { headOf, isLong, sceneNoOf } from '../engine';
 import { dayNo } from '../engine/day';
 import type { Learn } from '../types';
 import { answered, idOf, noteOf, shownOf, spotOf, topicOf, wonAs, type Lane, type Told } from './cards';
-import { howOf, keysOf, unitIn } from './group';
+import { homeUnit, howOf, keysOf, unitIn } from './group';
 import { minesIn } from './turns';
 
 export type Tab = 'line' | 'word' | 'talk';
@@ -27,7 +27,7 @@ export function itemsIn(learn: Learn, now = Date.now()): Item[] {
   for (const key of [...kept, ...talks]) {
     const n = key[0] === 'n' ? noteOf(learn, key) : undefined, c = learn.cards[key], how = howOf(learn, key), own = n?.from.clip ? `${n.from.clip}/${n.from.line}` : '', open = n && c && !c.off ? shownOf(learn, key, today).filter((x) => (n.kind === 'line' ? x.line === own || x.at === topicOf(learn, key) : x.at === key || x.line === own)) : [], top = open.find((x) => !x.mended) ?? open[0];
     for (const x of open) seen.add(`${x.lane} ${x.at}`);
-    out.push({ id: key, key, tab: how === 'talk' ? 'talk' : how === 'word' ? 'word' : 'line', kept: true, ...(top ? { missed: whyOf(top), ...(top.mended ? { mended: true } : {}) } : {}), ...(how === 'talk' ? { unit: unitIn(learn, key), scene: sceneNoOf(idOf(key)) } : placed(unitIn(learn, key), n?.place ?? null)), at: Math.max(n?.at || c?.at || 0, (top?.day ?? 0) * DAY), off: !!c?.off, len: n ? (n.from.ja || n.ja).length : 9 });
+    out.push({ id: key, key, tab: how === 'talk' ? 'talk' : how === 'word' ? 'word' : 'line', kept: true, ...(top ? { missed: whyOf(top), ...(top.mended ? { mended: true } : {}) } : {}), ...(how === 'talk' ? { /* 整段的长对话连着办几件，只写地方（world/names.ts） */ unit: isLong(idOf(key)) ? null : unitIn(learn, key), scene: sceneNoOf(idOf(key)) } : placed(unitIn(learn, key), n?.place ?? null)), at: Math.max(n?.at || c?.at || 0, (top?.day ?? 0) * DAY), off: !!c?.off, len: n ? (n.from.ja || n.ja).length : 9 });
   }
   const topics = new Set<string>();
   for (const key of live) {
@@ -35,7 +35,7 @@ export function itemsIn(learn: Learn, now = Date.now()): Item[] {
     for (const x of shownOf(learn, key, today)) {
       const line = x.line ?? '', id = `${x.lane} ${x.at}`; if (!line || seen.has(id)) continue; seen.add(id);
       // 在对话里听到的，跟着那段走
-      const clip = spotOf(`m:${line}`).clip; out.push({ id, key, tab: 'line', line, kept: false, missed: whyOf(x), ...(x.mended ? { mended: true } : {}), ...placed(headOf(clip) ? unitOf(clip) : unitIn(learn, key), null), at: x.day * DAY, off: false, len: 9 + [...line].reduce((a, y) => a + y.charCodeAt(0), 0) % 9 });
+      const clip = spotOf(`m:${line}`).clip; out.push({ id, key, tab: 'line', line, kept: false, missed: whyOf(x), ...(x.mended ? { mended: true } : {}), ...placed(headOf(clip) ? homeUnit(clip) : unitIn(learn, key), null), at: x.day * DAY, off: false, len: 9 + [...line].reduce((a, y) => a + y.charCodeAt(0), 0) % 9 });
     }
   }
   return out;

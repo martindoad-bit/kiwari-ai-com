@@ -8,7 +8,7 @@ import { LOOSE } from '../steps/clash';
 import type { Ask, Card, Clip, Learn, Line, Note, Phrase } from '../types';
 import { bare, goodDays, idOf, noteOf, OFTEN, openOf, playsOf, spotOf, timesOf, tired, triesOf, twins, type Told } from './cards';
 import { faceOf, pickFor, plainFace, type Face, type Span } from './face';
-import { howOf } from './group';
+import { homeUnit, howOf } from './group';
 import { keyFor } from './look';
 
 /** 一句能放的 */
@@ -105,7 +105,7 @@ async function asked(x: Ctx, id: string, src: string | undefined, same?: { clip:
   const home = there ?? same ?? (seen ? { clip: from!, at: at!.line } : null) ?? await homeOf(id, src), l = home?.clip.lines[home.at];
   // 在哪儿碰到的就写哪儿：点菜时听到的「没有了」，写定食屋，不写便利店
   const soft = (n: number | null): { soft?: Soft } => (n === null ? {} : { soft: { ...voice(ask.variants[n]), v: n } });
-  const place = home?.clip.id ?? u.id, base = { key: x.key, ask: id, unit: unitOf(place), scene: sceneNoOf(place), clip: home?.clip ?? null, at: home?.at ?? 0, to: home ? { clip: home.clip.id, line: home.at } : null };
+  const place = home?.clip.id ?? u.id, base = { key: x.key, ask: id, unit: homeUnit(place), scene: sceneNoOf(place), clip: home?.clip ?? null, at: home?.at ?? 0, to: home ? { clip: home.clip.id, line: home.at } : null };
   const tried = triesOf(x.learn, x.key, id);
   // 三十天里放够了的几句，先歇着
   const full = ask.variants.flatMap((_, k) => (tried.filter((t) => t.v === k && t.kind !== 'say' && t.day > x.today - 30).length >= OFTEN || playsOf(x.learn, `${id}/${k}`, x.today) >= OFTEN ? [k] : []));
@@ -145,7 +145,7 @@ export function nearby(n: number, seed: string): number[] {
 const costs = (n: number, seed: string): Pick<Which, 'kind' | 'q' | 'opts'> => { const name = words.price.yen; return { kind: 'number', q: words.price.ask, opts: shuffle([{ text: name(n), right: true }, ...nearby(n, seed).map((y) => ({ text: name(y), right: false }))], seed) }; };
 /** 报价钱的：听懂过一回，就放这件事里别处报的价，三个里选多少钱。原样再放一遍，考的是记性。上次没听懂的，还是那句 */
 async function priced(x: Ctx, clip: Clip, at: number): Promise<Which | null> {
-  const l = clip.lines[at], n = priceIn(l), id = unitOf(clip.id); if (n === null) return null;
+  const l = clip.lines[at], n = priceIn(l), id = homeUnit(clip.id); if (n === null || !id) return null;
   const all = (await getUnit(id)).clips.flatMap((c) => c.lines.flatMap((y, i) => { const m = y.isMe || y.q || !y.recording || bare(y.ja) === bare(l.ja) || twice(x, y.ja) ? null : priceIn(y); return m === null ? [] : [{ c, i, n: m }]; })), seed = `${x.key}/${x.c?.tried.length ?? 0}`;
   // 放得最少的先
   const at0 = (y: { c: Clip; i: number }) => `${y.c.id}/${y.i}`, last = x.open[0]?.line, miss = x.back || x.away ? undefined : last, again = all.find((y) => at0(y) === miss);
@@ -175,7 +175,7 @@ function spoken(x: Ctx, base: Omit<Say, 'said' | 'how' | 'v' | 'them'>, ask: Ask
 /** 对话里的一句：对方说的听，你说的说 */
 async function lined(x: Ctx, clip: Clip, at: number): Promise<Shown | null> {
   const l = clip.lines[at]; if (!l) return null;
-  const q = [l.q ?? []].flat(), base = { key: x.key, unit: unitOf(clip.id), scene: sceneNoOf(clip.id), clip, at, to: { clip: clip.id, line: at } };
+  const q = [l.q ?? []].flat(), base = { key: x.key, unit: homeUnit(clip.id), scene: sceneNoOf(clip.id), clip, at, to: { clip: clip.id, line: at } };
   if (!l.isMe) {
     // 一句里问了两件的，换说法时轮着来
     const id = q[x.days % Math.max(1, q.length)]; if (id) { const got = await asked(x, id, `${clip.id}/${at}`, { clip, at }); if (got) return got; }
@@ -232,7 +232,7 @@ export function spanIn(n: Pick<Note, 'id' | 'kind' | 'ja' | 'base'>, l: Pick<Voi
 /** 词、说法：先是记它的那句，以后换别的对话里有它的句子。听过的对话先，容易的先。大字怎么写看 face.ts */
 async function worded(x: Ctx, n: Note): Promise<Word | null> {
   const f = n.from, [dict, c0] = await Promise.all([Promise.all([getWords(), getSays()]), headOf(f.clip) ? getClip(f.clip).catch(() => null) : null]), l0 = c0?.lines[f.line]?.ja === f.ja ? c0.lines[f.line] : undefined;
-  const base = { key: x.key, how: 'word' as const, note: n }, unit = f.clip ? unitOf(f.clip) : null, id = /^[wg]:/.test(n.id) ? n.id : keyFor(n, ...dict);
+  const base = { key: x.key, how: 'word' as const, note: n }, unit = f.clip ? homeUnit(f.clip) : null, id = /^[wg]:/.test(n.id) ? n.id : keyFor(n, ...dict);
   /** 这一句里的它，和卡上怎么写 */
   const inLine = (c: Clip | null, line: number, l: Pick<Voice, 'ja' | 'ruby' | 'w' | 'g'>, k: string): Pick<Word, 'on' | 'face'> => { const p = pickFor(c, line, k), on = p ? { s: p.s, e: p.s + p.ja.length } : spanIn(n, l, k); return { on, face: faceOf(n, l, on, p, dict, k) }; };
   const first: Word | null = f.recording ? { ...base, unit, scene: unit ? sceneNoOf(f.clip) : null, clip: l0 ? c0 : null, at: f.line, same: !!l0, said: l0 ? voice(l0) : { ...f, kana: f.ja }, ...inLine(l0 ? c0! : null, f.line, l0 ?? f, n.id), to: l0 ? { clip: f.clip, line: f.line } : null } : null;
@@ -240,14 +240,14 @@ async function worded(x: Ctx, n: Note): Promise<Word | null> {
   const miss = x.back || x.away ? undefined : x.open.find((o) => o.line)?.line, last = x.away ? x.open[0].line : null, mine = !miss || miss === `${f.clip}/${f.line}`; if (first && mine && (miss || !x.days) && !x.back && last !== `${f.clip}/${f.line}` && !twice(x, f.ja)) return first;
   const refs = id ? (await getRefs())[id] ?? [] : [], seen = new Set<string>([f.clip]);
   const heard = (r: string) => Number(!!x.learn.clips[r.split('/')[0]]?.heard), lv = (r: string) => headOf(r.split('/')[0])?.lv ?? 9;
-  const here = (r: string) => Number(!!unit && unitOf(r) === unit), near = (r: string) => Number(!!unit && unitOf(r).split('.')[0] === unit.split('.')[0]);
+  const of = (r: string) => homeUnit(r.split('/')[0]), here = (r: string) => Number(!!unit && of(r) === unit), near = (r: string) => Number(!!unit && of(r)?.split('.')[0] === unit.split('.')[0]);
   // 一段对话只要一句。听过的先，再是同一件事、同一个地方的
   const xs = refs.filter((r) => !seen.has(r.split('/')[0]) && seen.add(r.split('/')[0])).sort((a, b) => heard(b) - heard(a) || here(b) - here(a) || near(b) - near(a) || lv(a) - lv(b));
   const turn = Math.max(0, x.days + (x.back ? 1 : 0) - (first ? 1 : 0)), order = [...(miss && !mine ? [miss] : []), ...Array.from({ length: Math.min(4, xs.length) }, (_, i) => xs[(turn + i) % xs.length]).filter((y) => y !== last).sort((a, b) => Number(playsOf(x.learn, a, x.today) >= OFTEN) - Number(playsOf(x.learn, b, x.today) >= OFTEN))];
   for (const r of order) {
     const { clip, line } = spotOf(`m:${r}`), c = await getClip(clip).catch(() => null), l = c?.lines[line]; if (!c || !l?.recording || bare(l.ja) === bare(f.ja) || twice(x, l.ja)) continue;
     // 找不到它在哪几个字的，亮不出来，换一句
-    const it = inLine(c, line, l, id ?? n.id); if (it.on) return { ...base, unit: unitOf(clip), scene: sceneNoOf(clip), clip: c, at: line, same: true, said: voice(l), ...it, to: { clip, line } };
+    const it = inLine(c, line, l, id ?? n.id); if (it.on) return { ...base, unit: homeUnit(clip), scene: sceneNoOf(clip), clip: c, at: line, same: true, said: voice(l), ...it, to: { clip, line } };
   }
   if (first) return x.back || !twice(x, f.ja) ? first : null;
   return { ...base, unit: null, scene: n.place ?? null, clip: null, at: 0, same: false, said: null, on: null, face: plainFace(n, dict), to: null };
@@ -261,7 +261,7 @@ async function talked(x: Ctx, id: string): Promise<Talk | null> {
     const i = x.days % all.parts.length, part = all.parts[i], c = await getClip(part.id);
     from = part.from; if (c) clip = c; else clip = { ...all, lines: all.lines.slice(from, all.parts[i + 1]?.from) };
   }
-  return { key: x.key, how: 'talk', unit: unitOf(clip.id), scene: sceneNoOf(id), clip, at: 0, same: true, to: { clip: id, line: from }, turns: turnsOf(clip.lines) };
+  return { key: x.key, how: 'talk', unit: homeUnit(clip.id), scene: sceneNoOf(id), clip, at: 0, same: true, to: { clip: id, line: from }, turns: turnsOf(clip.lines) };
 }
 
 /**
@@ -300,8 +300,8 @@ async function made(key: string, o: Asking, learn: Learn): Promise<Shown | null>
 function own(x: Ctx, n: Note): Shown | null {
   const said: Voice = n.from.recording ? { ja: n.from.ja, zh: n.from.zh || n.zh, kana: n.read ?? n.from.ja, ...(n.from.ruby ? { ruby: n.from.ruby } : {}), recording: n.from.recording } : { ja: n.ja, zh: n.zh, kana: n.read ?? n.ja, ...(n.ruby ? { ruby: n.ruby } : {}), recording: '' };
   if ((!x.back && twice(x, said.ja)) || (!x.lax && playsOf(x.learn, `${n.from.clip}/${n.from.line}`, x.today) >= OFTEN)) return null;
-  const u = n.from.clip ? unitOf(n.from.clip) : null, mine = n.own ? !n.id.startsWith('o:') : /(-say|\/r)$/.test(n.from.clip);
-  return { key: x.key, how: mine ? 'say' : 'ear', unit: u, scene: u ? sceneNoOf(u) : n.place ?? null, clip: null, at: 0, same: false, to: null, said, ...(!mine && x.away ? { slow: true } : {}) };
+  const u = n.from.clip ? homeUnit(n.from.clip) : null, mine = n.own ? !n.id.startsWith('o:') : /(-say|\/r)$/.test(n.from.clip);
+  return { key: x.key, how: mine ? 'say' : 'ear', unit: u, scene: u ? sceneNoOf(n.from.clip) : n.place ?? null, clip: null, at: 0, same: false, to: null, said, ...(!mine && x.away ? { slow: true } : {}) };
 }
 
 /** 这一句的字和录音：「1.1-01/3」「1.1-Q1/2」「1.1-Q1/r/100」「1.7-say/3」「1.1-T3/0」。复习本、「会了的」照记录里的那句写。me 是他说的 */

@@ -1,19 +1,20 @@
 /** 真的走一组：一样的题不出两遍；上次没过的，头一张就是那句。先是两回撞上的，再是几个人用上两个月 */
 import fs from 'node:fs';
 import { beforeAll, expect, it, vi } from 'vitest';
-import { getUnit, UNITS } from '../content';
-import { addNote, dayNo } from '../engine';
+import { getClip, getUnit, LONGS, UNITS } from '../content';
+import { addNote, dayNo, toggleLater } from '../engine';
 import { lineNote, wordNote } from '../notes';
+import { homeOf } from '../play/list';
 import { groupFor, optionsFor } from '../steps/kinds';
 import { speaksFor } from '../steps/walk';
 import { wonIn } from '../pages/known-in';
 import { emptyLearn, fixLearn } from '../store/shape';
-import type { Learn } from '../types';
+import type { Learn, Line } from '../types';
 import { answer, askKey, groupOf, knowsLine, lineKey, lost, mute, todayKeys, todayOf, turnKey } from './index';
 import { homeHint } from './home';
 import { bare, glance, isPlain, openOf, toldOf, topicOf, triesOf } from './cards';
 import { deal, resultOf, wasMissed } from './deal';
-import { howOf } from './group';
+import { homeUnit, howOf } from './group';
 import { itemsIn } from './list';
 import { begin, ending, laneOf, step, type Done, type Run } from './run';
 import { lineOf, show, sigsOf, voiceAt, type Shown } from './show';
@@ -154,6 +155,33 @@ it('「提前复习」头一张是他碰过的：今天没听懂的那句先；�
   // 真到了日子的那一组不动
   expect(groupOf(l, on(1))[0]).toBe('q:1.1-Q5');
 });
+
+it('长对话（1.L1、1.L51）里的句子跟短的一样：没听懂的进本子、第二天来考；收藏的、没说出来的也认得出是哪件事', async () => {
+  const at = async (id: string, f: (l: Line, i: number) => boolean) => { const c = (await getClip(id))!, i = c.lines.findIndex(f); expect(i, id).toBeGreaterThanOrEqual(0); return { id, i, l: c.lines[i], unit: homeOf(id), scene: UNITS[homeOf(id)].scene }; }, plain = (l: Line) => !l.isMe && !l.q && !isPhrase(l.ja);
+  for (const id of ['1.L1', '1.L51', '7.L53']) {
+    const x = await at(id, plain), l = lost(emptyLearn(), id, x.i, NOW, x.l), k = lineKey(id, x.i); expect(Object.keys(l.cards)).toEqual([k]);
+    expect(itemsIn(l, NOW).map((y) => [y.line, y.unit, y.scene, y.missed]), id).toEqual([[`${id}/${x.i}`, x.unit, x.scene, 'ear']]); expect(todayOf(l, NOW)).toMatchObject({ state: 'later', next: 1 }); expect(groupOf(l, on(1)), id).toContain(k); expect(homeHint(l, on(1))).toMatchObject({ what: 'ear' });
+    const { cards, l: after } = await go(l, on(1), () => true); expect([jaOf(cards[0].x), cards[0].x.unit, cards[0].x.scene], id).toEqual([x.l.ja, x.unit, x.scene]); expect(itemsIn(after, on(2))).toEqual([]); expect(wonIn(after).map((w) => w.at)).toEqual([`${id}/${x.i}`]);
+    // 收藏的一句、一个词：归到那件事，不归「手动添加」
+    const w = x.l.w!.at(-1)!, kept = addNote(addNote(emptyLearn(), lineNote(id, x.i, x.l), NOW), wordNote(id, x.i, x.l, w[2], { read: null, zh: '' } as never), NOW); expect(itemsIn(kept, NOW).map((y) => [y.unit, y.scene]), id).toEqual([[x.unit, x.scene], [x.unit, x.scene]]);
+    for (const n of Object.keys(kept.cards)) { const y = (await show(n, { now: on(1) }, kept))!; expect([y.unit, y.scene], n).toEqual([x.unit, x.scene]); }
+    // 他说的一句
+    const m = await at(id, (y) => y.isMe && !isEasy(y.ja)), said = answer(emptyLearn(), turnKey(id, m.i), { ok: false, how: 'self', kind: 'say', ja: m.l.ja, pace }, NOW); expect(itemsIn(said, NOW).map((y) => [y.unit, y.missed]), id).toEqual([[m.unit, 'say']]); expect((await go(said, on(1), () => true)).cards[0].x).toMatchObject({ how: 'say', unit: m.unit, scene: m.scene });
+  }
+  // 对得上某一问的：记在那一问上，写的还是长对话那件事
+  const q = await at('1.L1', (l) => !l.isMe && typeof l.q === 'string'), l = lost(emptyLearn(), q.id, q.i, NOW, q.l), k = askKey(q.l.q as string); expect(groupOf(l, on(1))).toContain(k); expect(itemsIn(l, NOW).map((y) => [y.unit, y.scene])).toEqual([[q.unit, q.scene]]); const { cards } = await go(l, on(1), () => true); expect([jaOf(cards[0].x), cards[0].x.unit]).toEqual([q.l.ja, q.unit]);
+  // 长对话撤了：当没有；整段收藏的照旧只写地方
+  expect(groupOf(lost(emptyLearn(), '1.L99', 1, NOW), on(1))).toEqual([]); expect(itemsIn(toggleLater(emptyLearn(), '1.L51', NOW), NOW).map((y) => [y.unit, y.scene, y.tab])).toEqual([[null, 1, 'talk']]);
+});
+it('长对话里每一句都做得出卡：听懂过一回、再来的（报价钱的换别处的价）也一样', async () => {
+  for (const h of LONGS) {
+    expect([homeUnit(h.id), UNITS[homeUnit(h.id)!].scene], h.id).toEqual([homeOf(h.id), h.scene]); const c = (await getClip(h.id))!;
+    for (const [i, y] of c.lines.entries()) {
+      const l = y.isMe ? answer(emptyLearn(), turnKey(h.id, i), { ok: true, how: 'self', kind: 'say', ja: y.ja, pace }, NOW) : lost(emptyLearn(), h.id, i, NOW, y), k = Object.keys(l.cards)[0], again = answer(l, k, { ok: true, how: 'self', kind: y.isMe ? 'say' : 'hear', at: `${h.id}/${i}`, pace }, on(1));
+      for (const [s, d] of [[l, 1], [again, 8]] as const) { const x = await show(k, { now: on(d) }, s); expect(x, `${h.id}/${i} ${d}`).not.toBeNull(); expect(UNITS[x!.unit!], `${h.id}/${i} ${d}`).toBeTruthy(); }
+    }
+  }
+}, 120000);
 
 /** 复习里放过的一句：第几天，考听的（听、选、词在的那句）、说的示范、对方先开口的那句 */
 interface Play { d: number; ja: string; kind: 'ear' | 'say' | 'them' }
