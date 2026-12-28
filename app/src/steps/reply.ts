@@ -1,16 +1,18 @@
 // 【系统：出题｜核心循环】改用户感觉得到的规矩，先出方案。先读 docs/系统.md。
 /**
- * 开口第一级「接话」：对方一句，他先出声答，再给示范和别的答法。一轮八句，从他听过的几件事里拿。
+ * 开口第一级「接话」：对方一句，他先出声答，再给示范和别的答法。一轮八句，从他听过的几件事里拿；只听过一件的，掺几句别处的、答得上来的。
  * 挑哪几句、对方先问哪句、记在哪一条，全用 walk.ts 的 speaksFor（练说的那一套），这里只管：从哪几件事里拿、一轮不重、还能怎么答。
  * 记：answer(learn, key, { how: 'self', kind: 'say', … })，跟练说的是同一条，复习里不会来两遍。测试在 reply.test.ts。
  */
-import { getUnit, LONGS, UNITS, unitOf } from '../content';
+import { getUnit, LONGS, SCENES, UNITS, unitOf } from '../content';
+import { getLesson } from '../course';
 import { heardClips } from '../engine';
-import type { Ask, Learn, Phrase, Unit } from '../types';
-import { answersTo, isOpen, usualReplies } from './ask';
+import { getBase } from '../store/base';
+import type { Ask, Clip, Learn, Phrase, Unit } from '../types';
+import { answersTo, isOpen, repliesOf, usualReplies } from './ask';
 import { LOOSE } from './clash';
 import { nearOf } from './kinds';
-import { bare } from './options';
+import { bare, shuffle } from './options';
 import { pairOf } from './pairs';
 import { SIZE, speaksFor, spread, type Speak } from './walk';
 
@@ -98,24 +100,72 @@ function saidElsewhere(learn: Learn): (x: Speak) => boolean {
   const done = new Set(Object.values(learn.cards).flatMap((c) => (c.ja && c.tried.filter((t) => t.how === 'self').at(-1)?.ok ? [c.ja] : [])));
   return (x) => !learn.cards[x.key]?.tried.length && done.has(plain(x.p.ja));
 }
+/** 出的先后：同一问别挨着；不止一件事的，先定好哪件排第几（同一件别挨着），再一句句放进去 */
+function lineUp(xs: Reply[]): Reply[] {
+  const left = spread(xs, (x) => askOf(x.key)), out: Reply[] = []; if (new Set(xs.map((x) => x.unit)).size < 2) return left;
+  for (const u of spread(left, (x) => x.unit).map((x) => x.unit)) {
+    // 剩下的一半以上是同一问，先放它：留到最后就挨着了
+    const mine = left.filter((x) => x.unit === u), prev = out.at(-1), free = mine.filter((x) => !prev || askOf(x.key) !== askOf(prev.key)), many = (x: Reply) => mine.filter((y) => askOf(y.key) === askOf(x.key)).length * 2 > mine.length, x = (prev && free.find(many)) ?? free[0] ?? mine[0];
+    left.splice(left.indexOf(x), 1); out.push(x);
+  }
+  return out;
+}
 /**
  * 从这几件事里挑一轮。上次没说出来的先来两句，再是没说过的，再是最久没说的（speaksFor 的老规矩）。
- * 一问先只来一句，凑不够八句才来第二句；对方那句不重。can：手机念得出日语；念不出来的，没有录音的示范不给。
+ * 几件事轮着来：每件先只拿平分的那几句，哪件不够了，别的再补上；出的时候也隔开。
+ * 一问先只来一句，凑不够八句才来第二句；对方那句不重。can：手机念得出日语；念不出来的，没有录音的示范不给。had：已经有的几句，接着往后凑。fits：只要合这个的。
  */
-export function repliesFrom(learn: Learn, units: Unit[], seed: string, can = false, n = SIZE, had: Reply[] = []): Reply[] {
+export function repliesFrom(learn: Learn, units: Unit[], seed: string, can = false, n = SIZE, had: Reply[] = [], fits: (x: Speak) => boolean = () => true): Reply[] {
   if (!units.length) return had;
-  const all = joined(units), ok = (p: Phrase) => !!p.recording || can, stale = saidElsewhere(learn), xs = speaksFor(learn, all, seed, can, Infinity).filter(led), order = [...xs.filter((x) => !stale(x)), ...xs.filter(stale)];
+  const all = joined(units), ok = (p: Phrase) => !!p.recording || can, stale = saidElsewhere(learn), xs = speaksFor(learn, all, seed, can, Infinity).filter(led).filter(fits), order = [...xs.filter((x) => !stale(x)), ...xs.filter(stale)];
   const out: Reply[] = [...had], asks = new Set(out.map((x) => askOf(x.key))), lines = new Set(out.map((x) => bare(x.them.ja))), said = new Set(out.map((x) => bare(x.p.ja)));
-  for (const twice of [false, true]) for (const x of order) {
-    const ask = askOf(x.key), line = bare(x.them.ja), mine = bare(x.p.ja); if (out.length >= n || lines.has(line) || said.has(mine) || (!twice && asks.has(ask))) continue;
+  const share = Math.ceil(n / units.length), from = (u: string) => out.filter((x) => x.unit === u).length;
+  for (const [cap, twice] of [[share, false], [n, false], [n, true]] as const) for (const x of order) {
+    const ask = askOf(x.key), line = bare(x.them.ja), mine = bare(x.p.ja); if (out.length >= n || lines.has(line) || said.has(mine) || (!twice && asks.has(ask)) || from(unitOf(ask)) >= cap) continue;
     // 对方那句是哪一问的第几种；是对话里的一句（pairs.ts 配的），就不给别的答法
     const a = all.asks.find((y) => (y.variants as Phrase[]).includes(x.them)), more = a ? moreFor(units.find((u) => u.asks.includes(a))!, a, (a.variants as Phrase[]).indexOf(x.them), x.p, ok) : [];
     asks.add(ask); lines.add(line); said.add(mine); out.push({ ...x, unit: unitOf(ask), more });
   }
-  return spread(out, (x) => askOf(x.key));
+  return lineUp(out);
 }
-/** 一轮：取内容，挑八句。听过的凑不够八句、一件都没听过的，从便利店补。取不到内容按失败算，可以重试 */
-export async function replyRound(learn: Learn, seed: string, can = false): Promise<Reply[]> {
-  const mine = unitsFor(learn), got = repliesFrom(learn, await Promise.all(mine.map(getUnit)), seed, can); if (got.length >= SIZE) return got;
+
+/* ---------- 只听过一件的，掺几句别处的 ---------- */
+/** 一轮最多掺几句：大头还是他听过的那件 */
+const MIX = 3;
+/** 从哪几件事里找。clips：小节推荐的那几段对话；says：小节里练着说过的句子 */
+interface Near { units: Unit[]; clips: Clip[]; says: string[] }
+/**
+ * 去哪几件事里找：学过的小节推荐的那段对话所在的事（最多两件），再是同一个地方别的事。上回没说出来的先，没掺过的先，别的每轮换着来。
+ * 小节、内容有取不到的，就少掺一件：这几句是添头，不能让一轮落空
+ */
+async function nearTo(learn: Learn, home: string, lessons: string[], seed: string): Promise<Near> {
+  const got = async <T>(xs: Promise<T>[]) => (await Promise.allSettled(xs)).flatMap((x) => (x.status === 'fulfilled' ? [x.value] : []));
+  const said = saidIn(learn), turn = (u: string) => { const x = said.get(u); return !x ? 0 : x.missed ? -1 : x.day; }, fair = (us: Iterable<string>) => shuffle([...new Set(us)].filter((u) => u !== home && asksIn(u)), seed).sort((a, b) => turn(a) - turn(b));
+  const learnt = await got(lessons.map(getLesson)), clips = learnt.flatMap((l) => l.clip ?? []), taught = fair(clips.map(unitOf)).slice(0, 2), beside = fair(SCENES.find((s) => s.units.includes(home))?.units ?? []).filter((u) => !taught.includes(u));
+  const units = await got([...taught, ...beside].slice(0, FROM - 1).map(getUnit)); return { units, clips: units.flatMap((u) => u.clips.filter((c) => clips.includes(c.id))), says: learnt.flatMap((l) => l.say.map((x) => x.ja)) };
+}
+/**
+ * 掺哪几句：只掺答得上来的。两种：
+ *   小节推荐的那段对话里，他要说的那一句：学的就是它（「说不需要、不用加热」→「いえ、そのままで。」）。那件事里别的答法不掺，学到「这是谁的」，还说不出「転入届を出したいんですが」
+ *   这句话他碰过，一字不差：听过的那件事里有，或者小节里练着说过。换个地方、换个问法，话还是那句
+ * 掺过的，等听过的那件没说过的都说完了才再来；上回没说出来的除外。听过的那件里没说出来的那句，不在别处先问
+ */
+function mixFrom(learn: Learn, home: Unit, near: Near, own: Reply[], seed: string, can: boolean): Reply[] {
+  const last = (key: string) => learn.cards[key]?.tried.filter((t) => t.how === 'self').at(-1), missed = (key: string) => last(key)?.ok === false, day = (key: string) => last(key)?.day ?? 0;
+  const mine = home.asks.flatMap(repliesOf), ours = new Set([...mine.map((x) => x.p.ja), ...home.clips.flatMap((c) => c.lines.flatMap((l) => (l.isMe ? [l.ja] : []))), ...near.says].map(bare)), owed = new Set(mine.filter((x) => missed(`m:${x.id}`)).map((x) => bare(x.p.ja))), oldest = Math.min(...own.filter((x) => !missed(x.key)).map((x) => day(x.key)));
+  const taught = (ask: string, ja: string) => near.clips.some((c) => c.lines.some((l) => l.isMe && [l.r].flat().includes(ask) && bare(l.ja) === ja));
+  const now = (x: Speak) => !owed.has(bare(x.p.ja)) && (missed(x.key) || day(x.key) <= oldest), first = (x: Speak) => missed(x.key) || taught(askOf(x.key), bare(x.p.ja));
+  // 小节教的那句先来：不然同一问总是「はい、お願いします」占着
+  const got = repliesFrom(learn, near.units, seed, can, MIX, [], (x) => now(x) && first(x)); return repliesFrom(learn, near.units, seed, can, MIX, got, (x) => now(x) && (first(x) || ours.has(bare(x.p.ja))));
+}
+/**
+ * 一轮：取内容，挑八句。只听过一件的，掺几句别处的，开头还是他听过的那件；听过的凑不够八句、一件都没听过的，从便利店补。取不到内容按失败算，可以重试。
+ * lessons：学过哪几节
+ */
+export async function replyRound(learn: Learn, seed: string, can = false, lessons: string[] = Object.keys(getBase().lessons)): Promise<Reply[]> {
+  const mine = unitsFor(learn), [units, near] = await Promise.all([Promise.all(mine.map(getUnit)), mine.length === 1 ? nearTo(learn, mine[0], lessons, seed) : null]);
+  let got = repliesFrom(learn, units, seed, can); const mix = near ? mixFrom(learn, units[0], near, got, seed, can) : [];
+  if (mix.length) got = lineUp([...repliesFrom(learn, units, seed, can, SIZE, mix).filter((x) => !mix.includes(x)), ...mix]);
+  if (got.length >= SIZE) return got;
   return repliesFrom(learn, await Promise.all(STORE.filter((u) => !mine.includes(u)).map(getUnit)), seed, can, SIZE, got);
 }
