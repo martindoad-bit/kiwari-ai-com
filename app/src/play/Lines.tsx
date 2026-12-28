@@ -7,7 +7,7 @@ import { Bookmark, Copy, Ellipsis, Keyboard, MessageCircleQuestion, Mic, Play, t
 import type { About } from '../ai';
 import { rateNow } from '../audio';
 import { common, lines as copy, play as words, review } from '../copy';
-import { UNITS, unitOf } from '../content';
+import { UNITS } from '../content';
 import { lineNote, pickId, type NewNote } from '../notes';
 import { work } from '../pages/packs';
 import { later } from '../quiet';
@@ -29,7 +29,7 @@ import { useAsks, waysFor, type Ways } from './line/asks';
 import { useFollow } from './line/follow';
 import { useHome, type Home } from './line/home';
 import Tail from './line/Tail';
-import { isMade } from './list';
+import { homeOf, isMade } from './list';
 import { atEnd } from './now';
 import { faceOf, reveal, useSeen } from './shown';
 import { playOf } from './steps';
@@ -123,8 +123,8 @@ export default function Lines({ clip, asked, sealed, after, head, turning }: { c
 }
 
 /** 盖着的一句：几根小竖条，长短照着字数。正在放的那句会动 */
-/** 复习的只听：这一句是哪件事里的。自己加的没有 */
-const fromOf = (l: Line): string | null => { const u = unitOf(l.origin?.clip || [l.q ?? ''].flat()[0] || ''); return UNITS[u] ? u : null; };
+/** 复习的只听：这一句是哪件事里的，长对话里的也算得出来。自己加的没有 */
+const fromOf = (l: Line): string | null => { const u = homeOf(l.origin?.clip || [l.q ?? ''].flat()[0] || ''); return UNITS[u] ? u : null; };
 const From = ({ unit }: { unit: string | null }) => <li className="ln-from"><Pix name={unit ? thing(unit).icon : 'notebook'} size={34} /><b><Zh>{unit ? nameOf(unit) : review.mine}</Zh></b></li>;
 function Waves({ ja }: { ja: string }) {
   const n = Math.min(34, Math.max(5, Math.round([...ja].length * 0.95))), cs = [...ja];
