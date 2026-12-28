@@ -153,6 +153,15 @@ if (staleSeg.length) console.error('场合改过，要重跑 tools/scene_seg.py�
 if (noKana.size) console.error('没有核对过的假名：', noKana.size, [...noKana].slice(0, 5));
 const longs = buildLong(C, raw, SCENE_SEG), news = buildNew(SCENE_SEG);
 if (news.length) { longs.push(...news); const f = path.join(C, 'long.json'); fs.writeFileSync(f, JSON.stringify([...read(f), ...news.map(({ units: _u, sec: _s, scene_no: _n, ...c }) => c)])); }
+// 长对话的细节题（tools/details.json，题库写的）：只带目录里有的那些段。答案那一句不在这段里的，不出
+{
+  const all = opt('details.json'), out = {}, bad = [], none = [];
+  for (const l of longs) { const xs = all[l.id]; if (!xs) { none.push(l.id); continue; } if (xs.some((d) => !l.lines[d.line] || !d.opts[d.ok])) { bad.push(l.id); continue; } out[l.id] = xs; }
+  fs.writeFileSync(path.join(C, 'details.json'), JSON.stringify(out));
+  if (none.length) console.log('还没有细节题的长对话：', none.length, none.join(' '));
+  if (bad.length) { console.error('细节题对不上台词：', bad.join(' ')); process.exitCode = 1; }
+  console.log('细节题', Object.keys(out).length, '段');
+}
 const study = writeStudy(C, [...Object.values(raw).flatMap((u) => u.clips), ...longs]);
 fs.writeFileSync(path.join(ROOT, 'src/data/catalog.json'), JSON.stringify({ scenes: scenes.map((s) => ({ ...s, art: SCENE_ART[s.no] })), units, longs: longs.map((l) => ({ id: l.id, title: l.title, lv: l.lv, use: l.use, sec: Math.round(l.sec), s: labelOf(l), scene: l.scene_no, units: l.units, parts: (l.parts ?? []).map((p) => p.id).filter(Boolean) })) }));
 const names = [...new Set([...Object.values(ICONS), ...Object.values(SCENE_ART).filter((a) => a.startsWith('i:')).map((a) => a.slice(2))])].sort();
