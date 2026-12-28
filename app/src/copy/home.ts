@@ -36,7 +36,7 @@ export const home = {
    * lesson：大卡的标题和键，跟平时的「便利店 · 结账」一个写法；标题下面的小字用那一节教的那一处（内容里的 point），跟课程页一样。
    * talk：那一块的名字和下面的小字。go 是平时写在大卡键上的那几个字（继续听、开始听、练一练、再听一遍），name 是那件事：「继续听：便利店 · 结账」
    */
-  lesson: { title: (title: string) => `${names.basics} · ${title}`, start: basics.card.start },
+  lesson: { title: (title: string) => `${names.basics} · ${title}`, start: basics.card.start, /** 这一节学到一半，键换成它 */ resume: basics.card.resume },
   talk: { name: place.clips, line: (go: string, name: string) => `${go}：${name}` },
 
   /** 【提示】没网，一处都没下载过 */
