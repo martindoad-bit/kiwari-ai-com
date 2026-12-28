@@ -52,7 +52,7 @@ it('同一件事里换一段、下一段：也从头；接着听：从停的那�
   a.deck.playFrom(2); a.deck.pause(); const id = a.deck.view.ids[a.deck.view.at]; a.playUnit('2.2'); await settle(); a.playUnit('1.1'); await settle(); expect([a.deck.view.ids[a.deck.view.at], a.deck.view.line]).toEqual([id, 2]);
 });
 it('以前听到一半的长对话：从列表里点、从那件事的单子里点，都从头', async () => {
-  const a = await load(); a.store.update((l) => ({ ...l, clips: { '1.L1': { heard: 0, at: 1, stop: 9, stopAt: 1 } } })); a.store.setPrefs({ level: 'hard' }); await begin(a); a.playUnit('1.4', { clip: '1.4-09' }); await settle();
+  const a = await load(); a.store.update((l) => ({ ...l, clips: { '1.L1': { heard: 0, at: 1, stop: 9, stopAt: 1 } } })); a.store.setPrefs({ level: 'long' }); await begin(a); a.playUnit('1.4', { clip: '1.L2' }); await settle(); expect(now(a)).toBe('1.L2');
   a.deck.jump(a.deck.view.ids.indexOf('1.L1')); await settle(); expect([now(a), a.deck.view.line]).toEqual(['1.L1', 0]);
   a.playUnit('1.2'); await settle(); a.playUnit('1.4', { clip: '1.L1' }); await settle(); expect([now(a), a.deck.view.line]).toEqual(['1.L1', 0]);
 });
@@ -333,4 +333,84 @@ it('正空着跟着说，只换快慢、开循环：不打断', async () => {
 });
 it('定时到了：示范放完就停；再按放，空几秒跟着说，再往下', async () => {
   const a = await load(); await myTurn(a); a.deck.spoke({ echo: true }); a.deck.setTimer(Date.now() - 1); over(); expect(at(a)).toEqual(['idle', 3, false]); a.deck.toggle(); expect(at(a)).toEqual(['echo', 3, true]); over(); expect(at(a)).toEqual(['line', 4, true]);
+});
+
+/* ---------- 进阶：长对话自己一档（裁决 123） ---------- */
+type Level = 'easy' | 'hard' | 'long';
+/** 照 V17 存下来的样子打开：开关拨着稍难，1.1 里一段长对话停在第 9 句；heard 是听过的几段。没写 queue 的，「正在放什么」也没存住 */
+const oldUser = async ({ heard = [] as string[], queue = true, k = '1.1', level = 'hard' as Level } = {}) => {
+  let a = await fresh(); const t = Date.now(); a.store.setPrefs({ level });
+  a.store.update((l) => ({ ...l, clips: { ...Object.fromEntries(heard.map((x) => [x, { heard: 1, at: 5 }])), '1.L1': { heard: 0, at: 0, stop: 9, stopAt: t } }, stays: { [`${k}+`]: { clip: '1.L1', line: 9, at: t } }, recent: [k[0] === 's' ? { scene: 1, unit: null } : { scene: 1, unit: k }] })); a.store.flush(); for (const x of apps.splice(0)) x.deck.clear();
+  if (queue) box.set('kiwari.queue', JSON.stringify({ src: k[0] === 's' ? { by: 'mix', scene: 1, level } : { by: 'unit', unit: k, level }, id: '1.L1', line: 9, t }));
+  vi.resetModules(); FakeAudio.all = []; a = await load(); await settle(); return a;
+};
+/** 关掉再打开 */
+const reopen = async (a: App) => { dispatchEvent(new Event('pagehide')); a.store.flush(); apps.splice(0); vi.resetModules(); FakeAudio.all = []; const b = await load(); await settle(); return b; };
+const list = () => import('./list');
+/** 首页那张卡片上点一下；浏览器会给地址补上 # */
+const card = async (a: App) => { location.hash = '#/'; a.resumeLast(); if (location.hash === '/play') location.hash = '#/play'; await settle(); };
+const spot = (a: App) => [now(a), a.deck.view.line, a.deck.view.playing];
+/** 眼下这一段放到头，接下去的那一段也读好 */
+const end = async (a: App) => { hear(a); await settle(); };
+
+it('老用户拨着稍难、停在长对话中间：首页点「继续听」，还是那段那句；开关不动；没存住「正在放什么」的、随机播放的也一样', async () => {
+  const { pileOf } = await list();
+  for (const o of [{}, { queue: false }, { heard: pileOf('1.1', 'hard') }, { heard: pileOf('1.1', 'hard').slice(0, 2), queue: false }, { k: 's1' }, { k: 's1', queue: false }]) { const a = await oldUser(o); await card(a); expect([...spot(a), level(a), location.hash], JSON.stringify(o)).toEqual(['1.L1', 9, true, 'hard', '#/play']); }
+});
+it('接上的那段放完：接稍难里没听过的；稍难都听过了，这件事就算放完，不把听过的从头再放。锁着屏的接下一件', async () => {
+  const { pileOf, unitAt } = await list(), hard = pileOf('1.1', 'hard');
+  const a = await oldUser({ heard: hard.slice(0, 2) }); await card(a); await end(a); expect([a.deck.view.phase, a.deck.ahead().done]).toEqual(['rest', false]); over(); await settle(); expect([now(a), a.deck.view.playing, level(a)]).toEqual([hard[2], true, 'hard']);
+  const b = await oldUser({ heard: hard }); await card(b); await end(b); const x = b.deck.ahead(); expect([b.deck.view.phase, b.deck.view.playing, b.deck.view.ended, x.done, unitAt(x.src, x.ids, x.to), x.ids[x.to]]).toEqual(['idle', false, true, true, '1.2', pileOf('1.2', 'hard')[0]]);
+  b.deck.nextThing(); await settle(); expect(now(b)).toBe(pileOf('1.2', 'hard')[0]);
+  const c = await oldUser({ heard: hard }); await card(c); Object.assign(document, { hidden: true }); await end(c); expect([now(c), c.deck.view.playing]).toEqual([pileOf('1.2', 'hard')[0], true]);
+});
+it('接上的那段放完、点了「简单点」：听他的，都听过了也从头放容易的', async () => {
+  const { pileOf } = await list(), all = [...pileOf('1.1', 'easy'), ...pileOf('1.1', 'hard')], a = await oldUser({ heard: all }); await card(a); expect(now(a)).toBe('1.L1'); await end(a); await turn(a, 'easy'); expect(spot(a)).toEqual([pileOf('1.1', 'easy')[0], 0, true]);
+  // 在进阶里点「简单点」回稍难，也是
+  const b = await fresh(); b.store.setPrefs({ level: 'long' }); b.store.update((l) => ({ ...l, clips: Object.fromEntries(all.map((x) => [x, { heard: 1, at: 1 }])) })); location.hash = '#/play'; b.playUnit('1.1'); await settle(); await end(b); await turn(b, 'hard'); expect(spot(b)).toEqual([pileOf('1.1', 'hard')[0], 0, true]);
+});
+it('自己从进阶拨回稍难的：首页「继续听」照开关来，不再放长的；关掉再打开也一样。拨回进阶，还在那一句', async () => {
+  const { levelOf, pileOf } = await list(); let a = await load(); a.store.setPrefs({ level: 'long' }); location.hash = '#/play'; a.playUnit('1.1', { clip: '1.L1', line: 9 }); await settle(); audio().open(); a.deck.pause(); a.store.setPrefs({ level: 'hard' }); location.hash = '#/'; a = await reopen(a);
+  await card(a); expect([now(a), level(a)]).toEqual([pileOf('1.1', 'hard')[0], 'hard']); expect(levelOf(now(a))).toBe('hard'); a.deck.pause();
+  a.store.setPrefs({ level: 'long' }); await card(a); expect(spot(a)).toEqual(['1.L1', 9, true]);
+});
+it('拨着稍难，从单子上点了一段长的，听到一半走了：「继续听」接着它，关掉再打开也是；拨着简单的，照旧听开关的', async () => {
+  for (const lv of ['hard', 'easy'] as const) {
+    let a = await fresh(); const { pileOf } = await list(); a.store.setPrefs({ level: lv }); location.hash = '#/play'; a.playUnit('1.1', { clip: '1.L1' }); await settle(); a.deck.playFrom(9); audio().open(); a.deck.pause(); location.hash = '#/'; a = await reopen(a); await card(a);
+    expect([now(a), a.deck.view.line, level(a)]).toEqual(lv === 'hard' ? ['1.L1', 9, 'hard'] : [pileOf('1.1', 'easy')[0], 0, 'easy']);
+  }
+});
+it('停着不动点「继续听」：接着那半句，不从这句开头再来', async () => { const a = await oldUser(); await card(a); audio().open(); audio().run(1); const t = audio().currentTime; a.deck.pause(); await card(a); expect([...spot(a), audio().currentTime]).toEqual(['1.L1', 9, true, t]); });
+
+it('进阶：一件事的长对话挨着放，放完停下，下一件是有长对话的那件；锁着屏的自己接过去，还是长的', async () => {
+  const { isLong } = await import('../engine'), { pileOf, unitAt } = await list(), a = await load(); a.store.setPrefs({ level: 'long' }); location.hash = '#/play'; a.playUnit('1.1'); await settle();
+  const all = pileOf('1.1', 'long'), xs: string[] = []; for (const id of all) { expect(now(a)).toBe(id); await end(a); xs.push(id); if (id !== all.at(-1)) { expect(a.deck.view.phase).toBe('rest'); over(); await settle(); expect(a.deck.view.phase).toBe('between'); over(); } }
+  const x = a.deck.ahead(), next = unitAt(x.src, x.ids, x.to); expect([x.done, a.deck.view.playing, next, isLong(x.ids[x.to]), pileOf(next, 'long').includes(x.ids[x.to])]).toEqual([true, false, '1.5', true, true]); expect(a.store.getLearn().stays['1.1+']).toBeUndefined();
+  Object.assign(document, { hidden: true }); await end(a); expect([now(a), a.deck.view.playing]).toEqual([x.ids[x.to], true]);
+});
+it('拨着进阶，这件事没有长的：放它稍难的；放完，下一件是有长对话的，从单子上点进来的也是。整个地方都没有的，照稍难的一件件接', async () => {
+  const { pileOf, unitAt, levelOf } = await list(), hard = pileOf('1.2', 'hard'), heard = Object.fromEntries(hard.map((x) => [x, { heard: 1, at: 1 }]));
+  for (const how of ['绿键', '单子', '搜索', '半路拨的'] as const) {
+    const a = await fresh(); a.store.setPrefs({ level: how === '半路拨的' ? 'hard' : 'long' }); location.hash = '#/unit/1.2'; if (how !== '绿键') a.store.update((l) => ({ ...l, clips: heard }));
+    if (how === '绿键') { a.playUnit('1.2'); await settle(); expect(spot(a)).toEqual([hard[0], 0, true]); a.store.update((l) => ({ ...l, clips: heard })); a.playUnit('1.2', { clip: hard.at(-1) }); } else if (how === '搜索') a.playClip(hard.at(-1)!); else a.playUnit('1.2', { clip: hard.at(-1) });
+    location.hash = '#/play'; await settle(); a.store.setPrefs({ level: 'long' }); expect(a.deck.list().at, how).toBe(a.deck.list().ids.indexOf(hard.at(-1)!)); expect(a.deck.list().at).toBeGreaterThanOrEqual(0); await end(a); const x = a.deck.ahead(); expect([x.done, a.deck.view.playing, unitAt(x.src, x.ids, x.to), levelOf(x.ids[x.to])], how).toEqual([true, false, '1.4', 'long']);
+    a.deck.nextThing(); await settle(); expect([now(a), level(a)], how).toEqual([pileOf('1.4', 'long')[0], 'long']);
+  }
+  const { SCENES } = await import('../content'), [u, then] = SCENES.map((s) => s.units.filter((x) => pileOf(x, 'hard').length)).find((us) => us.length > 1 && us.every((x) => !pileOf(x, 'long').some((c) => levelOf(c) === 'long')))!, all = pileOf(u, 'hard'), b = await fresh(); b.store.setPrefs({ level: 'long' }); b.store.update((l) => ({ ...l, clips: Object.fromEntries(all.map((c) => [c, { heard: 1, at: 1 }])) })); b.playUnit(u, { clip: all.at(-1) }); location.hash = '#/play'; await settle(); await end(b); const y = b.deck.ahead(); expect([y.done, y.ids[y.to]]).toEqual([true, pileOf(then, 'hard')[0]]);
+});
+it('锁着屏，拨着进阶：这个地方只有它一件的，停下不转圈', async () => {
+  const { pileOf } = await list(); for (const unit of ['6.3', '1.6']) for (const from of ['long', 'hard'] as const) { const a = await fresh(), all = pileOf(unit, 'long'); a.store.setPrefs({ level: from }); a.store.update((l) => ({ ...l, clips: Object.fromEntries(all.map((x) => [x, { heard: 1, at: 1 }])) })); a.playUnit(unit, { clip: all.at(-1) }); await settle(); a.store.setPrefs({ level: 'long' }); Object.assign(document, { hidden: true }); await end(a); expect([now(a), a.deck.view.playing, a.deck.view.ended], `${unit} ${from}`).toEqual([all.at(-1), false, true]); }
+});
+it('随机播放，拨着进阶：只放这个地方的长对话，自己一段段接；没有长的地方放稍难的', async () => {
+  const { queueOf, levelOf } = await list(), { SCENES } = await import('../content'), none = SCENES.find((s) => s.units.length > 1 && queueOf({ by: 'mix', scene: s.no, level: 'long' }).every((x) => levelOf(x) === 'hard'))!.no;
+  for (const [scene, lv] of [[1, 'long'], [none, 'hard']] as const) { const a = await fresh(); a.store.setPrefs({ level: 'long' }); location.hash = '#/place/1'; a.playMix(scene); await settle(); const xs = [now(a)]; for (let i = 0; i < 3; i++) { await end(a); xs.push(now(a)); } expect([new Set(xs.map(levelOf)), new Set(xs).size, a.deck.view.playing], `${scene}`).toEqual([new Set([lv]), 4, true]); }
+});
+it('长对话放完留十五秒，够他看见、点「做听力题」；碰一下就一直停着，去做题再回来还在段尾。平常的还是十二秒', async () => {
+  const a = await load(); a.store.setPrefs({ level: 'long' }); location.hash = '#/play'; a.playUnit('1.1'); await settle(); hear(a); expect([a.deck.view.phase, a.deck.view.hush]).toEqual(['rest', 15]); a.deck.still(); location.hash = '#/detail/1.L1'; a.deck.leave(); location.hash = '#/play'; expect([...see(a), now(a)]).toEqual([...REST, '1.L1']);
+  a.store.setPrefs({ level: 'easy' }); a.playUnit('1.1', { clip: '1.1-01' }); await settle(); hear(a); expect(a.deck.view.hush).toBe(12);
+});
+it('长对话听到一半点错了「下一段」，点「上一段」：回到那段那句，单子也是原来那张', async () => {
+  const { pileOf } = await list(); for (const lv of ['hard', 'long'] as const) {
+    const a = await oldUser({ level: lv }); await card(a); audio().open(); const { src } = a.deck.view; a.deck.next(); await settle(); expect(now(a)).toBe(lv === 'hard' ? pileOf('1.1', 'hard')[0] : pileOf('1.1', 'long')[1]); audio().open(); over(); a.deck.prev(); await settle(); expect([...spot(a), a.deck.view.src], lv).toEqual(['1.L1', 9, true, src]);
+  }
 });

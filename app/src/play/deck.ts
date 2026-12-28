@@ -14,15 +14,17 @@ import { clampLine, factorOf, lineAt, nextEdge, paced, seekOf, slowly, stopOf } 
 import { readOut, readyToSay } from '../audio/voice';
 import { getHas } from '../content';
 import { common, play as words } from '../copy';
-import { headOf, hear, listenMore, pass, stopAt, unstop, visit, type Has } from '../engine';
+import { headOf, hear, isLong, listenMore, pass, stopAt, unstop, visit, type Has } from '../engine';
 import { dayNo } from '../engine/day';
 import { isStored } from '../offline';
 import { later, soon } from '../quiet';
 import { getLearn, keep, setPrefs, sub as watchLearn, update } from '../store';
-import type { Clip, Prefs } from '../types';
+import type { Clip, Pile, Prefs } from '../types';
+import { PILES } from './level';
 import { baseOf, filling, isMade, nextAt, placeOf, queueOf, stayKey, switched, turns, unitAt, type Source } from './list';
 import { missed } from './missed';
 import { fixSaved, type Saved } from './queue';
+import { isGuest } from './resume';
 import { after, enter, follow, goesOn, PLAIN, playOf, restOf, straight, type Act, type Ctx, type Cur } from './steps';
 import { nextStored } from './stored';
 import { whereOf } from './title';
@@ -88,9 +90,11 @@ export interface DeckView {
   asking: number | null;
   /** 等过了他没答：答案摆出来，再留几秒就接下一段。只在 asking 有的时候才会是 true */
   gave: boolean;
+  /** 记下「停在哪」的那一段，是开关拨在哪的时候放起来的。跟现在的开关不一样，就是他后来自己拨过了。null 不知道 */
+  dial: Pile | null;
 }
 const CLIP = { clip: null, bad: null, line: 0, round: 1, phase: 'idle', waiting: false, hush: 0, solo: null, ended: false, picked: null, touched: false, told: false, furthest: 0, error: null, offline: false, weak: false, model: false, misses: 0, clean: true, asking: null, gave: false } as const;
-const FRESH: DeckView = { src: null, ids: [], at: 0, ...CLIP, playing: false, loading: false, timer: null, fill: false, before: null, visit: 0, hop: 0, skipped: null };
+const FRESH: DeckView = { src: null, ids: [], at: 0, ...CLIP, playing: false, loading: false, timer: null, fill: false, before: null, visit: 0, hop: 0, skipped: null, dial: null };
 
 /* ---------- 无声 ---------- */
 const hushes = new Map<number, string>();
@@ -106,7 +110,9 @@ function silence(secs: number): string {
 
 /* ---------- 存着的 ---------- */
 const KEY = 'kiwari.queue';
-const read = (): Saved | null => { try { return fixSaved(JSON.parse(localStorage.getItem(KEY) ?? 'null')); } catch { return null; } };
+/** dial 是播放自己多记的（DeckView 里的），以前存的没有 */
+type Kept = Saved & { dial?: Pile };
+const read = (): Kept | null => { try { const raw = JSON.parse(localStorage.getItem(KEY) ?? 'null') as { dial?: unknown } | null, x = fixSaved(raw), dial = PILES.find((p) => p === raw?.dial); return x && { ...x, ...(dial ? { dial } : {}) }; } catch { return null; } };
 /** 一处能放的几段。拼起来的只有它自己 */
 const idsOf = (src: Source | null, id: string) => (!src || src.by === 'made' ? [id] : queueOf(src));
 
@@ -120,8 +126,8 @@ const PART = 0.3, HALF = 20;
 const BACK = 1;
 /** 循环这段：放完隔几秒再来 */
 const LAP = 1.4;
-/** 听一件事，一段放完留几秒：再来一遍、换你说、下一段。有「这段常用的」那张卡的，多留一会儿，看得完 */
-const LINGER = 6, READ = 12;
+/** 听一件事，一段放完留几秒：再来一遍、换你说、下一段。有「这段常用的」那张卡的，多留一会儿，看得完；长对话后面还能去做题，跟问一句不答的一样留十五秒。碰一下屏幕就不走了 */
+const LINGER = 6, READ = 12, FAR = 15;
 /** 一段放完问一句：先停一下，再放那一句；放完等他这么多秒，不答就给答案，再留这么多秒，接下一段 */
 const PAUSE = 0.6, WAIT = 10, GIVE = 5;
 /** 场合至少看这么多秒：他自己点的下一段 ／ 留过那几秒、自己接下去的 */
@@ -160,8 +166,10 @@ class Deck {
   private stuck = { key: '', n: 0 }; private gone = 0; private dead = 0;
   /** 没网时连着跳了几次都没放出一段来：别一直跳 */
   private hops = 0;
-  /** 真放过的几段，先后照放的来。「上一段」照它走 */
-  private trail: string[] = [];
+  /** 真放过的几段，先后照放的来，各是哪张单子里的。「上一段」照它走 */
+  private trail: { id: string; src: Source | null; ids: string[] }[] = [];
+  /** 换了单子、还没换段的时候：眼前这一段原来在的那张 */
+  private book: { src: Source | null; ids: string[] } | null = null;
   /** 手机正在念的那一句，叫一下就不念了 */
   private tongue: (() => void) | null = null;
   /** 因为点词、开文桑停下的：放到哪一句；叠着开了几层 */
@@ -199,8 +207,8 @@ class Deck {
   private save(now?: boolean) {
     clearTimeout(this.saveTimer);
     const go = () => {
-      const { src, ids, at, ended, before: b } = this.view, line = this.spot(), id = ids[at]; if (!id || !src) return;
-      const saved: Saved = { src, id, line, t: Date.now(), ...(ended ? { end: true } : {}), ...(this.peek === id ? { peek: true } : {}), ...(b?.src ? { before: { src: b.src, id: b.ids[b.at], line: b.line, ...(b.end ? { end: true } : {}), ...(b.live ? { live: true } : {}) } } : {}) };
+      const { src, ids, at, ended, before: b, dial } = this.view, line = this.spot(), id = ids[at]; if (!id || !src) return;
+      const saved: Kept = { src, id, line, t: Date.now(), ...(ended ? { end: true } : {}), ...(this.peek === id ? { peek: true } : {}), ...(b?.src ? { before: { src: b.src, id: b.ids[b.at], line: b.line, ...(b.end ? { end: true } : {}), ...(b.live ? { live: true } : {}) } } : {}), ...(dial ? { dial } : {}) };
       try { localStorage.setItem(KEY, JSON.stringify(saved)); } catch { /* 存不了，下次从记下的那一处接 */ }
     };
     if (now) go(); else this.saveTimer = window.setTimeout(go, 400);
@@ -211,7 +219,7 @@ class Deck {
     if (x) {
       const spot = (s: NonNullable<Saved['before']>): Before => { const ids = idsOf(s.src, s.id); return { src: s.src, ids, at: Math.max(0, ids.indexOf(s.id)), line: s.line, ...(s.end ? { end: true } : {}), ...(s.live ? { live: true } : {}) }; };
       const { line } = x, me = this.serial, ids = idsOf(x.src, x.id), at = Math.max(0, ids.indexOf(x.id));
-      this.view = { ...FRESH, src: x.src, ids, at, line, before: x.before ? spot(x.before) : null, fill: filling(x.src, ids, at, this.isPast) };
+      this.view = { ...FRESH, src: x.src, ids, at, line, before: x.before ? spot(x.before) : null, fill: filling(x.src, ids, at, this.isPast), dial: x.dial ?? getLearn().prefs.level };
       // 放法不跨天：昨天换成跟读、换你说的，今天还是从听开始
       if (dayNo(x.t) !== dayNo(Date.now())) setPrefs({ way: PLAIN });
       // 上次是被手机关掉的，没来得及记：从这里补上
@@ -273,24 +281,32 @@ class Deck {
   /** 后面还有没有 */
   private more() { return this.view.ids.length > 1 && turns(this.view.src); }
   /** 放完了，这个地方又没有别的事（邮局、药店）：接下去还是它自己，那就停下，不从头转圈 */
-  private alone() { const { src, ids, at } = this.view, x = this.ahead(); return x.done && unitAt(src, ids, x.to) === unitAt(src, ids, at); }
+  private alone() { const { src, ids, at } = this.view, x = this.ahead(); return x.done && unitAt(x.src, x.ids, x.to) === unitAt(src, ids, at); }
   /** 这张单子里，接下来是第几段；done 这一堆一段不剩了，to 是下一件的（list.ts 的 nextAt） */
   private step() { const { src, ids, at, fill } = this.view; return nextAt(src, ids, at, this.isPast, fill); }
   /** 接下来放哪张单子的第几段。开关拨到另一堆去了的，从那一堆里放起（list.ts 的 switched） */
-  ahead = (): { src: Source | null; ids: string[]; to: number; done: boolean } => { const { src, ids, at } = this.view, x = switched(src, ids, at, getLearn().prefs.level, this.isPast); return x ? { ...x, done: false } : { src, ids, ...this.step() }; };
+  ahead = (): { src: Source | null; ids: string[]; to: number; done: boolean } => {
+    const { src, ids, at, dial } = this.view, { level } = getLearn().prefs, x = switched(src, ids, at, level, this.isPast);
+    // 拨着稍难听完一段长的（resume.ts 的 isGuest），稍难的又都听过了：这件事就算放完，不把听过的从头再放。他刚拨过来的不算，那是他要的
+    if (x) return x.src.by === 'unit' && isGuest(ids[at], level, dial) && this.isPast(x.ids[x.to]) ? { ...x, ...nextAt(x.src, x.ids, x.to, this.isPast, true) } : { ...x, done: false };
+    const here = { src, ids, ...this.step() }; if (!here.done || src?.by !== 'unit' || src.level === level) return here;
+    // 这件事没有他拨的那一档，放的是退到的几段，也放完了：下一件照开关来，不照原来那张单子
+    const to = { by: 'unit', unit: unitAt(src, ids, at), level } as const, all = queueOf(to); return { src: to, ids: all, ...nextAt(to, all, all.indexOf(ids[at]), this.isPast, true) };
+  };
   /** 播放列表里摆哪张单子。at 是 -1：正放着的这段不在里面 */
-  list = (): { src: Source | null; ids: string[]; at: number } => { const { src, ids, at } = this.view, x = this.ahead(); return x.ids === ids ? { src, ids, at } : { src: x.src, ids: x.ids, at: -1 }; };
+  list = (): { src: Source | null; ids: string[]; at: number } => { const { src, ids, at } = this.view, x = this.ahead(); return x.ids === ids ? { src, ids, at } : { src: x.src, ids: x.ids, at: x.ids.indexOf(ids[at]) }; };
   private isPast = (id: string) => this.ran.has(id) || !!getLearn().clips[id]?.heard;
   /** 哪件事、哪个地方，不管哪一堆 */
   private whose(src: Source | null, ids: string[], i: number) { const k = stayKey(src, ids, i); return k && baseOf(k); }
   /** 换成另一张单子。声音还没换，goto 才换 */
-  private adopt({ src, ids, to }: { src: Source | null; ids: string[]; to: number }) { if (ids !== this.view.ids) this.view = { ...this.view, src, ids, at: to, fill: false }; }
+  private adopt({ src, ids, to }: { src: Source | null; ids: string[]; to: number }) { const { src: was, ids: old } = this.view; if (ids === old) return; this.book = { src: was, ids: old }; this.view = { ...this.view, src, ids, at: to, fill: false }; }
   /** 去第 i 段。between：自己接着放下来的，先停一下让他看一眼场合 */
   private goto(i: number, o: { line?: number; play?: boolean; /** 几秒；true 照场合的长短给 */ between?: boolean | number; /** 刚才点错了、点回来的：还在原来那句 */ resume?: boolean; /** 往回走的，不算新放的 */ back?: boolean }) {
     const n = this.view.ids.length; if (!n) return;
     this.settle(); this.drop();
     const at = ((i % n) + n) % n, id = this.view.ids[at], me = ++this.serial, hit = isMade(id) ? undefined : this.ready.get(id), { clip: was, touched } = this.view;
-    if (was && touched && !o.back && was.id !== id) this.trail = [...this.trail, was.id].slice(-100);
+    if (was && touched && !o.back && was.id !== id) this.trail = [...this.trail, { id: was.id, src: this.view.src, ids: this.view.ids, ...this.book }].slice(-100);
+    this.book = null;
     const first = o.line ?? (o.resume ? this.left.get(id) : undefined) ?? 0;
     this.all = this.whole = this.paid = 0; this.counted = false; this.then = null; this.held = null; this.wants = !!o.play; this.flowed = !!o.between; this.pos = 0; this.jumped = false;
     // 没网等到了，还在原来那一句的，不算换了地方
@@ -298,7 +314,7 @@ class Deck {
     this.set({ ...CLIP, ...(moved ? { visit: this.view.visit + 1 } : {}), at, ...(was?.id === id ? {} : { fill: filling(this.view.src, this.view.ids, at, this.isPast) }), playing: !!o.play, loading: !hit && !!o.play, line: first });
     const begin = (clip: Clip) => {
       const line = clampLine(clip.lines.map((_, k) => k), first);
-      this.set({ clip, line, loading: false, bad: null }); this.pin();
+      this.set({ clip, line, loading: false, bad: null }); this.pin(true);
       if (!this.wants) return;
       if (o.between) { const secs = typeof o.between === 'number' ? o.between : restOf(clip.scene); this.set({ phase: 'between', hush: secs }); this.quiet(secs, () => { if (this.late()) this.doze(); else this.run(enter(this.ctx(clip), line), true); }); } else this.run(enter(this.ctx(clip), line));
       this.warmNext();
@@ -322,18 +338,18 @@ class Deck {
   nextThing = () => { const { src, ids, to } = this.ahead(); this.own = this.whose(src, ids, to); this.next(); };
   /** 下一段，从头。点错了、点「上一段」回来的，还在原来那句（prev）：地铁上单手，一定会点错 */
   next = () => { if (!this.more()) return; const x = this.ahead(); this.skip(); this.adopt(x); if (navigator.onLine) this.goto(x.to, { play: true, between: GLANCE }); else this.stall(x.to); };
-  /** 刚才真放过的那一段在第几个；没有了，才是列表里的上一段。一段都没有是 -1 */
-  private earlier(): number {
+  /** 刚才真放过的那一段，在哪张单子的第几个；没有了，才是列表里的上一段。一段都没有，to 是 -1 */
+  private earlier(): { src: Source | null; ids: string[]; to: number } {
     const { ids, at, src } = this.view;
-    while (this.trail.length) { const i = ids.indexOf(this.trail.at(-1)!); if (i >= 0 && i !== at) return i; this.trail.pop(); }
-    return at > 0 ? at - 1 : ids.length > 1 && turns(src) ? ids.length - 1 : -1;
+    while (this.trail.length) { const x = this.trail.at(-1)!, to = x.ids.indexOf(x.id); if (to >= 0 && x.id !== ids[at]) return { src: x.src, ids: x.ids, to }; this.trail.pop(); }
+    return { src, ids, to: at > 0 ? at - 1 : ids.length > 1 && turns(src) ? ids.length - 1 : -1 };
   }
   /** 耳机上的「上一首」：放了一会儿了，多半是刚才没听清，回这段开头；刚开头又按，去上一段 */
   again = () => {
     const { clip, touched, told, ended, phase, line } = this.view, secs = this.held?.pos ?? this.pos;
     if (clip && touched && (phase === 'between' ? told : ended || line > 0 || secs > AGAIN)) this.restart(); else this.prev();
   };
-  prev = (line?: number) => { const i = this.earlier(); if (i < 0) { this.playFrom(0); return; } this.skip(); this.trail.pop(); this.goto(i, { play: true, back: true, ...(line === undefined ? { resume: true } : { line }) }); };
+  prev = (line?: number) => { const x = this.earlier(); if (x.to < 0) { this.playFrom(0); return; } this.skip(); this.trail.pop(); this.adopt(x); this.goto(x.to, { play: true, back: true, ...(line === undefined ? { resume: true } : { line }) }); };
 
   /* ---------- 放 ---------- */
   /** 拼起来的「连着放」有自己的放法：一句两遍 */
@@ -491,7 +507,7 @@ class Deck {
   }
   /** 看着播放页、听的是一件事，才留。混着听的、锁着屏的、去了别的页面的，直接接下去 */
   private lingers() { return this.view.src?.by === 'unit' && !document.hidden && location.hash.startsWith('#/play'); }
-  private linger(n: number, secs = this.view.clip!.picks?.length ? READ : LINGER) {
+  private linger(n: number, secs = isLong(this.view.clip!.id) ? FAR : this.view.clip!.picks?.length ? READ : LINGER) {
     this.drop(); this.then = null; this.held = null;
     this.set({ playing: true, loading: false, waiting: false, phase: 'rest', ended: true, picked: null, line: n - 1, hush: secs, asking: null });
     this.quiet(secs, () => { if (this.late()) { this.set({ timer: null }); this.rest(n); } else this.on(LOOK); });
@@ -719,10 +735,10 @@ class Deck {
 
   /* ---------- 记下停在哪、听了多少 ---------- */
   private stay(k: string, clip: string, line: number, at: number) { const s = getLearn().stays[k]; if (s?.clip === clip && s.line === line) return; update((l) => ({ ...l, stays: { ...l.stays, [k]: { clip, line, at } } })); }
-  /** 停在哪，跟着这件事走：首页、地图、搜索，从哪进来都是同一个位置。点出去听的不算 */
-  private pin() {
+  /** 停在哪，跟着这件事走：首页、地图、搜索，从哪进来都是同一个位置。点出去听的不算。start 刚换到这一段：记一笔开关在哪 */
+  private pin(start = false) {
     const { src, ids, at, clip, line, before, ended } = this.view, k = stayKey(src, ids, at); if (!k || !clip || before || ended || clip.id === this.peek || ids[at] !== clip.id) return;
-    this.peek = null;
+    this.peek = null; if (start) this.set({ dial: getLearn().prefs.level });
     this.stay(k, clip.id, line, Date.now()); if (baseOf(k) === this.own) update((l) => visit(l, placeOf(k)));
   }
   /** 放完一段：停在下一段的开头。这件事全放完了，就不记了，下次从头 */
