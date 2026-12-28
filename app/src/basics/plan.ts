@@ -40,11 +40,14 @@ export function choose(b: Base, head: Pick<CourseHead, 'lessons'>, id: string, y
   const x = sift(b, id, yes, now), l = yes ? undefined : taught(b, head, id); return l ? finishLesson(x, { id: l.id, words: [id] }, now) : x;
 }
 
+/** 挑出来的「不认识」，接下来会怎样：都已经在复习里（学过的，和没有小节教的扩展词）、都还没学到、两样都有 */
+export function thenOf(b: Base, layer: 1 | 2, no: CourseWord[]): 'course' | 'review' | 'mixed' {
+  const n = layer === 2 ? no.length : no.filter((w) => b.words[w.id]?.ear).length; return n === no.length ? 'review' : n ? 'mixed' : 'course';
+}
+
 /* ---------- 词的一轮 ---------- */
-/** 考得了的：听的要放得出来（can），放不出来的先不考。说的不用；「换着说」的句子要等读到那一节才知道 */
-export const askable = (xs: Due[], words: Words, can: (w: CourseWord) => boolean): Due[] => xs.filter((x) => x.line || (Object.hasOwn(words, x.id) && (x.lane === 'say' || can(words[x.id]))));
-/** 「换着说」的编号拆开：'1-03/2' → 哪一节、第几句 */
-export const lineOf = (id: string): [lesson: string, n: number] => { const [l, n] = id.split('/'); return [l, Number(n)]; };
+/** 考得了的：听的要放得出来（有录音，或者手机会念），放不出来的先不考。说的不用 */
+export const askable = (words: Words, phone: boolean) => (x: Pick<Due, 'id' | 'lane'>): boolean => Object.hasOwn(words, x.id) && (x.lane === 'say' || phone || !!words[x.id].recording);
 
 /* ---------- 一节 ---------- */
 /** 第几步、这一步里第几张 */

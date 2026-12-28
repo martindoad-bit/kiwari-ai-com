@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { CourseHead, CourseWord, Lesson } from '../course';
 import { answerWord, finishLesson, sift, wordsDue } from '../review/words';
 import type { Base } from '../store';
-import { againOf, choose, hearAt, holds, land, lessonAfter, markOf, meet, nextSet, resume, setState, sizes, toAsk, whole, wordsIn } from './plan';
+import { againOf, askable, choose, hearAt, holds, land, lessonAfter, markOf, meet, nextSet, resume, setState, sizes, thenOf, toAsk, whole, wordsIn } from './plan';
 
 const DAY = 86400000, NOW = Date.UTC(2026, 11, 28, 3);
 const none: Base = { words: {}, says: {}, lessons: {}, topics: {} };
@@ -22,6 +22,10 @@ describe('一张词汇表', () => {
     expect(toAsk(half, head.sets[0], words).map((w) => w.id)).toEqual(['b']);
   });
   it('跟着小节学过的，不再问认不认识', () => expect(setState(finishLesson(none, lesson, NOW), head.sets[0])).toBe('done'));
+  it('挑出来的不认识，会怎样：没学到的在课程里学，学过的已经在复习里，两样都有的照实说；扩展词都在复习里', () => {
+    const b = finishLesson(sift(sift(none, 'a', false, NOW), 'c', false, NOW), lesson, NOW), of = (ids: string[], layer: 1 | 2 = 1) => thenOf(b, layer, ids.map((id) => words[id]));
+    expect([of(['c']), of(['a', 'b']), of(['a', 'c']), of(['d'], 2)]).toEqual(['course', 'review', 'mixed', 'review']);
+  });
   it('下一张：往后找没挑完的，后面没有了从头找，都挑完了没有', () => {
     const c = sift(none, 'c', true, NOW), all = ['a', 'b', 'd'].reduce((b, id) => sift(b, id, true, NOW), c);
     expect(nextSet(none, head, '1-1')).toBe('1-2'); expect(nextSet(c, head, '1-1')).toBe('w-1'); expect(nextSet(c, head, 'w-1')).toBe('1-1'); expect(nextSet(all, head, '1-1')).toBeNull();
@@ -40,6 +44,11 @@ describe('一张词汇表', () => {
     expect(due(choose(did, head, 'a', false, NOW))).toEqual(['a']); expect(due(choose(did, head, 'b', false, NOW))).toEqual([]);
     expect(choose(did, head, 'a', false, NOW).lessons).toEqual({ '1-01': 1 }); expect(choose(did, head, 'a', true, NOW).words.a.ear).toBeUndefined();
   });
+});
+
+it('词的一轮：放不出声音的，听的先不考，说的照考', () => {
+  const ws = { a: { ...words.a, recording: 'x' }, b: words.b }, xs = [{ id: 'a', lane: 'ear' }, { id: 'b', lane: 'ear' }, { id: 'b', lane: 'say' }, { id: '没有的', lane: 'say' }] as const;
+  expect(xs.map(askable(ws, false))).toEqual([true, false, true, false]); expect(xs.map(askable(ws, true))).toEqual([true, true, true, false]);
 });
 
 describe('一节', () => {

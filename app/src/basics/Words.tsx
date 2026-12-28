@@ -9,14 +9,14 @@ import { preload } from '../audio';
 import { basics as words, common, review } from '../copy';
 import { getCourse, type CourseHead, type CourseWord } from '../course';
 import { cx, Empty } from '../pages/ca-kit';
-import { muteWord, wordState } from '../review/words';
+import { muteWord } from '../review/words';
 import { back, replace } from '../router';
 import { PaceBtn } from '../steps/Bits';
 import { getBase, updateBase, useBase } from '../store';
 import { Btn, Ja, Loading, Pix, Seg, Sheet, Task, Zh } from '../ui';
 import { useSettle } from '../ui/settle';
 import { Foot, FOOT, Lost, Mute, useLoad, useSound, wakePhone, WordCard, WordFace, type Sound } from './parts';
-import { choose, markOf, nextSet, setState, toAsk, type Words } from './plan';
+import { choose, markOf, nextSet, setState, thenOf, toAsk, type Words } from './plan';
 
 const HOME = '/basics', leave = () => back(HOME);
 type SetHead = CourseHead['sets'][number];
@@ -65,12 +65,12 @@ function Page({ set, head, all }: { set: SetHead; head: CourseHead; all: Words }
 
 /** 挑完了：不认识的在上，下面写着接下来会怎样；认识的在下。还有几个放不了音、没问的，说清楚，不写「挑完了」 */
 function Over({ set, mine, table, next, mute }: { set: SetHead; mine: CourseWord[]; table(xs: CourseWord[]): ReactNode; next: string | null; mute: boolean }) {
-  const b = useBase(), yes = mine.filter((w) => wordState(b, w).known), no = mine.filter((w) => !yes.includes(w) && b.words[w.id]);
+  const b = useBase(), yes = mine.filter((w) => !['no', null].includes(markOf(b, w))), no = mine.filter((w) => !yes.includes(w) && b.words[w.id]), then = { course: words.pick.then[1], review: words.pick.then[2], mixed: words.pick.mixed }[thenOf(b, set.layer, no)];
   return (
     <div className="bs-card bs-end" {...useSettle()}>
       <header><Pix name="huahua-joy" size={96} />{mute ? null : <h1><Zh>{no.length ? words.pick.done : words.pick.all}</Zh></h1>}</header>
       {mute ? <Mute>{common.sound.none}</Mute> : null}
-      {no.length ? <section className="bs-part"><h2>{review.strange}<small>{words.pick.then[set.layer]}</small></h2>{table(no)}</section> : null}
+      {no.length ? <section className="bs-part"><h2>{review.strange}<small><Zh>{then}</Zh></small></h2>{table(no)}</section> : null}
       {yes.length ? <section className="bs-part"><h2>{review.know}</h2>{table(yes)}</section> : null}
       <Foot on="over">{next ? <div className="pair"><Btn onClick={leave}>{words.pick.leave}</Btn><Btn kind="primary" data-main onClick={() => replace(`/basics/words/${next}`)}>{words.pick.next}</Btn></div> : <Btn wide kind="primary" data-main onClick={leave}>{words.pick.leave}</Btn>}</Foot>
     </div>

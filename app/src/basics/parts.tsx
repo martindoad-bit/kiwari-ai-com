@@ -55,7 +55,7 @@ export function useDay(): number {
 }
 /** 到日子的词：一行，点了就开始一轮。一个词都没学过的不出；due：没有到日子的也不出 */
 export function ReviewRow({ all, due }: { all: Words; due?: boolean }) {
-  const b = useBase(), phone = useCanSay(), day = useDay(), count = (more: boolean) => askable(wordsDue(b, all, Date.now(), more), all, (w) => !!w.recording || phone).length;
+  const b = useBase(), phone = useCanSay(), day = useDay(), count = (more: boolean) => wordsDue(b, all, Date.now(), more).filter(askable(all, phone)).length;
   const [n, any] = useMemo(() => { const x = count(false); return [x, x > 0 || count(true) > 0]; }, [b, all, phone, day]); // eslint-disable-line react-hooks/exhaustive-deps
   if (due ? !n : !any) return null;
   return <Link className={cx('li bs-review', due && 'box')} to={n ? '/basics/go' : '/basics/go?more=1'}><Pix name="notebook" size={42} /><span className="grow"><b>{names.wordReview}</b><small><Zh>{n ? review.vocab.due(n) : review.vocab.none}</Zh></small></span><span className="btn secondary small">{n ? names.startReview : review.today.early}</span></Link>;
