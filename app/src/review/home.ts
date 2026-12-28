@@ -4,7 +4,8 @@ import { dayNo } from '../engine/day';
 import type { Card, Learn } from '../types';
 import { answered, lackOf } from './cards';
 import { lastIn } from '../play/list';
-import { groupOf, unitState } from './group';
+import { unitState } from './group';
+import { todayKeys } from './today';
 
 /** 哪件事能试了：上次停着的那件先；没有就照目录 */
 function tryIn(learn: Learn, now: number): string | null {
@@ -27,9 +28,9 @@ function lastOf(learn: Learn, key: string): { what: What; day: number } | null {
   return last.ok || key[0] === 'c' || (last.kind === 'say' && last.how === 'pick') ? { what: 'did', day: Math.max(last.day, c.saw ?? 0) } : { what: last.kind === 'say' ? 'say' : 'ear', day: last.day };
 }
 const whenOf = (gone: number): When => (gone <= 1 ? 1 : gone === 2 ? 2 : gone <= 7 ? 'days' : 'long');
-/** 今天该练的这一组里，上次没过的，收藏了没练过的，练过的，各挑最近的一天。今天才放进来的明天才到日子，所以头一天没有；今天这一组练完了，也没有 */
+/** 今天这一组还剩的（跟复习页同一个口：today.ts 的 todayKeys，那边说「完成了」，这里就没有）里，上次没过的，收藏了没练过的，练过的，各挑最近的一天。今天才放进来的明天才到日子，所以头一天没有；今天这一组练完了，也没有 */
 function dueIn(learn: Learn, now: number): Hint | null {
-  const today = dayNo(now), xs = groupOf(learn, now).flatMap((k) => lastOf(learn, k) ?? []).filter((x) => x.day < today), rank = (w: What) => (w === 'did' ? 2 : w === 'keep' ? 1 : 0);
+  const today = dayNo(now), xs = todayKeys(learn, now).flatMap((k) => lastOf(learn, k) ?? []).filter((x) => x.day < today), rank = (w: What) => (w === 'did' ? 2 : w === 'keep' ? 1 : 0);
   const [x] = xs.sort((a, b) => rank(a.what) - rank(b.what) || b.day - a.day); return x ? { to: 'review', what: x.what, when: whenOf(today - x.day) } : null;
 }
 /** 一次只一行，有才出。能试的、该练的两样都有，隔天轮着来：一直不点那一样，也不挡着另一样 */

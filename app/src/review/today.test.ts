@@ -3,6 +3,7 @@ import { addNote, dayNo, toggleLater } from '../engine';
 import { emptyLearn } from '../store/shape';
 import type { Learn, Note } from '../types';
 import { cameDue, isPlain } from './cards';
+import { homeHint } from './home';
 import { answer, askKey, clipKey, groupOf, knowsLine, lineKey, lost, mute, replyKey, todayKeys, todayOf, turnKey } from './index';
 
 const DAY = 86400000, NOW = new Date(2026, 0, 5, 20).getTime(), on = (d: number) => NOW + d * DAY, pace = 'normal' as const;
@@ -100,3 +101,12 @@ it('「换你说」：以前哪天选对过、说出来过，这次盖住；今�
   const n: Omit<Note, 'at' | 'again'> = { id: 'l:1.1-01/1', kind: 'line', ja: '大丈夫です。', zh: '', from: { clip: '1.1-01', line: 1, ja: '大丈夫です。', zh: '', recording: '' } }; expect(knows(answer(addNote(emptyLearn(), n, NOW), 'n:l:1.1-01/1', { ok: true, how: 'self', kind: 'say', pace }, on(1)), 2, '1.1-01', 1, '大丈夫です。')).toBe(true);
 });
 it('只看，不改记录', () => { const l = lost(emptyLearn(), '1.1-01', 0, NOW), was = JSON.stringify(l); todayOf(l, on(1)); knowsLine(l, '1.1-01', 1, on(1)); expect(JSON.stringify(l)).toBe(was); });
+
+it('首页和复习页说的是一回事：这一组做到哪一张都一样，做完了，首页不再叫他去复习', () => {
+  const cases: [string, Learn][] = [['十二件事', dozen()], ['两件事', heap(['1.1', '2.1'])], ['一件事', heap(['1.1'])], ['都是词', words(US)], ['词和句子', words(US, heap(['1.1', '2.1']))], ['练错的多', drills(lost(emptyLearn(), '3.1-01', 0, NOW))], ['只有一句，借几张', old(lost(emptyLearn(), '1.1-01', 0, NOW))]];
+  for (const [name, start] of cases) for (const ok of [true, false]) {
+    let l = start; const g = todayKeys(l, on(1)); expect(homeHint(l, on(1)), name).toMatchObject({ to: 'review' });
+    g.forEach((k, i) => { l = answer(l, k, k[0] === 'c' ? { ok, how: 'self', kind: 'talk', pace } : k.startsWith('n:w') ? { ok, how: 'pick', kind: 'word', pace } : pick(ok, 5), on(1)); if (todayOf(l, on(1)).state !== 'due') expect(homeHint(l, on(1)), `${name} ${ok} ${i}`).toBeNull(); });
+    expect(todayOf(l, on(1)).state, name).toBe('done'); if (todayOf(l, on(2)).state === 'due') expect(homeHint(l, on(2)), name).toMatchObject({ to: 'review' });
+  }
+});
