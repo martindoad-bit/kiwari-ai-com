@@ -3,9 +3,9 @@ import { describe, expect, it } from 'vitest';
 import { LONGS, SCENES, UNITS, unitOf } from '../content';
 import { headOf } from '../engine';
 import type { Clip, Unit } from '../types';
-import { artOf, FOCUS, PEOPLE, SCENE_ART, UNIT_ART, unitArtOf, written } from './art';
+import { artOf, FOCUS, LONG_ART, PEOPLE, SCENE_ART, UNIT_ART, unitArtOf, written } from './art';
 import { faceOf, homeOf, picOf, plain, voiceOf } from './cast';
-import { ANYONE, BEASTS, CALM, FACES, GRAVE, NEARBY, ODD, PLAIN, THINGS, USUAL } from './faces';
+import { ANYONE, bare, BEASTS, CALM, FACES, GRAVE, NEARBY, ODD, PLAIN, THINGS, USUAL, WRITTEN } from './faces';
 import { clipArt } from './index';
 import { thing } from './things';
 
@@ -52,7 +52,7 @@ describe('画', () => {
     }
     for (const u of Object.keys(UNIT_ART)) expect(UNITS[u], u).toBeTruthy(); for (const a of [...Object.keys(FOCUS), ...Object.keys(PEOPLE)]) expect(pic(a), a).toBe(true);
   });
-  it('长对话一路都在一处才放', () => { for (const l of LONGS) { const a = clipArt(l); if (a) expect(new Set(l.parts!.map(artOf)).size, l.id).toBe(1); } });
+  it('长对话一路都在一处才放', () => { for (const l of LONGS) { const a = clipArt(l); if (a && l.parts?.length) expect(new Set(l.parts.map(artOf)).size, l.id).toBe(1); else if (a) expect(a, l.id).toBe(`./art/${LONG_ART[l.id]}.webp`); } });
 });
 
 describe('头像', () => {
@@ -90,8 +90,8 @@ describe('头像', () => {
   it('最上面摆小图的，气泡旁边不是同一张小图', () => {
     for (const c of clips) if (!clipArt(c)) for (const [who, l] of people(c)) expect(picOf(c, l), `${c.id} ${who}`).not.toBe(`i-${thing(unitOf(c.id)).icon}`);
   });
-  it('长对话的每一句，照它本来那段配', () => {
-    for (const c of read<Clip[]>('long.json')) for (const l of c.lines) { const p = picOf(c, l), home = homeOf(c, l); expect(by.has(home), `${c.id} ${home}`).toBe(true); expect(pic(p), `${c.id} ${l.speaker} ${p}`).toBe(true); const o = by.get(home)!, same = o.lines.find((x) => x.speaker === l.speaker && !x.isMe); if (!l.isMe && same) expect(p, `${c.id} ${home} ${l.speaker}`).toBe(picOf(o, same)); }
+  it('接起来的长对话，每一句照它本来那段配（新写的 x.L51 起没有本来那段，在下面单查）', () => {
+    for (const c of read<Clip[]>('long.json').filter((x) => !WRITTEN[x.id])) for (const l of c.lines) { const p = picOf(c, l), home = homeOf(c, l); expect(by.has(home), `${c.id} ${home}`).toBe(true); expect(pic(p), `${c.id} ${l.speaker} ${p}`).toBe(true); const o = by.get(home)!, same = o.lines.find((x) => x.speaker === l.speaker && !x.isMe); if (!l.isMe && same) expect(p, `${c.id} ${home} ${l.speaker}`).toBe(picOf(o, same)); }
   });
   it('没写是谁说的（复习里换过的说法），用这件事里最常见的那位', () => {
     const want: Record<string, string> = {};
@@ -99,5 +99,54 @@ describe('头像', () => {
     if (process.env.SHOW) console.log(Object.entries(want).map(([k, v]) => `'${k}': '${v}'`).join(', '));
     expect(USUAL).toEqual(want);
     const blank = { id: '1.1-Q1', title: '', scene: '', lines: [] } as unknown as Clip; expect(picOf(blank, { speaker: '', isMe: false } as Clip['lines'][0])).toBe(`f-${want['1.1']}`);
+  });
+});
+
+/** 新写的长对话（tools/long-new.json）。没有录音的还不进目录，所以直接拿稿子拼成页面上收到的样子：名字换成中文，隔开的几截编号是空的（tools/long-new.mjs 就是这么交的） */
+describe('新写的长对话', () => {
+  interface Draft { id: string; unit: string; scene_no: number; scene: string; lines: { speaker: string; isMe: boolean; ja: string; gap?: string }[] }
+  const tool = (f: string) => new URL(`../../tools/${f}`, import.meta.url), json = <T,>(f: string) => JSON.parse(readFileSync(tool(f), 'utf8')) as T;
+  const drafts = json<Draft[]>('long-new.json'), zh = json<Record<string, string>>('speakers.json');
+  const made = drafts.map((d) => { const gaps = d.lines.flatMap((l, i) => (l.gap ? [{ id: '', from: i, gap: l.gap }] : [])); return { ...d, title: '', lines: d.lines.map((l) => ({ ...l, speaker: zh[l.speaker] ?? l.speaker })), ...(gaps.length ? { parts: [{ id: '', from: 0 }, ...gaps] } : {}) } as unknown as Clip; });
+  const cast = (id: string) => Object.entries(WRITTEN[id] ?? {}).map(([who, x]) => { const [voice, face] = x.split(' '); return { who, voice, face }; });
+  it('每一段、每一个说话的人都在表里，一个不多一个不少；图都有', () => {
+    expect(Object.keys(WRITTEN).sort()).toEqual(drafts.map((d) => d.id).sort());
+    for (const c of made) { expect(cast(c.id).map((x) => x.who).sort(), c.id).toEqual(people(c).map(([who]) => bare(who)).sort()); for (const x of cast(c.id)) { expect(x.voice, `${c.id} ${x.who}`).toMatch(/^[fm]$/); expect(pic(x.face.startsWith('i-') ? x.face : `f-${x.face}`), `${c.id} ${x.face}`).toBe(true); } }
+  });
+  it('从头到尾一张脸，中间隔开了也是；一段里不撞脸，也不跟你一样', () => {
+    for (const c of made) {
+      const by = new Map<string, Set<string>>(); for (const l of c.lines) { const k = l.isMe ? '你' : l.speaker; by.set(k, (by.get(k) ?? new Set()).add(picOf(c, l))); expect(homeOf(c, l), c.id).toBe(c.id); }
+      for (const [who, ps] of by) expect(ps.size, `${c.id} ${who}`).toBe(1); expect(new Set([...by.values()].flatMap((x) => [...x])).size, c.id).toBe(by.size);
+      for (const x of cast(c.id)) { const l = c.lines.find((y) => !y.isMe && bare(y.speaker) === x.who)!; expect(picOf(c, l), `${c.id} ${x.who}`).toBe(x.face.startsWith('i-') ? x.face : `f-${x.face}`); expect(voiceOf(c.id, l.speaker)).toBe(x.voice); }
+    }
+    expect(made.filter((c) => c.parts).length, '中间隔开的一段都没有了：这条测试白查了').toBeGreaterThan(5);
+  });
+  it('男声不配女的脸，女声不配男的脸；用物件的只有电话那头的接线员，跟最上面的小图不是同一张', () => {
+    for (const c of made) for (const x of cast(c.id)) {
+      const s = x.face.startsWith('i-') ? undefined : sexOf(x.face); if (s) expect(x.voice, `${c.id} ${x.who} ${x.face}`).toBe(s);
+      if (x.face.startsWith('i-')) { expect(x.who, c.id).toMatch(/接线员$/); expect(x.face, c.id).not.toBe(`i-${thing(drafts.find((d) => d.id === c.id)!.unit).icon}`); }
+    }
+  });
+  it('出事的：没有玩偶、动物，都是平静的脸，你也换成普通人；平常的不用出事那几张', () => {
+    const grave = made.filter((c) => plain(c.id)); expect(grave.map((c) => c.id)).toEqual(['8.L51', '8.L52']);
+    for (const c of made) for (const l of c.lines) { const f = faceOf(c, l), at = `${c.id} ${l.speaker} ${f}`; if (l.isMe) expect(f, at).toBe(plain(c.id) ? 'you' : 'huahua'); else if (f && plain(c.id)) expect(CALM.has(f), at).toBe(true); else if (f) expect(f, at).not.toMatch(/-calm$/); }
+  });
+  it('没写是谁说的（复习里），用那段里主要说话的那位', () => {
+    const blank = { id: '8.L51', title: '', scene: '', lines: [] } as unknown as Clip; expect(picOf(blank, { speaker: '', isMe: false } as Clip['lines'][0])).toBe('i-phone');
+    const from = { id: '手帐', title: '', scene: '', lines: [] } as unknown as Clip; expect(picOf(from, { speaker: '老奶奶', isMe: false, origin: { clip: '8.L51', line: 7 } } as unknown as Clip['lines'][0])).toBe('f-caretaker-f');
+  });
+  it('场景图：段落在、图在、画里没有人；出事的不放', () => {
+    for (const [id, a] of Object.entries(LONG_ART)) { const d = drafts.find((x) => x.id === id); expect(d, id).toBeTruthy(); expect(pic(a), a).toBe(true); expect(a, id).toMatch(/^p-/); expect(PEOPLE[a], id).toBeUndefined(); expect(plain(id), id).toBe(false); expect(artOf(id)).toBe(a); }
+    for (const id of ['8.L51', '8.L52', '10.L51', '3.L52', '4.L53', '6.L53', '7.L51']) expect(artOf(id), id).toBeUndefined();
+    // 大白天的画不给说了晚上、傍晚、下班后的
+    const day = 'p-exam-room p-front-door p-window p-rent p-meeting p-switchboard p-hair'.split(' ');
+    for (const [id, a] of Object.entries(LONG_ART)) if (day.includes(a)) expect(drafts.find((d) => d.id === id)!.scene, id).not.toMatch(/晚上|傍晚|下班后/);
+  });
+  // 录音那边谁用哪个声音写在 tools/speak-cast.json，声音是男是女写在 speak.py。两份都合进来以后才查得了；还没定声音的段落不查
+  it('男女声跟录音的一样', ({ skip }) => {
+    if (!existsSync(tool('speak-cast.json')) || !existsSync(tool('speak.py'))) skip();
+    const sex = new Map([...readFileSync(tool('speak.py'), 'utf8').matchAll(/^ {4}'([^']+)': \(\d+, \d+, '([fm])'/gm)].map((m) => [m[1], m[2]])), said = json<{ long: Record<string, Record<string, { voice: string }>> }>('speak-cast.json').long;
+    expect(sex.size, 'speak.py 里 VOICES 的写法变了，这里读不出男女').toBeGreaterThan(4);
+    for (const d of drafts) for (const [who, { voice }] of Object.entries(said[d.id] ?? {})) expect(WRITTEN[d.id][bare(zh[who] ?? who)]?.[0], `${d.id} ${who}：录音用的是「${voice}」，改 faces.ts 的 WRITTEN`).toBe(sex.get(voice));
   });
 });

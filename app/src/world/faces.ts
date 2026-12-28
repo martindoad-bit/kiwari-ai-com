@@ -107,3 +107,29 @@ export const USUAL: Record<string, string> = {
 export const ME = 'huahua', ME_GRAVE = 'you';
 /** 数据里「店员 A」中间有空格，表里不写 */
 export const bare = (speaker: string) => speaker.replace(/\s/g, '');
+
+/**
+ * 一句一句新写的长对话（编号 x.L51 起，稿在 tools/long-new.json）里谁用哪张。改它们的头像只改这里；场景图在 art.ts 的 LONG_ART。
+ * 为什么单写一张表，不按那件事（units）去套上面的规则：它们不是短对话接起来的，规则要的「哪一段」和男女声（voices.json 照短对话的录音估）这里都没有；同一件事里的店又不是同一种（1.5 有服装店也有家电店，15.2 有洗衣店也有眼镜店），套出来还得一段段看。不如一段一行，看着图定。
+ * 写法：说话的人（中文名，不带空格）→「声音 图」，f、m 是女声男声，图是脸的名字，i- 开头的是物件。主要跟你说话的那位写在最前面。
+ * 挑脸照上面的老规矩：课长是灰头发那位，自己的、客户的都是；公司的同事、男的朋友，几段里是同一个人，就是同一张脸；男医生是戴眼镜的兔子。跟老规矩不一样的几处写在旁边。
+ * 声音跟着录音走（tools/speak-cast.json）：那边换了男女声，这里要跟着换，world.test.ts 会报。
+ */
+export const WRITTEN: Record<string, Record<string, string>> = {
+  '1.L51': { 店员: 'm clerk-m' }, '1.L52': { 店员: 'f clerk-f' }, '1.L53': { 店员: 'f clerk-f' },
+  '2.L51': { 店员: 'f calico', 朋友: 'm otter' }, '2.L52': { 店主: 'm cat', 邻座的人: 'm neighbor-m' }, // 小饭馆的店主自己掌勺：戴厨师帽的猫
+  '3.L51': { 朋友: 'm otter' }, '3.L52': { 前辈: 'm colleague' }, '3.L53': { 朋友: 'm otter', 铃木: 'm neighbor-m' }, // 铃木是一起玩的朋友，不穿上班的外套
+  '4.L51': { 站务员: 'm station-m' }, '4.L52': { 酒店前台: 'f reception-f', 司机: 'm driver' }, '4.L53': { 站务员: 'm station-m' },
+  '5.L51': { 牙医: 'm doctor', 牙科前台: 'f nurse' }, '5.L52': { 医生: 'm doctor', 护士: 'f nurse' }, '5.L53': { 医生: 'm doctor' },
+  '6.L51': { 上门师傅: 'm tanuki' }, '6.L52': { 接线员: 'f i-phone-call' }, '6.L53': { 管理员: 'm caretaker' },
+  '7.L51': { 课长: 'm chief-m', 总务: 'f staff-f' }, '7.L52': { 同事: 'f friend' }, '7.L53': { 前辈: 'f clerk-f', 同事: 'm clerk-m', 店长: 'm bear' }, // 在店里打工，一起上班的穿围裙，不穿西装
+  // 出事的，只用 CALM 里的。老奶奶不用 grandma（眯着眼笑），用灰头发、包头巾、不笑开的那位
+  '8.L51': { '119接线员': 'm i-phone', 老奶奶: 'f caretaker-f' }, '8.L52': { 工作人员: 'm counter-m-calm', 邻居: 'f neighbor-f' },
+  '9.L51': { 前辈: 'f staff-f', 课长: 'm chief-m' }, '9.L52': { 课长: 'm chief-m', 同事: 'f friend' },
+  '10.L51': { 酒店前台: 'f reception-f' }, '10.L52': { 接线员: 'f i-phone-call' }, '10.L53': { 前台: 'f reception-f' },
+  '11.L51': { 工作人员: 'f counter-f' }, '11.L52': { 工作人员: 'm counter-m' }, '11.L53': { 工作人员: 'f counter-f' },
+  '12.L51': { 负责人: 'm staff-m' }, '12.L52': { 管理公司: 'm counter-m' }, '12.L53': { 房产中介: 'f staff-f' }, // 谈房租的坐在办公室里，跟退租时那位 counter-f 一套衣服；戴制帽的 guard-m 是管报修、管噪音的
+  '13.L51': { 课长: 'm chief-m', 佐藤: 'f client-f' }, '13.L52': { 课长: 'm chief-m', 田中: 'f staff-f' },
+  '14.L51': { 中村: 'f client-f' }, '14.L52': { 森: 'm counter-m', 前台: 'f reception-f' },
+  '15.L51': { 理发师: 'f stylist-f' }, '15.L52': { 店员: 'f pharmacist-f' }, '15.L53': { 店员: 'm clerk-m' }, // 眼镜店，在给你测视力：戴眼镜、穿白大褂的那位
+};

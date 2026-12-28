@@ -48,13 +48,22 @@ const USE: Record<string, Record<string, string>> = {
   'p-rent': { '12.2': '01 02 03 04 07', '12.4': '04 07' },
   'p-hair': { '15.1': '', '3.4': '02 24 27', '3.5': '04', '0.1': '26' },
 };
+/**
+ * 一句一句新写的长对话（x.L51 起）→ 画。规矩跟上面一样，从头到尾都在那儿才放；没写到的不放，页面上是那件事的小图。
+ * 没放的为什么：没有这种店的画（家电店、百货店、眼镜店、洗衣店、桌上带铁板的大阪烧店、中介的店里、打工的休息室）；电话里说的；中途换地方的（4.L52）；天色对不上的：
+ * 车站、诊室的画是大白天，不给晚上的车站（3.L52 4.L53）、下班后的诊室（5.L51 5.L52）；公寓门口、办公室的画是傍晚，不给早上的门口（6.L53）、下午三点和上午的公司（7.L51 9.L51 9.L52）。避难所、救急（8）没有画，也不拿别处顶。
+ */
+export const LONG_ART: Record<string, string> = {
+  '2.L52': 'p-izakaya', '5.L53': 'p-exam-room', '6.L51': 'p-front-door', '7.L52': 'p-work', '11.L51': 'p-window', '11.L52': 'p-window', '11.L53': 'p-window',
+  '12.L51': 'p-rent', '13.L51': 'p-meeting', '13.L52': 'p-meeting', '14.L51': 'p-switchboard', '15.L51': 'p-hair',
+};
 const whole = new Map<string, { art: string; but: Set<string> }>(), one = new Map<string, string>();
 for (const [art, units] of Object.entries(USE)) for (const [unit, list] of Object.entries(units)) {
   const xs = list.split(' ').filter(Boolean);
   if (!xs.length || xs[0].startsWith('-')) whole.set(unit, { art, but: new Set(xs.map((x) => `${unit}${x}`)) }); else for (const n of xs) one.set(`${unit}-${n}`, art);
 }
-/** 一段短对话的画 */
-export const artOf = (id: string): string | undefined => { const w = whole.get(id.split('-')[0]); return one.get(id) ?? (w && !w.but.has(id) ? w.art : undefined); };
+/** 一段短对话的画，新写的长对话也在这儿查 */
+export const artOf = (id: string): string | undefined => { if (id.includes('.L')) return LONG_ART[id]; const w = whole.get(id.split('-')[0]); return one.get(id) ?? (w && !w.but.has(id) ? w.art : undefined); };
 /** 一件事那一页的画：单独写了的；三分之一以上的对话都在同一处的，用那一处；不然就是整个地方的 */
 export function unitArtOf(unit: string): string | undefined {
   if (UNIT_ART[unit]) return UNIT_ART[unit];
