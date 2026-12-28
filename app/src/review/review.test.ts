@@ -36,8 +36,14 @@ describe('哪天再来', () => {
     const l = run(K, [[1, true], [4, true], [11, true], [32, false]]);
     expect(at(l, K)).toEqual([2, 33]); expect(at(run(K, [[33, true]], l), K)).toEqual([2, 40]);
     expect(at(run(K, [[1, false]]), K)).toEqual([0, 2]); expect(at(run(K, [[1, false], [2, true]]), K)).toEqual([1, 5]);
-    // 连着两天没过，歇三天；再没过，歇七天、十四天
-    expect([[1, 2], [1, 2, 5], [1, 2, 5, 12]].map((ds) => at(run(K, ds.map((d) => [d, false])), K))).toEqual([[0, 5], [0, 12], [0, 26]]);
+  });
+  it('连着两天没过，还是第二天就来；连着三天没过才歇三天，再没过歇七天、十四天（裁决 122）', () => {
+    const miss = (...ds: number[]) => at(run(K, ds.map((d) => [d, false])), K);
+    expect([miss(1), miss(1, 2), miss(1, 2, 3), miss(1, 2, 3, 6), miss(1, 2, 3, 6, 13), miss(1, 2, 3, 6, 13, 27)]).toEqual([[0, 2], [0, 3], [0, 6], [0, 13], [0, 27], [0, 41]]);
+    // 中间过了一天的，从头数
+    expect(at(run(K, [[1, false], [2, false], [3, true], [6, false]]), K)).toEqual([0, 7]);
+    // 一天里错几回，算一天
+    expect(miss(1, 1, 1, 2, 2)).toEqual([0, 3]);
   });
   it('说的、换不出样子的词，也照 1、3、7、21、60 天走；头一回错、当组补对的那天，不算过', () => {
     const k = lineKey('1.4-say', 0), go = (xs: [number, boolean][]) => xs.reduce((l, [d, yes]) => answer(l, k, say(yes), on(d)), put(emptyLearn(), k, 'keep', NOW));

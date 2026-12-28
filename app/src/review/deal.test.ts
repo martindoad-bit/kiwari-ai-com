@@ -68,8 +68,8 @@ it('没过的再来：上次没听懂的是哪一句，头一张就是它；补�
   const first = await go(l, on(2), () => true); expect(jaOf(first.cards[0].x)).toBe((await voiceAt('2.1-02/0'))!.p.ja); const e = ending(first.run); expect(e.better.ear.map((d) => jaOf(d.x))).toEqual([(await voiceAt('2.1-02/0'))!.p.ja, (await voiceAt('1.2-Q1/1'))!.p.ja]); expect(e.all?.ear).toBe(true);
   // 今天没过、当组补对的：今天不写「上次」，明天才写
   const miss = await go(l, on(2), (() => { let n = 0; return () => n++ > 0; })()); expect(ending(miss.run).better.ear.map((d) => jaOf(d.x))).toEqual([(await voiceAt('1.2-Q1/1'))!.p.ja]); expect(ending(miss.run).weak.ear.map((d) => jaOf(d.x))).toEqual([(await voiceAt('2.1-02/0'))!.p.ja]);
-  // 连着错了两回：歇三天，再来的是这一问的另一种说法，换着考
-  expect(groupOf(miss.l, on(3))).not.toContain('q:2.1-Q1'); const next = await go(miss.l, on(5), () => true), again = next.cards[0]; expect(again.key).toBe('q:2.1-Q1'); expect(jaOf(again.x)).not.toBe((await voiceAt('2.1-02/0'))!.p.ja); expect(again.x.how).toBe('pick'); expect(ending(next.run).better.ear).toEqual([]);
+  // 连着错了两回：第二天就来，来的是这一问的另一种说法，换着考
+  const next = await go(miss.l, on(3), () => true), again = next.cards[0]; expect(again.key).toBe('q:2.1-Q1'); expect(jaOf(again.x)).not.toBe((await voiceAt('2.1-02/0'))!.p.ja); expect(again.x.how).toBe('pick'); expect(ending(next.run).better.ear).toEqual([]);
 });
 it('一字不差的几句算同一句：在「怎么答」里说过了，「你要怎么说」里、收藏的那句，不另外排一遍；没说出来的，换个地方说出来了也算', async () => {
   const u = await getUnit('1.1'), i = u.asks.findIndex((a) => a.id === '1.1-Q3'), k = lineKey('1.1-Q3/r', u.asks[i].replies.findIndex((p) => p.ja === '現金で。')), c = u.clips.flatMap((x) => x.lines.map((y, n) => ({ x, y, n }))).find(({ y }) => y.isMe && y.ja === '現金で。')!, say = { how: 'self' as const, kind: 'say' as const, pace, ja: '現金で。' };

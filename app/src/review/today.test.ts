@@ -60,9 +60,10 @@ it('练一练里答过的、又按了没听懂的，不算进今天这一组', (
   let l = dozen(); l = answer(l, askKey('1.3-Q1'), pick(true), NOW); // 三天后才到日子
   const did = lost(answer(answer(l, askKey('1.3-Q1'), pick(true, 1), on(1)), askKey('4.4-Q1'), pick(true), on(1)), '1.3-02', 0, on(1)); expect(todayOf(did, on(1))).toEqual({ state: 'due', n: 8 });
 });
-it('昨天没过的，今天在复习里过了、又没过，都认得出；连着两天没过要歇三天的，没到日子就练，不算', () => {
+it('昨天没过的，今天在复习里过了、又没过，都认得出；连着三天没过要歇三天的，没到日子就练，不算', () => {
   const l = answer(emptyLearn(), Q, pick(false), NOW), day = (d: number) => dayNo(on(d)); expect([true, false].map((ok) => cameDue(answer(l, Q, pick(ok, 1), on(1)), Q, day(1)))).toEqual([true, true]);
-  const two = answer(l, Q, pick(false, 1), on(1)); expect(two.cards[Q].due).toBe(day(4)); expect([2, 4].flatMap((d) => [true, false].map((ok) => cameDue(answer(two, Q, pick(ok, 2), on(d)), Q, day(d))))).toEqual([false, false, true, true]);
+  const two = answer(l, Q, pick(false, 1), on(1)); expect(two.cards[Q].due).toBe(day(2)); expect([true, false].map((ok) => cameDue(answer(two, Q, pick(ok, 2), on(2)), Q, day(2)))).toEqual([true, true]);
+  const three = answer(two, Q, pick(false, 2), on(2)); expect(three.cards[Q].due).toBe(day(5)); expect([3, 5].flatMap((d) => [true, false].map((ok) => cameDue(answer(three, Q, pick(ok, 3), on(d)), Q, day(d))))).toEqual([false, false, true, true]);
 });
 it('没到日子，只是听的时候答了一问、练一练练了几句：不说「今天的复习完成了」', () => {
   const l = answer(emptyLearn(), Q, pick(true), NOW); expect(todayOf(l, NOW)).toMatchObject({ state: 'later', next: 3 });

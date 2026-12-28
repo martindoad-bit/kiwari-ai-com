@@ -225,8 +225,8 @@ function trim(learn: Learn, key: string): Learn {
   for (const { i } of miss.values()) need.add(i); for (const i of won.values()) need.add(i);
   let left = more; return set(learn, key, { ...c, tried: c.tried.filter((_, i) => need.has(i) || left-- <= 0) });
 }
-/** 没过明天来；连着两天没过，歇三天；再没过，歇七天、十四天。天天拿它来，记住的是录音和选项，不是话 */
-const REST = [1, 3, 7, 14];
+/** 没过明天来，连着两天没过也是明天来（裁决 122：歇着跟答对的一样久，说不过去）；连着三天没过，歇三天；再没过，歇七天、十四天。天天拿它来，记住的是录音和选项，不是话 */
+const REST = [1, 1, 3, 7, 14];
 function rest(tried: Tried[]): number { const days = [...new Set(tried.map((t) => t.day))].reverse(); let n = 0; while (n < days.length && tried.some((t) => t.day === days[n] && !t.ok)) n++; return REST[Math.min(n, REST.length - 1)]; }
 /** 答完以后在第几关、哪天再来。waits：过了第几关隔几天，一般是 1、3、7、21、60 天 */
 function plan(c: Card, ok: boolean, today: number, waits: number[]): Pick<Card, 'step' | 'due'> {
