@@ -41,7 +41,7 @@ export default function Go() {
   const more = new URLSearchParams(usePath().split('?')[1] ?? '').get('more') === '1', [n, setN] = useState(0);
   const { got, bad, retry } = useLoad(async () => { const { words: all } = await getCourse(); return { all, round: await deal(all, more && !n) }; }, `go/${n}`), empty = !!got && !got.round.ones.length;
   // 一个词都排不出来（今天才学的，明天才来；或者还没学过）：写明白，给去课程的键，不自己跳走。换掉这一条记录，在课程页点返回，回的是他点进来的地方
-  if (empty && !got.round.mute) return <Task title={words.go.title} onClose={leave}><Empty to="/basics" label={words.end.leave} onGo={() => replace('/basics')} title>{review.vocab.none}</Empty></Task>;
+  if (empty && !got.round.mute) return <Task title={words.go.title} onClose={leave}><Empty to="/basics" label={words.go.course} onGo={() => replace('/basics')} title>{review.vocab.none}</Empty></Task>;
   if (got && !empty) return <Walk key={n} all={got.all} round={got.round} onMore={() => setN(n + 1)} />;
   return <Task title={words.go.title} onClose={leave} foot={empty ? <Btn wide kind="primary" data-main onClick={leave}>{names.leave}</Btn> : undefined}>{bad ? <Lost off={words.off.go} retry={retry} /> : empty ? <Mute>{common.sound.none}</Mute> : <Loading />}</Task>;
 }
