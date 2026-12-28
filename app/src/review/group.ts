@@ -3,7 +3,7 @@
 import { UNITS, unitOf } from '../content';
 import { dayNo } from '../engine/day';
 import type { Card, Learn } from '../types';
-import { idOf, isPlain, isFull, lackOf, noteOf, openOf, RARE, spotOf, stuck, topicOf, waitsOf } from './cards';
+import { idOf, isPlain, isFull, lackOf, noteOf, OFTEN, openOf, playsOf, RARE, spotOf, stuck, tired, topicOf, waitsOf } from './cards';
 import { isSmall } from './small';
 import { mineAt, minesIn } from './turns';
 
@@ -137,6 +137,17 @@ function talkFor(learn: Learn, today: number, all: One[]): string | null {
   return id ? `c:${id}` : cs.sort(oldest)[0]?.key ?? null;
 }
 
+/**
+ * 这一张放出来的，是不是他碰过的那句（跟着 show.ts 走）：他要说的；换不出样子的；还没考过的，放他收藏的、没听懂的那句；上次没过的，还放那一句。
+ * 连错两回的、放够了的要换说法；一问答对过了，下回放的是没听过的说法：都不算
+ */
+function met(learn: Learn, x: One, today: number): boolean {
+  if (x.how === 'say' || x.plain || !x.c.tried.length) return true;
+  const miss = openOf(learn, x.key).find((o) => o.lane === 'ear' && o.line); return !!miss && !tired(learn, x.key, miss, today) && playsOf(learn, miss.line!, today) < OFTEN;
+}
+/** 他自己要多练的（提前复习、再来一组），头一张先挑谁：以前没过的，今天到最后也没过的，今天没见过的，今天补对了的 */
+const opener = (x: One, today: number): number => (x.missed && x.seen < today ? 0 : x.raw ? 1 : x.seen < today ? 2 : x.missed ? 3 : 4);
+
 /** 今天这一组有哪些，最多 8 张，已经排好先后：头一张就是最近没过的那句（首页写着「昨天没听懂的」，点进来就是它），再来两张有把握的；最后一张是接话。一张都没到日子是空的。more：不管到没到日子，从最久没见的里拿。
  * did：今天这一组里已经答过的。给了，就只排还剩的：它们照样占着位子和各样的份额（同一件事最多两张、套话最多两张……），接过一段话了不再接。宁可少一两张，不多出来 */
 export function groupOf(learn: Learn, now: number, more = false, did: string[] = []): string[] {
@@ -163,7 +174,9 @@ export function groupOf(learn: Learn, now: number, more = false, did: string[] =
   // 今天已经答过几张的，连今天见过的一起数
   const room = into.length ? full - every.filter((x) => x.seen === today).length : full;
   if (!more && got.length < room) got = fill(got, all.filter((x) => !x.plain && x.c.due > today && x.seen && today - x.seen >= 3).sort((a, b) => varied(a, b) || Number(sure(b)) - Number(sure(a)) || oldest(a, b)), room, SIZE, 0);
-  const head = got.filter((x) => x.missed && x.seen < today).sort((a, b) => Number(b.raw) - Number(a.raw) || b.open - a.open || b.seen - a.seen || Number(a.how === 'word') - Number(b.how === 'word') || RANK[a.c.from] - RANK[b.c.from]).slice(0, 1), rest = got.filter((x) => !head.includes(x));
+  const missed = got.filter((x) => x.missed && x.seen < today).sort((a, b) => Number(b.raw) - Number(a.raw) || b.open - a.open || b.seen - a.seen || Number(a.how === 'word') - Number(b.how === 'word') || RANK[a.c.from] - RANK[b.c.from]);
+  // 点了「提前复习」，头一张得是他碰过的：答对过的一问一换说法，就是没听过的句子，他会问「这是哪来的」。没有碰过的，才照旧
+  const known = more ? [...missed, ...got.filter((x) => !missed.includes(x))].filter((x) => x.how !== 'word' && met(learn, x, today)).sort((a, b) => opener(a, today) - opener(b, today)) : [], head = [...known, ...missed].slice(0, 1), rest = got.filter((x) => !head.includes(x));
   const easy = got.length < 3 ? [] : spread(rest.filter((x) => sure(x) && x.how !== 'word').sort((a, b) => b.c.step - a.c.step).slice(0, got.length < 5 ? 1 : 2), head[0]);
   return loosen(wordsLater([...head, ...easy, ...spread(rest.filter((x) => !easy.includes(x)).sort((a, b) => Number(b.missed) - Number(a.missed)), easy.at(-1) ?? head[0])], head.length)).map((x) => x.key).concat(talk ?? []);
 }

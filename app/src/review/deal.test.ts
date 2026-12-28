@@ -141,6 +141,20 @@ it('去看那段对话、回来接着，和「不再复习」撤销：刚才那�
   const l = [0, 1, 2].reduce((s, i) => lost(s, '1.1-0' + (i + 2), 2, NOW), emptyLearn()), run = begin(groupOf(l, on(1))), a = await deal(run, l, on(1), null), b = await deal(a.run, l, on(1), null); expect(jaOf(b.x!)).toBe(jaOf(a.x!)); expect(b.run.keys).toBe(a.run.keys);
 });
 
+it('「提前复习」头一张是他碰过的：今天没听懂的那句先；没有就他说过的、收藏的那句。答对了的一问要换成没听过的说法，不放头一张', async () => {
+  const u = await getUnit('1.1'), ears = u.clips.flatMap((c) => c.lines.flatMap((y, i) => (!y.isMe && typeof y.q === 'string' ? [{ c, y, i, q: y.q }] : []))), one = (q: string) => ears.find((x) => x.q === q)!, met = async (l: Learn, now: number) => { const { x } = await deal(begin(groupOf(l, now, true)), l, now, null); return jaOf(x!); };
+  // 听了三段，答对两问，有一句按了没听懂
+  const right = ['1.1-Q1', '1.1-Q2', '1.1-Q3'].reduce((l, q) => { const { c, i } = one(q); return answer(l, askKey(q), { ok: true, how: 'pick', kind: 'intent', at: `${c.id}/${i}`, pace }, NOW); }, emptyLearn()), { c, i, y } = one('1.1-Q5'), l = lost(right, c.id, i, NOW, y);
+  expect(todayOf(l, NOW).state).toBe('later'); expect(await met(l, NOW)).toBe(y.ja);
+  // 都答对了，说过一句、收藏了一句
+  const [{ key, ja }] = await sayings(['1.4', '2.1', '3.2']); expect(await met(answer(right, key, { ok: true, how: 'self', kind: 'say', ja, pace }, NOW), NOW)).toBe(ja);
+  const k = one('1.1-Q4'); expect(await met(addNote(right, lineNote(k.c.id, k.i, k.y), NOW), NOW)).toBe(k.y.ja);
+  // 连着错两回的要换说法：也不放头一张
+  const no = { ok: false, how: 'pick' as const, kind: 'intent' as const, at: `${c.id}/${i}`, pace }, two = answer(answer(emptyLearn(), askKey('1.1-Q5'), no, NOW), askKey('1.1-Q5'), no, NOW); expect(await met(answer(answer(two, askKey('1.1-Q1'), { ...no, at: `${one('1.1-Q1').c.id}/${one('1.1-Q1').i}` }, NOW), askKey('1.1-Q2'), { ...no, ok: true }, NOW), NOW)).toBe(one('1.1-Q1').y.ja);
+  // 真到了日子的那一组不动
+  expect(groupOf(l, on(1))[0]).toBe('q:1.1-Q5');
+});
+
 /** 复习里放过的一句：第几天，考听的（听、选、词在的那句）、说的示范、对方先开口的那句 */
 interface Play { d: number; ja: string; kind: 'ear' | 'say' | 'them' }
 /** 随便哪三十天里，同一句最多出现几次 */
