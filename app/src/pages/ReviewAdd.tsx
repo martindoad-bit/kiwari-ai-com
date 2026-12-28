@@ -67,7 +67,7 @@ export default function ReviewAdd({ ja: first = '', note, onClose, onOpen }: { j
         </> : mean && (!note || bare) ? <HowToSay text={mean} /> : null}
         {/* 只写了中文的，键不是绿的：先问文桑。文桑答了，收藏的是他给的哪一句，这个键和下面那句就不出了（Review.css 的 rv-later） */}
         {bare ? <div className="rv-pair"><Btn onClick={drop}>{gone ? words.keepAgain : words.drop}</Btn><Btn type="submit" form="rv-form" kind="primary" disabled={!text && (!mean || mean === note.zh)}>{words.saveEdit}</Btn></div>
-          : !text && mean && !note ? <div className="rv-later"><Btn wide aria-describedby="rv-bare" onClick={later}>{words.save}</Btn><p id="rv-bare"><Zh>{words.bare.about}</Zh></p></div> : <Btn type="submit" form="rv-form" kind="primary" wide disabled={!text}>{note ? words.saveEdit : words.save}</Btn>}
+          : !text && mean && !note ? <div className="rv-later"><Btn wide aria-describedby="rv-bare" onClick={later}>{words.save}</Btn><p id="rv-bare"><Zh>{words.bare.about}</Zh></p></div> : <Btn type="submit" form="rv-form" kind="primary" wide disabled={!text}>{note ? words.saveEdit : words.join}</Btn>}
       </div>
     </Sheet>
   );

@@ -24,7 +24,7 @@
 .rv-row.off{opacity:.5} .rv-row>.pix{margin:0 8px 0 10px}
 .rv-more{display:block;width:100%;min-height:48px;border-top:1.5px dashed var(--dash);font-size:15px;font-weight:700;color:var(--accent)}
 .rv-empty{margin:-4px 0;color:var(--muted)}
-.rv-none{display:grid;justify-items:center;gap:18px;padding:clamp(24px,9dvh,90px) 0 20px} .rv-none .btn{min-width:200px} .rv-last{display:flex;align-items:center;gap:14px;width:min(100%,360px);padding:14px 18px 14px 14px} .rv-last p{flex:1;min-width:0;font-size:calc(17px*var(--fz));line-height:1.45} .rv-last small{display:block;font-size:calc(14.5px*var(--fz));color:var(--muted)}
+.rv-none{display:grid;justify-items:center;gap:18px;padding:clamp(24px,9dvh,90px) 0 20px} .rv-none .btn{min-width:200px} .rv-last{display:grid;justify-items:center;gap:14px;margin-top:14px} .rv-last>div{display:flex;align-items:center;gap:12px;max-width:min(100%,360px)} .rv-last p{min-width:0;font-size:calc(17px*var(--fz));line-height:1.45} .rv-last small{display:block;font-size:calc(14.5px*var(--fz));color:var(--muted)}
 /* 矮的屏幕：小人收小一点，按钮不滚动就看得见，不被底下的播放条盖住 */
 @media(max-height:640px){.rv-none{gap:10px;padding-top:0} .rv-none>.pix{width:88px;height:88px} .rv-empty{margin:0}}
 @media(hover:hover){.rv-open:hover,.rv-more:hover,.rv-fold button:hover{background:#fbefd2}}

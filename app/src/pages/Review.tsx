@@ -173,10 +173,10 @@ function Heaps({ id, items, tab, eye, onOpen }: { id: string; items: Item[]; tab
 
 /** 一段对话的小图：长对话有它自己的，跟播放页一样 */
 const iconOf = (clip: string): string => spotOf(clip, homeOf(clip));
-/** 还空着：最近听过的那段，换他说。长对话连着办几件，只写地方 */
+/** 还空着：最近听过的那段，换他说。长对话连着办几件，只写地方。名字只是说明下面的键说的是哪段，点不了：不画边和影，跟键挨着，离上面那句远一点，不然像是已经加进复习的一句 */
 function LastTalk({ id }: { id: string }) {
   const h = headOf(id)!;
-  return <><div className="box rv-last"><Pix name={iconOf(id)} size={46} /><p><b><Zh>{h.s ?? h.title}</Zh></b><small>{isLong(id) ? placeAt(id) : thing(homeOf(id)).name}</small></p></div><Btn kind="primary" big onClick={() => go(`/review/go?talk=${id}`)}>{words.turn}</Btn></>;
+  return <div className="rv-last"><div><Pix name={iconOf(id)} size={46} /><p><b><Zh>{h.s ?? h.title}</Zh></b><small>{isLong(id) ? placeAt(id) : thing(homeOf(id)).name}</small></p></div><Btn kind="primary" big onClick={() => go(`/review/go?talk=${id}`)}>{words.turn}</Btn></div>;
 }
 
 /** 一条：点喇叭放，点别处打开。日文、中文都写着；盖上的时候只有中文。没过来的写着没听懂还是没说出来；自己收藏的，最右边有书签。说法后面跟着它的套路（〜ても）。日文还没有的（isBare）只有中文，写着未填日文，没有喇叭 */
