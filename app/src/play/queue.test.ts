@@ -1,4 +1,6 @@
 import { describe, expect, it } from 'vitest';
+import { LONGS, SCENES } from '../content';
+import { pileOf, queueOf, stayKey } from './list';
 import { fixSaved } from './queue';
 
 const ok = { src: { by: 'unit', unit: '5.3', level: 'easy' }, id: '5.3-02', line: 4, t: 9 };
@@ -14,5 +16,14 @@ describe('存着的「正在放什么」', () => {
   it('第几句写坏了', () => expect(fixSaved({ ...ok, line: -3 })?.line).toBe(0));
   it('before 坏了就当没有', () => { for (const before of [1, {}, { id: 'x' }]) expect(fixSaved({ ...ok, before })).toEqual(ok); });
   it('分两堆以前存的：看这一段在哪一堆；写着容易的、段却是难的，跟着段走', () => { const hard = { by: 'unit', unit: '1.1', level: 'hard' }; for (const src of [{ by: 'unit', unit: '1.1' }, { by: 'unit', unit: '1.1', level: 'easy' }, { by: 'unit', unit: '1.1', level: 'x' }]) expect(fixSaved({ src, id: '1.1-09', line: 0, t: 1 })?.src).toEqual(hard); });
+  it('进阶的原样回来', () => { for (const src of [{ by: 'unit', unit: '1.1', level: 'long' }, { by: 'mix', scene: 1, level: 'long' }]) expect(fixSaved({ src, id: '1.L1', line: 9, t: 1 })).toEqual({ src, id: '1.L1', line: 9, t: 1 }); const two = { src: { by: 'unit', unit: '1.2', level: 'long' }, id: pileOf('1.2', 'hard')[1], line: 2, t: 1 }; expect(fixSaved(two)).toEqual(two); });
+  it('V18 以前长对话接在稍难后面，存的是 hard：停在长对话中间的，还是那段、那句、那件事、那个地方，记停在哪的键也不变', () => {
+    for (const { no, units } of SCENES) for (const l of LONGS.filter((x) => x.scene === no)) {
+      for (const u of units) { const x = fixSaved({ src: { by: 'unit', unit: u, level: 'hard' }, id: l.id, line: 9, t: 1 })!; expect(x, `${u} ${l.id}`).toEqual({ src: { by: 'unit', unit: u, level: 'long' }, id: l.id, line: 9, t: 1 }); const from = [...units.slice(units.indexOf(u)), ...units.slice(0, units.indexOf(u))], ids = queueOf(x.src); expect(stayKey(x.src, ids, ids.indexOf(l.id)), `${u} ${l.id}`).toBe(`${from.find((k) => pileOf(k, 'long').includes(l.id))}+`); }
+      const x = fixSaved({ src: { by: 'mix', scene: no, level: 'hard' }, id: l.id, line: 9, t: 1 })!; expect(x).toEqual({ src: { by: 'mix', scene: no, level: 'long' }, id: l.id, line: 9, t: 1 }); expect(stayKey(x.src, [l.id], 0)).toBe(`s${no}+`);
+    }
+    // 点出去听别的之前停在长对话里的，也一样；更早没写哪一堆的，看这一段
+    expect(fixSaved({ ...ok, before: { src: { by: 'unit', unit: '1.1', level: 'hard' }, id: '1.L1', line: 9, live: true } })?.before).toEqual({ src: { by: 'unit', unit: '1.1', level: 'long' }, id: '1.L1', line: 9, live: true }); expect(fixSaved({ src: { by: 'unit', unit: '1.1' }, id: '1.L1', line: 9, t: 1 })?.src).toEqual({ by: 'unit', unit: '1.1', level: 'long' });
+  });
   it('拼起来的也认得', () => expect(fixSaved({ id: 'hands/q%3A1.1-Q1', line: 2, t: 1 })).toEqual({ src: { by: 'made' }, id: 'hands/q%3A1.1-Q1', line: 2, t: 1 }));
 });
