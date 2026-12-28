@@ -89,13 +89,13 @@ export function build({ src, lessons, topics, dict, units, says, cast, has }, al
     } else if (w.ex) ex = sayOf(w.ex, `${id} 的例句`); else { bad.push(`${id} 没有例句`); continue; }
     words[id] = { id, ...sayOf(w, id, id), layer: s.layer, g: s.g, set: s.id, ...(s.layer === 2 || s.g === 3 ? { ear: true } : {}), ...(w.note ? { note: w.note } : {}), ex };
   }
-  const written = lessons.filter((l) => l.hear?.length), bodies = [1, 2, 3, 4, 5].map((g) => written.filter((l) => l.id[0] === String(g)).map((l) => {
-    const clip = clipFor(l, units, says);
-    return { id: l.id, g, title: l.title, point: l.point, words: l.words,
-      hear: l.hear.map((h) => ({ say: sayOf(h.say, l.id, '', true), opts: h.opts, ok: h.ok, vs: sayOf(h.vs, l.id, '', true) })), note: l.note, ex: l.ex.map((x) => sayOf(x, l.id)), say: l.say.map((x) => sayOf(x, l.id)), ...(clip ? { clip } : {}) };
-  }));
+  const clips = new Map(lessons.map((l) => [l.id, clipFor(l, units, says)])), withClip = (id) => (clips.get(id) ? { clip: clips.get(id) } : {});
+  const written = lessons.filter((l) => l.hear?.length), bodies = [1, 2, 3, 4, 5].map((g) => written.filter((l) => l.id[0] === String(g)).map((l) => ({
+    id: l.id, g, title: l.title, point: l.point, words: l.words,
+    hear: l.hear.map((h) => ({ say: sayOf(h.say, l.id, '', true), opts: h.opts, ok: h.ok, vs: sayOf(h.vs, l.id, '', true) })), note: l.note, ex: l.ex.map((x) => sayOf(x, l.id)), say: l.say.map((x) => sayOf(x, l.id)), ...withClip(l.id),
+  })));
   const talk = topics.filter((t) => t.model?.length).map((t) => ({ id: t.id, title: t.title, asks: t.asks, model: t.model.map((m) => sayOf(m, t.id)), swaps: (t.swaps ?? []).map((s) => ({ at: s.at, from: s.from, to: s.to.map((x) => sayOf(x, t.id)) })), ...(t.back ? { back: sayOf(t.back, t.id) } : {}) }));
-  const head = { sets, lessons: (all ? lessons : written).map((l) => ({ id: l.id, g: Number(l.id[0]), title: l.title, point: l.point, words: l.words })), topics: (all ? topics : talk).map((t) => ({ id: t.id, title: t.title })) };
+  const head = { sets, lessons: (all ? lessons : written).map((l) => ({ id: l.id, g: Number(l.id[0]), title: l.title, point: l.point, words: l.words, ...withClip(l.id) })), topics: (all ? topics : talk).map((t) => ({ id: t.id, title: t.title })) };
   return { course: { head, words }, bodies, topics: talk, bad, need: [...need.values()] };
 }
 /** 学完去听哪一段：稿里写了 clip 就用它；没写，挑这一节的词出现得最多的。难一档、上班见客户的各让一步；还一样多，挑用到这一节说法的、短的。只碰上一个词的不给。

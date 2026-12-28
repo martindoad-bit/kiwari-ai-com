@@ -42,7 +42,8 @@ export interface Topic {
 }
 export interface CourseHead {
   sets: { id: string; layer: 1 | 2; g: number; name: string; words: string[] }[];
-  lessons: Pick<Lesson, 'id' | 'g' | 'title' | 'point' | 'words'>[];
+  /** clip 跟小节正文里的一样，没有的不写：首页不用为它再读整份小节 */
+  lessons: Pick<Lesson, 'id' | 'g' | 'title' | 'point' | 'words' | 'clip'>[];
   topics: Pick<Topic, 'id' | 'title'>[];
 }
 

@@ -75,6 +75,11 @@ it('每一节学完去听哪段都是人挑的：编号写在稿里，第 1、2 
   const lv = new Map<string, number>(data.units.flatMap((u: { clips: { id: string; lv: number }[] }) => u.clips.map((c) => [c.id, c.lv] as const)));
   for (const l of data.lessons as { id: string; clip?: string }[]) { expect(l.clip, `${l.id} 没写`).toBeDefined(); if (l.clip) expect(lv.get(l.clip), `${l.id} ${l.clip}`).toBeLessThanOrEqual(/^[12]/.test(l.id) ? 2 : 3); }
 });
+it('目录里也带着学完去听哪段，跟正文里的一样；没有的不写', () => {
+  type L = { id: string; clip?: string }; const head = made.course.head.lessons as L[], body = made.bodies.flat() as L[];
+  expect(head.map((l) => [l.id, l.clip])).toEqual(body.map((l) => [l.id, l.clip])); expect(head.some((l) => l.clip)).toBe(true);
+  const none = build({ ...data, lessons: data.lessons.map((l: L) => (l.id === '1-01' ? { ...l, clip: '' } : l)) }).course.head.lessons as L[]; expect('clip' in none[0]).toBe(false); expect(none[1].clip).toBe(head[1].clip);
+});
 it('学完去听的那段：稿里写了用稿里的，写空的就是没有，不给报警、救护车的', () => {
   expect(clipFor({ id: '1-01', words: [], clip: '1.1-01' }, [])).toBe('1.1-01');
   expect(clipFor({ id: '1-01', words: [], clip: '' }, [])).toBeUndefined();
