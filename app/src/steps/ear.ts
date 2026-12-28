@@ -6,6 +6,12 @@ import type { Phrase } from '../types';
 import { toast } from '../ui';
 
 type Said = Pick<Phrase, 'ja' | 'kana' | 'recording'>;
+/**
+ * 手机照哪一种写法念。整句照原文：全写成假名，手机认不出哪个「は」「へ」是助词，会念成 ha、he，词也断不开。
+ * 短短一个词才念假名，免得汉字念错（方＝かた／ほう，入れる＝いれる／はいれる）；原文里带着 は、へ、を、が 的，当一句话念。
+ * 传进来的 kana 是给人看的整句读音，别直接拿去念。
+ */
+export const spoken = ({ ja, kana }: { ja: string; kana?: string }): string => (kana && ja.length <= 6 && !/[。、？！…?!\sはへをが]/.test(ja) ? kana : ja);
 export interface Ear {
   /** 放得了：有录音，或者手机念得出日语 */
   can(p: Said): boolean;
@@ -21,7 +27,7 @@ export function useEar(): Ear {
     on: (key) => playing === key || saying === key,
     play: async (key, p, { plain, slow, quiet } = {}) => {
       const now = plain ? 1 : rateNow(), rate = slow ? slowly(now) : now;
-      if (!p.recording) return canSay ? say(p.kana || p.ja, key, 0.9 * rate) : false;
+      if (!p.recording) return canSay ? say(spoken(p), key, 0.9 * rate) : false;
       hush(); const ok = await playOne(p.recording, { key, rate }), why = ok || quiet ? null : whyFailed();
       if (why) toast(why);
       return ok;
