@@ -12,6 +12,7 @@ import { isLong } from '../engine';
 import { work } from '../pages/packs';
 import { homeOf as unitFor } from '../play/list';
 import { Wave, Yes } from '../steps/Bits';
+import { spoken } from '../steps/ear';
 import { cx, Kbd } from '../steps/practice';
 import '../steps/trip.css';
 import { useLearn } from '../store';
@@ -54,10 +55,10 @@ function useVoice(x: Shown) {
     const clip = x.same ? x.clip : null;
     return {
       alive, pace, can: (p: Voice) => !!p.recording || can, on: (k: string) => playing === k || saying === k,
-      /** 放完了 true；被打断、放不出来 false */
+      /** 放完了 true；被打断、放不出来 false。没有录音的手机念，照哪一种写法念跟练习页是同一条（steps/ear.ts 的 spoken） */
       play: (k: string, p: Voice, o: { me?: boolean; slow?: boolean } = {}): Promise<boolean> => {
         const now = rateOf(clip, !!o.me, pace), rate = o.slow ? slowly(now) : now; hush();
-        return p.recording ? playOne(p.recording, { key: k, rate }) : can ? speak(p.kana || p.ja, k, 0.9 * rate) : Promise.resolve(false);
+        return p.recording ? playOne(p.recording, { key: k, rate }) : can ? speak(spoken(p), k, 0.9 * rate) : Promise.resolve(false);
       },
       stop: () => { hush(); stopAll(); },
     };
