@@ -15,7 +15,7 @@ import { homeOf } from '../play/list';
 import { calm } from '../quiet';
 import { askKey } from '../review';
 import { missedBefore, placeOf } from '../review/cards';
-import { answerSay } from '../review/words';
+import { answerSay, saysDue } from '../review/words';
 import { back } from '../router';
 import { replyRound, unitsFor, type Reply } from '../steps/reply';
 import { noted } from '../steps/Trip';
@@ -33,7 +33,7 @@ const { levels } = speak;
 const FIRST = '1-01', STORE = '1.1';
 const learnt = () => { const xs = Object.keys(getBase().lessons); return xs.length ? xs : [FIRST]; };
 /** 学过的几节。有几节读不到的，用读到的；一节都没有，才算没读到 */
-const lessonsOf = async (): Promise<Lesson[]> => { const xs = (await Promise.allSettled(learnt().map(getLesson))).flatMap((x) => (x.status === 'fulfilled' ? [x.value] : [])); if (!xs.length) throw new Error('lessons'); return xs; };
+const lessonsOf = async (more: string[] = []): Promise<Lesson[]> => { const xs = (await Promise.allSettled([...new Set([...learnt(), ...more])].map(getLesson))).flatMap((x) => (x.status === 'fulfilled' ? [x.value] : [])); if (!xs.length) throw new Error('lessons'); return xs; };
 
 export default function Speak({ part }: { /** 地址里 /speak/ 后面那一截；不写是四级那一页 */ part?: string }) {
   return part === undefined ? <Home /> : part === 'reply' ? <Replies /> : part === 'swap' ? <Swaps /> : part === 'three' ? <Three /> : <Missing />;
@@ -42,7 +42,7 @@ export default function Speak({ part }: { /** 地址里 /speak/ 后面那一截�
 /** 四级一页 */
 function Home() {
   // 点了当场就能开口：三级要的内容先读着。读不到不要紧，进去了会再读
-  useEffect(() => { for (const f of [() => Promise.all(unitsFor(getLearn()).map(getUnit)), lessonsOf, getTopics]) calm<unknown>(f).catch(() => {}); }, []);
+  useEffect(() => { for (const f of [() => Promise.all(unitsFor(getLearn()).map(getUnit)), () => lessonsOf(), getTopics]) calm<unknown>(f).catch(() => {}); }, []);
   /** 和文桑聊哪件事：最近听的那件 */
   const [last] = useState(() => { const id = heardClips(getLearn())[0]; return id ? homeOf(id) : STORE; });
   const rows = [{ to: '/speak/reply', icon: 'ting-speak', ...levels.reply }, { to: '/speak/swap', icon: 'notebook', ...levels.swap }, { to: '/speak/three', icon: 'huahua-speak', ...levels.three }, { to: `/talk/${last}`, icon: 'wen-speak', ...levels.talk, ai: true }];
@@ -73,9 +73,9 @@ function Replies() {
   return <Round key={r.seed} title={levels.reply.name} turns={turns} better={(t) => { const l = getLearn(); return missedBefore(l, t.id, placeOf(l, t.id, { kind: 'say' }), 'say', today); }}
     onAnswer={(t, ok) => noted(t.id, { ok, how: 'self', kind: 'say', ja: t.p.ja })} onLost={(t) => lost(r.xs!.find((x) => x.key === t.id)!)} onAgain={r.again} onClose={close} />;
 }
-/** 看中文说：学过的几节里的「换着说」 */
+/** 看中文说：到日子的先来（review/words.ts 的 saysDue），再从学过的几节里的「换着说」补 */
 function Swaps() {
-  const can = useCanSay(), r = useRound(async (seed) => swapsFrom(getBase(), await lessonsOf(), seed, can)), today = dayNo(Date.now());
+  const can = useCanSay(), r = useRound(async (seed) => { const b = getBase(), due = saysDue(b, Date.now()); return swapsFrom(b, await lessonsOf(due.map((x) => x.split('/')[0])), seed, can, due); }), today = dayNo(Date.now());
   if (!r.xs?.length) return <Wait title={levels.swap.name} failed={r.failed || !!r.xs} retry={r.again} />;
   return <Round key={r.seed} title={levels.swap.name} turns={r.xs} better={(t) => unsaidBefore(getBase(), t.id, today)} onAnswer={(t, ok) => updateBase((b) => answerSay(b, t.id, ok, Date.now()))} onAgain={r.again} onClose={close} />;
 }
