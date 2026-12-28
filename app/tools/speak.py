@@ -112,6 +112,7 @@ def analyse(text):
         ms = []
         for x in re.findall(r"[ァ-ヶー][ャュョァィゥェォヮ]*’?", p): ms.append(('_' if x.endswith('’') else '') + x.rstrip('’'))
         if new or n['chain_flag'] != 1 or not out: out.append({'m': [], 'acc': n['acc'], 'q': False, 'p': False})
+        if n['orig'] == 'たい' and n['pos'] == '助動詞': out[-1]['acc'] = len(moras(''.join(out[-1]['m']))) + 1 # 〜たい 降在「た」，引擎照动词原来的念
         out[-1]['m'] += ms; new = False
     for x in out: x['m'] = moras(''.join(x['m']))
     return [x for x in out if x['m']]
