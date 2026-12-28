@@ -13,7 +13,7 @@ it('词重了、少了、分错了组，查得出来', () => {
   expect(after((d) => { d.src.sets[0].words[0] = 'これ'; }).bad.join('\n')).toMatch(/これ　1-1 和 1-2 都有/);
   expect(after((d) => { d.src.sets[59].words.pop(); }).bad.join('\n')).toMatch(/w-40　有 24 个词/);
   expect(after((d) => { d.lessons[0].words[0] = '買う'; }).bad.join('\n')).toMatch(/1-01　買う 不在这一组/);
-  expect(after((d) => { delete d.src.words['似合う'].ja; }).bad.join('\n')).toMatch(/似合う 没有读音或中文/);
+  expect(after((d) => { d.dict = { ...d.dict }; delete d.dict['似合う']; }).bad.join('\n')).toMatch(/似合う 没有读音或中文/); // 词典里没有，稿里也没写
   expect(after((d) => { d.src.words['似合う'].ex = '1.1-01/1'; }).bad.join('\n')).toMatch(/似合う　例句里没有它/);
 });
 it('正文：题数、选项、长度、标记不对是错；没教过的词、后面才教的说法只提醒', () => {

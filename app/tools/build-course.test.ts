@@ -39,6 +39,10 @@ it('正文还空着的小节、话题先跳过，目录里也不列；--all 才�
   expect(made.course.head.topics.map((t: { id: string }) => t.id)).toEqual(made.topics.map((t: { id: string }) => t.id));
   expect(build(data, true).course.head.lessons).toHaveLength(80);
 });
+it('80 节学完去听哪段都是人挑的：编号写在稿里，第 1、2 组只用前两档难度', () => {
+  const lv = new Map<string, number>(data.units.flatMap((u: { clips: { id: string; lv: number }[] }) => u.clips.map((c) => [c.id, c.lv] as const)));
+  for (const l of data.lessons as { id: string; clip?: string }[]) { expect(l.clip, `${l.id} 没写`).toBeDefined(); if (l.clip) expect(lv.get(l.clip), `${l.id} ${l.clip}`).toBeLessThanOrEqual(/^[12]/.test(l.id) ? 2 : 3); }
+});
 it('学完去听的那段：稿里写了用稿里的，写空的就是没有，不给报警、救护车的', () => {
   expect(clipFor({ id: '1-01', words: [], clip: '1.1-01' }, [])).toBe('1.1-01');
   expect(clipFor({ id: '1-01', words: [], clip: '' }, [])).toBeUndefined();

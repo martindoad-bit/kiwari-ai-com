@@ -9,7 +9,7 @@ const size = (ja) => ja.replace(/[、。？！「」…\s]/g, '').length;
 const blocks = (marked) => [...marked.matchAll(/\{([^|]+)\|[^}]+\}/g)].map((m) => m[1]);
 const kata = (ja) => ja.match(/[ァ-ヶー]{2,}/g) ?? [];
 /** 数字、时间、日期、量词不用先教（另有专项题）；人名只用 ワン */
-const FREE = /^[0-9０-９一二三四五六七八九十百千万]+[時分円人個枚本杯階回日月年番名度歳]?[間半目]?$|^[月火水木金土日]曜日?$/;
+const FREE = /^[0-9０-９一二三四五六七八九十百千万]+[時分円人個枚本杯階回日月年番線名度歳]*[間半目]?$|^[月火水木金土日]曜日?$/;
 /** 句子里有没有这个词：写法、去掉词尾的写法、汉字，有一样就算 */
 export function hasWord(ja, id) {
   const f = formOf(id), s = hira(ja), h = hira(f), kanji = f.match(/[一-鿿々]+/g);
@@ -43,6 +43,8 @@ export function check(data) {
   const known = new Map(), order = [1, 2, 3, 4, 5].flatMap((g) => Array.from({ length: 16 }, (_, i) => `${g}-${String(i + 1).padStart(2, '0')}`)), taught = [];
   if (lessons.map((l) => l.id).join() !== order.join()) err('小节', '要正好 80 节，1-01…5-16，按顺序');
   const kanjiOf = (id) => { const w = wordOf(id, src, dict); return w.ja ? [...blocks(w.ja), ...kata(formOf(id))] : []; };
+  /** 教过的字块自己、它的一截，或者几块拼起来的（中国＋人） */
+  const joined = (b) => taught.some((t) => t.includes(b)) || [...b].some((_, i) => i > 0 && taught.includes(b.slice(0, i)) && joined(b.slice(i)));
   const used = new Map(), re = (ids) => says.filter((s) => ids.includes(s.id)).map((s) => [s.ja, new RegExp(s.re, 'u')]);
   for (const [n, l] of lessons.entries()) {
     const g = Number(l.id[0]);
@@ -69,7 +71,7 @@ export function check(data) {
       let p; try { p = parse(x.ja); } catch { continue; } text.push(p.ja); // 标记拆不开的上面已经报了
       if (size(p.ja) > max) err(l.id, `太长（${size(p.ja)} 个字，这一组最多 ${max}）：${p.ja}`);
       if (/我/.test(x.zh) === false && /私/.test(p.ja)) tip(l.id, `日文有「私」，中文没有：${x.zh}`);
-      const fresh = [...blocks(x.ja), ...kata(p.ja)].filter((b) => b !== 'ワン' && !FREE.test(b) && !taught.some((t) => t === b || t.includes(b) || (b.length > 1 && [...b].every((c) => taught.includes(c)))));
+      const fresh = [...blocks(x.ja), ...kata(p.ja)].filter((b) => b !== 'ワン' && !FREE.test(b) && !joined(b));
       if (fresh.length) tip(l.id, `还没教过 ${[...new Set(fresh)].join('、')}：${p.ja}`);
       for (const [ja, r] of later) if (r.test(p.ja)) tip(l.id, `用了后面才教的 ${ja}：${p.ja}`);
     }
