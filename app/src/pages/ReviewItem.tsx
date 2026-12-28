@@ -1,4 +1,4 @@
-/** 复习页里点开的一条：日文、中文、读音、怎么答、原来那段对话、备注；不用再问、拿掉收藏。自己加的：没有录音就手机念，能录下来跟它对着听 */
+/** 复习页里点开的一条。日文还没有的，直接是补日文的那张；别的：日文、中文、读音、怎么答、原来那段对话、备注；不用再问、拿掉收藏。自己加的：没有录音就手机念，能录下来跟它对着听 */
 import { useEffect, useRef, useState } from 'react';
 import { ChevronRight, Mic, Volume2 } from 'lucide-react';
 import { rateNow } from '../audio';
@@ -15,7 +15,7 @@ import { show, type Shown, type Voice } from '../review/show';
 import { go } from '../router';
 import { Row, useRows, Yes } from '../steps/Bits';
 import { useEar, type Ear } from '../steps/ear';
-import { update, useLearn } from '../store';
+import { getLearn, update, useLearn } from '../store';
 import type { Card, Learn, Note } from '../types';
 import { Btn, IconBtn, Ja, Sheet, Zh } from '../ui';
 import { lazySheet } from '../ui/lazy';
@@ -23,13 +23,19 @@ import { nameAt } from '../world';
 import { cx } from './ca-kit';
 import { work } from './packs';
 import ReviewAdd from './ReviewAdd';
+import { isBare } from './ReviewOwn';
 
 const Record = lazySheet(work, 'Record');
 
 /** 当成一次都没见过来做：给的是原来那句，不是换过的说法。line：他没过的是哪一句，就给那一句 */
 const plainly = (l: Learn, key: string, line?: string): Learn => ({ ...l, blooms: {}, cards: l.cards[key] ? { [key]: { ...l.cards[key], step: 0, tried: line ? [{ day: 0, ok: false, how: 'self', kind: 'hear', at: line, pace: 'normal' }] : [], from: key[0] === 'q' ? 'lost' : 'keep' } } : {} });
 
-export default function ReviewItem({ id: key, line, onClose, onOpen }: { id: string; line?: string; onClose(): void; /** 改完换了一条：打开那一条 */ onOpen(key: string): void }) {
+interface Props { id: string; line?: string; onClose(): void; /** 改完换了一条：打开那一条 */ onOpen(key: string): void }
+export default function ReviewItem(p: Props) {
+  // 开的时候看一次：取消收藏了，还能放回来
+  const [bare] = useState(() => { const n = noteOf(getLearn(), p.id); return n && isBare(n) ? n : null; }); return bare ? <ReviewAdd note={bare} onClose={p.onClose} onOpen={p.onOpen} /> : <One {...p} />;
+}
+function One({ id: key, line, onClose, onOpen }: Props) {
   const learn = useLearn(), [x, setX] = useState<Shown | null>(null), [edit, setEdit] = useState(false), [rec, setRec] = useState(false), ear = useEar(), rows = useRows(ear), box = useRef<HTMLDivElement>(null);
   /** 拿掉了的，记着原来什么样：再点一下原样放回来 */
   const [gone, setGone] = useState<{ note?: Note; later?: number; card?: Card } | null>(null);

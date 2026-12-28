@@ -1,8 +1,8 @@
 /**
- * 复习 /review。上面一张卡说今天的事（review/today.ts，docs/裁决.md 110）；它下面一行去词汇复习（docs/裁决.md 121），学过词的才有；再下面是他自己的本子，分两块，都按事分：
- *   没过来的几句（没听懂、没答对、没说出来；自己也收藏了的，带书签）：今天的还没做，收成一行「要复习的句子」，不把答案摆在题下面，已经答对的先不出；做完了、没到日子，都摊开。
+ * 复习 /review。上面一张卡说今天的事（写什么在 ReviewToday.ts，docs/裁决.md 110）；它下面一行去词汇复习（docs/裁决.md 121），学过词的才有；再下面是他自己的本子，分两块，都按事分：
+ *   没过来的几句（没听懂、没答对、没说出来；自己也收藏了的，带书签）：今天的还没做，收成一行「未掌握的句子」，不把答案摆在题下面，已经答对的先不出；做完了、没到日子，都摊开。
  *   收藏的（有书签）：摊开。今天这一组正要考的几句先不出，答过了就回来。
- * 日文中文都写着。想考自己的，按右上角的眼睛把日文盖上，只剩中文。?add=日文 直接打开「加一条」
+ * 日文中文都写着。想考自己的，按右上角的眼睛把日文盖上，只剩中文。手动添加、日文还没有的（ReviewOwn.ts 的 isBare）只有中文，点开补。?add=日文 直接打开「加一条」
  */
 import { useEffect, useMemo, useState } from 'react';
 import { Bookmark, ChevronDown, ChevronRight, Eye, EyeOff, Plus, Volume2 } from 'lucide-react';
@@ -10,7 +10,7 @@ import { playOne, rateNow, say, stopAll, useCanSay, usePlaying, useSaying, whyFa
 import { common, review as words } from '../copy';
 import { getCourse, type CourseWord } from '../course';
 import { headOf, isLong } from '../engine';
-import { dayNo } from '../engine/day';
+import { DAY, dayNo } from '../engine/day';
 import { FLAGS } from '../flags';
 import { homeOf } from '../play/list';
 import { playHands } from '../play/open';
@@ -19,7 +19,7 @@ import { idOf, noteOf, topicOf } from '../review/cards';
 import { plainFace, rubyOf } from '../review/face';
 import { heapsIn, homeTab, itemsIn, lastHeard, tabsOf, type Heap, type Item, type Tab } from '../review/list';
 import { voiceAt, type Voice } from '../review/show';
-import { wordsDue } from '../review/words';
+import { wordsDue, wordsLeft, type Due } from '../review/words';
 import { go, replace, usePath } from '../router';
 import { Wave } from '../steps/Bits';
 import { getLearn, useLearn } from '../store';
@@ -32,6 +32,8 @@ import { spotOf, thing } from '../world/things';
 import { cx, useKept, useKeepScroll } from './ca-kit';
 import ReviewAdd from './ReviewAdd';
 import ReviewItem from './ReviewItem';
+import { isBare } from './ReviewOwn';
+import { cardOf, soonest, type Rest } from './ReviewToday';
 import './Review.css';
 
 /** 一件事先给几条 */
@@ -64,7 +66,7 @@ const titleOf = (h: Pick<Heap, 'scene' | 'unit'>) => (h.scene === null ? words.m
 
 export default function Review() {
   const path = usePath(), learn = useLearn(), day = useDay(), query = new URLSearchParams(path.split('?')[1] ?? ''), items = useMemo(() => itemsIn(learn), [learn, day]); // eslint-disable-line react-hooks/exhaustive-deps
-  const today = useMemo(() => todayOf(learn, Date.now()), [learn, day]), talk = useMemo(() => (today.talk ? talkOf(learn) : null), [today, learn]), hands = useMemo(() => handsOf(learn).length > 0, [learn, day]), due = today.state === 'due'; // eslint-disable-line react-hooks/exhaustive-deps
+  const today = useMemo(() => todayOf(learn, Date.now()), [learn, day]), talk = useMemo(() => (today.talk ? talkOf(learn) : null), [today, learn]), hands = useMemo(() => handsOf(learn).length > 0, [learn, day]), due = today.state === 'due', vocab = useVocab(day, today.next); // eslint-disable-line react-hooks/exhaustive-deps
   const [open, setOpen] = useState<{ key: string; line?: string } | null>(null), [add, setAdd] = useState<string | null>(() => query.get('add')), [eye, setEye] = useKept('rvEye', true), [want, setTab] = useKept<Tab | null>('rvTab', null);
   /** 收着的那一行，哪天点开的：过了一天，又收着 */
   const [peek, setPeek] = useKept<number | null>('rvPeek', null), shown = !due || peek === day;
@@ -75,10 +77,10 @@ export default function Review() {
   return (
     <main className="page">
       <header className="rv-top"><h1>{words.title}</h1>{(lost.length && shown) || (kept.length && tab !== 'talk') ? <IconBtn up label={words.eye} aria-pressed={eye} onClick={() => setEye(!eye)}>{eye ? <Eye size={22} /> : <EyeOff size={22} />}</IconBtn> : null}<IconBtn up label={words.add} onClick={() => setAdd('')}><Plus size={22} /></IconBtn></header>
-      {!items.length && none ? <WordRow day={day} /> : null}
+      {!items.length && none ? <WordRow v={vocab} /> : null}
       {!items.length && none ? <div className="rv-none"><Pix name="wen-read" size={150} /><p className="rv-empty">{words.empty}</p>{last ? <LastTalk id={last} /> : <Btn kind="primary" big onClick={() => go('/')}>{words.listen}</Btn>}</div> : <>
-        {none ? null : <TodayCard today={today} talk={talk} hands={hands} />}
-        <WordRow day={day} />
+        {none ? null : <TodayCard today={today} talk={talk} hands={hands} vocab={vocab} />}
+        <WordRow v={vocab} />
         {lost.length ? <section>
           {due ? <h2 className="box rv-fold"><button type="button" aria-expanded={shown} onClick={() => setPeek(shown ? null : day)}>{words.today.fold}<ChevronDown size={20} aria-hidden="true" /></button></h2> : null}
           {shown ? <Heaps id="lost" items={lost} tab="line" eye={eye} onOpen={onOpen} /> : null}
@@ -98,27 +100,47 @@ export default function Review() {
 
 /** 今天那一组里要接的一段，叫什么 */
 const talkOf = (l: Learn): string | null => { const k = todayKeys(l, Date.now()).find((x) => x[0] === 'c'), h = k ? headOf(idOf(k)) : undefined; return h ? h.s ?? h.title : null; };
-/** 今天的事，一次一种：今天几句 ／ 做完了，下次哪天 ／ 没到日子，哪天复习。只有今天真有要复习的，按钮才是绿的。那段对话不算在「几句」里，另写一行是哪段；只剩它的时候，它就是标题 */
-function TodayCard({ today: { state, lines, next }, talk, hands }: { today: Today; talk: string | null; hands: boolean }) {
-  const t = words.today, when = next === undefined ? null : t.next(next), due = state === 'due', also = talk ? `${words.tabs.talk}：${talk}` : words.tabs.talk, title = due ? (lines ? t.due(lines) : also) : state === 'done' ? t.done : when, small = due ? (lines && talk ? also : null) : state === 'done' ? when : null;
+/** 今天的事，一次一种：今天几句 ／ 做完了，下次哪天 ／ 没到日子，哪天复习。只有今天真有要复习的，按钮才是绿的。词还没数出来的那一下，字先不露（地方占着）：不先写一句再改口 */
+function TodayCard({ today, talk, hands, vocab: { rest, wait } }: { today: Today; talk: string | null; hands: boolean; vocab: Vocab }) {
+  const { state } = today, due = state === 'due', { title, small } = cardOf(today, talk, rest);
   return (
     <section className="box rv-start" {...useSettle(state)}><Pix name="wen-read" size={104} /><div>
-      {title ? <div className="rv-today"><h2><Zh>{title}</Zh></h2>{small ? <p><Zh>{small}</Zh></p> : null}</div> : null}
-      <Btn kind={due ? 'primary' : 'secondary'} big wide onClick={() => go(due ? '/review/go' : '/review/go?more=1')}>{due ? words.start : state === 'done' ? common.names.again : t.early}</Btn>
+      {title ? <div className={cx('rv-today', !due && wait && 'wait')}><h2><Zh>{title}</Zh></h2>{small ? <p><Zh>{small}</Zh></p> : null}</div> : null}
+      <Btn kind={due ? 'primary' : 'secondary'} big wide onClick={() => go(due ? '/review/go' : '/review/go?more=1')}>{due ? words.start : state === 'done' ? common.names.again : words.today.early}</Btn>
       {hands ? <Btn wide onClick={() => playHands(handsOf(getLearn()))}><Pix name="headphones" size={28} />{words.hands}</Btn> : null}
     </div></section>
   );
 }
 
-/** 在学词没有：听过、说过的词，或者小节里换着说过的句子。只筛过、还没学的不算，等它到了日子再说 */
-const learning = (b: Base): boolean => Object.values(b.words).some((m) => !m.off && !!(m.ear ?? m.say)) || Object.keys(b.says).length > 0;
-/** 词汇复习：跟句子的分开排、分开练，所以单独一行，不是绿键。有到日子的才说几个；放不出声的不数进去，点进去也不出（basics/Go.tsx）。词还没读出来，先只有名字 */
-function WordRow({ day }: { day: number }) {
-  const b = useBase(), can = useCanSay(), any = FLAGS.basics && Object.keys(b.words).length + Object.keys(b.says).length > 0, [all, setAll] = useState<Record<string, CourseWord> | null>(null);
-  useEffect(() => { if (!any || all) return; let on = true; getCourse().then((c) => { if (on) setAll(c.words); }, () => {}); return () => { on = false; }; }, [any, all]);
-  const n = useMemo(() => (all ? wordsDue(b, all, Date.now()).filter((x) => x.line || x.lane === 'say' || !!all[x.id]?.recording || can).length : null), [b, all, can, day]); // eslint-disable-line react-hooks/exhaustive-deps
-  if (!any || !(n || learning(b))) return null;
-  return <Link className="box li rv-vocab" to="/basics/go"><Pix name="notebook" size={40} /><span className="grow"><b>{common.names.wordReview}</b>{n === null ? null : <small><Zh>{n ? words.vocab.due(n) : words.vocab.none}</Zh></small>}</span><ChevronRight size={20} aria-hidden="true" /></Link>;
+/** 词这一头。row：这一行出不出；n：点进去一组几个，不知道是 null；rest：今天还剩几个、过几天又有；wait：课程还在读，马上就知道 */
+interface Vocab { row: boolean; n: number | null; rest: Rest; wait: boolean }
+/** 课程里的词。读到过就留着，再进来不用等 */
+let course: Record<string, CourseWord> | null = null;
+/** 等这么久还没读到（毫秒），就当读不到，先只说句子的事 */
+const SLOW = 1000;
+/** 往后最多看几天：最长的一关隔六十天 */
+const FAR = 60;
+/** 在学词没有：听过、说过的。只筛过、还没学的不算，等它到了日子再说 */
+const learning = (b: Base): boolean => Object.values(b.words).some((m) => !m.off && !!(m.ear ?? m.say));
+/** 放不出声的不数进去，点进去也不出（basics/Go.tsx）。next：句子最早哪天再来，词看到那天就够了 */
+function useVocab(day: number, next: number | undefined): Vocab {
+  const b = useBase(), can = useCanSay(), any = FLAGS.basics && Object.keys(b.words).length > 0, [all, setAll] = useState(course), [slow, setSlow] = useState(false);
+  useEffect(() => {
+    if (!any || all) return; let on = true; const late = () => { if (on) setSlow(true); }, t = setTimeout(late, SLOW);
+    // 没网的时候读不到，有网了再读一次
+    const read = () => void getCourse().then((c) => { course = c.words; if (on) setAll(c.words); }, late); read(); addEventListener('online', read);
+    return () => { on = false; clearTimeout(t); removeEventListener('online', read); };
+  }, [any, all]);
+  return useMemo(() => {
+    if (!any) return { row: false, n: 0, rest: { left: 0 }, wait: false }; if (!all) return { row: learning(b), n: null, rest: null, wait: !slow };
+    const now = Date.now(), hear = (x: Due) => x.lane === 'say' || !!all[x.id]?.recording || can, n = wordsDue(b, all, now).filter(hear).length, left = wordsLeft(b, all, now, hear);
+    return { row: n > 0 || learning(b), n, rest: { left, ...(left ? {} : { next: soonest((d) => wordsLeft(b, all, now + d * DAY, hear), next ?? FAR) }) }, wait: false };
+  }, [b, all, can, any, slow, day, next]); // eslint-disable-line react-hooks/exhaustive-deps
+}
+/** 词汇复习：跟句子的分开排、分开练，所以单独一行，不是绿键。有到日子的才说几个。词还没读出来，先只有名字 */
+function WordRow({ v: { row, n, rest } }: { v: Vocab }) {
+  if (!row) return null; const small = n ? words.vocab.due(n) : rest?.left === 0 ? words.vocab.none : null;
+  return <Link className="box li rv-vocab" to="/basics/go"><Pix name="notebook" size={40} /><span className="grow"><b>{common.names.wordReview}</b>{small ? <small><Zh>{small}</Zh></small> : null}</span><ChevronRight size={20} aria-hidden="true" /></Link>;
 }
 
 /** 一块里的几件事，一件一堆，名字点了收起、打开。id 分得开两块：同一件事两块里都有，各开各的 */
@@ -146,10 +168,10 @@ function LastTalk({ id }: { id: string }) {
   return <><div className="box rv-last"><Pix name={iconOf(id)} size={46} /><p><b><Zh>{h.s ?? h.title}</Zh></b><small>{isLong(id) ? placeAt(id) : thing(homeOf(id)).name}</small></p></div><Btn kind="primary" big onClick={() => go(`/review/go?talk=${id}`)}>{words.turn}</Btn></>;
 }
 
-/** 一条：点喇叭放，点别处打开。日文、中文都写着；盖上的时候只有中文。没过来的写着没听懂还是没说出来；自己收藏的，最右边有书签。说法后面跟着它的套路（〜ても） */
+/** 一条：点喇叭放，点别处打开。日文、中文都写着；盖上的时候只有中文。没过来的写着没听懂还是没说出来；自己收藏的，最右边有书签。说法后面跟着它的套路（〜ても）。日文还没有的（isBare）只有中文，没有喇叭 */
 function Row({ x, eye, label, onOpen }: { x: Item; eye: boolean; label: string; onOpen(): void }) {
   const learn = useLearn(), playing = usePlaying(), saying = useSaying(), speaks = useCanSay(), k = `rv:${x.id}`, on = playing === k || saying === k, talk = x.tab === 'talk', head = talk ? headOf(idOf(x.key)) : undefined;
-  const n = x.key[0] === 'n' && !x.line ? noteOf(learn, x.key) : undefined, tag = x.missed && !x.off ? <>{'\u2002'}<em className={cx('ca-lost', x.mended && 'ok')}>{(x.mended ? words.mended : words.tags)[x.missed]}</em></> : null, mute = !!n && !n.from.recording && !speaks, far = useText(x.line), face = n && n.kind !== 'line' ? plainFace(n) : null;
+  const n = x.key[0] === 'n' && !x.line ? noteOf(learn, x.key) : undefined, bare = !!n && isBare(n), tag = x.missed && !x.off ? <>{'\u2002'}<em className={cx('ca-lost', x.mended && 'ok')}>{(x.mended ? words.mended : words.tags)[x.missed]}</em></> : null, mute = !!n && !n.from.recording && (bare || !speaks), far = useText(x.line), face = n && n.kind !== 'line' ? plainFace(n) : null;
   const text: Text | null = face ? { ja: face.ja, zh: face.zh ?? '', ruby: rubyOf(n!) } : n ? { ja: n.ja, zh: n.zh, ...(n.ruby ? { ruby: n.ruby } : {}) } : far;
   /** 自己加的那条，写过在哪儿听到的 */
   const at = n?.where ? <>{text?.zh ? ' · ' : null}<span className="rv-where"><Zh>{n.where}</Zh></span></> : null;
@@ -160,11 +182,11 @@ function Row({ x, eye, label, onOpen }: { x: Item; eye: boolean; label: string; 
     const ok = !said ? false : said.recording ? await playOne(said.recording, { key: k, rate: rateNow() }) : await say(said.kana, k), why = ok ? null : whyFailed(); if (!said) toast(common.failed); else if (why) toast(why);
   };
   return (
-    <div className={cx('rv-row', on && 'on', x.off && 'off')}>
+    <div className={cx('rv-row', on && 'on', x.off && !bare && 'off')}>
       {talk ? <Pix name={iconOf(idOf(x.key))} size={36} /> : mute ? <span className="rv-horn" /> : <button type="button" className="rv-horn" aria-label={`${common.play}：${label}`} onClick={() => void hear()}><span><Volume2 size={22} aria-hidden="true" /></span></button>}
       <button type="button" className="rv-open" aria-label={head || text ? undefined : label} onClick={onOpen}>
         {head ? <b className="grow"><Zh>{head.s ?? head.title}</Zh></b> : !text ? <Wave ja={'あ'.repeat(x.len)} on={on} />
-          : eye || !text.zh ? <><span className="grow rv-text">{/* 自己收的词、说法，一律标读音：记的就是怎么念 */}<Ja p={text} kana={learn.prefs.kana || !!face} />{text.zh || tag || at ? <small><Zh>{text.zh}</Zh>{at}{tag}</small> : null}</span>{face?.of ? <i lang="ja">{face.of.ja}</i> : null}</> : <b className="grow"><Zh>{text.zh}</Zh>{at}{tag}</b>}
+          : (eye && !bare) || !text.zh ? <><span className="grow rv-text">{/* 自己收的词、说法，一律标读音：记的就是怎么念 */}<Ja p={text} kana={learn.prefs.kana || !!face} />{text.zh || tag || at ? <small><Zh>{text.zh}</Zh>{at}{tag}</small> : null}</span>{face?.of ? <i lang="ja">{face.of.ja}</i> : null}</> : <b className="grow"><Zh>{text.zh}</Zh>{at}{tag}</b>}
         {x.kept ? <Bookmark className="rv-kept" size={18} fill="currentColor" role="img" aria-label={common.names.kept} /> : null}
       </button>
     </div>
