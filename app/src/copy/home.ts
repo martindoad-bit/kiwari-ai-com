@@ -1,6 +1,7 @@
 // 【功能】
 /** 首页 */
 import type { What, When } from '../review/home';
+import { basics } from './basics';
 import { common } from './common';
 import { place } from './place';
 
@@ -29,6 +30,14 @@ export const home = {
    */
   course: { about: '学常用的词和句子', next: (title: string) => `下一节：${title}`, done: '全部学完了' },
   speak: '先自己说，再听示范',
+
+  /**
+   * 最近一次做的是学课：大卡换成下一节课，「课程」那一块换成听对话。
+   * lesson：大卡的标题和键，跟平时的「便利店 · 结账」一个写法；标题下面的小字用那一节教的那一处（内容里的 point），跟课程页一样。
+   * talk：那一块的名字和下面的小字。go 是平时写在大卡键上的那几个字（继续听、开始听、练一练、再听一遍），name 是那件事：「继续听：便利店 · 结账」
+   */
+  lesson: { title: (title: string) => `${names.basics} · ${title}`, start: basics.card.start },
+  talk: { name: place.clips, line: (go: string, name: string) => `${go}：${name}` },
 
   /** 【提示】没网，一处都没下载过 */
   off: '没网，连上再听',
