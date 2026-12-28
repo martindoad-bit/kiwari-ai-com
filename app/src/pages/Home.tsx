@@ -1,6 +1,6 @@
 /**
  * 首页：最上面一张大卡，只答「现在点哪里」；紧跟着并排两块；下面是方图，按生活分六组。不问问题，不替他挑别的。
- * 大卡接着他上次做的（HomeCard.ts 的 sideOf）：听对话的，是那件事，下面两块是课程、口语；学课的，是下一节课，课程那一块换成对话，点了就放。课程没读到、都学完了，照听对话的来。
+ * 大卡接着他上次做的（HomeCard.ts 的 sideOf）：听对话的，是那件事，下面两块是课程、口语；学课的，是下一节课（学到一半的，就是那一节），课程那一块换成对话，点了就放。课程没读到、都学完了，照听对话的来。
  */
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { ChevronRight } from 'lucide-react';
@@ -26,14 +26,14 @@ import { mixOf, nameOf, pathOf, ScenePic } from '../world';
 import { useOnline, useSavedScenes } from '../world/saved';
 import { thing } from '../world/things';
 import { Flowers, Sign, spotName } from '../world/Town';
-import { begun, canPlay, courseLine, didOf, FIRST_UNIT, GROUPS, lessonOf, lessonsFrom, lineOf, sideOf, talkOf, TEMPLE, tipOf, wordsWait, type Card, type Lessons, type Seen } from './HomeCard';
+import { begun, canPlay, cardOf, courseLine, FIRST_UNIT, GROUPS, isHalf, lessonOf, lessonsFrom, lineOf, sideOf, talkOf, TEMPLE, tipOf, wordsWait, type Card, type Lessons } from './HomeCard';
 import './Home.css';
 
 export default function Home() {
   const learn = useLearn(), v = useDeck(), online = useOnline(), saved = useSavedScenes(), have = useSavedClips(), lit = online ? null : saved, blooms = useMemo(() => bloomsOf(learn), [learn]);
   // 学过的才读课程；没网的时候都读一下，读得出来的才亮着
   const base = useBase(), on = begun(base), course = useCourse(FLAGS.basics && (!online || on)), learnable = online || !!course, today = useToday();
-  const { lessons, hold } = useLessons(learn, base, course, online), next = lessons ? lessonOf(base, lessons) : undefined;
+  const { lessons, hold } = useLessons(learn, base, course, online, cardOf(learn, v).here), next = lessons ? lessonOf(base, lessons) : undefined;
   // 没网的时候，放不出来的不出
   const tip = lessons ? tipOf(learn, base, lessons, (id) => online || have.has(id)) : null, talk = talkOf(learn, v, tip), can = online || talk.here || !!talk.tip || canPlay(talk.k, have, learn);
   const spot = (no: number) => <Spot key={no} no={no} off={!!lit && !lit.includes(no)} bloom={blooms[no]} />, words = <WordsWait base={base} course={course} today={today} />;
@@ -41,7 +41,7 @@ export default function Home() {
     <main className="page wide hm">
       <h1 className="vh">{common.app}</h1>
       {lit ? <p className="hm-off" role="status">{lit.length || can || course ? home.lit : home.off}</p> : null}
-      <Top talk={can || hold ? talk : null} lesson={next} words={words} hold={hold} today={today} />
+      <Top talk={can || hold ? talk : null} lesson={next} half={!!next && isHalf(base, next.id)} words={words} hold={hold} today={today} />
       {FLAGS.basics ? <div className="hm-ways">
         {next ? <Way onClick={() => listen(talk)} icon="wen-listen" name={home.talk.name} line={home.talk.line(GO[talk.way], titleOf(talk.k))} look={can ? '' : 'off'} />
           : <Way to="/basics" icon="wen-point" name={common.names.basics} line={courseLine(base, course?.head ?? null)} look={hold ? 'hold' : !learnable ? 'off' : !on ? '' : course ? 'on' : 'on wait'}>{words}</Way>}
@@ -81,19 +81,16 @@ function useCourse(want: boolean): Course | null | undefined {
 const KEY = 'kiwari.lessons';
 const savedLessons = (): Lessons | null => { try { return lessonsFrom(localStorage.getItem(KEY)); } catch { return null; } };
 const keepLessons = (xs: Lessons) => { try { const s = JSON.stringify(xs); if (localStorage.getItem(KEY) !== s) localStorage.setItem(KEY, s); } catch { /* 存不进去，下次再等一下 */ } };
-/** 上次看首页是什么样，只记在这回打开里 */
-let seen: Seen | null = null;
 /** 目录还没读到的时候，大卡空着等这么多毫秒 */
 const HOLD = 800;
 /**
  * 大卡该是下一节课的时候，给它目录；该是对话的，是 null。
  * 是哪一样，打开这一页的时候定，看着的时候不换。目录还没有的，大卡先空着（hold），读到了就出；到时候还没有、读不到，这一回照旧出对话，后来读到了也不换，下次来再是课
  */
-function useLessons(learn: Learn, base: Base, course: Course | null | undefined, online: boolean): { lessons: Lessons | null; hold: boolean } {
-  const [side] = useState(() => (FLAGS.basics ? sideOf(learn, base, seen) : 'talk')), [late, setLate] = useState(false);
+function useLessons(learn: Learn, base: Base, course: Course | null | undefined, online: boolean, here: boolean): { lessons: Lessons | null; hold: boolean } {
+  const [side] = useState(() => (FLAGS.basics ? sideOf(learn, base, here) : 'talk')), [late, setLate] = useState(false);
   // 没网的时候不信存着的那份：课程真读得出来，才说得出「开始学」
   const [saved] = useState(() => (side === 'lesson' && !kept && online ? savedLessons() : null)), lessons = side === 'lesson' && !late ? course?.head.lessons ?? saved : null, hold = side === 'lesson' && !late && !lessons;
-  useEffect(() => { seen = { t: Date.now(), did: didOf(base), side }; }, []); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { if (!hold) return; const x = setTimeout(() => setLate(true), course === null ? 0 : HOLD); return () => clearTimeout(x); }, [hold, course]);
   return { lessons, hold };
 }
@@ -120,9 +117,9 @@ function learnIt(id: string) { readyToSay(); go('/basics'); go(`/basics/lesson/$
 
 /**
  * 大卡：画、名字、一行小字、绿的键，整块都能点。正在放的时候也在，不然页面会跳。
- * lesson 有，就是下一节课，键下面一行去目录和词汇复习；没有，是 talk 那件事。最底下有时多一行，一次只一行。hold 空着等，占着课的那么高
+ * lesson 有，就是下一节课（half 学到一半的），键下面一行去目录和词汇复习；没有，是 talk 那件事。最底下有时多一行，一次只一行。hold 空着等，占着课的那么高
  */
-function Top({ talk, lesson, words, hold, today }: { talk: Card | null; lesson?: Lessons[number]; words: ReactNode; hold: boolean; today: number }) {
+function Top({ talk, lesson, half, words, hold, today }: { talk: Card | null; lesson?: Lessons[number]; half: boolean; words: ReactNode; hold: boolean; today: number }) {
   const learn = useLearn(), online = useOnline(), have = useSavedClips(), clip = talk && !talk.here && !hold ? talk.clip : undefined, id = lesson?.id;
   // 没网的时候，放不出来的不提
   const hint = useMemo(() => homeHint(learn, Date.now(), (u) => online || canPlay(u, have, learn)), [learn, online, have, today]);
@@ -134,7 +131,7 @@ function Top({ talk, lesson, words, hold, today }: { talk: Card | null; lesson?:
   if (!talk && !lesson && !hint) return null;
   return (
     <div className={`box hm-card${hold ? ' hold' : ''}`}>
-      {start || hold ? <Settle on={id ?? `${talk?.k}/${talk?.way}/${hold}`}><button type="button" className="hm-go" onClick={start || undefined} data-main>{lesson ? <Inside key="lesson" scene={TEMPLE} name={home.lesson.title(lesson.title)} line={<Point>{lesson.point}</Point>} go={home.lesson.start} /> : talk ? <Talk card={talk} /> : null}</button></Settle> : null}
+      {start || hold ? <Settle on={id ?? `${talk?.k}/${talk?.way}/${hold}`}><button type="button" className="hm-go" onClick={start || undefined} data-main>{lesson ? <Inside key="lesson" scene={TEMPLE} name={home.lesson.title(lesson.title)} line={<Point>{lesson.point}</Point>} go={half ? home.lesson.resume : home.lesson.start} /> : talk ? <Talk card={talk} /> : null}</button></Settle> : null}
       {lesson || hold ? <div className="hm-side"><Link to="/basics">{basics.tabs.lessons}<ChevronRight size={18} aria-hidden="true" /></Link>{lesson ? words : null}</div> : null}
       {hint ? <More hint={hint} /> : null}
     </div>

@@ -35,56 +35,56 @@ export const lineOf = ({ way, clip, tip }: Pick<Card, 'way' | 'clip' | 'tip'>): 
 export const canPlay = (k: string, have: ReadonlySet<string>, learn: Pick<Learn, 'clips'>): boolean => (UNITS[k] ? [k] : tilesOf(Number(k.slice(1)))).some((u) => playable(u, have, learn));
 
 /* ---------- 大卡接着他上次做的：学课，还是听对话 ---------- */
-/** 最近哪天学的课：学完一节，学到一半答过几个词，挑过生词，都算。一节都没学完过的是 0：大卡还是头一次来的样子。词汇复习不算，那是另一样 */
-export const studiedOn = (b: Base): number => { const done = Object.values(b.lessons); return done.length ? Math.max(...done, ...Object.values(b.words).flatMap((m) => m.sift?.day ?? [])) : 0; };
 /** 最近一回听对话是几点，没听过是 0。只算他自己点进去听的：学完一节顺手听的那段、复习里点开看一眼的，不改「停在哪」，也不算 */
 export function heardAt(learn: Learn): number {
   const k = lastStay(learn), xs = k && UNITS[k] ? allOf(k).flatMap((id) => learn.clips[id] ?? []) : [];
-  // 一件事放完了，停的地方就清掉了：再看它的每一段自己记的
-  return Math.max(0, ...Object.values(learn.stays).map((s) => s.at), ...xs.map((c) => Math.max(c.at, c.stopAt ?? 0)));
+  // 一件事放完了，停的地方就清掉了：再看它的每一段是几点听完的。没听完的（stopAt）不看：关掉 App 的时候它会改成那一刻，哪怕早就停了
+  return Math.max(0, ...Object.values(learn.stays).map((s) => s.at), ...xs.map((c) => c.at));
 }
 export type Side = 'lesson' | 'talk';
-/** 上次看首页：几点；那时候课程做到哪（did）；大卡是哪一样。只记在这回打开里 */
-export interface Seen { t: number; did: number; side: Side }
-/** 课程做了多少：学完几节、碰过几个词。只用来看有没有多出来 */
-export const didOf = (b: Base): number => Object.keys(b.lessons).length + Object.keys(b.words).length;
 /**
- * 大卡是哪一样：最近一回做的是学课，就是下一节课；是听对话，照旧。
- * 课程只记到哪一天，没有几点：同一天两样都做了，算学课（先底子，后对话，学完一节本来就接着去听）。
- * 这回打开以后看过首页的，分得更清：课程没有多学，后来又听了的，是听对话；两样都没做，还是上次那样，不来回换
+ * 大卡是哪一样：谁晚就接谁。最近一回是在课程里做事（Base.at：学课、挑词、词汇复习），就是课；是听对话，照旧。只看记录，刷新前后一样。
+ * 以前的记录没写几点，只有哪天：课晚一天以上才算；同一天的分不出先后，照旧出对话。一节都没学完的，当头一次来。
+ * here：正放着的就是他点的那件，当然是在听。接着听从原来那句起，走到下一句，停的时刻才会变
  */
-export function sideOf(learn: Learn, b: Base, seen: Seen | null): Side {
-  const day = studiedOn(b), at = heardAt(learn); if (!day) return 'talk';
-  if (seen && seen.did === didOf(b)) return at > seen.t ? 'talk' : seen.side;
-  return !at || day >= dayNo(at) ? 'lesson' : 'talk';
+export function sideOf(learn: Learn, b: Base, here = false): Side {
+  if (here) return 'talk'; const at = heardAt(learn); if (b.at) return b.at > at ? 'lesson' : 'talk';
+  const done = Object.values(b.lessons), day = Math.max(0, ...done, ...Object.values(b.words).flatMap((m) => m.sift?.day ?? [])); return done.length && (!at || day > dayNo(at)) ? 'lesson' : 'talk';
 }
 /** 大卡只要课程目录里的这些 */
 export type Lessons = CourseHead['lessons'];
-/** 接下来学哪一节。都学完了没有 */
-export const lessonOf = (b: Base, lessons: Lessons): Lessons[number] | undefined => { const id = nextLesson(b, { lessons, sets: [], topics: [] }); return lessons.find((l) => l.id === id); };
+/** 这一节正学到一半 */
+export const isHalf = (b: Base, id: string): boolean => b.on?.lesson === id && b.lessons[id] === undefined;
+/** 接下来学哪一节：学到一半的先，再是照先后头一节没学过的。都学完了没有 */
+export const lessonOf = (b: Base, lessons: Lessons): Lessons[number] | undefined => { const id = nextLesson(b, { lessons, sets: [], topics: [] }); return lessons.find((l) => isHalf(b, l.id)) ?? lessons.find((l) => l.id === id); };
 /** 存在手机里的那份目录。读不懂、缺了东西的，当没有 */
 export function lessonsFrom(raw: string | null): Lessons | null {
   try { const x: unknown = JSON.parse(raw ?? 'null'); return Array.isArray(x) && x.length && x.every((l) => typeof l?.id === 'string' && typeof l.title === 'string' && typeof l.point === 'string' && Array.isArray(l.words)) ? (x as Lessons) : null; } catch { return null; }
 }
-/** 上回听对话以后学完的几节，推荐去听的那一段里，还没听过的（跳过去的也不再提），刚学完的先。can：没网的时候，放得出来的才给 */
+/** 推荐的那一段听到一半走了，是几点；没有是 0 */
+const halfAt = (learn: Learn, clip: string): number => { const c = learn.clips[clip]; return c?.stop ? c.stopAt ?? 0 : 0; };
+/**
+ * 学完的几节里，推荐去听的那一段。上回听对话以后，停在它中间的先（放了大半、算听过了的也是）；再是那天以后学完的，还没听过的，刚学完的先（同一天的分不出先后，不算；跳过去的也不再提）。
+ * can：没网的时候，放得出来的才给
+ */
 export function tipOf(learn: Learn, b: Base, lessons: Lessons, can: (clip: string) => boolean): string | null {
-  const at = heardAt(learn), since = at ? dayNo(at) : 0, fresh = (id: string) => { const c = learn.clips[id]; return !!headOf(id) && !c?.heard && !c?.passed; };
-  const xs = lessons.flatMap((l, n) => (l.clip && b.lessons[l.id] >= since && fresh(l.clip) && can(l.clip) ? [{ clip: l.clip, day: b.lessons[l.id], n }] : []));
-  return xs.sort((p, q) => q.day - p.day || q.n - p.n)[0]?.clip ?? null;
+  const at = heardAt(learn), xs = lessons.flatMap((l, n) => (l.clip && b.lessons[l.id] !== undefined && headOf(l.clip) && can(l.clip) ? [{ clip: l.clip, day: b.lessons[l.id], n, half: halfAt(learn, l.clip), c: learn.clips[l.clip] }] : []));
+  const [half] = xs.filter((x) => x.half > at).sort((p, q) => q.half - p.half), [late] = xs.filter((x) => !x.c?.heard && !x.c?.passed && (!at || x.day > dayNo(at))).sort((p, q) => q.day - p.day || q.n - p.n); return (half ?? late)?.clip ?? null;
 }
-/** 听对话那边出哪件事：有课推荐的就是它；没有、正放着别的，照 cardOf */
+/** 听对话那边出哪件事：他真停在哪一段，就是那一段（正放着的也是）；没停在哪的，才轮到课推荐的；都没有，照 cardOf */
 export function talkOf(learn: Learn, v: Parameters<typeof cardOf>[1], tip: string | null): Card {
-  const c = cardOf(learn, v); if (!tip || c.here || c.clip === tip) return c; const here = v.playing && !v.before && v.ids[v.at] === tip;
-  return { k: homeOf(tip), way: here || learn.clips[tip]?.stop ? 'resume' : 'start', clip: tip, here, tip: true };
+  const c = cardOf(learn, v); if (!tip || c.here || c.clip === tip) return c;
+  const here = v.playing && !v.before && v.ids[v.at] === tip, half = halfAt(learn, tip); if (c.way === 'resume' && !here && half <= heardAt(learn)) return c;
+  return { k: homeOf(tip), way: here || half ? 'resume' : 'start', clip: tip, here, tip: true };
 }
 
 /* ---------- 「课程」那一块 ---------- */
 /** 学过、挑过词的，才值得去读课程（整份不小）。头一次来的人用不着：那块写的是它自己是什么 */
-export const begun = (b: Base): boolean => [b.lessons, b.words, b.says].some((x) => Object.keys(x).length > 0);
-/** 名字下面那行小字。还没读到、读不到的（null），写它是什么。核心的词有的还没排进哪一节，手上的学完了也不说「全部学完了」 */
+export const begun = (b: Base): boolean => !!b.at || [b.lessons, b.words, b.says].some((x) => Object.keys(x).length > 0);
+/** 名字下面那行小字：学到一半的写接着学它，不然写下一节。还没读到、读不到的（null），写它是什么。核心的词有的还没排进哪一节，手上的学完了也不说「全部学完了」 */
 export function courseLine(b: Base, head: CourseHead | null): string {
-  const { about, next, done } = home.course; if (!head || !Object.keys(b.lessons).length) return about;
-  const id = nextLesson(b, head), l = head.lessons.find((x) => x.id === id); if (l) return next(l.title);
+  const { about, next, done } = home.course, l = head ? lessonOf(b, head.lessons) : undefined; if (l && isHalf(b, l.id)) return home.talk.line(home.lesson.resume, l.title); if (!head || !Object.keys(b.lessons).length) return about;
+  if (l) return next(l.title);
   const taught = new Set(head.lessons.flatMap((x) => x.words)); return head.sets.every((s) => s.layer !== 1 || s.words.every((w) => taught.has(w))) ? done : about;
 }
 /** 有没有词要复习：点进去真有得练才算。只剩要听的，又没有录音、手机也念不出（phone）的，不算 */

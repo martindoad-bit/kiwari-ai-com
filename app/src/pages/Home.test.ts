@@ -8,14 +8,14 @@ import type { CourseHead, CourseWord } from '../course';
 import { headOf } from '../engine';
 import { dayNo } from '../engine/day';
 import { pileOf, queueOf } from '../play/list';
-import { answerSay, finishLesson, sift } from '../review/words';
+import { answerSay, answerWord, finishLesson, sift, startLesson } from '../review/words';
 import type { Base } from '../store';
 import { emptyLearn } from '../store/shape';
 import type { Learn } from '../types';
 import { mixOf, nameOf, pathOf } from '../world';
 import { spotName } from '../world/Town';
 import Home from './Home';
-import { begun, canPlay, cardOf, courseLine, didOf, GROUPS, heardAt, lessonOf, lessonsFrom, lineOf, sideOf, studiedOn, talkOf, TEMPLE, tipOf, wordsWait, type Seen } from './HomeCard';
+import { begun, canPlay, cardOf, courseLine, GROUPS, heardAt, isHalf, lessonOf, lessonsFrom, lineOf, sideOf, talkOf, TEMPLE, tipOf, wordsWait } from './HomeCard';
 
 /** 测试里拨的：谁的记录、有没有网、在放什么、课程的开关 */
 const set = vi.hoisted(() => ({ learn: null as unknown, base: null as unknown, online: true, deck: null as unknown, basics: true }));
@@ -102,35 +102,56 @@ describe('大卡接着他上次做的', () => {
   /** 学完头几节，各是几天以前 */
   const did = (...ago: number[]): Base => ago.reduce((b, n, i) => finishLesson(b, lessons[i], T - n * DAY), NONE);
   const at = (ago: number) => make({ recent: went, stays: { '1.1': stay(easy[2], T - ago * DAY) }, clips: { [easy[0]]: { heard: 1, at: T - ago * DAY } } });
-  it('最近一回是学课，就是课；是听对话，照旧；头一次来的照旧', () => {
-    expect(sideOf(FRESH, NONE, null)).toBe('talk'); expect(sideOf(at(0), NONE, null)).toBe('talk');
-    expect(sideOf(FRESH, did(3), null)).toBe('lesson'); expect(sideOf(at(2), did(3, 1), null)).toBe('lesson'); expect(sideOf(at(1), did(3, 2), null)).toBe('talk');
-    // 同一天两样都做了，记录分不出先后：算学课
-    expect(sideOf(at(1), did(1), null)).toBe('lesson');
-    // 一节都没学完过，只挑过生词的，还是照旧；学过几节的，今天学到一半也算
-    expect(sideOf(FRESH, sift(NONE, 'x', false, T), null)).toBe('talk'); expect(sideOf(at(1), sift(did(3), 'x', false, T), null)).toBe('lesson');
-    expect([studiedOn(NONE), studiedOn(did(3, 1))]).toEqual([0, D - 1]);
+  /** 在课程里做事是 ms 毫秒以前 */
+  const ago = (b: Base, ms: number): Base => ({ ...b, at: T - ms }), old = (b: Base): Base => { const { at: _, ...rest } = b; return rest; };
+  it('谁晚就接谁，看几点，不看哪天：学过课的人今天听完对话，大卡是那段对话；听完又去学了，是课', () => {
+    expect(sideOf(at(0), ago(did(1, 0), 60000))).toBe('talk'); expect(sideOf(at(0.001), ago(did(1, 0), 10))).toBe('lesson');
+    expect(sideOf(FRESH, did(3))).toBe('lesson'); expect(sideOf(at(2), did(3, 1))).toBe('lesson'); expect(sideOf(at(1), did(3, 2))).toBe('talk');
+    // 正放着的就是他点的那件：接着听从原来那句起，还没走到下一句，停的时刻没变，也是在听
+    expect(sideOf(at(1), did(0), true)).toBe('talk');
+    // 头一次来的照旧；挑过词、答过词汇复习、学到一半的，都是在课程里做过事
+    expect(sideOf(FRESH, NONE)).toBe('talk'); expect(sideOf(at(0), NONE)).toBe('talk');
+    for (const b of [sift(did(3), 'x', false, T), answerWord(did(3), '1-01词', 'ear', true, T), startLesson(NONE, '1-01', T)]) expect(sideOf(at(1), b)).toBe('lesson');
   });
-  it('这回打开以后看过首页的：后来听了的是听对话，后来学了的是学课，什么都没做不来回换', () => {
-    const b = did(0), t = T - 60000, seen = (side: Seen['side']): Seen => ({ t, did: didOf(b), side });
-    expect(sideOf(at(0), b, seen('lesson'))).toBe('talk'); expect(sideOf(at(1), b, seen('lesson'))).toBe('lesson'); expect(sideOf(at(0.01), b, seen('talk'))).toBe('talk');
-    expect(sideOf(at(0), did(0, 0), seen('talk'))).toBe('lesson');
+  it('以前的记录没写几点，只有哪天：课晚一天以上才是课；同一天分不出，照旧出对话。刷新多少次都一样', () => {
+    expect(sideOf(FRESH, old(did(3)))).toBe('lesson'); expect(sideOf(at(2), old(did(3, 1)))).toBe('lesson'); expect(sideOf(at(1), old(did(1)))).toBe('talk'); expect(sideOf(at(1), old(did(3)))).toBe('talk');
+    expect(sideOf(at(1), old(sift(did(3), 'x', false, T)))).toBe('lesson'); expect(sideOf(FRESH, old(sift(NONE, 'x', false, T)))).toBe('talk');
+  });
+  /** 复试那份记录：学完头一节，又把街坊 3.8 听完一段，停在下一段开头 */
+  const next = pileOf('3.8', 'easy')[1], TOWN = make({ recent: [{ scene: 3, unit: '3.8' }], stays: { '3.8': { clip: next, line: 0, at: T } }, clips: heard([pileOf('3.8', 'easy')[0]]) });
+  it('小卡接着听的，是他真停下的那一段：同一天学过的课推荐了别的，也不换', () => {
+    const b = ago(did(0), -10), tip = (l: Learn, x: Base) => tipOf(l, x, lessons, yes); expect(sideOf(TOWN, b)).toBe('lesson');
+    expect(talkOf(TOWN, none, tip(TOWN, b))).toEqual({ k: '3.8', way: 'resume', clip: next, here: false });
+    // 课是后来哪天学完的，也还是他停下的那段
+    const y = make({ ...TOWN, stays: { '3.8': stay(next, T - 3 * DAY) }, clips: {} }); expect(talkOf(y, none, tip(y, did(1)))).toMatchObject({ k: '3.8', way: 'resume' });
+    // 学完一节，顺手听它推荐的，听到一半走了：真停下的是这一段
+    const half = make({ ...y, clips: { '1.1-01': { heard: 0, at: 0, stop: 3, stopAt: T } } }); expect(talkOf(half, none, tip(half, did(1)))).toMatchObject({ k: '1.1', way: 'resume', clip: '1.1-01' });
+    // 放了大半，已经算听过一遍了，可是没放完：停下的还是它
+    const most = make({ ...y, clips: { '1.1-01': { heard: 1, at: T, stop: 3, stopAt: T } } }); expect(talkOf(most, none, tip(most, did(1)))).toMatchObject({ k: '1.1', way: 'resume', clip: '1.1-01' });
+    // 后来又去听了别的：是后来那段
+    const after = make({ ...half, stays: { '3.8': stay(next, T + 10) } }); expect(talkOf(after, none, tip(after, did(1)))).toMatchObject({ k: '3.8', way: 'resume' });
+  });
+  it('学到一半的，大卡是那一节；学完了、目录里没有的，照先后', () => {
+    const b = startLesson(did(3), '1-04', T); expect(lessonOf(b, lessons)?.id).toBe('1-04'); expect(isHalf(b, '1-04')).toBe(true); expect(isHalf(b, '1-02')).toBe(false);
+    expect(lessonOf(finishLesson(b, lessons[3], T), lessons)?.id).toBe('1-02'); expect(lessonOf({ ...b, lessons: { ...b.lessons, '1-04': D } }, lessons)?.id).toBe('1-02'); expect(lessonOf(startLesson(did(3), '9-99', T), lessons)?.id).toBe('1-02');
   });
   it('哪一回听的：放完了一件事、停的地方清掉了也认得；学完一节顺手听的那段不算', () => {
     expect(heardAt(FRESH)).toBe(0); expect(heardAt(at(2))).toBe(T - 2 * DAY); expect(heardAt(DONE)).toBe(T);
-    expect(heardAt(make({ clips: heard(['2.1-01']) }))).toBe(0); expect(sideOf(make({ clips: heard(['2.1-01']) }), did(3), null)).toBe('lesson');
+    // 关掉 App 的时候，播放会把眼前那段的 stopAt 改成那一刻，哪怕早就停了：不看它，不然去学完课再打开，大卡又是对话
+    const l = make({ recent: went, stays: { '1.1': stay(easy[2], T - 60000) }, clips: { [easy[2]]: { heard: 0, at: 0, stop: 1, stopAt: T } } }); expect(heardAt(l)).toBe(T - 60000); expect(sideOf(l, ago(did(1), 30000))).toBe('lesson');
+    expect(heardAt(make({ clips: heard(['2.1-01']) }))).toBe(0); expect(sideOf(make({ clips: heard(['2.1-01']) }), did(3))).toBe('lesson');
   });
   it('课推荐的对话：上回听对话以后学完的，还没听过的，刚学完的先', () => {
     const tip = (l: Learn, b: Base, can = yes) => tipOf(l, b, lessons, can);
     expect(tip(FRESH, NONE)).toBe(null); expect(tip(FRESH, did(3, 2))).toBe('2.1-01'); expect(tip(FRESH, did(3, 2, 1))).toBe('2.1-01'); expect(tip(FRESH, did(1, 1, 1, 1))).toBe('4.1-01');
     expect(tip(make({ clips: heard(['2.1-01']) }), did(3, 2))).toBe('1.1-01'); expect(tip(make({ clips: heard(['1.1-01', '2.1-01']) }), did(3, 2))).toBe(null); expect(tip(make({ clips: { '2.1-01': { heard: 0, at: 0, passed: T } } }), did(3, 2))).toBe('1.1-01');
     // 上回听对话以前学的，不再翻出来
-    expect(tip(at(1), did(3, 2))).toBe(null); expect(tip(at(2), did(3, 2))).toBe('2.1-01');
+    expect(tip(at(1), did(3, 2))).toBe(null); expect(tip(at(2), did(3, 2))).toBe(null); expect(tip(at(3), did(3, 2))).toBe('2.1-01');
     // 没网，那一段又没存的，不给；撤掉了的也不给
     expect(tip(FRESH, did(3, 2), (id) => id === '1.1-01')).toBe('1.1-01'); expect(tipOf(FRESH, did(1), [lesson('1-01', '99.9-01')], yes)).toBe(null);
   });
   it('听对话那边：接课推荐的那段；听到一半的写「继续听」；正放着别的，不打断', () => {
-    expect(talkOf(FRESH, none, null)).toEqual(cardOf(FRESH, none)); expect(talkOf(HALF, none, '2.1-01')).toEqual({ k: '2.1', way: 'start', clip: '2.1-01', here: false, tip: true }); expect(lineOf(talkOf(HALF, none, '2.1-01'))).toBe(headOf('2.1-01')!.s);
+    expect(talkOf(FRESH, none, null)).toEqual(cardOf(FRESH, none)); expect(talkOf(DONE, none, '2.1-01')).toEqual({ k: '2.1', way: 'start', clip: '2.1-01', here: false, tip: true }); expect(lineOf(talkOf(DONE, none, '2.1-01'))).toBe(headOf('2.1-01')!.s);
     expect(talkOf(make({ clips: { '2.1-01': { heard: 0, at: 0, stop: 3, stopAt: T } } }), none, '2.1-01').way).toBe('resume'); expect(talkOf(HALF, none, easy[2])).toEqual(cardOf(HALF, none));
     const src = { by: 'unit', unit: '1.1', level: 'easy' } as const, on = { ...none, src, ids: queueOf(src), at: 1, playing: true }; expect(talkOf(HALF, on, '2.1-01')).toEqual(cardOf(HALF, on));
     const two = { by: 'unit', unit: '2.1', level: 'easy' } as const, ids = queueOf(two); expect(talkOf(HALF, { ...none, src: two, ids, at: ids.indexOf('2.1-01'), playing: true }, '2.1-01')).toMatchObject({ k: '2.1', way: 'resume', here: true });
@@ -146,7 +167,14 @@ describe('大卡接着他上次做的', () => {
     it('是课：大卡是下一节，底下有目录；课程那一块换成对话，写着接哪件事', () => {
       set.base = did(1); expect(card()).toContain(home.lesson.title('标题1-02')); expect(card()).toContain(`>${home.lesson.start}</span>`); expect(card()).toContain('href="#/basics"'); expect(html().match(/data-main/g)).toHaveLength(1); expect(html()).not.toContain('hold');
       expect(ways()).toContain(`<b>${home.talk.name}</b>`); expect(ways()).toContain(home.talk.line(names.start, nameOf('1.1'))); expect(ways()).toContain('href="#/speak"'); expect(ways()).not.toContain('#/basics');
-      set.base = did(3, 2); expect(ways()).toContain(home.talk.line(names.start, nameOf('2.1'))); set.learn = make({ ...HALF, clips: heard([easy[0], '2.1-01']) }); set.base = did(0, 0); expect(ways()).toContain(home.talk.line(names.resume, nameOf('1.1')));
+      set.base = did(3, 2); expect(ways()).toContain(home.talk.line(names.start, nameOf('2.1')));
+    });
+    it('学过课的人听完街坊的一段：大卡是它；又回去做了课程的事，大卡是课，小卡还是它。每次都像刚刷新过', () => {
+      set.learn = TOWN; set.base = ago(did(0), 60000); for (let i = 0; i < 2; i++) { expect(card()).toContain(nameOf('3.8')); expect(card()).toContain(`>${names.resume}</span>`); expect(ways()).toContain(`<b>${names.basics}</b>`); }
+      set.base = ago(did(0), -10); for (let i = 0; i < 2; i++) { expect(card()).toContain(home.lesson.title('标题1-02')); expect(ways()).toContain(home.talk.line(names.resume, nameOf('3.8'))); expect(ways()).not.toContain(nameOf('1.1')); }
+    });
+    it('学到一半：键写「继续学」', () => {
+      set.base = startLesson(NONE, '1-01', T); expect(card()).toContain(home.lesson.title('标题1-01')); expect(card()).toContain(`>${home.lesson.resume}</span>`); expect(card()).not.toContain(home.lesson.start);
     });
     it('是听对话、都学完了：照旧，课程在它那一块', () => {
       set.learn = HALF; set.base = did(3); expect(card()).toContain(nameOf('1.1')); expect(card()).not.toContain('#/basics'); expect(ways()).toContain(`<b>${names.basics}</b>`);
@@ -168,6 +196,8 @@ describe('课程、口语', () => {
   it('小字：没学过的写它是什么，学过的写下一节，都学完了照实说；读不到课程，写它是什么', () => {
     expect([courseLine(NONE, head), courseLine(ONE, head), courseLine(ALL, head)]).toEqual([home.course.about, home.course.next('标题 1-02'), home.course.done]);
     expect([courseLine(ONE, null), courseLine(ALL, null)]).toEqual([home.course.about, home.course.about]);
+    // 学到一半的，写接着学它
+    expect(courseLine(startLesson(ONE, '1-02', T), head)).toBe(home.talk.line(home.lesson.resume, '标题 1-02')); expect(courseLine(startLesson(NONE, '1-02', T), head)).toBe(home.talk.line(home.lesson.resume, '标题 1-02'));
     // 跳着学的，回到前面没学的那一节
     expect(courseLine(did(NONE, '1-02'), head)).toBe(home.course.next('标题 1-01'));
     // 课程还没写齐：手上的学完了，不说「全部学完了」
@@ -180,7 +210,7 @@ describe('课程、口语', () => {
     expect(wordsWait(answerSay(b, '1-02/0', true, T), words, T + DAY, false)).toBe(false); expect(wordsWait(answerSay(NONE, '1-02/0', true, T), words, T + DAY, true)).toBe(false); expect(wordsWait(NONE, words, T, true)).toBe(false);
   });
   it('学过、挑过词的才去读课程', () => {
-    expect(begun(NONE)).toBe(false); expect(begun({ ...NONE, topics: { x: dayNo(T) } })).toBe(false); expect(begun(ONE)).toBe(true); expect(begun({ ...NONE, words: { a: { sift: { yes: false, day: 1 } } } })).toBe(true);
+    expect(begun(NONE)).toBe(false); expect(begun(startLesson(NONE, '1-01', T))).toBe(true); expect(begun({ ...NONE, topics: { x: dayNo(T) } })).toBe(false); expect(begun(ONE)).toBe(true); expect(begun({ ...NONE, words: { a: { sift: { yes: false, day: 1 } } } })).toBe(true);
   });
   it('页面上：排在大卡后面、方图前面，不等课程读完；开关关了都不出', () => {
     for (const b of [NONE, ONE]) {
