@@ -14,7 +14,7 @@ export const sceneArt = (no: number): string | null => url(SCENE_ART[no]);
 /** 这段对话的画：地点对得上、看不出答案的才有。只要有编号就行 */
 export function clipArt(clip: Pick<ClipHead, 'id'>): string | null {
   const h = headOf(clip.id), parts = h && 'units' in h ? (h as LongHead).parts : undefined;
-  if (!parts) return url(artOf(clip.id));
+  if (!parts?.length) return url(artOf(clip.id));   // 一句一句新写的长对话没有拼的几段，parts 是空的
   // 长对话是几段接起来的，会换地方：从头到尾都在一处才放
   const xs = new Set(parts.map(artOf));
   return xs.size === 1 ? url([...xs][0]) : null;
