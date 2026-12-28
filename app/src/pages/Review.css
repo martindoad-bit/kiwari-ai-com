@@ -5,7 +5,7 @@
 /* 词还没数出来：字不露，地方占着 */
 .rv-today.wait{visibility:hidden} .rv-today h2{font-size:calc(20px*min(var(--fz),1.24));font-weight:700;line-height:1.35} .rv-today p{margin-top:2px;font-size:calc(15px*var(--fz));line-height:1.45;color:var(--muted)}
 /* 词汇复习：名字在左，几个在右；字大了、屏幕窄，几个换到名字下面 */
-.box.rv-vocab{margin-top:14px;min-height:62px;border:2px solid var(--wood)} .rv-vocab>.grow{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:0 12px} .rv-vocab b{white-space:nowrap} .rv-vocab small{font-size:calc(14.5px*var(--fz));line-height:1.45;color:var(--muted)} .rv-vocab>svg{flex:none;color:var(--muted)} .rv-vocab+.rv-none{padding-top:clamp(12px,5dvh,50px)}
+.box.rv-vocab{margin-top:14px;min-height:62px;border:2px solid var(--wood)} .rv-vocab>.grow{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:0 12px} .rv-vocab b{white-space:nowrap} .rv-vocab small{font-size:calc(14.5px*var(--fz));line-height:1.45;color:var(--muted)} .rv-vocab>svg{flex:none;color:var(--muted)} .rv-says small{flex-basis:100%} .rv-vocab+.rv-none{padding-top:clamp(12px,5dvh,50px)}
 /* 今天的还没做：没过来的几句收成这一行 */
 .rv-fold{margin-top:18px} .rv-fold button{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;min-height:54px;padding:8px 16px;text-align:left;font-size:calc(17px*var(--fz));font-weight:700;line-height:1.4} .rv-fold svg{flex:none;color:var(--muted);transition:transform .16s} .rv-fold [aria-expanded=true] svg{transform:rotate(180deg)}
 .rv-name{margin:26px 6px 0;font-size:calc(19px*min(var(--fz),1.24));font-weight:700;line-height:1.4}
