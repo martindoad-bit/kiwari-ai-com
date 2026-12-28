@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import type { CourseHead, CourseWord } from '../course';
 import { DAY, dayNo } from '../engine/day';
 import type { Base } from '../store/base';
-import { answerSay, answerWord, finishLesson, muteWord, nextLesson, ROUND, sift, wordsDue, wordState, type Due } from './words';
+import { answerSay, answerWord, finishLesson, muteWord, nextLesson, ROUND, saysDue, sift, wordsDue, wordsLeft, wordState, type Due } from './words';
 
 const NOW = new Date(2027, 0, 5, 20).getTime(), T = dayNo(NOW), on = (d: number) => NOW + d * DAY;
 /** 原样冻上：哪个函数偷偷改了手上那份，当场报错 */
@@ -56,17 +56,25 @@ describe('一条线怎么走', () => {
 
 describe('怎么进来', () => {
   it('学完一节：头一回是哪天只记一次；划掉的词不进；再学一遍，日子不动', () => {
-    const b = ice(finishLesson(sift(none(), 'a2', true, NOW), lesson('1-01'), NOW)); expect(b.lessons).toEqual({ '1-01': T }); expect(b.words.a2.ear).toBeUndefined(); expect(ids(due(b, 1)).sort()).toEqual(['a1', 'a3', 'a4', 'a5', 'a6']);
+    const b = ice(finishLesson(sift(none(), 'a2', true, NOW), lesson('1-01'), NOW)); expect(b.lessons).toEqual({ '1-01': T }); expect(b.words.a2.ear).toBeUndefined(); expect(ids(due(b, 1).filter((x) => x.lane === 'ear')).sort()).toEqual(['a1', 'a3', 'a4', 'a5', 'a6']);
     const c = ear(b, 'a1', [[1, true]]); expect(finishLesson(c, lesson('1-01'), on(5))).toBe(c);
   });
   it('筛的时候说不认识：第一层等小节教过再来；第二层没有小节，明天就来', () => {
     const b = ice(['a1', 'w1'].reduce((s, id) => sift(s, id, false, NOW), none())); expect(ids(due(b, 0))).toEqual([]); expect(due(b, 1)).toEqual([{ id: 'w1', lane: 'ear' }]); expect(ids(due(b, 40))).toEqual(['w1']); expect(ids(due(finishLesson(b, lesson('1-01'), on(40)), 41))).toContain('a1');
   });
   it('筛的时候说认识：21 天后听一次。对了 60 天后；错了回来学：明天来，从头一关走，不再算划掉的', () => {
-    const b = ice(sift(sift(none(), 'a1', true, NOW), 'w1', true, NOW)); expect([wordState(b, W.a1).known, due(b, 20), ids(due(b, 21)).sort()]).toEqual([true, [], ['a1', 'w1']]);
-    const yes = ear(b, 'a1', [[21, true]]), no = ear(b, 'a1', [[21, false]]); expect([day(yes.words.a1.ear), wordState(yes, W.a1).known]).toEqual([81, true]); expect(no.words.a1.ear).toMatchObject({ step: 0, due: T + 22 }); expect(wordState(no, W.a1).known).toBe(false);
+    const b = ice(sift(sift(none(), 'c1', true, NOW), 'w1', true, NOW)); expect([wordState(b, W.c1).known, due(b, 20), ids(due(b, 21)).sort()]).toEqual([true, [], ['c1', 'w1']]);
+    const yes = ear(b, 'c1', [[21, true]]), no = ear(b, 'c1', [[21, false]]); expect([day(yes.words.c1.ear), wordState(yes, W.c1).known]).toEqual([81, true]); expect(no.words.c1.ear).toMatchObject({ step: 0, due: T + 22 }); expect(wordState(no, W.c1).known).toBe(false);
     // 小节还没学到，也先来着；学到那一节，日子不重排
-    const learnt = finishLesson(ear(no, 'a1', [[22, true]]), lesson('1-01'), on(23)); expect(day(learnt.words.a1.ear)).toBe(25);
+    const learnt = finishLesson(ear(no, 'c1', [[22, true]]), lesson('3-01'), on(23)); expect(day(learnt.words.c1.ear)).toBe(25);
+  });
+  it('核心词说认识：只免听，「说」第二天就排上，不用先听过；日子跟别的一样走；一天还是只来一样', () => {
+    const b = ice(sift(none(), 'a1', true, NOW)), at = (x: Base, d: number) => due(x, d).map((y) => y.lane); expect([at(b, 0), at(b, 1), at(b, 9)]).toEqual([[], ['say'], ['say']]);
+    const said = ice(answerWord(b, 'a1', 'say', true, on(1))); expect(said.words.a1.say).toMatchObject({ step: 1, due: T + 4 }); expect(said.words.a1.ear).toBeUndefined(); expect(wordState(said, W.a1).known).toBe(true); expect(at(said, 21)).toEqual(['say']);
+    // 抽查的那天先听；听错了，听懂以前不考说
+    expect(at([1, 4, 11].reduce((x, d) => answerWord(x, 'a1', 'say', true, on(d)), b), 21)).toEqual(['ear']); expect(at(ear(b, 'a1', [[21, false]]), 22)).toEqual(['ear']);
+    // 只要求听得出的、第二层的，说认识就没有「说」
+    expect(due(sift(sift(none(), 'c1', true, NOW), 'w1', true, NOW), 5)).toEqual([]);
   });
   it('学过的词，在表上划掉：不再天天来，21 天后听一次；又说不认识：明天来', () => {
     const b = ice(sift(ear(first(), 'a1', [[1, true]]), 'a1', true, on(2))); expect(day(b.words.a1.ear)).toBe(23); expect(b.words.a1.ear!.tried).toHaveLength(1); expect(wordState(b, W.a1).known).toBe(true);
@@ -88,8 +96,8 @@ describe('说', () => {
     const words = { ...W, a2: { ...W.a2, ear: true as const } }, ask = ['a1', 'a2', 'c1', 'w1'], b = ask.reduce((s, id) => ear(s, id, [[1, true]]), [lesson('1-01'), lesson('3-01')].reduce((s, l) => finishLesson(s, l, NOW), sift(none(), 'w1', false, NOW)));
     expect(wordsDue(b, words, on(2)).filter((x) => ask.includes(x.id))).toEqual([{ id: 'a1', lane: 'say' }]);
   });
-  it('小节的「换着说」：头一回记下来，明天来；日子跟词一样；没过退一步。出来的时候写着 line', () => {
-    const b = ice(answerSay(none(), '1-03/2', true, NOW)); expect(b.says['1-03/2']).toEqual({ step: 0, due: T + 1, tried: [{ day: T, ok: true }] }); expect(answerSay(b, '1-03/2', false, NOW)).toBe(b); expect(due(b, 1)).toEqual([{ id: '1-03/2', lane: 'say', line: true }]);
+  it('小节的「换着说」：头一回记下来，明天来；日子跟词一样；没过退一步。词汇复习里没有它，在 saysDue 里', () => {
+    const b = ice(answerSay(none(), '1-03/2', true, NOW)); expect(b.says['1-03/2']).toEqual({ step: 0, due: T + 1, tried: [{ day: T, ok: true }] }); expect(answerSay(b, '1-03/2', false, NOW)).toBe(b); expect([due(b, 1), due(b, 1, true), saysDue(b, on(0)), saysDue(b, on(1))]).toEqual([[], [], [], ['1-03/2']]);
     const c = answerSay(b, '1-03/2', true, on(1)); expect(day(c.says['1-03/2'])).toBe(4); expect(day(answerSay(c, '1-03/2', false, on(4)).says['1-03/2'])).toBe(5);
   });
 });
@@ -103,11 +111,11 @@ it('接下来学哪一节：照先后头一节没学过的；跳着学过后面�
   const did = (...xs: string[]): Base => ({ ...none(), lessons: Object.fromEntries(xs.map((x) => [x, T])) }); expect([nextLesson(none(), head), nextLesson(did('1-01', '1-02'), head), nextLesson(did('1-01', '3-05'), head), nextLesson(did(...lessonIds), head)]).toEqual(['1-01', '1-03', '1-02', null]);
 });
 
-/** 一轮里头各有几个：听、说（词）、整句；上次没过的、一回没答过的 */
-const count = (b: Base, xs: Due[]) => { const at = (x: Due) => (x.line ? b.says[x.id] : b.words[x.id][x.lane])?.tried.at(-1); return { ear: xs.filter((x) => x.lane === 'ear').length, say: xs.filter((x) => x.lane === 'say' && !x.line).length, line: xs.filter((x) => x.line).length, miss: xs.filter((x) => at(x)?.ok === false).length, new: xs.filter((x) => !at(x)).length }; };
+/** 一轮里头各有几个：听、说；上次没过的、一回没答过的 */
+const count = (b: Base, xs: Due[]) => { const at = (x: Due) => b.words[x.id][x.lane]?.tried.at(-1); return { ear: xs.filter((x) => x.lane === 'ear').length, say: xs.filter((x) => x.lane === 'say').length, miss: xs.filter((x) => at(x)?.ok === false).length, new: xs.filter((x) => !at(x)).length }; };
 /** 听的说的，一样最多连着几个 */
 const longest = (xs: Due[]) => xs.reduce((s, x) => { const n = s.lane === x.lane ? s.n + 1 : 1; return { lane: x.lane, n, most: Math.max(s.most, n) }; }, { lane: '', n: 0, most: 0 }).most;
-const answerDue = (b: Base, x: Due, ok: boolean, now: number) => (x.line ? answerSay(b, x.id, ok, now) : answerWord(b, x.id, x.lane, ok, now));
+const answerDue = (b: Base, x: Due, ok: boolean, now: number) => answerWord(b, x.id, x.lane, ok, now);
 /** 一个人用上好些天。skill：每样答得对的机会；lessons、rounds：那天学几节、做几轮 */
 function live(b: Base, days: number, { lessons, rounds, skill = 0.75, seed = 7, from = 0 }: { lessons(d: number): number; rounds(d: number): number; skill?: number; seed?: number; from?: number }) {
   let r = seed; const rnd = () => { r = (r * 16807) % 2147483647; return r / 2147483647; }, log: { d: number; xs: Due[]; b: Base }[] = [], learnt = new Map<string, number>(), seen = new Map<string, number>();
@@ -120,10 +128,10 @@ function live(b: Base, days: number, { lessons, rounds, skill = 0.75, seed = 7, 
 const siftAll = (b: Base, words: string[], yes: (i: number) => boolean, d = 0) => ice(words.reduce((s, id, i) => sift(s, id, yes(i), on(d)), b));
 
 describe('一轮出哪些', () => {
-  it('筛完 480 个、学了十天、停了十天再来：不是一种占满；没过的、刚学的、该来的都有，先听，听的说的几个一换', () => {
-    const { b } = live(siftAll(none(), head.lessons.flatMap((l) => l.words), (i) => i % 5 < 2), 11, { lessons: () => 1, rounds: () => 1 }), xs = due(b, 21), c = count(b, xs);
+  it('筛完 480 个、学了半个月、停了十天再来：不是一种占满；没过的、刚学的、该来的都有，先听，听的说的几个一换', () => {
+    const { b } = live(siftAll(none(), head.lessons.flatMap((l) => l.words), (i) => i % 5 < 2), 16, { lessons: () => 1, rounds: () => 1 }), xs = due(b, 26), c = count(b, xs);
     expect(Object.values({ ...b.words, ...b.says }).length).toBeGreaterThan(400); expect(xs).toHaveLength(ROUND); expect(xs[0].lane).toBe('ear'); expect(longest(xs)).toBeLessThanOrEqual(4);
-    expect(c.ear).toBeGreaterThanOrEqual(16); expect(c.say).toBeGreaterThanOrEqual(6); expect(c.line).toBeGreaterThan(0); expect(c.line).toBeLessThanOrEqual(7); expect(c.miss).toBeLessThanOrEqual(8); expect(c.new).toBeLessThanOrEqual(12); expect(ROUND - c.miss - c.new).toBeGreaterThanOrEqual(ROUND / 2);
+    expect(c.ear).toBeGreaterThanOrEqual(16); expect(c.say).toBeGreaterThanOrEqual(8); expect(c.miss).toBeLessThanOrEqual(8); expect(c.new).toBeLessThanOrEqual(12); expect(ROUND - c.miss - c.new).toBeGreaterThanOrEqual(ROUND / 2);
     // 停之前最后学的那一节，在
     const last = Object.keys(b.lessons).sort().at(-1)!; expect(idsOf(last).filter((id) => b.words[id].ear && !b.words[id].ear!.tried.length).every((id) => ids(xs).includes(id))).toBe(true);
   });
@@ -143,27 +151,50 @@ describe('一轮出哪些', () => {
     const busy = live(wide, 40, { lessons: () => 1, rounds: () => 1 }); expect(due(busy.b, 40)).toHaveLength(ROUND); expect(ids(due(busy.b, 40)).filter((id) => id[0] === 'w')).toEqual([]);
   });
   it('抽查的：别的多，一轮只夹三个；只剩抽查，才整轮都是', () => {
-    const known = siftAll(none(), Object.keys(W).filter((id) => id[0] === 'e'), () => true), only = due(known, 21); expect(only).toHaveLength(ROUND);
-    const { b } = live(known, 21, { lessons: () => 2, rounds: () => 1 }), xs = due(b, 21); expect(xs).toHaveLength(ROUND); expect(xs.filter((x) => x.id[0] === 'e')).toHaveLength(3);
+    const known = siftAll(none(), Object.keys(W).filter((id) => id[0] === 'c'), () => true), only = due(known, 21); expect(only).toHaveLength(ROUND);
+    const { b } = live(known, 21, { lessons: () => 2, rounds: () => 1 }), xs = due(b, 21); expect(xs).toHaveLength(ROUND); expect(xs.filter((x) => x.id[0] === 'c')).toHaveLength(3);
   });
-  it('整句：跟着词来，一轮最多七句；只剩整句，最多二十句', () => {
-    const some = lessonIds.slice(0, 7), says = ice(some.reduce((s, id) => [0, 1, 2, 3].reduce((x, i) => answerSay(x, `${id}/${i}`, true, NOW), s), none())); expect(due(says, 1)).toHaveLength(20);
-    const b = some.reduce((s, id) => finishLesson(s, lesson(id), NOW), says), xs = due(b, 1); expect(count(b, xs)).toMatchObject({ ear: 33, line: 7 }); expect(xs.findIndex((x) => x.line)).toBeGreaterThan(0);
+  it('一口气点了两百个「认识」：说的不一下子涌出来，一轮四个，一天八个；小节刚教过的先', () => {
+    const many = [...idsOf('4-01'), ...Object.keys(W).filter((id) => 'abd'.includes(id[0]) && !idsOf('1-01').includes(id)).slice(0, 200)], b = siftAll(none(), many, () => true); let c = b;
+    for (const n of [4, 4, 0]) { const xs = due(c, 1); expect(xs).toHaveLength(n); expect(xs.every((x) => x.lane === 'say')).toBe(true); for (const x of xs) c = answerDue(c, x, true, on(1)); } expect(due(c, 2)).toHaveLength(4);
+    // 半个月，天天两轮：头一回说的一天最多八个
+    const { log } = live(b, 15, { lessons: () => 1, rounds: () => 2 }), first = new Map<number, number>(); for (const { d, xs, b: was } of log) { const n = xs.filter((x) => many.includes(x.id) && !was.words[x.id]?.say).length; expect(n).toBeLessThanOrEqual(4); first.set(d, (first.get(d) ?? 0) + n); } expect(Math.max(...first.values())).toBeLessThanOrEqual(8); expect([...first.values()].reduce((x, y) => x + y, 0)).toBeGreaterThan(60);
+    // 刚教过、昨天听懂了的六个，不给它们挤掉
+    const taught = idsOf('1-01').reduce((x, id) => ear(x, id, [[1, true]]), ice(finishLesson(b, lesson('1-01'), NOW))); expect(idsOf('1-01').filter((id) => !ids(due(taught, 2)).includes(id))).toEqual([]);
+  });
+  it('一天只考一样：说的天天没过，听的到了日子照样来（试用里的こんにちは）', () => {
+    let b = ear(first(), 'a1', [[1, true], [5, true]]); for (const d of [2, 3]) b = ice(answerWord(b, 'a1', 'say', false, on(d))); expect(day(b.words.a1.ear)).toBe(12); const got: [number, string][] = [];
+    for (let d = 6; d < 20; d++) for (const x of due(b, d).filter((y) => y.id === 'a1')) { got.push([d, x.lane]); b = ice(answerDue(b, x, x.lane === 'ear', on(d))); }
+    expect(got.find(([, l]) => l === 'ear')).toEqual([12, 'ear']); expect(got.filter(([, l]) => l === 'say').length).toBe(13); expect(got.filter(([d]) => d === 12)).toHaveLength(1);
+    // 人人都这样用三十天：听的没有拖过一个星期的
+    const { b: late } = live(none(), 30, { lessons: () => 1, rounds: () => 3, skill: 0.5 }); expect(Object.values(late.words).filter((m) => m.ear && m.ear.due < T + 29 - 7)).toEqual([]);
+  });
+  it('还剩几个：一轮一轮做到没有，正好这么多；做完是 0；念不出来的不算', () => {
+    const all = Object.keys(W), cases: [string, Base, number][] = [['一节', first(), 1], ['学了二十天', live(none(), 20, { lessons: () => 1, rounds: () => 1 }).b, 20], ['停了十天', live(none(), 20, { lessons: () => 2, rounds: () => 1 }).b, 30], ['核心词筛过', live(siftAll(none(), all.filter((id) => id[0] !== 'w'), (i) => i % 3 > 0), 12, { lessons: () => 1, rounds: () => 1 }).b, 12], ['第二层也筛过', live(siftAll(none(), all, (i) => i % 2 > 0), 8, { lessons: () => 1, rounds: () => 1 }).b, 30], ['什么都没有', none(), 3]];
+    for (const [name, start, d] of cases) for (const ok of [true, false]) {
+      let b = start, n = wordsLeft(b, W, on(d)); const total = n; let did = 0; for (let xs = due(b, d); xs.length; xs = due(b, d)) { expect(n, name).toBeGreaterThan(0); for (const x of xs) b = answerDue(b, x, ok, on(d)); did += xs.length; const now = wordsLeft(b, W, on(d)); expect(now, name).toBe(n - xs.length); n = now; } expect([did, n], name).toEqual([total, 0]);
+    }
+    expect(wordsLeft(first(), W, NOW)).toBe(0); expect(wordsLeft(first(), W, on(1))).toBe(6); expect(wordsLeft(first(), W, on(1), (x) => x.lane === 'say')).toBe(0);
+  });
+  it('「看中文说」先来哪几句：上次没说出来的先，近的在前；再是到了日子的，最急的先；没到日子的、今天说过的，不在里面', () => {
+    const say = (b: Base, id: string, xs: [number, boolean][]) => xs.reduce((s, [d, ok]) => ice(answerSay(s, id, ok, on(d))), b);
+    const b = say(say(say(say(say(none(), '1-01/0', [[0, true], [1, true]]), '1-01/1', [[0, true], [1, true], [4, true]]), '1-02/0', [[2, false]]), '1-02/1', [[4, false]]), '1-02/2', [[9, true]]);
+    expect(saysDue(b, on(9))).toEqual(['1-02/1', '1-02/0', '1-01/0']); expect(saysDue(b, on(10))).toEqual(['1-02/1', '1-02/0', '1-01/0', '1-02/2']); expect(saysDue(b, on(20))[2]).toBe('1-02/2'); expect(saysDue(none(), NOW)).toEqual([]);
   });
   it('没到日子也想练：到了的先，再拿最久没见的；今天都见过了也给一轮；一样都没有，才是空的', () => {
     const b = ['1-01', '1-02'].reduce((s, id) => finishLesson(s, lesson(id), NOW), none()), some = ear(ear(ear(b, 'a1', [[1, true], [4, true]]), 'a7', [[1, true]]), 'a8', [[5, true]]); expect(due(b, 0)).toEqual([]); expect(due(b, 0, true)).toHaveLength(12);
     const xs = ids(due(some, 6, true)); expect(xs).toEqual(expect.arrayContaining(['a1', 'a7', 'a8', 'a2'])); const all = idsOf('1-01').reduce((s, id) => ear(s, id, [[1, true]]), first()); expect(due(all, 1)).toEqual([]); expect(ids(due(all, 1, true)).sort()).toEqual(idsOf('1-01')); expect(due(none(), 1, true)).toEqual([]);
     // 筛的时候说认识的一大堆，还没到抽查的日子：别的先
-    const known = siftAll(b, Object.keys(W).filter((id) => id[0] === 'e'), () => true); expect(ids(due(known, 1, true)).filter((id) => id[0] === 'a')).toHaveLength(12); expect(ids(due(known, 0, true)).filter((id) => id[0] === 'e')).toEqual([]);
+    const known = siftAll(b, Object.keys(W).filter((id) => id[0] === 'c'), () => true); expect(ids(due(known, 1, true)).filter((id) => id[0] === 'a')).toHaveLength(12); expect(ids(due(known, 0, true)).filter((id) => id[0] === 'c')).toEqual([]);
     // 今天才筛的，今天不考
-    expect(due(sift(sift(none(), 'a1', true, NOW), 'w1', false, NOW), 0, true)).toEqual([]);
+    expect(due(sift(sift(none(), 'c1', true, NOW), 'w1', false, NOW), 0, true)).toEqual([]);
   });
 });
 
 describe('用上两三个月', () => {
-  it('一天一节、一轮：刚学的第二天就来；一轮里听的不少于一半，说的天天有；答得对的越走越远', () => {
+  it('一天一节、一轮：刚学的第二天就来；一轮里听的说的都有，匀着来；答得对的越走越远', () => {
     const { b, log, learnt, seen } = live(none(), 60, { lessons: () => 1, rounds: () => 1 }); const next = [...learnt].filter(([, d]) => d < 58).map(([id, d]) => (seen.get(id) ?? 99) - d); expect(next.filter((x) => x === 1).length / next.length).toBeGreaterThan(0.95);
-    for (const { d, xs, b: was } of log.filter((x) => x.d > 14)) { const c = count(was, xs); expect(xs, String(d)).toHaveLength(ROUND); expect(c.ear, String(d)).toBeGreaterThanOrEqual(ROUND / 2); expect(c.say + c.line, String(d)).toBeGreaterThanOrEqual(8); expect(longest(xs), String(d)).toBeLessThanOrEqual(4); }
+    for (const { d, xs, b: was } of log.filter((x) => x.d > 14)) { const c = count(was, xs); expect(xs, String(d)).toHaveLength(ROUND); expect(c.ear, String(d)).toBeGreaterThanOrEqual(ROUND / 2 - 4); expect(c.say, String(d)).toBeGreaterThanOrEqual(3); expect(longest(xs), String(d)).toBeLessThanOrEqual(Math.max(4, Math.ceil(c.ear / c.say))); }
     expect(Object.values(b.words).filter((m) => (m.ear?.step ?? 0) >= 3).length).toBeGreaterThan(20);
   });
   it('两天一节、一天两轮：学过的大半听得出；没有哪个词老在眼前', () => {
@@ -178,28 +209,28 @@ describe('用上两三个月', () => {
 /**
  * 跟不跟得上（裁决 121）：第一层 500 个词、80 节，一天一节，开头一轮、学完一轮。
  * 假想的人：忘得多快照 FSRS-5 的公式和默认参数（公式和数凭记忆写的，没核过）；S 是还有九成把握的天数，D 是多难。听的没听出来，六回里蒙对一回。
- * 一张几秒，照词的复习页上的停顿估：听的 5 秒，错了多 3 秒；说一个词 6 秒；说一句 9 秒。
+ * 一张几秒，照词的复习页上的停顿估：听的 5 秒，错了多 3 秒；说一个词 6 秒。整句不在这里，在「看中文说」。
  */
 describe('一天一节、一天两轮，跟得上', () => {
-  const MEN = { 平常: { S: [2, 1, 1.5], D: [5, 7, 6] }, 差: { S: [1, 0.6, 0.8], D: [7, 8, 7.5] } }, SECS = [5, 6, 9];
+  const MEN = { 平常: { S: [2, 1], D: [5, 7] }, 差: { S: [1, 0.6], D: [7, 8] } }, SECS = [5, 6];
   const keep = (t: number, S: number) => (1 + (19 / 81) * (t / S)) ** -0.5, grow = (S: number, D: number, p: number) => S * (1 + Math.exp(1.54575) * (11 - D) * S ** -0.1192 * (Math.exp(1.01925 * (1 - p)) - 1)), slip = (S: number, D: number, p: number) => Math.max(0.3, Math.min(S, 1.9395 * D ** -0.11 * ((S + 1) ** 0.29605 - 1) * Math.exp(2.2698 * (1 - p))));
   /** 五组，一组一百个：每节 6、6、6、7 个 */
   const plan = lessonIds.map((id, i) => ({ id, words: Array.from({ length: i % 4 === 3 ? 7 : 6 }, (_, k) => `${id}_${k}`) })), FIRST: Record<string, CourseWord> = Object.fromEntries(plan.flatMap((l) => l.words.map((id) => [id, make(id, Number(l.id[0]), `${l.id[0]}-1`)]))), V: Record<string, CourseWord> = { ...FIRST, ...Object.fromEntries(Object.entries(W).filter(([id]) => id[0] === 'w')) };
   function run(man: keyof typeof MEN, days: number, { off = () => false, rounds = () => 2, start = none(), seed = 11 }: { off?(d: number): boolean; rounds?(d: number): number; start?: Base; seed?: number } = {}) {
     let r = seed, b = start, li = 0; const rnd = () => { r = (r * 16807) % 2147483647; return r / 2147483647; }, { S, D } = MEN[man], mem = new Map<string, { S: number; t: number }>(), log: { d: number; n: number; secs: number; rounds: number; left: number }[] = [];
-    // 第一层和整句，到了日子还没做的
-    const left = (d: number) => { let c = b, n = 0; for (let xs = wordsDue(c, FIRST, on(d)); xs.length; xs = wordsDue(c, FIRST, on(d))) for (const x of xs) { n++; c = answerDue(c, x, true, on(d)); } return n; };
+    // 第一层的，到了日子还没做的
+    const left = (d: number) => wordsLeft(b, FIRST, on(d));
     for (let d = 0; d < days; d++) {
-      const e = { d, n: 0, secs: 0, rounds: 0, left: 0 }, round = () => { const xs = wordsDue(b, V, on(d)); if (xs.length) e.rounds++; for (const x of xs) { const k = x.line ? 2 : x.lane === 'say' ? 1 : 0, key = `${x.id} ${x.lane}`, m = mem.get(key) ?? { S: x.id[0] === 'w' ? 0.05 : S[k], t: d - 1 }, p = keep(d - m.t, m.S), knows = rnd() < p, ok = knows || (!k && rnd() < 1 / 6); mem.set(key, { S: knows ? grow(m.S, D[k], p) : slip(m.S, D[k], p), t: d }); e.n++; e.secs += SECS[k] + (!k && !ok ? 3 : 0); b = answerDue(b, x, ok, on(d)); } };
-      if (!off(d)) { round(); const l = plan[li++]; if (l) { for (const id of l.words) mem.set(`${id} ear`, { S: S[0], t: d }); for (let i = 0; i < 4; i++) { mem.set(`${l.id}/${i} say`, { S: S[2], t: d }); b = answerSay(b, `${l.id}/${i}`, rnd() < 0.75, on(d)); } b = finishLesson(b, l, on(d)); } for (let k = 1; k < rounds(d); k++) round(); }
+      const e = { d, n: 0, secs: 0, rounds: 0, left: 0 }, round = () => { const xs = wordsDue(b, V, on(d)); if (xs.length) e.rounds++; for (const x of xs) { const k = x.lane === 'say' ? 1 : 0, key = `${x.id} ${x.lane}`, m = mem.get(key) ?? { S: x.id[0] === 'w' ? 0.05 : S[k], t: d - 1 }, p = keep(d - m.t, m.S), knows = rnd() < p, ok = knows || (!k && rnd() < 1 / 6); mem.set(key, { S: knows ? grow(m.S, D[k], p) : slip(m.S, D[k], p), t: d }); e.n++; e.secs += SECS[k] + (!k && !ok ? 3 : 0); b = answerDue(b, x, ok, on(d)); } };
+      if (!off(d)) { round(); const l = plan[li++]; if (l) { for (const id of l.words) mem.set(`${id} ear`, { S: S[0], t: d }); b = finishLesson(b, l, on(d)); } for (let k = 1; k < rounds(d); k++) round(); }
       log.push({ ...e, left: left(d) });
     }
     const did = plan.slice(0, li).flatMap((l) => l.words), st = did.map((id) => wordState(b, V[id])); return { b, log, did: did.length, ear: st.filter((x) => x.ear).length, say: st.filter((x) => x.say).length };
   }
   const avg = (xs: number[]) => xs.reduce((a, x) => a + x, 0) / xs.length;
-  it.each(['平常', '差'] as const)('记性%s的人，三个月：500 个学完，九成听得出；不越积越多；一轮三分多钟', (man) => {
+  it.each(['平常', '差'] as const)('记性%s的人，三个月：500 个学完，九成听得出；不越积越多；一轮三分钟上下', (man) => {
     const { log, did, ear, say } = run(man, 90), secs = log.filter((x) => x.rounds).map((x) => x.secs / x.rounds); expect(did).toBe(500); expect(ear).toBeGreaterThan(445); expect(say).toBeGreaterThan(330);
-    expect(Math.max(...log.map((x) => x.left))).toBeLessThan(2 * ROUND); expect(log.at(-1)!.left).toBeLessThan(10); expect(avg(secs)).toBeLessThan(230); expect(avg(secs)).toBeGreaterThan(150);
+    expect(Math.max(...log.map((x) => x.left))).toBeLessThan(2 * ROUND); expect(log.at(-1)!.left).toBeLessThan(10); expect(avg(secs)).toBeLessThan(200); expect(avg(secs)).toBeGreaterThan(100);
   }, 60000);
   it('停十天再来：头几天一天三轮，一个星期里追平；不多做，照旧两轮，三个星期里也追平', () => {
     const off = (d: number) => d >= 45 && d < 55, at = (rounds: (d: number) => number) => run('平常', 78, { off, rounds }).log, fast = at((d) => (d >= 55 && d < 62 ? 3 : 2)), slow = at(() => 2); expect(fast[54].left).toBeGreaterThan(150); expect(Math.min(...fast.slice(55, 62).map((x) => x.left))).toBeLessThan(10); expect(Math.min(...slow.slice(55, 76).map((x) => x.left))).toBeLessThan(10);

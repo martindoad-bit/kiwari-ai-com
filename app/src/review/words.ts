@@ -9,7 +9,7 @@ import { dayNo } from '../engine/day';
 import type { Base, Lane, WordMark } from '../store/base';
 import { SINCE } from './cards';
 
-/** 一轮最多几个：三分多钟。为什么是四十，看下面 CAP */
+/** 词汇复习一轮最多几个：三分钟上下。为什么是四十，看下面 CAP */
 export const ROUND = 40;
 /** 过了第几关隔几天再来。最后一个是抽查，一直是它。现在跟句子的一样，可是各写各的：词改快慢，不牵着句子 */
 const WAIT = [1, 3, 7, 21, 60], TOP = WAIT.length - 1;
@@ -44,13 +44,15 @@ const fresh = (due: number): Lane => ({ step: 0, due, tried: [] });
 const earOf = (m: WordMark | undefined, layer: 1 | 2): Lane | undefined => m?.ear ?? (!m?.sift ? undefined : m.sift.yes ? { ...fresh(m.sift.day + WAIT[CHECK]), step: CHECK } : layer === 2 ? fresh(m.sift.day + 1) : undefined);
 /** 要考说的：第 ①②④⑤ 组。第 ③ 组是店员和窗口的话，听懂就行 */
 const spoken = (w: CourseWord) => w.layer === 1 && w.g !== 3 && !w.ear;
-/** 说的那条。听过了一关，隔天才开始：刚听见的，说得出不算 */
-function sayOf(m: WordMark, w: CourseWord): Lane | undefined {
-  if (!spoken(w)) return undefined; if (m.say) return m.say;
-  const heard = m.ear && m.ear.step > 0 ? m.ear.tried.find((t) => t.ok) : undefined; return heard && fresh(heard.day + 1);
-}
 /** 说过认识，后来也没听错过 */
 const known = (m: WordMark | undefined): boolean => { const s = m?.sift; return !!s?.yes && !m!.ear?.tried.some((t) => !t.ok && t.day > s.day); };
+/** 听过了一关：头一回听对是哪天 */
+const heard = (m: WordMark): number | undefined => (m.ear && m.ear.step > 0 ? m.ear.tried.find((t) => t.ok)?.day : undefined);
+/** 说的那条。听过了一关，隔天才开始：刚听见的，说得出不算。说认识的只免听，说的隔天就排上：听得出，不等于说得出 */
+function sayOf(m: WordMark, w: CourseWord): Lane | undefined {
+  if (!spoken(w)) return undefined; if (m.say) return m.say;
+  const day = heard(m) ?? (known(m) ? m.sift!.day : undefined); return day === undefined ? undefined : fresh(day + 1);
+}
 /** 最近三个日子头一回都对。错一回就从头数：表上写着「听得出」，得是真的 */
 const sure = (l: Lane | undefined) => !!l && l.tried.length >= DAYS && l.tried.slice(-DAYS).every((t) => t.ok);
 /** 词表上写什么：听得出、说得出；known 是划掉的，小节里不出 */
@@ -70,7 +72,7 @@ export function answerWord(b: Base, id: string, lane: 'ear' | 'say', ok: boolean
   // 说认识的，抽查听错了：没真学过，从头一关走
   const s = m.sift, slip = !ok && lane === 'ear' && !!s?.yes && !was.tried.some((t) => t.day > s.day); return put(b, id, { ...m, [lane]: slip ? { ...to, step: 0 } : to });
 }
-/** 小节的「换着说」，'1-03/2'。头一回是在小节里，刚教完，对不对都是明天再来 */
+/** 小节的「换着说」，'1-03/2'（哪一节/第几句，从 0 数）。头一回是在小节里，刚教完，对不对都是明天再来 */
 export function answerSay(b: Base, key: string, ok: boolean, now: number): Base {
   const today = dayNo(now), had = b.says[key], was = had && sane(had, today), to = was ? step(was, ok, today) : { ...fresh(today + 1), tried: [{ day: today, ok }] }; return to === was ? b : { ...b, says: { ...b.says, [key]: to } };
 }
@@ -85,42 +87,44 @@ export function muteWord(b: Base, id: string, on = true): Base { const { off, ..
 export const nextLesson = (b: Base, head: CourseHead): string | null => head.lessons.find((l) => b.lessons[l.id] === undefined)?.id ?? null;
 
 /* ---------- 一轮出哪些 ---------- */
-/** line：小节的「换着说」，id 是 '1-03/2'（哪一节/第几句，从 0 数），答了用 answerSay；没有 line 的是词，用 answerWord。那一节撤了、读不到的，页面跳过去 */
+/** 一张。答了用 answerWord。line：以前小节的整句混在里头，现在不给了（整句看 saysDue），等页面都不认它了就删 */
 export interface Due { id: string; lane: 'ear' | 'say'; line?: true }
 /** 上次没过的 ／ 头一回听的 ／ 头一回说的 ／ 抽查 ／ 该来的 */
 const KINDS = ['miss', 'new', 'voice', 'check', 'old'] as const;
 type Kind = (typeof KINDS)[number];
-interface One { x: Due; kind: Kind; due: number; /** 上次答是哪天，没答过是 0 */ last: number; /** 晚了几天，跟该隔的比：越大越急 */ late: number; /** 第二层的词：用小节剩下的位子 */ far: boolean; /** 第二层的，没有小节教过，又是头一回来 */ raw: boolean; /** 课程里排第几 */ n: number }
+interface One { x: Due; kind: Kind; due: number; /** 上次答是哪天，没答过是 0 */ last: number; /** 晚了几天，跟该隔的比：越大越急 */ late: number; /** 第二层的词：用小节剩下的位子 */ far: boolean; /** 第二层的，没有小节教过，又是头一回来 */ raw: boolean; /** 说认识的，头一回让他说 */ slow: boolean; /** 课程里排第几 */ n: number }
 /**
- * 一轮多少个，是照「一天一节，开头一轮、学完一轮，三个月学完 500 个」量出来的（words.test.ts 最后一组，docs/裁决.md 121）：最忙的那些天，一天到日子的有七八十张。
- * 一轮二十个，一天只做得了四十张，三个月越积越多，积到五百多；四十个跟得上，也还是三分多钟：听的一张五秒，说一个词六秒，说一句九秒。平常没这么多，到了几张就几张，不凑。
+ * 一轮多少个，是照「一天一节，开头一轮、学完一轮，三个月学完 500 个」量出来的（words.test.ts 最后一组，docs/裁决.md 121）：最忙的那些天，一天到日子的有五六十张。
+ * 一轮四十个跟得上，三分钟上下：听的一张五秒，说一个词六秒。平常没这么多，到了几张就几张，不凑。
  *
  * 到日子的比一轮多（停了几天、少做了一轮），每样先只拿这么多，剩下的位子全给「该来的」，最急的先：不然一轮全是没过的，或者全是新的。
- * 刚学的八个，装得下一节；说的顶多一半；整句顶多七句，一分钟
+ * 刚学的八个，装得下一节；说的顶多一半
  */
-const CAP: Partial<Record<Kind, number>> = { miss: 8, new: 8, voice: 4, check: 3 }, SAYS = ROUND / 2, LINES = 7;
-/** 词不够了，才拿整句补满，也有个顶：二十句就是三分钟 */
-const LONG = 20;
+const CAP: Partial<Record<Kind, number>> = { miss: 8, new: 8, voice: 4, check: 3 }, SAYS = ROUND / 2;
 /**
- * 没教过的词（第二层里说不认识的）：小节的词和整句都排完了，还有位子才来新的。一轮最多十个；还没站稳（没过第二关）的攒到三十个，先不添新的。
+ * 没教过的词（第二层里说不认识的）：小节的词都排完了，还有位子才来新的。一轮最多十个；还没站稳（最近两回没有都对）的攒到三十个，先不添新的。
  * 不管着的话，一口气进来两百个，过几天它们自己就把一天占满了
  */
 const RAW = 10, YOUNG = 30;
-/** 一样里头谁先：没过的，昨天的先；刚学的，昨天那节的先（没教过的词照课程的先后，常用的在前）；抽查的，早到日子的先 */
+/** 说认识的，头一回让他说：一轮四个，一天八个，位子再空也不多给。筛的时候一口气点两百个「认识」，第二天不能涌出来两百张 */
+const SLOW = 4, SLOW_DAY = 8;
+/** 一样里头谁先：没过的，昨天的先；刚学的，昨天那节的先（没教过的词照课程的先后，常用的在前）；头一回说的，刚教过的先，说认识的后；抽查的，早到日子的先 */
 const FIRST: Record<Kind, (p: One, q: One) => number> = {
-  miss: (p, q) => q.last - p.last, new: (p, q) => (p.raw ? 0 : q.due - p.due), voice: (p, q) => q.due - p.due, check: (p, q) => p.due - q.due, old: (p, q) => q.late - p.late,
+  miss: (p, q) => q.last - p.last, new: (p, q) => (p.raw ? 0 : q.due - p.due), voice: (p, q) => Number(p.slow) - Number(q.slow) || (p.slow ? 0 : q.due - p.due), check: (p, q) => p.due - q.due, old: (p, q) => q.late - p.late,
 };
-/** 照先后往里放，放满一轮为止。raw：没教过的还能来几个 */
-function fill(into: One[], from: One[], raw = 0): One[] {
+/** 没教过的、说认识头一回说的，还能来几个 */
+interface Room { raw: number; slow: number }
+/** 照先后往里放，放满一轮为止 */
+function fill(into: One[], from: One[], room: Room): One[] {
   const out = [...into], count = (f: (y: One) => boolean) => out.filter(f).length;
-  const pour = (cap: typeof CAP, says: number, lines: number) => {
+  const pour = (cap: typeof CAP, says: number) => {
     for (const y of from) {
       if (out.length >= ROUND) return; if (out.some((z) => z.x.id === y.x.id) || count((z) => z.kind === y.kind) >= (cap[y.kind] ?? ROUND)) continue;
-      if ((y.x.lane === 'say' && count((z) => z.x.lane === 'say') >= says) || (y.x.line && count((z) => !!z.x.line) >= lines) || (y.raw && count((z) => z.raw) >= raw)) continue;
+      if ((y.x.lane === 'say' && count((z) => z.x.lane === 'say') >= says) || (y.raw && count((z) => z.raw) >= room.raw) || (y.slow && count((z) => z.slow) >= room.slow)) continue;
       out.push(y);
     }
   };
-  pour(CAP, SAYS, LINES); pour({}, ROUND, LINES); pour({}, ROUND, LONG); return out;
+  pour(CAP, SAYS); pour({}, ROUND); return out;
 }
 /** 每天换个样子的一个数：同一天里一样。一节六个词天天照一个先后来，记住的是先后 */
 const dice = (s: string) => { let h = 2166136261; for (const c of s) h = Math.imul(h ^ c.codePointAt(0)!, 16777619); h = Math.imul(h ^ (h >>> 16), 0x85ebca6b); h = Math.imul(h ^ (h >>> 13), 0xc2b2ae35); return (h ^ (h >>> 16)) >>> 0; };
@@ -133,32 +137,52 @@ function even(xs: One[], of: (y: One) => string, today: number): One[] {
 const cut = <T,>(xs: T[], n: number): T[][] => { let at = 0; return Array.from({ length: n }, (_, i) => xs.slice(at, at += Math.ceil((xs.length - at) / (n - i)))); };
 /** 先听几个，再说几个，再听……头一张总是听的。不先听完再说：随时能停，停在半路的人，说的就永远轮不到；也不一听一说地换，手忙 */
 function lineUp(xs: One[], today: number): One[] {
-  const ears = even(xs.filter((y) => y.x.lane === 'ear'), (y) => y.kind, today), says = even(xs.filter((y) => y.x.lane === 'say'), (y) => (y.x.line ? 'line' : 'word'), today);
+  const ears = even(xs.filter((y) => y.x.lane === 'ear'), (y) => y.kind, today), says = even(xs.filter((y) => y.x.lane === 'say'), (y) => y.kind, today);
   const n = Math.max(1, Math.min(ears.length, says.length, Math.max(Math.ceil(ears.length / 4), Math.ceil(says.length / 3)))), a = cut(ears, n), b = cut(says, n); return a.flatMap((ys, i) => [...ys, ...b[i]]);
 }
+/** 一条线，排的时候要看的几样 */
+function look(had: Lane, lane: Due['lane'], today: number): Pick<One, 'kind' | 'due' | 'last' | 'late'> {
+  const l = sane(had, today), last = lastOf(l), at = Math.min(TOP, l.step), kind: Kind = last && !last.ok ? 'miss' : at >= (last ? TOP : CHECK) ? 'check' : last ? 'old' : lane === 'ear' ? 'new' : 'voice';
+  return { kind, due: l.due, last: last?.day ?? 0, late: (today - l.due + 1) / WAIT[at] };
+}
+/** 站稳了没有：今天以前，最近两回都对。不看今天的：不然答对一个就空出一个位子，「还剩几个」越做越多 */
+const steady = (l: Lane, today: number) => { const past = l.tried.filter((t) => t.day < today).slice(-2); return past.length === 2 && past.every((t) => t.ok); };
+/** 今天能来的全在这儿：due 到了日子的，一个词一张；all 连没到日子的。room 今天还能添几个没教过的、几个说认识头一回说的 */
+function pool(b: Base, words: Record<string, CourseWord>, today: number): { all: One[]; due: One[]; room: Room } {
+  const all: One[] = []; let young = 0, slowed = 0;
+  for (const w of Object.values(words)) {
+    const m = b.words[w.id]; if (!m || m.off) continue; const first = heard(m), eased = known(m) && (first === undefined || first >= today);
+    if (w.layer === 2 && !m.sift?.yes && m.ear && !steady(m.ear, today)) young++; if (eased && m.say?.tried.length === 1 && m.say.tried[0].day === today) slowed++;
+    // 今天才筛的，今天不考
+    if (m.sift?.day === today) continue;
+    const ear = earOf(m, w.layer), say = sayOf(m, w), at = { far: w.layer === 2, n: all.length }, xs: One[] = [];
+    if (ear) { const y = look(ear, 'ear', today); xs.push({ x: { id: w.id, lane: 'ear' }, ...y, ...at, raw: w.layer === 2 && y.kind === 'new', slow: false }); }
+    if (say) { const y = look(say, 'say', today); xs.push({ x: { id: w.id, lane: 'say' }, ...y, ...at, raw: false, slow: eased && y.kind === 'voice' }); }
+    if (!xs.length) continue; const last = Math.max(...xs.map((y) => y.last)), ready = xs.filter((y) => y.due <= today), [e, s] = ready;
+    // 一天只来一样：刚听见的马上让他说，是白考。两样都到了日子，早到的先，一样早的先听；上次没听懂的、说的还没开始的，也先听。只看哪样急，说的天天没过、天天占着，听的就永远轮不到
+    const one = ready.length < 2 ? ready : [e.kind === 'miss' || s.kind === 'voice' || e.due <= s.due ? e : s]; all.push(...(one.length ? one : xs).map((y) => ({ ...y, last })));
+  }
+  return { all, due: all.filter((y) => y.last < today && y.due <= today), room: { raw: Math.max(0, YOUNG - young), slow: Math.max(0, SLOW_DAY - slowed) } };
+}
 /**
- * 一轮，最多 40 个，照先后。开始的时候拿一次，留着走完：答着答着再拿，排的就不是这一轮了。到日子的都答完了是空的；还有的，再叫一次就是下一轮。一个词一天只来一样：刚听见的马上让他说，是白考。
+ * 词汇复习的一轮，只有词，最多 40 个，照先后。开始的时候拿一次，留着走完：答着答着再拿，排的就不是这一轮了。到日子的都答完了是空的；还有的，再叫一次就是下一轮，还有几个问 wordsLeft。
  * more：不管到没到日子，到了的先，再拿最久没见的，抽查的最后；今天都见过了，也给一轮，不空着
  */
 export function wordsDue(b: Base, words: Record<string, CourseWord>, now: number, more = false): Due[] {
-  const today = dayNo(now), all: One[] = [];
-  const one = (x: Due, had: Lane, layer: 1 | 2 = 1): One => {
-    const l = sane(had, today), last = lastOf(l), at = Math.min(TOP, l.step), kind: Kind = last && !last.ok ? 'miss' : at >= (last ? TOP : CHECK) ? 'check' : last ? 'old' : x.lane === 'ear' ? 'new' : 'voice';
-    return { x, kind, due: l.due, last: last?.day ?? 0, late: (today - l.due + 1) / WAIT[at], far: layer === 2, raw: layer === 2 && kind === 'new', n: all.length };
-  };
-  for (const w of Object.values(words)) {
-    // 今天才筛的，今天不考
-    const m = b.words[w.id]; if (!m || m.off || m.sift?.day === today) continue;
-    const ear = earOf(m, w.layer), say = sayOf(m, w), xs = [...(ear ? [one({ id: w.id, lane: 'ear' }, ear, w.layer)] : []), ...(say ? [one({ id: w.id, lane: 'say' }, say)] : [])], last = Math.max(0, ...xs.map((y) => y.last));
-    // 听先于说：听的也到了日子，上次还没听懂，或者说的还没开始，只给听的；都站稳了的，哪样急哪样来
-    const [e] = xs, wait = xs.length > 1 && e.due <= today && (e.kind === 'miss' || xs[1].kind === 'voice'); all.push(...(wait ? [e] : xs).map((y) => ({ ...y, last })));
-  }
-  for (const [id, l] of Object.entries(b.says)) all.push(one({ id, lane: 'say', line: true }, l));
-  const open = all.filter((y) => y.last < today), due = open.filter((y) => y.due <= today), old = (p: One, q: One) => Number(p.kind === 'check') - Number(q.kind === 'check') || p.last - q.last || p.n - q.n;
-  const young = Object.entries(b.words).filter(([id, m]) => words[id]?.layer === 2 && !m.off && !m.sift?.yes && m.ear && m.ear.step < 2).length, raw = Math.max(0, Math.min(RAW, YOUNG - young));
+  const today = dayNo(now), { all, due, room } = pool(b, words, today), now1: Room = { raw: Math.min(RAW, room.raw), slow: Math.min(SLOW, room.slow) }, old = (p: One, q: One) => Number(p.kind === 'check') - Number(q.kind === 'check') || p.last - q.last || p.n - q.n;
   const by = (f: (y: One) => boolean) => KINDS.flatMap((k) => due.filter((y) => y.kind === k && f(y)).sort((p, q) => FIRST[k](p, q) || p.n - q.n));
-  // 第一层的词和整句先，排不满再轮到第二层：在学的先，没教过的最后
-  let got = fill(fill(fill([], by((y) => !y.far)), by((y) => y.far && !y.raw)), by((y) => y.raw), raw);
-  if (more) { got = fill(got, open.filter((y) => !got.includes(y)).sort(old), raw); if (!got.length) got = fill([], all.sort(old), raw); }
+  // 第一层的词先，排不满再轮到第二层：在学的先，没教过的最后
+  let got = [by((y) => !y.far), by((y) => y.far && !y.raw), by((y) => y.raw)].reduce((xs, ys) => fill(xs, ys, now1), [] as One[]);
+  if (more) { got = fill(got, all.filter((y) => y.last < today && !got.includes(y)).sort(old), now1); if (!got.length) got = fill([], all.sort(old), now1); }
   return lineUp(got, today).map((y) => y.x);
+}
+/** 今天还剩几个词没考：一轮一轮做到没有，正好这么多。0 就是今天的都做完了。can：放不出声音的不算（页面自己知道） */
+export function wordsLeft(b: Base, words: Record<string, CourseWord>, now: number, can: (x: Due) => boolean = () => true): number {
+  const { due, room } = pool(b, words, dayNo(now)), xs = due.filter((y) => can(y.x)), n = (f: (y: One) => boolean) => xs.filter(f).length;
+  return n((y) => !y.raw && !y.slow) + Math.min(room.raw, n((y) => y.raw)) + Math.min(room.slow, n((y) => y.slow));
+}
+/** 「看中文说」先来哪几句：小节的「换着说」里到了日子的，'1-03/2'。上次没说出来的先，近的在前；再是最急的。今天说过的不在里面。答了用 answerSay */
+export function saysDue(b: Base, now: number): string[] {
+  const today = dayNo(now); return Object.entries(b.says).map(([id, l]) => ({ id, ...look(l, 'say', today) })).filter((y) => y.due <= today && y.last < today)
+    .sort((p, q) => Number(q.kind === 'miss') - Number(p.kind === 'miss') || (p.kind === 'miss' ? q.last - p.last : q.late - p.late) || (p.id < q.id ? -1 : 1)).map((y) => y.id);
 }
