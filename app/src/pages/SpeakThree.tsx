@@ -82,10 +82,11 @@ function Talk({ t, close }: { t: Topic; close(): void }) {
             <header><Pix name="huahua-speak" size={54} /><p><Zh>{words.ask}</Zh></p></header>
             <ol>{t.asks.map((q, i) => (
               <li key={i}>
-                <div><b><Zh>{q}</Zh></b><IconBtn label={`${talk.hint}：${q}`} aria-pressed={tips.has(i)} onClick={() => tip(i)}>{tips.has(i) ? <Volume2 size={22} /> : <Lightbulb size={22} />}</IconBtn></div>
-                {tips.has(i) ? <Tip p={mine[i]} on={ear.on(`m${i}`)} /> : null}
+                <div><b><Zh>{q}</Zh></b>{tips.has(i) && !ear.can(mine[i]) ? null : <IconBtn label={`${talk.hint}：${q}`} aria-pressed={tips.has(i)} onClick={() => tip(i)}>{tips.has(i) ? <Volume2 size={22} /> : <Lightbulb size={22} />}</IconBtn>}</div>
+                {tips.has(i) ? <Tip p={mine[i]} on={ear.on(`m${i}`)} can={ear.can(mine[i])} /> : null}
               </li>
             ))}</ol>
+            {[...tips].some((i) => !ear.can(mine[i])) ? <small className="sk-by">{common.sound.none}</small> : null}
           </div>
         )}
         {rec.supported ? <Compare rec={rec} model={show && !silent ? playAll : undefined} on={all} /> : null}
@@ -93,17 +94,17 @@ function Talk({ t, close }: { t: Topic; close(): void }) {
     </Task>
   );
 }
-/** 只看这一句 */
-const Tip = ({ p, on }: { p: Saying; on: boolean }) => { const { kana } = useLearn().prefs; return <p className={cx('sk-tip', on && 'on')}><Ja p={p} kana={kana} />{p.zh ? <span className="zh"><Zh>{p.zh}</Zh></span> : null}</p>; };
+/** 只看这一句。没有录音的写清是手机念的；手机也念不了的，喇叭收掉 */
+const Tip = ({ p, on, can }: { p: Saying; on: boolean; can: boolean }) => { const { kana } = useLearn().prefs; return <p className={cx('sk-tip', on && 'on')}><Ja p={p} kana={kana} />{p.zh ? <span className="zh"><Zh>{p.zh}</Zh></span> : null}{can && !p.recording ? <small>{common.sound.phone}</small> : null}</p>; };
 
 /** 刚点开的几个词，落在屏幕外面的卷过来 */
 const see = (el: HTMLElement | null) => el?.scrollIntoView({ block: 'nearest' });
-/** 示范的一句：点喇叭放。能换的那个词点得开，底下列几个，点了就换进去、念一遍 */
+/** 示范的一句：点喇叭放，放不出来的不出喇叭（位置留着，三句对得齐）。能换的那个词点得开，底下列几个，点了就换进去、念一遍 */
 function Line({ t, i, p, pick, on, can, open, onOpen, onPick, onPlay }: { t: Topic; i: number; p: Saying; pick: number | null; on: boolean; can: boolean; open: boolean; onOpen(): void; onPick(k: number | null): void; onPlay(): void }) {
   const { kana } = useLearn().prefs, s = t.swaps.find((x) => x.at === i), now = s && pick !== null ? s.to[pick] : null, cut = s && cutAt(t.model[i], s.from), bit = (ruby: string) => (ruby ? <Ja p={{ ja: ruby, ruby }} kana={kana} /> : null);
   return (
     <div className={cx('sk-line', on && 'on', open && 'open')}>
-      <button type="button" className="wk-horn" aria-label={(on ? common.stopHear : common.hear)(p.ja)} disabled={!can} onClick={onPlay}><Volume2 size={22} /></button>
+      {can ? <button type="button" className="wk-horn" aria-label={(on ? common.stopHear : common.hear)(p.ja)} onClick={onPlay}><Volume2 size={22} /></button> : <span className="wk-horn" aria-hidden="true" />}
       <div>
         <p className="sk-ja" lang="ja">{cut ? <>{bit(cut[0])}<button type="button" className="sk-word" aria-expanded={open} onClick={onOpen}>{bit(now ? now.ruby ?? now.ja : cut[1])}</button>{bit(cut[2])}</> : <Ja p={p} kana={kana} />}</p>
         {/* 换过词的，整句的中文对不上了，只写换进去的那个词 */}
