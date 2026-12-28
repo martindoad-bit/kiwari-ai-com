@@ -207,6 +207,8 @@ def engine():
     ort = Onnxruntime.load_once(filename=sorted(glob.glob(f'{VV}/voicevox_onnxruntime*/lib/libvoicevox_onnxruntime.so.1*'))[0])
     d = pyopenjtalk.OPEN_JTALK_DICT_DIR
     return Synthesizer(ort, OpenJtalk(d.decode() if isinstance(d, bytes) else str(d)), cpu_num_threads=int(os.environ.get('SPEAK_THREADS', 2)))
+# 问句末尾：引擎给男声翘得太轻，听着像平的。最后一拍抬高多少、拉长几倍（翘的那一下跟着抬）。青山抬不起来，不动
+LIFT = {'玄野': (.15, 1.4), '剣崎': (.2, 1.4)}
 _loaded = set()
 def ready(vvm):
     from voicevox_core.blocking import VoiceModelFile
@@ -217,7 +219,7 @@ def ready(vvm):
     _loaded.add(vvm)
 def breath(notation, voice, speed, pitch, tone):
     """一口气 → 波形，前后各 0.05 秒空白。合成过的直接拿"""
-    vvm, sid, *_ = VOICES[voice]; key = hashlib.sha256(json.dumps([notation, sid, round(speed, 3), round(pitch, 3), round(tone, 3), SHORT, COMMA]).encode()).hexdigest()[:20]
+    vvm, sid, *_ = VOICES[voice]; lift = LIFT.get(voice, ()) if notation.endswith('？') else (); key = hashlib.sha256(json.dumps([notation, sid, round(speed, 3), round(pitch, 3), round(tone, 3), SHORT, COMMA, *lift]).encode()).hexdigest()[:20]
     f = f'{WORK}/wav/{key}.npy'
     if os.path.exists(f): return np.load(f)
     from voicevox_core import AudioQuery
@@ -225,6 +227,9 @@ def breath(notation, voice, speed, pitch, tone):
     for a in aps:
         since += len(a.moras)
         if (m := a.pause_mora): d = (SHORT if since <= 4 else COMMA) * speed; since = 0; m.__setitem__('vowel_length', d) if isinstance(m, dict) else setattr(m, 'vowel_length', d) # 这一版引擎给的是 dict
+    if lift:
+        m = aps[-1].moras[-1]; g = lambda k: m[k] if isinstance(m, dict) else getattr(m, k); put = m.__setitem__ if isinstance(m, dict) else lambda k, v: setattr(m, k, v)
+        if g('pitch') > 0: put('pitch', g('pitch') + lift[0]); put('vowel_length', g('vowel_length') * lift[1])
     q = AudioQuery.from_accent_phrases(aps); q.speed_scale, q.pitch_scale, q.intonation_scale = speed, pitch, tone
     q.pre_phoneme_length = q.post_phoneme_length = .05 * speed; q.output_sampling_rate = SR; q.output_stereo = False
     x = np.frombuffer(s.synthesis(q, sid)[44:], np.int16).astype(np.float32) / 32768
