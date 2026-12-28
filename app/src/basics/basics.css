@@ -36,6 +36,9 @@
 .bs-part h2{margin:0 4px 9px;font-size:calc(17px*min(var(--fz),1.24));font-weight:700;line-height:1.4} .bs-part h2 small{display:block;font-size:calc(14px*var(--fz));font-weight:400;color:var(--muted)}
 .bs-row .bt-tap{padding-right:12px;cursor:default} .bs-row .bt-tap[role=button]{cursor:pointer} .bs-row .bt-tap:not([role=button]){padding-left:16px} .bs-row.me .bt-tap{background:none}
 .bs-row .ja.rb{line-height:1.8} .bs-row .bt-tx{padding-left:6px}
+/* 「题目」那块小签：屏幕窄、字又大的，挪到下一行的右边，日文该占多宽还占多宽 */
+@media(max-width:480px){html[data-size='2'] .bs-two .bt-tap{flex-wrap:wrap} html[data-size='2'] .bs-two .bt-tx{flex-basis:calc(100% - 48px)} html[data-size='2'] .bs-two .bs-tag{margin:-2px 0 0 auto}}
+@media(max-width:374px){html[data-size] .bs-two .bt-tap{flex-wrap:wrap} html[data-size] .bs-two .bt-tx{flex-basis:calc(100% - 48px)} html[data-size] .bs-two .bs-tag{margin:-2px 0 0 auto}}
 /* 两句比着看：不一样的那一截垫黄底，跟复习里认词的那块一个颜色 */
 .bs-two .tap .top{--fill:#ffe08a;--dash:transparent;border-radius:0}
 .bs-point>span{display:inline-block}

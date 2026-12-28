@@ -10,6 +10,7 @@ import { canSay, PACES, preload, setPace } from '../audio';
 import { basics as words, common, review } from '../copy';
 import { getCourse, type CourseWord } from '../course';
 import { dayNo } from '../engine/day';
+import { Empty } from '../pages/ca-kit';
 import { answerWord, muteWord, wordsDue, wordsLeft, wordState, type Due } from '../review/words';
 import { back, replace, usePath } from '../router';
 import { wordQuiz } from '../steps';
@@ -39,10 +40,10 @@ async function deal(all: Words, more: boolean): Promise<Round> {
 export default function Go() {
   const more = new URLSearchParams(usePath().split('?')[1] ?? '').get('more') === '1', [n, setN] = useState(0);
   const { got, bad, retry } = useLoad(async () => { const { words: all } = await getCourse(); return { all, round: await deal(all, more && !n) }; }, `go/${n}`), empty = !!got && !got.round.ones.length;
-  // 一个词都没学过：没什么可复习的，回课程
-  useEffect(() => { if (empty && !got.round.mute) replace('/basics'); }, [empty]); // eslint-disable-line react-hooks/exhaustive-deps
+  // 一个词都排不出来（今天才学的，明天才来；或者还没学过）：写明白，给去课程的键，不自己跳走。换掉这一条记录，在课程页点返回，回的是他点进来的地方
+  if (empty && !got.round.mute) return <Task title={words.go.title} onClose={leave}><Empty to="/basics" label={words.end.leave} onGo={() => replace('/basics')} title>{review.vocab.none}</Empty></Task>;
   if (got && !empty) return <Walk key={n} all={got.all} round={got.round} onMore={() => setN(n + 1)} />;
-  return <Task title={words.go.title} onClose={leave} foot={empty ? <Btn wide kind="primary" data-main onClick={leave}>{names.leave}</Btn> : undefined}>{bad ? <Lost off={words.off.go} retry={retry} /> : empty ? got.round.mute ? <Mute>{common.sound.none}</Mute> : null : <Loading />}</Task>;
+  return <Task title={words.go.title} onClose={leave} foot={empty ? <Btn wide kind="primary" data-main onClick={leave}>{names.leave}</Btn> : undefined}>{bad ? <Lost off={words.off.go} retry={retry} /> : empty ? <Mute>{common.sound.none}</Mute> : <Loading />}</Task>;
 }
 
 interface Log { one: One; ok: boolean; /** 就是这一下，算「听得懂」「说得出」了 */ fresh: boolean }

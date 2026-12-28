@@ -86,7 +86,7 @@ function Hear({ h, sound, onAnswer, onNext }: { h: Body['hear'][number]; sound: 
   const { say, vs } = h, [cut, cutVs] = apart(say, vs), both = (ok: boolean) => void sound.run([['q', say, { slow: !ok }], ...(sound.can(vs) ? [['vs', vs, { slow: !ok }] as [string, Saying, { slow: boolean }]] : [])]);
   return (
     <Quiz p={say} ask={words.hear} opts={h.opts.map((zh, i) => ({ zh, right: i === h.ok }))} sound={sound} after={both} onAnswer={onAnswer} onNext={onNext}>
-      <section className="bs-part bs-two"><h2>{words.pair}</h2><div className="box"><Row k="q" p={say} sound={sound} cut={cut} /><Row k="vs" p={vs} sound={sound} cut={cutVs} /></div>{sound.can(vs) === false ? <Mute>{common.sound.none}</Mute> : null}</section>
+      <section className="bs-part bs-two"><h2>{words.pair}</h2><div className="box"><Row k="q" p={say} sound={sound} cut={cut} mark={<em className="bs-tag">{words.asked}</em>} /><Row k="vs" p={vs} sound={sound} cut={cutVs} /></div>{sound.can(vs) === false ? <Mute>{common.sound.none}</Mute> : null}</section>
     </Quiz>
   );
 }

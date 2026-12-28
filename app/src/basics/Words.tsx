@@ -72,7 +72,7 @@ function Over({ set, mine, table, next, mute }: { set: SetHead; mine: CourseWord
       <header><Pix name="huahua-joy" size={96} />{mute ? null : <h1><Zh>{no.length ? words.pick.done : words.pick.all}</Zh></h1>}</header>
       {mute ? <Mute>{common.sound.none}</Mute> : null}
       {no.length ? <section className="bs-part"><h2>{review.strange}<small><Zh>{then}</Zh></small></h2>{table(no)}</section> : null}
-      {yes.length ? <section className="bs-part"><h2>{review.know}</h2>{table(yes)}</section> : null}
+      {yes.length ? <section className="bs-part"><h2>{review.know}<small><Zh>{words.pick.known}</Zh></small></h2>{table(yes)}</section> : null}
       <Foot on="over">{next ? <div className="pair"><Btn onClick={leave}>{words.pick.leave}</Btn><Btn kind="primary" data-main onClick={() => replace(`/basics/words/${next}`)}>{words.pick.next}</Btn></div> : <Btn wide kind="primary" data-main onClick={leave}>{words.pick.leave}</Btn>}</Foot>
     </div>
   );
