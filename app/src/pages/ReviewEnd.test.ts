@@ -3,7 +3,7 @@ import { expect, it } from 'vitest';
 import { review as words } from '../copy';
 import { begin, drop, ending, step, type Done } from '../review/run';
 import type { Shown } from '../review/show';
-import { isBlank, titleOf, type Went } from './ReviewEnd';
+import { isBlank, missedOf, titleOf, type Went } from './ReviewEnd';
 
 const HOW = { q: 'ear', m: 'say', n: 'word', c: 'talk' } as const;
 /** 对 ／ 错 ／ 三句里选对了 ／ 点了「跳过」 ／ 不方便出声、在心里过了一遍 ／ 点了「不再复习」 */
@@ -40,3 +40,7 @@ it('一组只有一张，点了「不再复习」：照常到练完那页，不�
   expect(title(['q:a', '不再'], ['q:b', '不再'])).toBeNull(); expect(isBlank({ ...run, keys: ['q:a'], out: [] })).toBe(false);
 });
 it('一张都排不出来的，才没有这一页', () => { expect(isBlank(begin([]))).toBe(true); expect(isBlank({ ...begin([]), out: [] })).toBe(true); });
+it('什么都没练成的，列出跳过了哪段、哪几句不再复习：一样只列一回，撤销了的不列', () => {
+  const x = (key: string) => ({ key }) as unknown as Shown, run: Went = { ...begin(['c:t']), at: 1, skipped: true, out: ['q:a'], missed: [x('q:a'), x('c:t'), x('c:t')] }, keys = (xs: Shown[]) => xs.map((y) => y.key);
+  const { skipped, out } = missedOf(run); expect([keys(skipped), keys(out)]).toEqual([['c:t'], ['q:a']]); expect(missedOf(begin(['q:a']))).toEqual({ skipped: [], out: [] });
+});

@@ -1,26 +1,30 @@
 /**
- * 复习 /review。上面一张卡说今天的事（review/today.ts，docs/裁决.md 110）；下面是他自己的本子，分两块，都按事分：
+ * 复习 /review。上面一张卡说今天的事（review/today.ts，docs/裁决.md 110）；它下面一行去词汇复习（docs/裁决.md 121），学过词的才有；再下面是他自己的本子，分两块，都按事分：
  *   没过来的几句（没听懂、没答对、没说出来；自己也收藏了的，带书签）：今天的还没做，收成一行「要复习的句子」，不把答案摆在题下面，已经答对的先不出；做完了、没到日子，都摊开。
  *   收藏的（有书签）：摊开。今天这一组正要考的几句先不出，答过了就回来。
  * 日文中文都写着。想考自己的，按右上角的眼睛把日文盖上，只剩中文。?add=日文 直接打开「加一条」
  */
 import { useEffect, useMemo, useState } from 'react';
-import { Bookmark, ChevronDown, Eye, EyeOff, Plus, Volume2 } from 'lucide-react';
+import { Bookmark, ChevronDown, ChevronRight, Eye, EyeOff, Plus, Volume2 } from 'lucide-react';
 import { playOne, rateNow, say, stopAll, useCanSay, usePlaying, useSaying, whyFailed } from '../audio';
 import { common, review as words } from '../copy';
+import { getCourse, type CourseWord } from '../course';
 import { headOf } from '../engine';
 import { dayNo } from '../engine/day';
+import { FLAGS } from '../flags';
 import { playHands } from '../play/open';
 import { groupOf, todayKeys, todayOf, type Today } from '../review';
 import { idOf, noteOf, topicOf } from '../review/cards';
 import { plainFace, rubyOf } from '../review/face';
 import { heapsIn, homeTab, itemsIn, lastHeard, tabsOf, type Heap, type Item, type Tab } from '../review/list';
 import { voiceAt, type Voice } from '../review/show';
+import { wordsDue } from '../review/words';
 import { go, replace, usePath } from '../router';
 import { Wave } from '../steps/Bits';
 import { getLearn, useLearn } from '../store';
+import { useBase, type Base } from '../store/base';
 import type { Learn } from '../types';
-import { Btn, IconBtn, Ja, Pix, Seg, toast, Zh } from '../ui';
+import { Btn, IconBtn, Ja, Link, Pix, Seg, toast, Zh } from '../ui';
 import { useSettle } from '../ui/settle';
 import { nameAt } from '../world';
 import { thing } from '../world/things';
@@ -59,7 +63,7 @@ const titleOf = (h: Pick<Heap, 'scene' | 'unit'>) => (h.scene === null ? words.m
 
 export default function Review() {
   const path = usePath(), learn = useLearn(), day = useDay(), query = new URLSearchParams(path.split('?')[1] ?? ''), items = useMemo(() => itemsIn(learn), [learn, day]); // eslint-disable-line react-hooks/exhaustive-deps
-  const today = useMemo(() => todayOf(learn, Date.now()), [learn, day]), hands = useMemo(() => handsOf(learn).length > 0, [learn, day]), due = today.state === 'due'; // eslint-disable-line react-hooks/exhaustive-deps
+  const today = useMemo(() => todayOf(learn, Date.now()), [learn, day]), talk = useMemo(() => (today.talk ? talkOf(learn) : null), [today, learn]), hands = useMemo(() => handsOf(learn).length > 0, [learn, day]), due = today.state === 'due'; // eslint-disable-line react-hooks/exhaustive-deps
   const [open, setOpen] = useState<{ key: string; line?: string } | null>(null), [add, setAdd] = useState<string | null>(() => query.get('add')), [eye, setEye] = useKept('rvEye', true), [want, setTab] = useKept<Tab | null>('rvTab', null);
   /** 收着的那一行，哪天点开的：过了一天，又收着 */
   const [peek, setPeek] = useKept<number | null>('rvPeek', null), shown = !due || peek === day;
@@ -70,8 +74,10 @@ export default function Review() {
   return (
     <main className="page">
       <header className="rv-top"><h1>{words.title}</h1>{(lost.length && shown) || (kept.length && tab !== 'talk') ? <IconBtn up label={words.eye} aria-pressed={eye} onClick={() => setEye(!eye)}>{eye ? <Eye size={22} /> : <EyeOff size={22} />}</IconBtn> : null}<IconBtn up label={words.add} onClick={() => setAdd('')}><Plus size={22} /></IconBtn></header>
+      {!items.length && none ? <WordRow day={day} /> : null}
       {!items.length && none ? <div className="rv-none"><Pix name="wen-read" size={150} /><p className="rv-empty">{words.empty}</p>{last ? <LastTalk id={last} /> : <Btn kind="primary" big onClick={() => go('/')}>{words.listen}</Btn>}</div> : <>
-        {none ? null : <TodayCard today={today} hands={hands} />}
+        {none ? null : <TodayCard today={today} talk={talk} hands={hands} />}
+        <WordRow day={day} />
         {lost.length ? <section>
           {due ? <h2 className="box rv-fold"><button type="button" aria-expanded={shown} onClick={() => setPeek(shown ? null : day)}>{words.today.fold}<ChevronDown size={20} aria-hidden="true" /></button></h2> : null}
           {shown ? <Heaps id="lost" items={lost} tab="line" eye={eye} onOpen={onOpen} /> : null}
@@ -84,21 +90,34 @@ export default function Review() {
         </section> : null}
       </>}
       {add !== null ? <ReviewAdd ja={add} onClose={() => setAdd(null)} onOpen={(k) => { setAdd(null); setOpen({ key: k }); }} /> : null}
-      {open ? <ReviewItem key={`${open.key} ${open.line}`} id={open.key} line={open.line} onClose={() => setOpen(null)} /> : null}
+      {open ? <ReviewItem key={`${open.key} ${open.line}`} id={open.key} line={open.line} onClose={() => setOpen(null)} onOpen={(key) => setOpen({ key })} /> : null}
     </main>
   );
 }
 
-/** 今天的事，一次一种：今天几句 ／ 做完了，下次哪天 ／ 没到日子，哪天复习。只有今天真有要复习的，按钮才是绿的 */
-function TodayCard({ today: { state, n, next }, hands }: { today: Today; hands: boolean }) {
-  const t = words.today, when = next === undefined ? null : t.next(next), due = state === 'due', title = due ? t.due(n) : state === 'done' ? t.done : when;
+/** 今天那一组里要接的一段，叫什么 */
+const talkOf = (l: Learn): string | null => { const k = todayKeys(l, Date.now()).find((x) => x[0] === 'c'), h = k ? headOf(idOf(k)) : undefined; return h ? h.s ?? h.title : null; };
+/** 今天的事，一次一种：今天几句 ／ 做完了，下次哪天 ／ 没到日子，哪天复习。只有今天真有要复习的，按钮才是绿的。那段对话不算在「几句」里，另写一行是哪段；只剩它的时候，它就是标题 */
+function TodayCard({ today: { state, lines, next }, talk, hands }: { today: Today; talk: string | null; hands: boolean }) {
+  const t = words.today, when = next === undefined ? null : t.next(next), due = state === 'due', also = talk ? `${words.tabs.talk}：${talk}` : words.tabs.talk, title = due ? (lines ? t.due(lines) : also) : state === 'done' ? t.done : when, small = due ? (lines && talk ? also : null) : state === 'done' ? when : null;
   return (
     <section className="box rv-start" {...useSettle(state)}><Pix name="wen-read" size={104} /><div>
-      {title ? <div className="rv-today"><h2><Zh>{title}</Zh></h2>{state === 'done' && when ? <p>{when}</p> : null}</div> : null}
+      {title ? <div className="rv-today"><h2><Zh>{title}</Zh></h2>{small ? <p><Zh>{small}</Zh></p> : null}</div> : null}
       <Btn kind={due ? 'primary' : 'secondary'} big wide onClick={() => go(due ? '/review/go' : '/review/go?more=1')}>{due ? words.start : state === 'done' ? common.names.again : t.early}</Btn>
       {hands ? <Btn wide onClick={() => playHands(handsOf(getLearn()))}><Pix name="headphones" size={28} />{words.hands}</Btn> : null}
     </div></section>
   );
+}
+
+/** 在学词没有：听过、说过的词，或者小节里换着说过的句子。只筛过、还没学的不算，等它到了日子再说 */
+const learning = (b: Base): boolean => Object.values(b.words).some((m) => !m.off && !!(m.ear ?? m.say)) || Object.keys(b.says).length > 0;
+/** 词汇复习：跟句子的分开排、分开练，所以单独一行，不是绿键。有到日子的才说几个；放不出声的不数进去，点进去也不出（basics/Go.tsx）。词还没读出来，先只有名字 */
+function WordRow({ day }: { day: number }) {
+  const b = useBase(), can = useCanSay(), any = FLAGS.basics && Object.keys(b.words).length + Object.keys(b.says).length > 0, [all, setAll] = useState<Record<string, CourseWord> | null>(null);
+  useEffect(() => { if (!any || all) return; let on = true; getCourse().then((c) => { if (on) setAll(c.words); }, () => {}); return () => { on = false; }; }, [any, all]);
+  const n = useMemo(() => (all ? wordsDue(b, all, Date.now()).filter((x) => x.line || x.lane === 'say' || !!all[x.id]?.recording || can).length : null), [b, all, can, day]); // eslint-disable-line react-hooks/exhaustive-deps
+  if (!any || !(n || learning(b))) return null;
+  return <Link className="box li rv-vocab" to="/basics/go"><Pix name="notebook" size={40} /><span className="grow"><b>{common.names.wordReview}</b>{n === null ? null : <small><Zh>{n ? words.vocab.due(n) : words.vocab.none}</Zh></small>}</span><ChevronRight size={20} aria-hidden="true" /></Link>;
 }
 
 /** 一块里的几件事，一件一堆，名字点了收起、打开。id 分得开两块：同一件事两块里都有，各开各的 */

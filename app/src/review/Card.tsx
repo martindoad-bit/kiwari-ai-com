@@ -91,8 +91,8 @@ function homeOf(x: Shown, p: Voice, at = x.at): Home | null {
   const lines: Line[] = []; lines[v] = { ...p, speaker: '', isMe: false }; return { clip: { id: x.ask, title: '', use: 'main', scene: '', note: null, lines, track: null, lv: 2, pace: 0, noise: 0, point: '' }, line: v };
 }
 /** 一句：谁说的、声波或者字。点一下再放；字出来了，词能点 */
-function Bubble({ x, p, k, me, at, open, on: lit, bare, tag, ear, children, onTap }: { x: Shown; p: Voice; k: string; me?: boolean; at?: number; /** 字出来了 */ open: boolean; /** 点亮哪一截 */ on?: Word['on']; /** 只有日文，不标读音，也不能点：还没揭开 */ bare?: boolean; /** 上面一行小字 */ tag?: string; ear: Horn; children?: ReactNode; onTap?: () => void }) {
-  const on = ear.on(k), can = ear.can(p), { kana } = useLearn().prefs, [spot, setSpot] = useState<Spot | null>(null), [ask, setAsk] = useState<WordAsk | null>(null), home = useMemo(() => (open && !bare ? homeOf(x, p, at) : null), [x, p, at, open, bare]), hear = onTap ?? (() => void ear.play(k, p, { me })), see = useSee<HTMLDivElement>(open && !bare && !me);
+function Bubble({ x, p, k, me, at, open, on: lit, bare, tag, ear, children, onTap }: { x: Shown; p: Voice; k: string; me?: boolean; at?: number; /** 字出来了 */ open: boolean; /** 点亮哪一截 */ on?: Word['on']; /** 只有日文，不标读音，也不能点：还没揭开 */ bare?: boolean; /** 上面一行小字。没写、又没有录音的：手机念的 */ tag?: string; ear: Horn; children?: ReactNode; onTap?: () => void }) {
+  const on = ear.on(k), can = ear.can(p), by = tag ?? (can && !p.recording ? common.sound.phone : undefined), { kana } = useLearn().prefs, [spot, setSpot] = useState<Spot | null>(null), [ask, setAsk] = useState<WordAsk | null>(null), home = useMemo(() => (open && !bare ? homeOf(x, p, at) : null), [x, p, at, open, bare]), hear = onTap ?? (() => void ear.play(k, p, { me })), see = useSee<HTMLDivElement>(open && !bare && !me);
   return (
     <div className={cx('rg-line', me && 'me')} ref={see}>
       <Who x={x} me={me} at={at} />
@@ -100,7 +100,7 @@ function Bubble({ x, p, k, me, at, open, on: lit, bare, tag, ear, children, onTa
         {/* 用 div 不用 button：字要能选中，词要能点 */}
         <div role="button" tabIndex={0} className="wk-say" aria-label={open ? undefined : common.replay} aria-disabled={!can || undefined} onClick={(e) => { if (can && !picking(e)) hear(); }} onKeyDown={(e) => { if (can && e.target === e.currentTarget && e.key === 'Enter') { e.preventDefault(); hear(); } }}>
           {can ? <span className="wk-horn" aria-hidden="true"><Volume2 size={24} /></span> : null}
-          <span className={cx('wk-tx', lit && 'rg-hl', (bare || !home) && 'still')}>{tag ? <small className="wk-soft">{tag}</small> : null}{open ? <><Tap line={p} kana={kana && !bare} still={!home} on={spot ?? lit} onPick={(s) => { ear.stop(); setSpot(s); }} />{p.zh && !bare ? <span className="zh"><Zh>{p.zh}</Zh></span> : null}</> : <Wave ja={p.ja} on={on} />}</span>
+          <span className={cx('wk-tx', lit && 'rg-hl', (bare || !home) && 'still')}>{by ? <small className="wk-soft">{by}</small> : null}{open ? <><Tap line={p} kana={kana && !bare} still={!home} on={spot ?? lit} onPick={(s) => { ear.stop(); setSpot(s); }} />{p.zh && !bare ? <span className="zh"><Zh>{p.zh}</Zh></span> : null}{/* 没有录音，这台手机又念不了：说一声怎么办 */}{can ? null : <small className="rg-mute"><Zh>{common.sound.none}</Zh></small>}</> : <Wave ja={p.ja} on={on} />}</span>
         </div>
         {children}
       </div>
@@ -212,13 +212,13 @@ function Choose({ x, was, last, onAnswer, onNext, link }: Of<Which>) {
 }
 
 /* ---------- 说 ---------- */
-/** 圈走完停在那儿，等他点：点圈、点底下的「听听怎么说」都行 */
+/** 圈走完停在那儿，等他点：点圈、点底下的「听听怎么说」都行。中文下面写着「用日语怎么说？」：光有「轮到你」和一句中文，不知道是要翻、要答还是要念 */
 function Ring({ secs, round, going, grave, quiet, children, onTap }: { secs: number; round: number; going: boolean; grave: boolean; quiet: boolean; children: ReactNode; onTap(): void }) {
   return (
     <button type="button" className={cx('wk-turn rg-turn', !going && 'them')} disabled={!going} aria-label={words.model} onClick={onTap}>
       {going ? <i key={round} className="push" style={{ '--ms': `${secs * 1000}ms` } as object} aria-hidden="true" /> : null}
       <span className="wk-ring" aria-hidden="true">{grave ? <MessageCircle size={32} /> : <Pix name="huahua-speak" size={54} />}</span>
-      <span className="p"><small style={{ visibility: going ? undefined : 'hidden' }}>{quiet ? words.think : words.you}</small>{children}</span>
+      <span className="p"><small style={{ visibility: going ? undefined : 'hidden' }}>{quiet ? words.think : words.you}</small>{children}<small className="rg-how"><Zh>{play.turn.pick}</Zh></small></span>
     </button>
   );
 }

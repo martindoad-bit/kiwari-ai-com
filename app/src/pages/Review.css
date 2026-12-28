@@ -3,6 +3,8 @@
 .rv-start{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:12px 14px;padding:14px 16px 18px 12px} .rv-start>div{display:flex;flex-direction:column;gap:14px}
 .rv-start .btn{padding:0 8px;white-space:nowrap} @media(max-width:374px){.rv-start{padding-inline:8px 14px;column-gap:10px} .rv-start>.pix{width:80px;height:80px}}
 .rv-today h2{font-size:calc(20px*min(var(--fz),1.24));font-weight:700;line-height:1.35} .rv-today p{margin-top:2px;font-size:calc(15px*var(--fz));line-height:1.45;color:var(--muted)}
+/* 词汇复习：名字在左，几个在右；字大了、屏幕窄，几个换到名字下面 */
+.box.rv-vocab{margin-top:14px;min-height:62px;border:2px solid var(--wood)} .rv-vocab>.grow{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:0 12px} .rv-vocab b{white-space:nowrap} .rv-vocab small{font-size:calc(14.5px*var(--fz));line-height:1.45;color:var(--muted)} .rv-vocab>svg{flex:none;color:var(--muted)} .rv-vocab+.rv-none{padding-top:clamp(12px,5dvh,50px)}
 /* 今天的还没做：没过来的几句收成这一行 */
 .rv-fold{margin-top:18px} .rv-fold button{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;min-height:54px;padding:8px 16px;text-align:left;font-size:calc(17px*var(--fz));font-weight:700;line-height:1.4} .rv-fold svg{flex:none;color:var(--muted);transition:transform .16s} .rv-fold [aria-expanded=true] svg{transform:rotate(180deg)}
 .rv-name{margin:26px 6px 0;font-size:calc(19px*min(var(--fz),1.24));font-weight:700;line-height:1.4}
@@ -32,3 +34,8 @@
 .rv-item textarea:focus,.rv-add textarea:focus{outline:2px solid var(--accent);outline-offset:0} .rv-ask{padding:10px 14px;border-radius:14px;background:var(--soft);font-size:calc(15px*var(--fz));line-height:1.6;white-space:pre-wrap;overflow-wrap:anywhere} .rv-ask i{display:block;font-style:normal;font-size:calc(14px*var(--fz));color:var(--muted)}
 .rv-add{display:flex;flex-direction:column;gap:16px;padding:4px 0 6px} .rv-add label b{display:block;margin:0 2px 6px;font-size:calc(15px*var(--fz));font-weight:700} .rv-add textarea.big{font-size:calc(21px*min(var(--fz),1.16));font-weight:600}
 @media(min-width:781px){.rv-start{padding:20px 26px 24px 20px} .rv-start>div{max-width:360px}}
+.rv-add form{display:flex;flex-direction:column;gap:16px} .rv-add small{display:block;margin:6px 2px 0} .rv-add :is(.box,.hw){box-shadow:none} .rv-add .box.li{border:2px solid var(--wood)} .rv-add .li b{font-size:calc(17px*var(--fz))} .rv-add .li>svg{flex:none;color:var(--muted)}
+/* 弹层里没有搜索框：名字贴在「手动添加」那一条下面 */
+.rv-add .hw-head{top:46px}
+/* 没有录音、手机念的一句 */
+.rv-said .rv-row{padding-right:14px} .rv-said .rv-text{padding:9px 0 10px} .rv-said .rv-text:first-child{padding-left:16px} .rv-said small{font-size:calc(14px*var(--fz));font-weight:700;color:var(--accent)} .rv-said small.zh{font-size:calc(15px*var(--fz));font-weight:400;color:var(--muted)} .rv-mute{padding:0 16px 12px;font-size:calc(14.5px*var(--fz));line-height:1.55;color:var(--muted)} .rv-item>.rg-link{align-self:flex-start;margin:-6px 0}
