@@ -53,7 +53,7 @@ try {
   fs.symlinkSync(fs.realpathSync(path.join(ROOT, 'node_modules')), path.join(app, 'node_modules'));
   fs.mkdirSync(path.join(app, 'site'), { recursive: true });
   for (const d of ['content', 'audio', 'art', 'mark.svg', 'apple-touch-icon.png', 'manifest.webmanifest', 'pwa-192.png', 'pwa-512.png']) fs.symlinkSync(d === 'audio' ? path.join(TOP, d) : path.join(tmp, d), path.join(app, 'site', d));
-  const set = new Set(want), why = new Map(); let verdict = '', note = '';
+  const set = new Set(want), why = new Map(); let verdict = '', note = '', keep = [];
   for (let round = 0; round < 12; round++) {
     revert(tmp, set);
     // 退了素材，生成的内容要照着重新生成，不然退回去的稿和手上的内容对不上
@@ -65,12 +65,15 @@ try {
       const out = path.join(tmp, 'vitest.json'); run('npx', ['vitest', 'run', '--exclude', 'src/systems.test.ts', '--testTimeout=30000', '--reporter=json', `--outputFile=${out}`], app);
       const res = fs.existsSync(out) ? JSON.parse(fs.readFileSync(out, 'utf8')) : { testResults: [], success: false }, stuck = [];
       for (const t of res.testResults.filter((t) => t.status !== 'passed')) { const f = path.relative(app, t.name).replace(/\\/g, '/'), s = homeOf(f)?.name; if (s && !set.has(s) && s !== '生成的') { more.add(s); if (!why.has(s)) why.set(s, `${f} 不过`); } else stuck.push(f); }
+      // 不过的只是一起退回去的老测试，里头写死了当时的数（内容后来多了）：换成现在这份测试再跑，过了就算能退，记下要留哪几条
+      if (!more.size && stuck.length && stuck.every((f) => /\.test\.tsx?$/.test(f)) && !keep.length) { const again = stuck.filter((f) => run('git', ['checkout', 'HEAD', '--', PRE + '/' + f], tmp).status === 0); if (again.length === stuck.length && run('npx', ['vitest', 'run', '--testTimeout=60000', ...stuck], app).status === 0) { keep = stuck; verdict = 'ok'; break; } }
       if (!more.size) { verdict = stuck.length || !res.success ? `退不了：退完以后这些检查不过 ${stuck.join('、') || '（测试没跑起来）'}` : 'ok'; break; }
     } else if (!more.size) { verdict = `退不了：退完以后类型检查不过\n${(tsc.stdout + tsc.stderr).split('\n').slice(0, 6).join('\n')}`; break; }
     for (const s of more) set.add(s);
   }
   const extra = [...set].filter((s) => !want.includes(s));
   if (note) console.log(note);
+  if (keep.length) console.log(`（退的时候，这几条测试留现在的，别退：git checkout HEAD -- ${keep.join(' ')}。老的那份写死了当时的数）`);
   if (verdict === 'ok' && !extra.length) console.log(`【${want.join('、')}】能单独退回 ${name}：退完类型和测试都过。真的退：node tools/back.mjs ${want.join(',')} --do`);
   else if (verdict === 'ok') { console.log(`【${want.join('、')}】不能单独退，要带着：${extra.join('、')}`); for (const s of extra) console.log(`  ${s}：${why.get(s)}`); console.log(`一起退：node tools/back.mjs ${[...set].join(',')} --do`); }
   else { console.log(`【${want.join('、')}】${verdict || '退不了：试了 12 轮还在牵连别的系统'}`); process.exitCode = 1; }
