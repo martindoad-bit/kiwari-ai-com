@@ -3,6 +3,7 @@
 //   tools/words-fix.json  切词切错的：碰到这个写法就整截换成对的词（空字符串＝不让点）；补写的词
 //   words-fix.json 的 gaps、tools/tok-light.json  前面都没管到的空档，才轮到它们：ございます、する、数字后面的「後」「行き」
 //   tools/words.json    词典：词 → {read, zh, note?} ／ {skip:true}
+//   tools/course/words.json  课程要学的词：只看有哪几个，读音、中文还是用词典的
 //   tools/says.json     说法表：[{id, ja, alt?, zh, note, ex?, re, mark?, heard?: 1 几乎都是店员、职员在说}]
 //   tools/picks.json    每段值得记的：段落编号 → [{line, ja, base, zh, why}]
 //   tools/line-ask.json、line-reply.json  对方这句在问哪件事、你这句在答哪件事：「段落编号/第几句」→ 问题编号（两件事写成数组，主要的在前）
@@ -14,12 +15,15 @@ const ROOT = path.resolve(import.meta.dirname, '..');
 const read = (n, or) => { const p = path.join(ROOT, 'tools', n); return fs.existsSync(p) ? JSON.parse(fs.readFileSync(p, 'utf8')) : or; };
 const FIX = read('words-fix.json', { spans: [], words: {} });
 const LIGHT = read('tok-light.json', {}), TOK = read('tok.json', {}), WORDS = { ...read('words.json', {}), ...FIX.words }, SAYS = read('says.json', []), PICKS = read('picks.json', {}), SPEAKERS = read('speakers.json', {});
+const COURSE = read('course/words.json', { words: {} }).words;
 const RUBY = read('ruby-lines.json', {}), kinds = new Map();
 for (const r of Object.values(RUBY)) for (const m of r.matchAll(/\{([^{}|]*\d[^{}|]*)\|([^{}|]+)\}/g)) kinds.set(m[1], (kinds.get(m[1]) ?? new Set()).add(m[2]));
 const KATA = (s) => s.replace(/[ァ-ヶ]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 0x60));
 const bare = (s) => KATA(s).replace(/[〜~（）()\s、。？！?!…]/g, '');
 const rules = SAYS.map((s) => ({ id: s.id, ja: s.ja, mark: s.mark !== false, re: new RegExp(s.re, 'gu'), names: [s.ja, ...(s.alt ?? [])].map(bare) }));
 const fixes = FIX.spans.map(([re, id]) => [new RegExp(re, 'gu'), id]), gaps = (FIX.gaps ?? []).map(([re, id]) => [new RegExp(re, 'gu'), id]);
+/** 早就放出去的词条，后来的句子带来别的念法（2つ、4、5時間）也不改名：收藏、复习里存着这个键 */
+const KEPT = { '2（に）': '2', '4（よん）': '4' };
 /** 前面的规则已经改过这一截 */
 const done = (w, s, e) => w.some((t) => t.fixed && t[0] < e && s < t[1]);
 /** 一句里的词和说法，同样的句子只算一次 */
@@ -32,7 +36,8 @@ export function marks(ja) {
     if (!x[0] || w.some((t) => t[0] === s && t[1] === e && t[2] === id) || done(w, s, e)) continue;
     w = w.filter(([a, b]) => b <= s || a >= e); const t = [s, e, id]; t.fixed = true; w.push(t);
   }
-  for (const [s, e, id, word] of numbersIn(RUBY[ja] ?? '', (b) => kinds.get(b)?.size > 1)) {
+  for (const [s, e, key, word] of numbersIn(RUBY[ja] ?? '', (b) => kinds.get(b)?.size > 1)) {
+    const id = KEPT[key] ?? key;
     // 跟别的词重叠：比它短、整个在里面的换掉（「1か月分」里的「分」），别的让着
     const hit = w.filter((t) => t[0] < e && s < t[1] && t[2] && WORDS[t[2]] && !WORDS[t[2]].skip);
     if (hit.some((t) => t[0] < s || t[1] > e || (t[0] === s && t[1] === e))) continue;
@@ -104,6 +109,7 @@ export function writeStudy(dir, clips) {
     });
   }
   for (const k of Object.keys(TOK)) for (const [, , id] of marks(k).w) used.add(id);
+  for (const k of Object.keys(COURSE)) used.add(k); // 课程要学的词，对话里没出现过的也带上：他自己加的句子、搜索查得到
   const words = Object.fromEntries(Object.entries(WORDS).filter(([k, v]) => !v.skip && used.has(k)).map(([k, v]) => [k, { read: v.read, zh: v.zh, ...(v.note ? { note: v.note } : {}) }]));
   const says = Object.fromEntries(SAYS.map((s) => [s.id, { ja: s.ja, zh: s.zh, note: s.note, ...(s.ex ? { ex: s.ex } : {}), ...(s.heard ? { heard: 1 } : {}) }]));
   // 只出现一次的没法「别的对话里也有」，不用带

@@ -18,6 +18,7 @@
 用法：
   python3 tools/ruby.py                  在全部内容上试，报告成功率
   python3 tools/ruby.py --write 文件     把 tools/kana.json 里的每一句标好，写成 {日文: 标好的} 的 json（之后接构建用）
+  python3 tools/ruby.py --add 文件       同上，只加文件里还没有的句子，老的一句不动（有几句是手改过的）
   python3 tools/ruby.py --odd            列出拿不准的，给人看
   python3 tools/ruby.py 日文 假名        看一句
 """
@@ -161,7 +162,7 @@ def tokens(ja):
 LETTER = dict(zip('ABCDEFGHIJKLMNOPQRSTUVWXYZ', 'えー びー しー でぃー いー えふ じー えいち あい じぇー けー える えむ えぬ おー ぴー きゅー あーる えす てぃー ゆー ぶい だぶりゅー えっくす わい ぜっと'.split()))
 NAME = {'LINE': 'らいん', 'Suica': 'すいか', 'PayPay': 'ぺいぺい', 'PASMO': 'ぱすも', 'Zoom': 'ずーむ', 'SIM': 'しむ', 'VISA': 'びざ', 'Visa': 'びざ', 'Wi-Fi': 'わいふぁい', '%': 'ぱーせんと', '％': 'ぱーせんと'}
 # 词典挑得不对、或者接在数字后面会断错的
-FORCE = {'薬局': 'やっきょく'}                                      # 分词切错的词（当薬・局）
+FORCE = {'薬局': 'やっきょく', '部屋': 'へや'}                      # 分词切错的词（当薬・局、1部・屋）
 ALSO = {'万': ('まん',), '億': ('おく',), '円': ('えん',), '千': ('せん', 'ぜん'), '入': ('い', 'はい'), '開': ('ひら', 'あ'), '日': ('にち', 'ひ'), '時': ('じ',), '分': ('ふん', 'ぶん', 'わ'), '人': ('にん', 'ひと'), '行': ('い', 'ゆ', 'おこな')}
 def pieces(ja):
     """每个要读的段里有哪几个词：{起点: [(原文, 几种可能的读音)]}"""
@@ -192,7 +193,7 @@ def pieces(ja):
     return out
 
 NUM = re.compile('[0-9]|[一二三四五六七八九十百]+$')
-COUNT = re.compile('[万億千円時分番階枚人名個本回月日年歳才度話号冊杯件台点割泊秒通箱皿桁組膳％%]|時間|時半|分間|日間|年間|週間|番線|号室|号車|人前|人分|文字|丁目|円分')
+COUNT = re.compile('[万億千円時分番階枚人名個本回月日年歳才度話号冊杯件台点割泊秒通箱皿桁組膳％%]|時間|時半|分間|日間|年間|週間|番線|号室|号車|人前|人分|文字|丁目|円分|部屋')
 def split(ps, read):
     """一段要读的 → [(原文, 读音)]。切不准就整块"""
     whole = [(''.join(x for x, _ in ps), read)]
@@ -287,10 +288,14 @@ def main(args):
         seen = set()
         for o in odd:
             if o[2:] not in seen: seen.add(o[2:]); print('　'.join(o))
-    if '--write' in args:
-        kana = json.load(open(os.path.join(ROOT, 'tools/kana.json'), encoding='utf-8'))
-        out = {ja: m for ja, k in kana.items() if (m := ruby(ja, k)) and m != ja}
+    how = next((a for a in ('--write', '--add') if a in args), None)
+    if how:
+        kana = json.load(open(os.path.join(ROOT, 'tools/kana.json'), encoding='utf-8')); p = args[args.index(how) + 1]
+        old = json.load(open(p, encoding='utf-8')) if how == '--add' else {}
+        out = {ja: m for ja, k in kana.items() if ja not in old and (m := ruby(ja, k)) and m != ja}
         print(f'kana.json {len(kana)} 句，标好 {len(out)} 句，不用标 {sum(ruby(j, k) == j for j, k in kana.items())} 句，对不上 {sum(ruby(j, k) is None for j, k in kana.items())} 句')
-        p = args[args.index('--write') + 1]; json.dump(out, open(p, 'w', encoding='utf-8'), ensure_ascii=False, indent=0); print('写好了', p)
+        for j, k in kana.items():
+            if ruby(j, k) is None and j not in old: print('对不上：', j, k)
+        json.dump({**old, **out}, open(p, 'w', encoding='utf-8'), ensure_ascii=False, indent=0); print('写好了', p)
 
 if __name__ == '__main__': main(sys.argv[1:])

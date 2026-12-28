@@ -8,7 +8,8 @@
   2. 数字＋量词  NUM / COUNTERS，自己算，不靠分词器
   3. 其余交给 pyopenjtalk 分词，只取汉字部分的读音；原文是假名的照抄（所以 は、へ、を、长音都不会变）
 用法：
-  python3 tools/kana.py                 生成 tools/kana.json
+  python3 tools/kana.py                 生成 tools/kana.json（手改过的几句会被冲掉，跑完先看 git diff）
+  python3 tools/kana.py --long          只把 long-new.json 里新的句子加进来，老的一句不动。读音用写稿的人给的，脚本切的只拿来对，对不上的列出来
   python3 tools/kana.py 句子            看一句的读法
   python3 tools/test_kana.py            跑测试
 """
@@ -292,7 +293,19 @@ FIXED = {
     '「王様」の「王」と書いて、ワンと読みます。': '「おうさま」の「おう」とかいて、わんとよみます。',
     'ありがとうございます。お部屋は5階の503です。': 'ありがとうございます。おへやはごかいのごーまるさんです。',
     '燃えるのは月・木ね。': 'もえるのはげつ・もくね。',
+    # 稿里少写了一个「お」（14.L51/10）
+    '明日のお昼ですね。では、メールでお送りしてもよろしいでしょうか？': 'あしたのおひるですね。では、めーるでおおくりしてもよろしいでしょうか？',
 }
+def long_lines():
+    """新写的长对话：读音是写稿的人给的（跟别处一样写成平假名），配音也照它念"""
+    return [(f"{c['id']}/{i}", l['ja'], FIXED.get(l['ja']) or hira(l['kana'])) for c in json.load(open(os.path.join(ROOT, 'tools/long-new.json'), encoding='utf-8')) for i, l in enumerate(c['lines'])]
+def add_long():
+    p = os.path.join(ROOT, 'tools/kana.json'); out = json.load(open(p, encoding='utf-8'));
+    for at, ja, k in long_lines():
+        if out.setdefault(ja, k) != k: print('同一句两种读法：', at, ja, '｜', out[ja], '｜', k)
+        elif (auto := hira(kana(ja))) != k: print('跟脚本切的不一样：', at, ja, '｜稿', k, '｜脚本', auto)
+        if re.search('[一-龥々ァ-ヴ0-9A-Za-z]', k): print('没标干净：', at, k)
+    json.dump(out, open(p, 'w', encoding='utf-8'), ensure_ascii=False, indent=0); print(len(out), '句')
 def phrases(root):
     """所有要标假名的句子：(出处, 词条)。自测的中文选项（zh 和 ja 一样）跳过。"""
     for f in sorted(glob.glob(os.path.join(root, '*.json'))):
@@ -314,10 +327,12 @@ def build():
         k = FIXED.get(p['ja']) or kana(p.get('tts') or p['ja'])
         if out.setdefault(p['ja'], k) != k: print('同一句两种读法：', p['ja'], '｜', src[p['ja']], out[p['ja']], '｜', i, k)
         src.setdefault(p['ja'], i)
+    for i, ja, k in long_lines(): out.setdefault(ja, k)
     bad = [(j, k) for j, k in out.items() if re.search('[一-龥々ァ-ヴ0-9]', k)]
     for b in bad: print('没标干净：', *b)
     json.dump(out, open(os.path.join(ROOT, 'tools/kana.json'), 'w', encoding='utf-8'), ensure_ascii=False, indent=0)
     print(len(out), '句')
 if __name__ == '__main__':
-    if sys.argv[1:]: print('\n'.join(kana(t) for t in sys.argv[1:]))
+    if sys.argv[1:] == ['--long']: add_long()
+    elif sys.argv[1:]: print('\n'.join(kana(t) for t in sys.argv[1:]))
     else: build()
