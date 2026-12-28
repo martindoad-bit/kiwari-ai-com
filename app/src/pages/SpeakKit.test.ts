@@ -34,6 +34,12 @@ describe('看中文说', () => {
     expect(ids(base(), [A, lesson('1-02', 'あ。', 'い')])).toHaveLength(4);
     const mute = { id: '1-04', say: [say('な'), say('に', 'に.mp3')] }; expect(ids(base(), [mute])).toEqual(['1-04/1']); expect(ids(base(), [mute], 'x', true)).toHaveLength(2); expect(ids(base(), [{ id: '1-04', say: [say('な')] }])).toEqual(['1-04/0']);
   });
+  it('到日子的先来，全来，照给的先后；不够一轮才拿别的补；读不到的跳过去', () => {
+    const due = ['1-03/1', '1-01/2', '1-02/0', '1-03/3', '1-01/0', '9-99/0'], xs = swapsFrom(base(), [A, B, C], 'x', false, due).map((x) => x.id); expect(xs).toHaveLength(SIZE); expect(xs).toEqual(expect.arrayContaining(due.slice(0, 5)));
+    const many = [A, B, C].flatMap((l) => l.say.map((_, i) => `${l.id}/${i}`)); for (const s of ['a', 'b']) expect(swapsFrom(base(), [A, B, C], s, false, many).map((x) => x.id).sort()).toEqual(many.slice(0, SIZE).sort());
+    // 今天刚没说出来的不到日子，排在到日子的后面
+    const b = base({ '1-02/3': [[TODAY, false]] }); expect(swapsFrom(b, [A, B, C], 'x', false, many.filter((x) => x !== '1-02/3')).map((x) => x.id)).not.toContain('1-02/3');
+  });
   it('以前哪天没说出来、今天还没说的，才算「上次没说出来」', () => {
     const f = (...ts: [number, boolean][]) => unsaidBefore(base({ k: ts }), 'k', TODAY);
     expect(f([TODAY - 2, false])).toBe(true); expect(f([TODAY - 2, false], [TODAY - 1, true])).toBe(false); expect(f([TODAY, false])).toBe(false); expect(unsaidBefore(base(), 'k', TODAY)).toBe(false);

@@ -16,13 +16,13 @@ export interface Swap { id: string; p: Phrase }
 /** 上次没说出来的，一轮最多先来这么多：剩下的位子给别的，不然每轮都是那几句 */
 const MISSED = 4;
 /**
- * 学过的几节打乱了，挑一轮：上次没说出来的先，再是没说过的，再是最久没说的。同一节的隔开，一字不差的只来一句。
+ * 挑一轮：到日子的先（due，照它的先后；小节的整句只在这儿复习，docs/裁决.md 121）。不够一轮，学过的几节打乱了补：上次没说出来的，再是没说过的，再是最久没说的。同一节的隔开，一字不差的只来一句。
  * can：手机念得出日语。没有录音、手机又念不出来的不出；全都这样，就照出，看字
  */
-export function swapsFrom(b: Base, lessons: Pick<Lesson, 'id' | 'say'>[], seed: string, can = false, n = SIZE): Swap[] {
+export function swapsFrom(b: Base, lessons: Pick<Lesson, 'id' | 'say'>[], seed: string, can = false, due: string[] = [], n = SIZE): Swap[] {
   const all = lessons.flatMap((l) => l.say.map((p, i): Swap => ({ id: `${l.id}/${i}`, p }))), loud = all.filter((x) => x.p.recording || can), last = (x: Swap) => b.says[x.id]?.tried.at(-1);
-  const seen = new Set<string>(), once = shuffle(loud.length ? loud : all, seed).sort((x, y) => (last(x)?.day ?? 0) - (last(y)?.day ?? 0)).filter((x) => !seen.has(bare(x.p.ja)) && seen.add(bare(x.p.ja)));
-  const first = once.filter((x) => last(x)?.ok === false).slice(0, MISSED); return spread([...first, ...once.filter((x) => !first.includes(x))].slice(0, n), (x) => x.id.split('/')[0]);
+  const at = (x: Swap) => { const i = due.indexOf(x.id); return i < 0 ? due.length : i; }, seen = new Set<string>(), once = shuffle(loud.length ? loud : all, seed).sort((x, y) => at(x) - at(y) || (last(x)?.day ?? 0) - (last(y)?.day ?? 0)).filter((x) => !seen.has(bare(x.p.ja)) && seen.add(bare(x.p.ja)));
+  const now = once.filter((x) => due.includes(x.id)), rest = once.filter((x) => !now.includes(x)), first = rest.filter((x) => last(x)?.ok === false).slice(0, MISSED); return spread([...now, ...first, ...rest.filter((x) => !first.includes(x))].slice(0, n), (x) => x.id.split('/')[0]);
 }
 /** 以前哪天没说出来过，今天还没说：说出来了，才写得上「上次没说出来，今天说出来了」 */
 export const unsaidBefore = (b: Base, id: string, today: number): boolean => { const t = b.says[id]?.tried.at(-1); return !!t && !t.ok && t.day < today; };
