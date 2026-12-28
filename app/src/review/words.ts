@@ -1,7 +1,8 @@
 // 【系统：记忆｜核心循环】改用户感觉得到的规矩，先出方案。先读 docs/系统.md。
 /**
  * 词的复习：哪天再来，一轮出哪些，什么算听得出、说得出。跟句子的复习（cards.ts）分开排（docs/裁决.md 121），规矩在 docs/底子与开口.md「词的复习」。
- * 全是纯函数，不碰存取：页面用 updateBase((b) => answerWord(b, …)) 记下来。没变的给回原来那份。
+ * 全是纯函数，不碰存取：页面用 updateBase((b) => answerWord(b, …)) 记下来。
+ * 学课、挑词、答词都记下是几点做的（Base.at）：再答一遍，学到哪不变，几点还是要记。口语里的（answerSay、saidTopic）不算课程，不记；没变的给回原来那份。
  * 存着的只有事实和日子；「筛过的什么时候来」「该不该考说」都是当场算的。
  */
 import type { CourseHead, CourseWord, Lesson } from '../course';
@@ -60,17 +61,19 @@ export const wordState = (b: Base, w: CourseWord): { ear: boolean; say: boolean;
 
 /* ---------- 记下来 ---------- */
 const put = (b: Base, id: string, m: WordMark): Base => ({ ...b, words: { ...b.words, [id]: m } });
+/** 刚在课程里做了事：记下几点 */
+const touch = (b: Base, now: number): Base => ({ ...b, at: now });
 /** 筛：认识 ／ 不认识。已经在复习里的，说认识就不天天来了，21 天后抽查；改口说不认识，明天来 */
 export function sift(b: Base, id: string, yes: boolean, now: number): Base {
-  const today = dayNo(now), m = b.words[id]; if (m?.sift?.yes === yes && m.sift.day === today) return b;
+  const today = dayNo(now), m = b.words[id]; if (m?.sift?.yes === yes && m.sift.day === today) return touch(b, now);
   const l = m?.ear && sane(m.ear, today), ear = l && (yes ? { ...l, step: Math.max(l.step, CHECK), due: Math.max(l.due, today + WAIT[CHECK]) } : { ...l, step: 0, due: Math.min(l.due, today + 1) });
-  return put(b, id, { ...m, sift: { yes, day: today }, ...(ear ? { ear } : {}) });
+  return touch(put(b, id, { ...m, sift: { yes, day: today }, ...(ear ? { ear } : {}) }), now);
 }
 /** 答了一回：听的（机器判）、说的（自己判）。改主意的，离开那一张再记：一天只认头一回 */
 export function answerWord(b: Base, id: string, lane: 'ear' | 'say', ok: boolean, now: number): Base {
-  const today = dayNo(now), m = b.words[id] ?? {}, had = lane === 'ear' ? earOf(m, 2) : m.say, was = had ? sane(had, today) : fresh(today), to = step(was, ok, today); if (to === was) return b;
+  const today = dayNo(now), m = b.words[id] ?? {}, had = lane === 'ear' ? earOf(m, 2) : m.say, was = had ? sane(had, today) : fresh(today), to = step(was, ok, today); if (to === was) return touch(b, now);
   // 说认识的，抽查听错了：没真学过，从头一关走
-  const s = m.sift, slip = !ok && lane === 'ear' && !!s?.yes && !was.tried.some((t) => t.day > s.day); return put(b, id, { ...m, [lane]: slip ? { ...to, step: 0 } : to });
+  const s = m.sift, slip = !ok && lane === 'ear' && !!s?.yes && !was.tried.some((t) => t.day > s.day); return touch(put(b, id, { ...m, [lane]: slip ? { ...to, step: 0 } : to }), now);
 }
 /** 小节的「换着说」，'1-03/2'（哪一节/第几句，从 0 数）。头一回是在小节里，刚教完，对不对都是明天再来 */
 export function answerSay(b: Base, key: string, ok: boolean, now: number): Base {
@@ -78,8 +81,11 @@ export function answerSay(b: Base, key: string, ok: boolean, now: number): Base 
 }
 /** 「连说三句」的一个话题，说过了：记最近一回是哪天。一天说几遍都是一样的 */
 export function saidTopic(b: Base, id: string, now: number): Base { const today = dayNo(now); return b.topics[id] === today ? b : { ...b, topics: { ...b.topics, [id]: today } }; }
-/** 学完一节：这一节的词明天进复习。划掉的不进，已经在复习里的不动 */
-export function finishLesson(b: Base, lesson: Pick<Lesson, 'id' | 'words'>, now: number): Base {
+/** 在学这一节：每翻一张叫一次也行。学完过的又点进来是重学，不算学到一半（store/base.ts 合两份的时候也这么认），原来学到一半的那节还留着 */
+export const startLesson = (b: Base, id: string, now: number): Base => touch(b.lessons[id] === undefined ? { ...b, on: { lesson: id, at: now } } : b, now);
+/** 学完一节：这一节的词明天进复习。划掉的不进，已经在复习里的不动。学到一半的就是它，不再记着 */
+export function finishLesson(was: Base, lesson: Pick<Lesson, 'id' | 'words'>, now: number): Base {
+  const { on, ...rest } = was, b = touch(on && on.lesson !== lesson.id ? was : rest, now);
   const today = dayNo(now), more = lesson.words.filter((id) => !b.words[id]?.ear && !known(b.words[id])), did = b.lessons[lesson.id] !== undefined; if (did && !more.length) return b;
   return { ...b, lessons: did ? b.lessons : { ...b.lessons, [lesson.id]: today }, words: { ...b.words, ...Object.fromEntries(more.map((id) => [id, { ...b.words[id], ear: fresh(today + 1) }])) } };
 }
@@ -182,6 +188,15 @@ export function wordsDue(b: Base, words: Record<string, CourseWord>, now: number
 export function wordsLeft(b: Base, words: Record<string, CourseWord>, now: number, can: (x: Due) => boolean = () => true): number {
   const { due, room } = pool(b, words, dayNo(now)), xs = due.filter((y) => can(y.x)), n = (f: (y: One) => boolean) => xs.filter(f).length;
   return n((y) => !y.raw && !y.slow) + Math.min(room.raw, n((y) => y.raw)) + Math.min(room.slow, n((y) => y.slow));
+}
+/** 整句一天一组，一组几句：跟「看中文说」的一轮、句子复习的一组一样多 */
+const GROUP = 8;
+/**
+ * 小节的整句，今天这一组还剩几句。跟句子的复习一个道理（docs/裁决.md 114）：今天说过的加上还剩的，最多一组；说够一组了是 0，到了日子的明天再说。
+ * 今天课上头一回说的不算说过：那是刚学，不是复习。算进去的话，学了两节课，一句没复习，就写成复习做完了
+ */
+export function saysLeft(b: Base, now: number): number {
+  const today = dayNo(now), said = Object.values(b.says).map((l) => sane(l, today)).filter((l) => l.tried.length > 1 && lastOf(l)!.day >= today).length; return Math.min(saysDue(b, now).length, Math.max(0, GROUP - said));
 }
 /** 「看中文说」先来哪几句：小节的「换着说」里到了日子的，'1-03/2'。上次没说出来的先，近的在前；再是最急的。今天说过的不在里面。答了用 answerSay */
 export function saysDue(b: Base, now: number): string[] {

@@ -2,8 +2,9 @@
 import { describe, expect, it } from 'vitest';
 import type { CourseHead, CourseWord } from '../course';
 import { DAY, dayNo } from '../engine/day';
+import { SIZE } from '../steps/walk';
 import type { Base } from '../store/base';
-import { answerSay, answerWord, finishLesson, muteWord, nextLesson, ROUND, saidTopic, saysDue, sift, wordsDue, wordsLeft, wordState, type Due } from './words';
+import { answerSay, answerWord, finishLesson, muteWord, nextLesson, ROUND, saidTopic, saysDue, saysLeft, sift, startLesson, wordsDue, wordsLeft, wordState, type Due } from './words';
 
 const NOW = new Date(2027, 0, 5, 20).getTime(), T = dayNo(NOW), on = (d: number) => NOW + d * DAY;
 /** 原样冻上：哪个函数偷偷改了手上那份，当场报错 */
@@ -32,10 +33,11 @@ describe('一条线怎么走', () => {
     // 一直不会的，天天来，不往回退到负的
     expect(ear(first(), 'a1', [[1, false], [2, false], [3, false]]).words.a1.ear).toMatchObject({ step: 0, due: T + 4 });
   });
-  it('一天只认头一回：再答，还是原来那一份，连存都不用存', () => {
-    const b = ear(first(), 'a1', [[1, false]]); expect(answerWord(b, 'a1', 'ear', true, on(1))).toBe(b); const c = ear(first(), 'a1', [[1, true]]); expect(answerWord(c, 'a1', 'ear', false, on(1) + 3600000)).toBe(c);
+  it('一天只认头一回：再答，学到哪一点不变，只记下几点做的', () => {
+    const same = (b: Base, now: number) => expect(answerWord(b, 'a1', 'ear', !b.words.a1.ear!.tried.at(-1)!.ok, now)).toEqual({ ...b, at: now });
+    const b = ear(first(), 'a1', [[1, false]]); same(b, on(1)); const c = ear(first(), 'a1', [[1, true]]); same(c, on(1) + 3600000);
     // 熬夜到一点还算今天
-    expect(answerWord(c, 'a1', 'ear', false, new Date(2027, 0, 7, 1).getTime())).toBe(c); expect(answerWord(c, 'a1', 'ear', false, new Date(2027, 0, 7, 9).getTime())).not.toBe(c);
+    same(c, new Date(2027, 0, 7, 1).getTime()); expect(answerWord(c, 'a1', 'ear', false, new Date(2027, 0, 7, 9).getTime()).words).not.toEqual(c.words);
   });
   it('晚来了还对，照真的隔了几天算；一回都没答过的不算：三选一，头一回可能是蒙的', () => {
     expect(ear(first(), 'a1', [[1, true], [12, true]]).words.a1.ear).toMatchObject({ step: 3, due: T + 33 }); expect(ear(first(), 'a1', [[30, true]]).words.a1.ear).toMatchObject({ step: 1, due: T + 33 });
@@ -48,7 +50,7 @@ describe('一条线怎么走', () => {
   });
   it('手机的时间调快过，调回来以后当天就来，答了照今天算；差一天的（坐飞机）不动', () => {
     const b = ear(first(), 'a1', [[1, true], [400, true]]); expect(day(b.words.a1.ear)).toBeGreaterThan(400); expect(ids(due(b, 30))).toContain('a1'); expect(ear(b, 'a1', [[30, false]]).words.a1.ear).toMatchObject({ due: T + 31, tried: [{ day: T + 1 }, { day: T + 29 }, { day: T + 30, ok: false }] });
-    const c = ear(first(), 'a1', [[1, true]]); expect(ids(due(c, 0))).toEqual([]); expect(answerWord(c, 'a1', 'ear', false, NOW)).toBe(c);
+    const c = ear(first(), 'a1', [[1, true]]); expect(ids(due(c, 0))).toEqual([]); expect(answerWord(c, 'a1', 'ear', false, NOW)).toEqual({ ...c, at: NOW });
     // 没电重开，回到 1970 年：一点不动
     expect(wordsDue(b, W, 86400000)).toEqual([]);
   });
@@ -57,7 +59,7 @@ describe('一条线怎么走', () => {
 describe('怎么进来', () => {
   it('学完一节：头一回是哪天只记一次；划掉的词不进；再学一遍，日子不动', () => {
     const b = ice(finishLesson(sift(none(), 'a2', true, NOW), lesson('1-01'), NOW)); expect(b.lessons).toEqual({ '1-01': T }); expect(b.words.a2.ear).toBeUndefined(); expect(ids(due(b, 1).filter((x) => x.lane === 'ear')).sort()).toEqual(['a1', 'a3', 'a4', 'a5', 'a6']);
-    const c = ear(b, 'a1', [[1, true]]); expect(finishLesson(c, lesson('1-01'), on(5))).toBe(c);
+    const c = ear(b, 'a1', [[1, true]]); expect(finishLesson(c, lesson('1-01'), on(5))).toEqual({ ...c, at: on(5) });
   });
   it('筛的时候说不认识：第一层等小节教过再来；第二层没有小节，明天就来', () => {
     const b = ice(['a1', 'w1'].reduce((s, id) => sift(s, id, false, NOW), none())); expect(ids(due(b, 0))).toEqual([]); expect(due(b, 1)).toEqual([{ id: 'w1', lane: 'ear' }]); expect(ids(due(b, 40))).toEqual(['w1']); expect(ids(due(finishLesson(b, lesson('1-01'), on(40)), 41))).toContain('a1');
@@ -78,10 +80,30 @@ describe('怎么进来', () => {
   });
   it('学过的词，在表上划掉：不再天天来，21 天后听一次；又说不认识：明天来', () => {
     const b = ice(sift(ear(first(), 'a1', [[1, true]]), 'a1', true, on(2))); expect(day(b.words.a1.ear)).toBe(23); expect(b.words.a1.ear!.tried).toHaveLength(1); expect(wordState(b, W.a1).known).toBe(true);
-    const back = sift(b, 'a1', false, on(3)); expect(day(back.words.a1.ear)).toBe(4); expect(wordState(back, W.a1).known).toBe(false); expect(sift(back, 'a1', false, on(3))).toBe(back);
+    const back = sift(b, 'a1', false, on(3)); expect(day(back.words.a1.ear)).toBe(4); expect(wordState(back, W.a1).known).toBe(false); expect(sift(back, 'a1', false, on(3) + 5)).toEqual({ ...back, at: on(3) + 5 });
   });
   it('点了「不再复习」：听的说的都不来；放回来还照原来的日子', () => { const b = ice(muteWord(first(), 'a1')); expect(ids(due(b, 9))).not.toContain('a1'); expect(ids(due(b, 9, true))).not.toContain('a1'); expect(muteWord(b, 'a1', false)).toEqual(first()); expect(muteWord(b, 'a1')).toBe(b); });
   it('课程里撤掉的词，不来', () => expect(wordsDue(first(), { a2: W.a2 }, on(1))).toEqual([{ id: 'a2', lane: 'ear' }]));
+});
+
+describe('最近几点在课程里做事，学到一半的是哪一节', () => {
+  it('挑词、答词、学课都记下几点；口语里说整句、说话题的，不算课程，不动', () => {
+    const b = first(); expect(b.at).toBe(NOW);
+    expect([sift(b, 'w1', true, on(1)).at, answerWord(b, 'a1', 'ear', true, on(2)).at, answerWord(b, 'a1', 'say', false, on(3)).at, startLesson(b, '1-02', on(4)).at, finishLesson(b, lesson('1-02'), on(5)).at]).toEqual([1, 2, 3, 4, 5].map(on));
+    expect([answerSay(b, '1-01/0', true, on(6)).at, saidTopic(b, 'eat', on(6)).at]).toEqual([NOW, NOW]); expect(answerSay(none(), '1-01/0', true, NOW)).not.toHaveProperty('at'); expect(saidTopic(none(), 'eat', NOW)).not.toHaveProperty('at');
+    // 手机的时间调回来了，照现在的写
+    expect(sift(b, 'w1', true, on(-3)).at).toBe(on(-3));
+  });
+  it('开始学一节就记着，翻一张新一回；换一节，记后来那节；学完了就没有，学完的是别的一节，还记着', () => {
+    const a = ice(startLesson(none(), '1-01', NOW)); expect(a).toEqual({ ...none(), at: NOW, on: { lesson: '1-01', at: NOW } }); expect(startLesson(a, '1-01', NOW + 9)).toEqual({ ...none(), at: NOW + 9, on: { lesson: '1-01', at: NOW + 9 } });
+    const b = ice(startLesson(a, '1-02', on(1))); expect(b.on).toEqual({ lesson: '1-02', at: on(1) }); expect(finishLesson(b, lesson('1-02'), on(1))).not.toHaveProperty('on'); expect(finishLesson(b, lesson('1-01'), on(2)).on).toEqual(b.on);
+    // 中间去挑词、说整句，还记着
+    expect(answerSay(sift(b, 'w1', false, on(2)), '1-02/0', true, on(2)).on).toEqual(b.on);
+  });
+  it('学完过的又点进去重学：不算学到一半，原来学到一半的那节还在；在表里补一个它的词，也不碰', () => {
+    const b = ice(startLesson(first(), '1-05', on(1))), c = ice(startLesson(b, '1-01', on(2))); expect(c).toEqual({ ...b, at: on(2) }); expect(finishLesson(c, { id: '1-01', words: ['a1'] }, on(3))).toEqual({ ...b, at: on(3) });
+    expect(startLesson(first(), '1-01', on(1))).not.toHaveProperty('on');
+  });
 });
 
 it('说过三句的话题：记最近一回是哪天；一天说几遍，还是原来那份，不用再存；别的不动', () => {
@@ -185,6 +207,21 @@ describe('一轮出哪些', () => {
     const say = (b: Base, id: string, xs: [number, boolean][]) => xs.reduce((s, [d, ok]) => ice(answerSay(s, id, ok, on(d))), b);
     const b = say(say(say(say(say(none(), '1-01/0', [[0, true], [1, true]]), '1-01/1', [[0, true], [1, true], [4, true]]), '1-02/0', [[2, false]]), '1-02/1', [[4, false]]), '1-02/2', [[9, true]]);
     expect(saysDue(b, on(9))).toEqual(['1-02/1', '1-02/0', '1-01/0']); expect(saysDue(b, on(10))).toEqual(['1-02/1', '1-02/0', '1-01/0', '1-02/2']); expect(saysDue(b, on(20))[2]).toBe('1-02/2'); expect(saysDue(none(), NOW)).toEqual([]);
+  });
+  it('整句今天这一组还剩几句：一天一组最多 8，说够了就是 0，剩下的明天再说；今天课上头一回说的，不是复习，不算进去', () => {
+    const say = (b: Base, xs: string[], d: number, ok = true) => xs.reduce((s, id) => ice(answerSay(s, id, ok, on(d))), b), four = (l: string) => [0, 1, 2, 3].map((i) => `${l}/${i}`), left = (b: Base, d: number) => saysLeft(b, on(d));
+    expect(left(none(), 0)).toBe(0); const few = say(none(), four('1-01'), 0); expect([left(few, 0), left(few, 1)]).toEqual([0, 4]);
+    // 到了日子的不到一组：说一句少一句，说没说出来都算
+    expect([left(say(few, ['1-01/0'], 1), 1), left(say(few, ['1-01/0'], 1, false), 1), left(say(few, four('1-01'), 1), 1)]).toEqual([3, 3, 0]);
+    // 到了日子的比一组多：一句一句少，说够 8 句就是 0；第二天剩下的再来
+    const many = say(none(), ['1-01', '1-02', '1-03'].flatMap(four), 0); expect(left(many, 1)).toBe(8); let b = many; const got: number[] = []; for (let xs = saysDue(b, on(1)).slice(0, 8); xs.length; xs = xs.slice(1)) { b = say(b, [xs[0]], 1); got.push(left(b, 1)); }
+    expect(got).toEqual([7, 6, 5, 4, 3, 2, 1, 0]); expect(saysDue(b, on(1))).toHaveLength(4); expect(left(b, 2)).toBe(4);
+    // 今天学了两节，课上说了八句：复习的一句没说，还是一组
+    expect(left(say(many, ['1-04', '1-05'].flatMap(four), 1), 1)).toBe(8);
+    // 同一句一天说几遍，只算一句；只看，不改
+    expect(left(say(many, ['1-01/0', '1-01/0', '1-01/0'], 1), 1)).toBe(7);
+    // 一组就是「看中文说」的一轮
+    expect(left(say(none(), Array.from({ length: 30 }, (_, i) => `x/${i}`), 0), 1)).toBe(SIZE);
   });
   it('没到日子也想练：到了的先，再拿最久没见的；今天都见过了也给一轮；一样都没有，才是空的', () => {
     const b = ['1-01', '1-02'].reduce((s, id) => finishLesson(s, lesson(id), NOW), none()), some = ear(ear(ear(b, 'a1', [[1, true], [4, true]]), 'a7', [[1, true]]), 'a8', [[5, true]]); expect(due(b, 0)).toEqual([]); expect(due(b, 0, true)).toHaveLength(12);
