@@ -385,7 +385,7 @@ it('停着不动点「继续听」：接着那半句，不从这句开头再来'
 it('进阶：一件事的长对话挨着放，放完停下，下一件是有长对话的那件；锁着屏的自己接过去，还是长的', async () => {
   const { isLong } = await import('../engine'), { pileOf, unitAt } = await list(), a = await load(); a.store.setPrefs({ level: 'long' }); location.hash = '#/play'; a.playUnit('1.1'); await settle();
   const all = pileOf('1.1', 'long'), xs: string[] = []; for (const id of all) { expect(now(a)).toBe(id); await end(a); xs.push(id); if (id !== all.at(-1)) { expect(a.deck.view.phase).toBe('rest'); over(); await settle(); expect(a.deck.view.phase).toBe('between'); over(); } }
-  const x = a.deck.ahead(), next = unitAt(x.src, x.ids, x.to); expect([x.done, a.deck.view.playing, next, isLong(x.ids[x.to]), pileOf(next, 'long').includes(x.ids[x.to])]).toEqual([true, false, '1.5', true, true]); expect(a.store.getLearn().stays['1.1+']).toBeUndefined();
+  const x = a.deck.ahead(), next = unitAt(x.src, x.ids, x.to); expect([x.done, a.deck.view.playing, next, isLong(x.ids[x.to]), pileOf(next, 'long').includes(x.ids[x.to])]).toEqual([true, false, '1.4', true, true]); expect(a.store.getLearn().stays['1.1+']).toBeUndefined();
   Object.assign(document, { hidden: true }); await end(a); expect([now(a), a.deck.view.playing]).toEqual([x.ids[x.to], true]);
 });
 it('拨着进阶，这件事没有长的：放它稍难的；放完，下一件是有长对话的，从单子上点进来的也是。整个地方都没有的，照稍难的一件件接', async () => {

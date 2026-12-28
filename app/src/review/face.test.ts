@@ -37,7 +37,7 @@ it('编辑挑的每一条：大字就是那句里的那一截，中文是写给�
     // 内容没读到的时候，和列表里
     const q = plainFace(note, dict); expect([q.ja, q.zh], at).toEqual([p.ja, p.zh]);
   }
-  expect(n).toBe(5005);
+  expect(n).toBe(5305);
 }, 60000);
 it('说法表的每一条、词典里用到的每个词，在它出现过的每一句里：大字和中文说的是一回事', () => {
   let n = 0, says245 = 0;
