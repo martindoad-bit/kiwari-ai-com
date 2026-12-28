@@ -7,7 +7,7 @@ import { artOf, FOCUS, LONG_ART, PEOPLE, SCENE_ART, UNIT_ART, unitArtOf, written
 import { faceOf, homeOf, picOf, plain, voiceOf } from './cast';
 import { ANYONE, bare, BEASTS, CALM, FACES, GRAVE, NEARBY, ODD, PLAIN, THINGS, USUAL, WRITTEN } from './faces';
 import { clipArt } from './index';
-import { thing } from './things';
+import { spotOf, thing } from './things';
 
 const read = <T,>(f: string) => JSON.parse(readFileSync(new URL(`../../site/content/${f}`, import.meta.url), 'utf8')) as T;
 const units = readdirSync(new URL('../../site/content/', import.meta.url)).filter((f) => /^\d+\.\d+\.json$/.test(f)).map((f) => read<Unit>(f));
@@ -124,7 +124,7 @@ describe('新写的长对话', () => {
   it('男声不配女的脸，女声不配男的脸；用物件的只有电话那头的接线员，跟最上面的小图不是同一张', () => {
     for (const c of made) for (const x of cast(c.id)) {
       const s = x.face.startsWith('i-') ? undefined : sexOf(x.face); if (s) expect(x.voice, `${c.id} ${x.who} ${x.face}`).toBe(s);
-      if (x.face.startsWith('i-')) { expect(x.who, c.id).toMatch(/接线员$/); expect(x.face, c.id).not.toBe(`i-${thing(drafts.find((d) => d.id === c.id)!.unit).icon}`); }
+      if (x.face.startsWith('i-')) { expect(x.who, c.id).toMatch(/接线员$/); expect(x.face, c.id).not.toBe(`i-${spotOf(c.id, drafts.find((d) => d.id === c.id)!.unit)}`); }
     }
   });
   it('出事的：没有玩偶、动物，都是平静的脸，你也换成普通人；平常的不用出事那几张', () => {
@@ -137,7 +137,7 @@ describe('新写的长对话', () => {
   });
   it('场景图：段落在、图在、画里没有人；出事的不放', () => {
     for (const [id, a] of Object.entries(LONG_ART)) { const d = drafts.find((x) => x.id === id); expect(d, id).toBeTruthy(); expect(pic(a), a).toBe(true); expect(a, id).toMatch(/^p-/); expect(PEOPLE[a], id).toBeUndefined(); expect(plain(id), id).toBe(false); expect(artOf(id)).toBe(a); }
-    for (const id of ['8.L51', '8.L52', '10.L51', '3.L52', '4.L53', '6.L53', '7.L51']) expect(artOf(id), id).toBeUndefined();
+    for (const id of ['8.L51', '8.L52', '10.L51', '2.L52', '3.L52', '4.L53', '6.L51', '6.L53', '7.L51']) expect(artOf(id), id).toBeUndefined();
     // 大白天的画不给说了晚上、傍晚、下班后的
     const day = 'p-exam-room p-front-door p-window p-rent p-meeting p-switchboard p-hair'.split(' ');
     for (const [id, a] of Object.entries(LONG_ART)) if (day.includes(a)) expect(drafts.find((d) => d.id === id)!.scene, id).not.toMatch(/晚上|傍晚|下班后/);

@@ -28,3 +28,18 @@ const ICON: Record<string, string> = {
 export interface Thing { /** 短名：结账 */ name: string; /** <Pix> 的名字 */ icon: string }
 /** 哪件事都有；编号不对的，名字是空的 */
 export const thing = (unit: string): Thing => ({ name: things[unit] ?? UNITS[unit]?.name ?? '', icon: ICON[unit] ?? 'map' });
+
+/**
+ * 一句一句新写的长对话（x.L51 起）自己的小图。一件事里装着好几样东西，「逛店和试衣服」里的这一段是买洗衣机，放衬衫就不对了。
+ * 40 段一段一段对着内容看过：只写跟那件事的小图不一样的，没写的就用那件事的。配了场景图的也写，图读不出来的时候用得上。
+ * 只用别的事已经在用的图（下载的时候才都带得上，有测试）。不放这一段里没有的人；画里那个人在这一段说话的可以（3.L52 就是那位前辈）。
+ * 没有正好的，放旁边沾得上的，注「缺」：洗衣机、大阪烧、眼镜、围巾、路由器。画好了换上。
+ */
+export const LONG_ICON: Record<string, string> = {
+  '1.L51': 'parcel' /* 缺：洗衣机。约的是送货 */, '1.L52': 'gift', '2.L51': 'diner' /* 缺：大阪烧。章鱼烧是另一样东西，不拿来顶 */, '2.L52': 'diner' /* 坐吧台，不喝酒 */,
+  '3.L51': 'gift', '3.L52': 'colleague', '4.L53': 'train', '5.L51': 'stethoscope' /* 边上有颗牙 */, '5.L52': 'clipboard' /* 带去的体检结果 */,
+  '6.L51': 'parcel' /* 搬家的纸箱 */, '6.L52': 'phone' /* 缺：路由器。打给客服 */, '6.L53': 'bulb' /* 灯泡和水龙头：停水 */, '7.L52': 'clipboard',
+  '9.L51': 'sharing-plate', '9.L52': 'huahua-think' /* 缺：围巾。冒汗的是你 */, '10.L52': 'parcel-note', '11.L51': 'ic', '13.L52': 'clipboard', '14.L51': 'phone-call', '14.L52': 'phone-call', '15.L52': 'clipboard' /* 缺：眼镜。验光的单子 */,
+};
+/** 一段对话的小图，<Pix> 的名字。unit 是它归在哪件事：spotOf(clip.id, homeOf(clip.id)) */
+export const spotOf = (id: string, unit: string): string => LONG_ICON[id] ?? thing(unit).icon;
