@@ -2,7 +2,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Volume2 } from 'lucide-react';
 import { turnPace } from '../audio';
-import { phrases, practice } from '../copy';
+import { common, phrases, practice } from '../copy';
 import type { NewNote } from '../notes';
 import { KeepIcon } from '../pages/ca-kit';
 import { useLearn } from '../store';
@@ -49,15 +49,15 @@ export function useRows(ear: Ear, first: string | null = null) {
 }
 export type Rows = ReturnType<typeof useRows>;
 
-/** 一行一句：点哪儿都是放这一句。没有录音的不出喇叭。收藏只在点着的这句、收藏过的那句上出 */
+/** 一行一句：点哪儿都是放这一句。没有录音的手机念，写清是手机念的；手机也念不了的才不出喇叭。收藏只在点着的这句、收藏过的那句上出 */
 export function Row({ k, p, ear, rows, cover, note, sub, me, also, below }: { k: string; p: Phrase; ear: Ear; rows: Rows; /** 盖着 */ cover?: boolean; note?: NewNote; sub?: ReactNode; /** 你说的 */ me?: boolean; also?: boolean; /** 跟在这一行下面的（怎么答） */ below?: ReactNode }) {
   const { kana } = useLearn().prefs, on = ear.on(k), hide = cover && !rows.open.has(k), can = ear.can(p);
   return <>
     <div className={cx('bt-row', me && 'me', rows.now === k && 'now', on && 'on')}>
       {/* 用 div 不用 button：字要能选中复制 */}
       <div role="button" tabIndex={0} className="bt-tap" onClick={(e) => { if (!picking(e)) rows.tap(k, p, { also }); }} onKeyDown={(e) => { if (e.target === e.currentTarget && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); if (!e.repeat) rows.tap(k, p, { also }); } }}>
-        <span className="bt-horn" aria-hidden="true">{p.recording && can ? <Volume2 size={21} /> : null}</span>
-        <span className="bt-tx">{hide ? <Wave ja={p.ja} on={on} /> : <><Ja p={p} kana={kana} /><span className="zh"><Zh>{p.zh}</Zh></span></>}{sub}</span>
+        <span className="bt-horn" aria-hidden="true">{can ? <Volume2 size={21} /> : null}</span>
+        <span className="bt-tx">{hide ? <Wave ja={p.ja} on={on} /> : <><Ja p={p} kana={kana} /><span className="zh"><Zh>{p.zh}</Zh></span></>}{can && !p.recording ? <small className="bt-phone">{common.sound.phone}</small> : null}{sub}</span>
       </div>
       {note ? <KeepIcon note={note} /> : null}
     </div>

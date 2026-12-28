@@ -12,6 +12,7 @@
 .bt-tap{flex:1;min-width:0;display:flex;align-items:center;gap:4px;min-height:62px;padding:8px 48px 9px 6px;cursor:pointer;-webkit-tap-highlight-color:transparent;touch-action:manipulation} .bt-tap:focus-visible{outline-offset:-3px}
 .bt-horn{flex:none;display:grid;place-items:center;width:38px;height:38px;border-radius:50%;color:var(--accent)} .bt-row.on .bt-horn{background:var(--accent);color:#fff}
 .bt-tx{flex:1;min-width:0;overflow-wrap:anywhere} .bt-tx .ja{display:block;font-size:calc(18.5px*var(--fz));line-height:1.5;font-weight:600} .bt-tx .zh{display:block;font-size:calc(15px*var(--fz));line-height:1.45;color:var(--muted)} .bt-tx .bt-yes{margin-top:4px}
+.bt-phone{display:block;margin-top:4px;font-size:calc(14px*var(--fz));line-height:1.45;color:var(--muted)}
 .bt-row.now{background:#fbefc9} .bt-row.me.now{background:var(--me-soft)} .bt-row.me .bt-horn{color:var(--me-ink)} .bt-row.me.on .bt-horn{background:var(--me-ink);color:#fff}
 /* 收藏：位置一直留着，点着的、收藏过的才画出来，不然一排都是 */
 .bt-row>.ca-keep{position:absolute;right:2px;top:50%;width:44px;height:48px;margin-top:-24px;color:var(--accent)} .bt-row>.ca-keep[aria-pressed=false]{opacity:0;pointer-events:none}
