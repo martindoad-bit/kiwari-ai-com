@@ -57,7 +57,7 @@ try {
   for (let round = 0; round < 12; round++) {
     revert(tmp, set);
     // 退了素材，生成的内容要照着重新生成，不然退回去的稿和手上的内容对不上
-    if ([...set].some((n) => ['台词', '词和说法', '题库'].includes(n))) { const d = run('npm', ['run', 'data', '--silent'], app); if (d.status !== 0) note = '（npm run data 没跑起来，生成的内容没跟着退，下面的结果可能不准）'; }
+    if ([...set].some((n) => ['台词', '词和说法', '题库', '课程'].includes(n))) { const d = run('npm', ['run', 'data', '--silent'], app); if (d.status !== 0) note = '（npm run data 没跑起来，生成的内容没跟着退，下面的结果可能不准）'; }
     const more = new Set();
     const tsc = run('npx', ['tsc', '--noEmit'], app);
     for (const m of (tsc.stdout + tsc.stderr).matchAll(/^(src\/[^\s(]+)\(\d+,\d+\): error [^\n]*/gm)) { const s = homeOf(m[1])?.name; if (s && !set.has(s)) { more.add(s); if (!why.has(s)) why.set(s, m[0].slice(0, 150)); } }
