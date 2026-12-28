@@ -11,10 +11,10 @@ for w in '酸奶饮料 网购 问诊表 山手线 鼻炎药 既往歴 日语教�
 TAIL = set('的了着过吗呢吧啊们上下里中内外前后边时地得儿到完好出来去起进回住们')   # 不放行首
 HEAD = set('在从把被跟和给对向往到一不没很这那几第每两再又也都还就才最更会要想能可只先别让请是有用')  # 不放行尾
 PUNCT = '，。、；：！？）」』…'
-def seg(s):
+def seg(s, tidy=False):   # tidy：标点后面一定能换行。新写的长对话用；老的场合开了会动 123 条，先不动
     out = []
     for w in jieba.cut(s, HMM=False):
-        if out and (w[0] in PUNCT or (len(w) == 1 and w in TAIL) or (len(out[-1]) == 1 and out[-1] in HEAD) or out[-1][-1] in '「『（'
+        if out and (w[0] in PUNCT or (len(w) == 1 and w in TAIL and not (tidy and out[-1][-1] in PUNCT)) or (len(out[-1]) == 1 and out[-1] in HEAD) or out[-1][-1] in '「『（'
                     or (re.fullmatch(r'[0-9A-Za-z \u2011-]', w[0]) and re.search(r'[0-9A-Za-z \u2011-]$', out[-1])) or w == ' ' or (re.match(r'[ぁ-んァ-ヶー]', w) and re.search(r'[ぁ-んァ-ヶー]$', out[-1])) or out[-1].endswith(' ')
                     or (re.search(r'[0-9一二三四五六七八九十半几两]$', out[-1]) and len(w) <= 2 and out[-1][-1] not in PUNCT)):
             out[-1] += w
@@ -39,6 +39,9 @@ if __name__ == '__main__':
         for c in json.load(open(f))['clips']: res[c['id']] = seg(FIX.get(c['id'], c['scene']))
     if os.path.exists(ROOT + '/tools/long.json'):
         for x in json.load(open(ROOT + '/tools/long.json')): res[x['id']] = seg(x['scene'])
+    if os.path.exists(ROOT + '/tools/long-new.json'):   # 新写的长对话放最后：下面这些词只给它们加
+        for w in '上个月 下个月 去不了 虾蟹 点半 下班后 来邮件 上的数 实际的货 右膝 想合送 两个人 搬家公司 客户公司 网络公司 温泉旅馆 避难指示 税务课 这个月底 送到 听中介'.split(): jieba.add_word(w, 100000)
+        for x in json.load(open(ROOT + '/tools/long-new.json')): res[x['id']] = seg(x['scene'], True)
     json.dump(dict(sorted(res.items())), open(ROOT + '/tools/scene-seg.json', 'w'), ensure_ascii=False, indent=0)
     import random; random.seed(3)
     print(len(res), '段'); [print(res[k]) for k in random.sample(sorted(res), 30)]

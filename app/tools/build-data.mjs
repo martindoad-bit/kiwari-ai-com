@@ -4,6 +4,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { askLine, buildLong, markLine, marks, picksOf, writeAsks, writeStudy } from './build-study.mjs';
+import { buildNew } from './long-new.mjs';
 const ROOT = path.resolve(import.meta.dirname, '..');
 const C = path.join(ROOT, 'site/content'), LV = path.join(ROOT, 'levels');
 const scenes = JSON.parse(fs.readFileSync(path.join(ROOT, 'tools/scenes.json'), 'utf8'));
@@ -150,7 +151,8 @@ const badAsk = writeAsks(C, Object.values(raw));
 if (badAsk.length) { console.error('问法标错了地方：', badAsk.length, badAsk.slice(0, 5)); process.exitCode = 1; }
 if (staleSeg.length) console.error('场合改过，要重跑 tools/scene_seg.py：', staleSeg.length, staleSeg.slice(0, 5));
 if (noKana.size) console.error('没有核对过的假名：', noKana.size, [...noKana].slice(0, 5));
-const longs = buildLong(C, raw, SCENE_SEG);
+const longs = buildLong(C, raw, SCENE_SEG), news = buildNew(SCENE_SEG);
+if (news.length) { longs.push(...news); const f = path.join(C, 'long.json'); fs.writeFileSync(f, JSON.stringify([...read(f), ...news.map(({ units: _u, sec: _s, scene_no: _n, ...c }) => c)])); }
 const study = writeStudy(C, [...Object.values(raw).flatMap((u) => u.clips), ...longs]);
 fs.writeFileSync(path.join(ROOT, 'src/data/catalog.json'), JSON.stringify({ scenes: scenes.map((s) => ({ ...s, art: SCENE_ART[s.no] })), units, longs: longs.map((l) => ({ id: l.id, title: l.title, lv: l.lv, use: l.use, sec: Math.round(l.sec), s: labelOf(l), scene: l.scene_no, units: l.units, parts: (l.parts ?? []).map((p) => p.id).filter(Boolean) })) }));
 const names = [...new Set([...Object.values(ICONS), ...Object.values(SCENE_ART).filter((a) => a.startsWith('i:')).map((a) => a.slice(2))])].sort();
