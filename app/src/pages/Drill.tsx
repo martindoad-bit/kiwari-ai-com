@@ -4,7 +4,7 @@ import { useCanSay } from '../audio';
 import { UNITS } from '../content';
 import { askName } from '../copy';
 import { dayNo } from '../engine/day';
-import { answer, askKey, askKnown } from '../review';
+import { askKey, askKnown } from '../review';
 import { missedBefore, placeOf } from '../review/cards';
 import { back, usePath } from '../router';
 import { askCard, speakCard, type Card } from '../steps/cards';
@@ -12,8 +12,8 @@ import { End, EndFoot } from '../steps/End';
 import { groupFor, optionsFor, wayTo, type Kind, type Plan } from '../steps/kinds';
 import { useMates, type Mate } from '../steps/mates';
 import { speaksFor } from '../steps/walk';
-import { Fine, pilesOf, Walk } from '../steps/Trip';
-import { getLearn, keep, update } from '../store';
+import { Fine, noted, pilesOf, Walk } from '../steps/Trip';
+import { getLearn } from '../store';
 import type { Unit } from '../types';
 import { Failed, Loading, Task } from '../ui';
 import { useUnit } from '../useUnit';
@@ -36,7 +36,7 @@ function Group({ unit, say, ask, mates, reload, close }: { unit: Unit; say: bool
   const { cards, knew } = useMemo(() => { const l = getLearn(); return { cards: say ? speaksFor(l, unit, seed, can).map(speakCard) : groupFor(l, unit, seed, n ? null : ask).flatMap((t, i) => make(t, String(i)) ?? []), knew: new Set(unit.asks.filter((a) => askKnown(l, a.id)).map((a) => a.id)) }; }, [seed]); // eslint-disable-line react-hooks/exhaustive-deps
   // 以前哪天没答上来的就是这一句，今天头一回就答上来了：练完写出来
   const better = useRef<Card[]>([]), met = useRef(new Set<string>());
-  const onAnswer = (c: Card, ok: boolean) => { const l = getLearn(); if (ok && !met.current.has(c.kin ?? c.id) && missedBefore(l, c.id, placeOf(l, c.id, { v: c.v, kind: c.kind ?? (say ? 'say' : 'hear') }), say ? 'say' : 'ear', dayNo(Date.now()))) better.current.push(c); met.current.add(c.kin ?? c.id); update((l) => answer(l, c.id, { ok, how: say ? 'self' : 'pick', ...(c.kind ? { kind: c.kind } : {}), ...(c.v === undefined ? {} : { v: c.v }), ...(say ? { ja: c.p.ja } : {}), pace: l.prefs.pace }, Date.now())); keep(); };
+  const onAnswer = (c: Card, ok: boolean) => { const l = getLearn(); if (ok && !met.current.has(c.kin ?? c.id) && missedBefore(l, c.id, placeOf(l, c.id, { v: c.v, kind: c.kind ?? (say ? 'say' : 'hear') }), say ? 'say' : 'ear', dayNo(Date.now()))) better.current.push(c); met.current.add(c.kin ?? c.id); noted(c.id, { ok, how: say ? 'self' : 'pick', ...(c.kind ? { kind: c.kind } : {}), ...(c.v === undefined ? {} : { v: c.v }), ...(say ? { ja: c.p.ja } : {}) }); };
   // 没过的，还考这一种，换个说法
   const again = (c: Card, used: Card[]): Card => (say || c.kin ? c : make(wayTo(getLearn(), unit, c.id.slice(2), c.kind as Kind, [...used.filter((x) => x !== c), c].map((x) => x.v!), seed), `r${used.length}`) ?? c);
   if (!cards.length) return <Task title={thing(unit.id).name} closeIcon="back" onClose={close}><Failed retry={reload} /></Task>;

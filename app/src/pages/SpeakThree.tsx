@@ -1,0 +1,118 @@
+/**
+ * 连说三句 /speak/three：选一个话题 → 三个中文提示，自己连着说三句 → 听示范，把里头的词换成自己的 → 再说一遍，或者完成。
+ * 卡在哪一句，点那一句的灯泡，只看那一句，别的还是自己说。能录下来跟示范对着听，不录也走得完。不听他说了什么，也不判。
+ */
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { ChevronRight, Lightbulb, Volume2 } from 'lucide-react';
+import { useRecorder } from '../audio';
+import { getTopics, type Saying, type Topic } from '../course';
+import { common, practice, speak, talk } from '../copy';
+import { dayNo } from '../engine/day';
+import { deck } from '../play/deck';
+import { back, go, up, usePath } from '../router';
+import { PaceBtn } from '../steps/Bits';
+import { useEar } from '../steps/ear';
+import { cx } from '../steps/practice';
+import { useLearn } from '../store';
+import { getBase, updateBase, useBase } from '../store/base';
+import { Btn, Failed, IconBtn, Ja, Loading, Pix, Task, Zh } from '../ui';
+import { Settle } from '../ui/settle';
+import { Missing } from './ca-kit';
+import { cutAt, dayOf, saidAs, topicsFor, type Picks } from './SpeakKit';
+import Compare from './SpeakRecord';
+
+const words = speak.three, HOME = '/speak/three';
+/** 连着说三句的工夫（秒）。满了也不催，「听听怎么说」亮起来等着 */
+const SECS = 15;
+/** 三句示范连着放，中间空一下（毫秒） */
+const GAP = 350;
+
+export default function Three() {
+  const id = new URLSearchParams(usePath().split('?')[1] ?? '').get('t'), [xs, setXs] = useState<Topic[] | null>(null), [bad, setBad] = useState(false), [n, setN] = useState(0), close = () => (id ? up(HOME) : back('/speak'));
+  useEffect(() => { let on = true; getTopics().then((ys) => { if (on) setXs(ys); }, () => { if (on) setBad(true); }); return () => { on = false; }; }, [n]);
+  if (!xs) return <Task title={speak.levels.three.name} closeIcon="back" onClose={close}>{bad ? <Failed text={navigator.onLine ? undefined : speak.off} retry={() => { setBad(false); setN(n + 1); }} /> : <Loading />}</Task>;
+  if (!id) return <Pick xs={xs} close={close} />;
+  const t = xs.find((x) => x.id === id); return t ? <Talk key={id} t={t} close={close} /> : <Missing what={speak.none} to={HOME} label={words.pick} />;
+}
+
+/** 选一个话题。没说过的在前 */
+function Pick({ xs, close }: { xs: Topic[]; close(): void }) {
+  const { topics } = useBase(), [list] = useState(() => topicsFor(getBase(), xs)), today = dayNo(Date.now());
+  return (
+    <Task title={speak.levels.three.name} closeIcon="back" onClose={close}>
+      <h1 className="bt-h1">{words.pick}</h1>
+      <div className="box">{list.map((t) => <button key={t.id} type="button" className="li" onClick={() => go(`${HOME}?t=${t.id}`)}><b className="grow"><Zh>{t.title}</Zh></b>{topics[t.id] === undefined ? null : <span className="n">{dayOf(topics[t.id], today)}</span>}<ChevronRight size={20} aria-hidden="true" /></button>)}</div>
+    </Task>
+  );
+}
+
+function Talk({ t, close }: { t: Topic; close(): void }) {
+  const ear = useEar(), rec = useRecorder(), [show, setShow] = useState(false), [round, setRound] = useState(0), [due, setDue] = useState(false), [picks, setPicks] = useState<Picks>({}), [tips, setTips] = useState<ReadonlySet<number>>(new Set()), [open, setOpen] = useState<number | null>(null), [all, setAll] = useState(false);
+  const mine = useMemo(() => saidAs(t, picks), [t, picks]), turn = useRef(0), top = useRef<HTMLDivElement>(null), last = useRef(rec.state);
+  useEffect(() => { deck.pause(); return () => { turn.current++; ear.stop(); }; }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (show || due) return; const x = setTimeout(() => setDue(true), SECS * 1000); return () => clearTimeout(x); }, [show, due, round]);
+  const said = () => updateBase((b) => ({ ...b, topics: { ...b.topics, [t.id]: dayNo(Date.now()) } }));
+  // 录好了，就是说过了：不用等那几秒
+  useEffect(() => { if (last.current === 'recording' && rec.state === 'ready') { setDue(true); said(); } last.current = rec.state; }, [rec.state]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { top.current?.closest('.taskbody')?.scrollTo({ top: 0 }); }, [show, round]);
+  /** 只放一句 */
+  const play = (i: number, p = mine[i]) => { turn.current++; setAll(false); if (ear.can(p)) void ear.play(`m${i}`, p); };
+  /** 三句连着放。中间点了别的，就停 */
+  const playAll = async (): Promise<boolean> => {
+    const me = ++turn.current; setAll(true); let ok = true;
+    for (let i = 0; ok && i < mine.length; i++) { if (!ear.can(mine[i])) continue; ok = await ear.play(`m${i}`, mine[i]); if (ok) await new Promise((r) => setTimeout(r, GAP)); ok &&= me === turn.current; }
+    if (me === turn.current) setAll(false); return ok;
+  };
+  const tip = (i: number) => { setTips(new Set(tips).add(i)); play(i); };
+  const again = () => { turn.current++; ear.stop(); setAll(false); setShow(false); setDue(false); setTips(new Set()); setOpen(null); setRound(round + 1); };
+  const swap = (i: number, k: number | null) => { const { [i]: _, ...rest } = picks, next = k === null ? rest : { ...rest, [i]: k }; setPicks(next); play(i, saidAs(t, next)[i]); };
+  const silent = mine.some((p) => !ear.can(p));
+  return (
+    <Task title={speak.levels.three.name} closeIcon="back" onClose={close} right={<PaceBtn />} foot={<Settle on={`${show}/${round}`}>{show
+      ? <div className="pair"><Btn onClick={again}>{words.again}</Btn><Btn kind="primary" data-main onClick={() => { said(); close(); }}>{words.done}</Btn></div>
+      : <Btn wide kind={due ? 'primary' : 'secondary'} data-main={due || undefined} onClick={() => { rec.stop(); setShow(true); void playAll(); }}>{practice.model}</Btn>}</Settle>}>
+      <div className="wk say sk" ref={top}>
+        <h1 className="bt-h1"><Zh>{t.title}</Zh></h1>
+        {show ? (
+          <section className="sk-model"><h2 className="sk-h">{words.sample}</h2><div className="box">{mine.map((p, i) => <Line key={i} t={t} i={i} p={p} pick={picks[i] ?? null} on={ear.on(`m${i}`)} can={ear.can(p)} open={open === i} onOpen={() => setOpen(open === i ? null : i)} onPick={(k) => swap(i, k)} onPlay={() => play(i)} />)}</div>
+            {silent ? <small className="sk-by">{common.sound.none}</small> : null}</section>
+        ) : (
+          <div className={cx('wk-turn sk-asks', due && 'due')}>
+            <i key={round} className="push" style={{ '--ms': `${SECS * 1000}ms` } as object} aria-hidden="true" />
+            <header><Pix name="huahua-speak" size={54} /><p><Zh>{words.ask}</Zh></p></header>
+            <ol>{t.asks.map((q, i) => (
+              <li key={i}>
+                <div><b><Zh>{q}</Zh></b><IconBtn label={`${talk.hint}：${q}`} aria-pressed={tips.has(i)} onClick={() => tip(i)}>{tips.has(i) ? <Volume2 size={22} /> : <Lightbulb size={22} />}</IconBtn></div>
+                {tips.has(i) ? <Tip p={mine[i]} on={ear.on(`m${i}`)} /> : null}
+              </li>
+            ))}</ol>
+          </div>
+        )}
+        {rec.supported ? <Compare rec={rec} model={show && !silent ? playAll : undefined} on={all} /> : null}
+      </div>
+    </Task>
+  );
+}
+/** 只看这一句 */
+const Tip = ({ p, on }: { p: Saying; on: boolean }) => { const { kana } = useLearn().prefs; return <p className={cx('sk-tip', on && 'on')}><Ja p={p} kana={kana} />{p.zh ? <span className="zh"><Zh>{p.zh}</Zh></span> : null}</p>; };
+
+/** 刚点开的几个词，落在屏幕外面的卷过来 */
+const see = (el: HTMLElement | null) => el?.scrollIntoView({ block: 'nearest' });
+/** 示范的一句：点喇叭放。能换的那个词点得开，底下列几个，点了就换进去、念一遍 */
+function Line({ t, i, p, pick, on, can, open, onOpen, onPick, onPlay }: { t: Topic; i: number; p: Saying; pick: number | null; on: boolean; can: boolean; open: boolean; onOpen(): void; onPick(k: number | null): void; onPlay(): void }) {
+  const { kana } = useLearn().prefs, s = t.swaps.find((x) => x.at === i), now = s && pick !== null ? s.to[pick] : null, cut = s && cutAt(t.model[i], s.from), bit = (ruby: string) => (ruby ? <Ja p={{ ja: ruby, ruby }} kana={kana} /> : null);
+  return (
+    <div className={cx('sk-line', on && 'on', open && 'open')}>
+      <button type="button" className="wk-horn" aria-label={(on ? common.stopHear : common.hear)(p.ja)} disabled={!can} onClick={onPlay}><Volume2 size={22} /></button>
+      <div>
+        <p className="sk-ja" lang="ja">{cut ? <>{bit(cut[0])}<button type="button" className="sk-word" aria-expanded={open} onClick={onOpen}>{bit(now ? now.ruby ?? now.ja : cut[1])}</button>{bit(cut[2])}</> : <Ja p={p} kana={kana} />}</p>
+        {/* 换过词的，整句的中文对不上了，只写换进去的那个词 */}
+        <p className="zh">{now ? <><span lang="ja">{now.ja}</span><Zh>{now.zh}</Zh></> : <Zh>{p.zh}</Zh>}{can && !p.recording ? <small>{common.sound.phone}</small> : null}</p>
+        {open && s && cut ? <div className="sk-own" ref={see} role="group" aria-label={words.own}><small>{words.own}</small><div>
+          <button type="button" aria-pressed={pick === null} onClick={() => onPick(null)}>{bit(cut[1])}</button>
+          {s.to.map((x, k) => <button key={k} type="button" aria-pressed={pick === k} onClick={() => onPick(k)}>{bit(x.ruby ?? x.ja)}<small><Zh>{x.zh}</Zh></small></button>)}
+        </div></div> : null}
+      </div>
+    </div>
+  );
+}

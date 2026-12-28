@@ -11,8 +11,9 @@ import { UNITS } from '../content';
 import { common, phrases, practice as words, review } from '../copy';
 import { KeepIcon, phraseNote } from '../pages/ca-kit';
 import { work } from '../pages/packs';
+import { answer } from '../review';
 import { spotOf } from '../review/cards';
-import { useLearn } from '../store';
+import { keep, update, useLearn } from '../store';
 import type { Phrase } from '../types';
 import { Btn, Ja, Pix, Task, Zh } from '../ui';
 import { useKeys } from '../ui/keys';
@@ -36,7 +37,10 @@ const { names } = common;
 /** 答的那一下，看得见对错再翻过来；怎么答放完，隔多久下一句；没有录音可放的，多留一会儿（毫秒） */
 const FLASH = 480, MISS = 950, REST = 2000, READ = 3400;
 /** 开口的那三秒。长的句子多留一点 */
-const secsFor = (p: Phrase) => Math.min(6, 3 + Math.max(0, [...p.kana || p.ja].length - 12) * 0.12);
+export const secsFor = (p: Phrase) => Math.min(6, 3 + Math.max(0, [...p.kana || p.ja].length - 12) * 0.12);
+
+/** 答了一句，记进复习。练一练、练说、口语的「听后回答」都从这里记 */
+export function noted(key: string, a: Omit<Parameters<typeof answer>[2], 'pace'>) { update((l) => answer(l, key, { ...a, pace: l.prefs.pace }, Date.now())); keep(); }
 
 const kin = (c: Card) => c.kin ?? c.id;
 export interface Result {
@@ -80,26 +84,26 @@ export function Walk({ unit, cards, again, onAnswer, strict, onClose, children }
 }
 const allRight = (hows: Set<Card['how']>): string => (hows.size > 1 || hows.has('read') ? review.allRight.read : hows.has('say') ? review.allRight.say : review.allRight.ear);
 
-/** 走到哪了：一条石子路，小人在走。看病、出事的不放小人 */
-function Path({ n, at, grave }: { n: number; at: number; grave: boolean }) {
+/** 走到哪了：一条石子路，小人在走。看病、出事的不放小人。口语、听力题也用它 */
+export function Path({ n, at, grave, label = words.aria.path }: { n: number; at: number; grave: boolean; /** 读屏：第几句。听力题写第几题 */ label?: (n: number) => string }) {
   return (
-    <div className={cx('wk-path', grave && 'grave')} role="img" aria-label={words.aria.path(at + 1)}>
+    <div className={cx('wk-path', grave && 'grave')} role="img" aria-label={label(at + 1)}>
       {Array.from({ length: n }, (_, i) => <i key={i} className={cx(i < at && 'past', i === at && 'here')} />)}
       {grave ? null : <span style={{ left: `${((at + 0.5) / n) * 100}%` }}><Pix key={at} name="huahua" size={38} /></span>}
     </div>
   );
 }
 /** 在哪儿：这件事的画，下面写着场合 */
-const Where = ({ unit, place, at }: { unit: string; place?: string; at?: string }) => (
+export const Where = ({ unit, place, at }: { unit: string; place?: string; at?: string }) => (
   <div className={cx('wk-where', !!place && 'told')}><ScenePic scene={UNITS[unit].scene} unit={unit} clip={at} />{place ? <p><Zh>{place}</Zh></p> : null}</div>
 );
 /** 底下的按钮：外框是 Task 的，每一句自己往里放 */
-function Foot({ children }: { children: ReactNode }) {
+export function Foot({ children }: { children: ReactNode }) {
   const [el, set] = useState<HTMLElement | null>(null); useLayoutEffect(() => set(document.getElementById('wk-foot')), []);
   return el ? createPortal(children, el) : null;
 }
 /** 日文一行，标不标读音照设置；寺子屋的题，读音整句写在上面 */
-const Text = ({ card, p, zh = true }: { card?: Card; p: Phrase; zh?: boolean }) => { const { kana } = useLearn().prefs; return <><Ja p={p} kana={card?.line ? 'line' : kana} />{zh ? <span className="zh"><Zh>{p.zh}</Zh></span> : null}</>; };
+export const Text = ({ card, p, zh = true }: { card?: Card; p: Phrase; zh?: boolean }) => { const { kana } = useLearn().prefs; return <><Ja p={p} kana={card?.line ? 'line' : kana} />{zh ? <span className="zh"><Zh>{p.zh}</Zh></span> : null}</>; };
 /** 收藏哪一句：编号跟「对方会怎么说」「你要怎么说」里的是同一个 */
 const noteOf = (c: Card) => (c.id.startsWith('q:') ? phraseNote(c.id.slice(2), c.v!, c.p) : phraseNote(spotOf(c.id).clip, spotOf(c.id).line, c.p));
 
@@ -188,7 +192,7 @@ function Told({ card, picked, ok, ear, strict }: { card: Card; picked: number; o
   );
 }
 /** 你说的那一句，在右边 */
-const Mine = ({ p, on, onPlay, card }: { p: Phrase; on: boolean; onPlay?: () => void; card?: Card }) => (
+export const Mine = ({ p, on, onPlay, card }: { p: Phrase; on: boolean; onPlay?: () => void; card?: Card }) => (
   <button type="button" className={cx('wk-me', on && 'on')} disabled={!onPlay} onClick={onPlay}>{onPlay ? <span className="wk-horn" aria-hidden="true"><Volume2 size={22} /></span> : null}<span className="wk-tx"><Text card={card} p={p} /></span></button>
 );
 
