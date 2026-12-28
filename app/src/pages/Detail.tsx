@@ -6,7 +6,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { Check, Play, Volume2, X } from 'lucide-react';
 import { hush, preload, stopOthers } from '../audio';
 import { common, detail as words, practice, review } from '../copy';
-import { headOf, sceneNoOf } from '../engine';
+import { headOf } from '../engine';
 import { lineNote } from '../notes';
 import { deck, nowId } from '../play/deck';
 import { homeOf, levelOf, queueOf } from '../play/list';
@@ -19,11 +19,13 @@ import { cx } from '../steps/practice';
 import { useSee } from '../steps/see';
 import { Fine, Path, Text } from '../steps/Trip';
 import type { Clip } from '../types';
-import { Btn, Failed, Loading, Task, who, Zh } from '../ui';
+import { Btn, Failed, Loading, Pix, Task, who, Zh } from '../ui';
 import { useKeys } from '../ui/keys';
 import { Settle, useSettle } from '../ui/settle';
 import { useClip } from '../useContent';
-import { grave, ScenePic } from '../world';
+import { clipArt, grave } from '../world';
+import { FOCUS } from '../world/art';
+import { thing } from '../world/things';
 import { Missing } from './ca-kit';
 import './Detail.css';
 
@@ -68,6 +70,13 @@ function onward(id: string): (() => void) | null {
   const src = { by: 'unit', unit: homeOf(id), level: levelOf(id) } as const, ids = queueOf(src); return ids.length > 1 ? () => { deck.open(src, ids, (ids.indexOf(id) + 1) % ids.length); up('/play'); } : null;
 }
 
+/** 在哪儿。跟播放页一样：有对得上这一段的画才放画；没有的放这件事的小图，不拿那个地方的画顶（买洗衣机的不放便利店） */
+function Spot({ clip }: { clip: Clip }) {
+  const url = clipArt(clip), [bad, setBad] = useState(false);
+  if (!url || bad) return <Pix name={thing(homeOf(clip.id)).icon} size={92} className="dt-spot" />;
+  return <div className="wk-where"><span className="sp" aria-hidden="true"><img src={url} alt="" style={{ objectPosition: `50% ${FOCUS[/([\w-]+)\.webp$/.exec(url)?.[1] ?? ''] ?? 50}%` }} onError={() => setBad(true)} /></span></div>;
+}
+
 /** 一道题：选一个，或者「不知道」。对错亮一下，换成答案和那一句 */
 function One({ clip, x, n, at, sober, was, onPick, onNext, close }: { clip: Clip; x: Quiz; n: number; at: number; sober: boolean; /** 回来接着的：刚才选了第几个 */ was: number | null; onPick(i: number): void; onNext(): void; close(): void }) {
   const ear = useEar(), [picked, setPicked] = useState(was), [open, setOpen] = useState(was !== null), line = clip.lines[x.line], ok = picked === x.ok, wrong = picked !== null && picked !== UNKNOWN && !ok ? x.opts[picked] : null, on = ear.on('line'), box = useSee<HTMLDivElement>(open), settle = useSettle(open), stop = useRef(ear.stop); stop.current = ear.stop;
@@ -79,7 +88,7 @@ function One({ clip, x, n, at, sober, was, onPick, onNext, close }: { clip: Clip
     <Task title={words.title} closeIcon="back" onClose={close} foot={<Settle on={open}>{open ? <Btn wide kind="primary" data-main onClick={onNext}>{at + 1 < n ? words.next : words.last}</Btn> : <Btn wide disabled={picked !== null} onClick={() => choose(UNKNOWN)}>{practice.unknown}</Btn>}</Settle>}>
       <Path n={n} at={at} grave={sober} label={words.at} />
       <div className={cx('wk dt', open && 'open')} {...settle}>
-        <div className="wk-where"><ScenePic scene={sceneNoOf(clip.id)} unit={homeOf(clip.id)} clip={clip.id} /></div>
+        <Spot clip={clip} />
         <div className="wk-in" ref={box}>
           <h2 className="wk-q" id="dt-q"><Zh>{x.q}</Zh></h2>
           {open ? <div className="wk-told">

@@ -1,6 +1,8 @@
 /* 听力题：样子跟练一练是一套（steps/trip.css） */
 /* 题面挨着画，选完还在原地 */
 .dt h2.wk-q{margin:4px 4px 0} .dt .wk-opts{margin-top:4px} .dt .wk-opt{font-size:calc(17px*var(--fz))} .dt-h{margin:4px 4px -3px;font-size:calc(15px*var(--fz));font-weight:700;color:var(--muted)}
+/* 没有对得上的画：这件事的小图，居中。屏幕矮的让给题 */
+.dt-spot{align-self:center} @media(max-height:700px){.dt-spot{width:64px;height:64px}} @media(max-height:560px){.dt-spot{display:none}} @media(max-height:760px){html:is([data-size='1'],[data-size='2']) .dt.open .dt-spot{display:none}}
 /* 有答案的那一句：对方说的在左，你说的在右 */
 .dt-them{align-self:flex-start;display:flex;align-items:center;gap:4px;max-width:min(94%,520px);padding:6px 18px 8px 6px;text-align:left;border:2px solid var(--wood);border-radius:18px 18px 18px 6px;background:#fffdf4} .dt-them.on{border-color:var(--accent)} .dt-them.on .wk-horn{background:var(--accent);color:#fff}
 .dt .wk-tx small{display:block;font-size:calc(14px*var(--fz));line-height:1.4;font-weight:700;color:var(--accent)} .dt .wk-me small{color:var(--me-ink)}
