@@ -25,7 +25,7 @@ import { Settle, useSettle } from '../ui/settle';
 import { useClip } from '../useContent';
 import { clipArt, grave } from '../world';
 import { FOCUS } from '../world/art';
-import { thing } from '../world/things';
+import { spotOf } from '../world/things';
 import { Missing } from './ca-kit';
 import './Detail.css';
 
@@ -73,7 +73,7 @@ function onward(id: string): (() => void) | null {
 /** 在哪儿。跟播放页一样：有对得上这一段的画才放画；没有的放这件事的小图，不拿那个地方的画顶（买洗衣机的不放便利店） */
 function Spot({ clip }: { clip: Clip }) {
   const url = clipArt(clip), [bad, setBad] = useState(false);
-  if (!url || bad) return <Pix name={thing(homeOf(clip.id)).icon} size={92} className="dt-spot" />;
+  if (!url || bad) return <Pix name={spotOf(clip.id, homeOf(clip.id))} size={92} className="dt-spot" />;
   return <div className="wk-where"><span className="sp" aria-hidden="true"><img src={url} alt="" style={{ objectPosition: `50% ${FOCUS[/([\w-]+)\.webp$/.exec(url)?.[1] ?? ''] ?? 50}%` }} onError={() => setBad(true)} /></span></div>;
 }
 
