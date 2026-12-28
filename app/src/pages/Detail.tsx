@@ -1,5 +1,5 @@
 /**
- * 听力题 /detail/5.L1：一段长对话放完，三道选择题（steps/detail.ts）。答之前能把说到它的那几句再听一遍，不出字。选完先放答案那一句，听完了才出字；也能回播放页从那句接着放。三道答完，从头再听一遍，或者接着放下一段。
+ * 听力题 /detail/5.L1：一段长对话放完，三道选择题（steps/detail.ts）。答之前能把整段再听一遍，不出字，再点就停。选完先放答案那一句，听完了才出字；也能回播放页从那句接着放。三道答完，从头再听一遍，或者接着放下一段。
  * 不记对错，也不进复习：不做也行，做了随时能走。没写题的那几段，直接回去听；编号不对的，说找不到。
  */
 import { useEffect, useMemo, useRef, useState } from 'react';
@@ -7,7 +7,6 @@ import { Check, Play, Volume2, X } from 'lucide-react';
 import { hush, preload, stopOthers } from '../audio';
 import { common, detail as words, practice, review } from '../copy';
 import { headOf } from '../engine';
-import { FLAGS } from '../flags';
 import { lineNote } from '../notes';
 import { deck, nowId } from '../play/deck';
 import { homeOf, levelOf, queueOf } from '../play/list';
@@ -28,7 +27,7 @@ import { clipArt, grave } from '../world';
 import { FOCUS } from '../world/art';
 import { spotOf } from '../world/things';
 import { Missing } from './ca-kit';
-import { hearAt, toldAt } from './DetailKit';
+import { toldAt } from './DetailKit';
 import './Detail.css';
 
 /** 点了「不知道」 */
@@ -44,14 +43,13 @@ const HOLD = 30 * 60_000;
 export default function Detail({ id }: { id: string }) {
   const { clip, failed, missing, retry } = useClip(id), [xs, setXs] = useState<Quiz[] | null>(null), [bad, setBad] = useState(false), [n, setN] = useState(0), close = () => back(`/play/${id}`);
   /** 答案那一句对话里真有的才出 */
-  const ready = useMemo(() => (clip && xs ? xs.filter((x) => clip.lines[x.line]) : null), [clip, xs]), none = !FLAGS.long || (!!ready && !ready.length);
+  const ready = useMemo(() => (clip && xs ? xs.filter((x) => clip.lines[x.line]) : null), [clip, xs]), none = !!ready && !ready.length;
   // 播放页还在放、正数着要接下一段的，停下
   useEffect(() => { deck.pause(); return () => { hush(); stopOthers(); }; }, []);
   useEffect(() => { let on = true; detailsOf(id).then((ys) => { if (on) setXs(ys); }, () => { if (on) setBad(true); }); return () => { on = false; }; }, [id, n]);
-  // 这一段没写题、听力题的开关关了：回去听它，入口就在那儿
+  // 这一段没写题：回去听它
   useEffect(() => { if (none) replace(`/play/${id}`); }, [none, id]);
   if (!headOf(id) || missing) return <Missing what={common.noClip} />;
-  if (!FLAGS.long) return null;
   if (clip && ready?.length) return <Three clip={clip} xs={ready} close={close} />;
   return <Task title={words.title} closeIcon="back" onClose={close}>{failed || bad ? <Failed text={navigator.onLine ? undefined : words.off} retry={() => { if (failed) retry(); setBad(false); setN(n + 1); }} /> : <Loading />}</Task>;
 }
@@ -84,10 +82,10 @@ function Spot({ clip }: { clip: Clip }) {
 
 /** 一道题：选一个，或者「不知道」。对错亮一下，换成答案和那一句 */
 function One({ clip, x, n, at, sober, was, onPick, onNext, close }: { clip: Clip; x: Quiz; n: number; at: number; sober: boolean; /** 回来接着的：刚才选了第几个 */ was: number | null; onPick(i: number): void; onNext(): void; close(): void }) {
-  const ear = useEar(), [picked, setPicked] = useState(was), [open, setOpen] = useState(was !== null), told = useMemo(() => toldAt(clip.lines, x.line), [clip, x]), near = useMemo(() => hearAt(clip.lines, x.line), [clip, x]), ok = picked === x.ok, wrong = picked !== null && picked !== UNKNOWN && !ok ? x.opts[picked] : null, settle = useSettle(open), now = useRef(ear), turn = useRef(0); now.current = ear;
+  const ear = useEar(), [picked, setPicked] = useState(was), [open, setOpen] = useState(was !== null), told = useMemo(() => toldAt(clip.lines, x.line), [clip, x]), ok = picked === x.ok, wrong = picked !== null && picked !== UNKNOWN && !ok ? x.opts[picked] : null, settle = useSettle(open), now = useRef(ear), turn = useRef(0); now.current = ear;
   /** 答完听到第几句了：听过的才出字。回来接着的，早听过了 */
   const [heard, setHeard] = useState(was === null ? -1 : x.line), [again, setAgain] = useState(false), box = useSee<HTMLDivElement>(open), end = useSee<HTMLDivElement>(open && heard >= x.line);
-  useEffect(() => { preload(near.flatMap((i) => clip.lines[i].recording || [])); return () => { turn.current++; now.current.stop(); }; }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { preload([...told, 0, 1].flatMap((i) => clip.lines[i]?.recording || [])); return () => { turn.current++; now.current.stop(); }; }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const calm = () => { turn.current++; setAgain(false); ear.stop(); };
   /** 几句连着放。中间点了别的、放不出来，就停。each：放完一句做什么 */
   const run = async (xs: number[], each?: (i: number) => void): Promise<void> => {
@@ -98,7 +96,7 @@ function One({ clip, x, n, at, sober, was, onPick, onNext, close }: { clip: Clip
     }
     setAgain(false); if (each) setHeard(x.line);
   };
-  const relisten = () => { if (picked !== null) return; if (again) { calm(); return; } setAgain(true); void run(near); };
+  const relisten = () => { if (picked !== null) return; if (again) { calm(); return; } setAgain(true); void run(clip.lines.map((_, i) => i)); };
   const choose = (i: number) => { if (picked !== null || i >= x.opts.length) return; calm(); setPicked(i); onPick(i); };
   /** 答案那几句，点哪句放哪句。还盖着的，点了就不等了，字都出来 */
   const hear = (i: number) => { const on = ear.on(`l${i}`), shut = heard < x.line; calm(); setHeard(x.line); if (!on && !shut) void now.current.play(`l${i}`, clip.lines[i]); };
@@ -124,7 +122,7 @@ function One({ clip, x, n, at, sober, was, onPick, onNext, close }: { clip: Clip
             <div className="dt-told" ref={end}><h3 className="dt-h">{words.line}</h3>{bubble(x.line)}</div>
             <button type="button" className={cx('wk-more dt-from', clip.lines[x.line].isMe && 'me')} onClick={() => playFrom(clip.id, x.line)}><Play size={17} fill="currentColor" aria-hidden="true" />{words.from}</button>
           </div> : <>
-            <button type="button" className={cx('dt-again', again && 'on')} aria-pressed={again} disabled={picked !== null} onClick={relisten}><span className="wk-horn" aria-hidden="true"><Volume2 size={22} /></span><b>{common.replay}</b><Wave ja={clip.lines[x.line].ja} on={again} /></button>
+            <button type="button" className={cx('dt-again', again && 'on')} aria-pressed={again} disabled={picked !== null} onClick={relisten}><span className="wk-horn" aria-hidden="true"><Volume2 size={22} /></span><b>{words.again}</b><Wave ja={clip.lines[x.line].ja} on={again} /></button>
             <div className="wk-opts" role="group" aria-labelledby="dt-q">{x.opts.map((o, i) => {
             const mark = picked === null ? undefined : i === x.ok ? 'right' : i === picked ? 'wrong' : 'rest';
             return <button key={i} type="button" className="btn secondary wk-opt" data-mark={mark} disabled={picked !== null} onClick={() => choose(i)}><span><Zh>{o}</Zh></span>{mark === 'right' ? <Check size={22} aria-label={practice.aria.right} /> : mark === 'wrong' ? <X size={22} aria-label={practice.aria.wrong} /> : null}</button>;
