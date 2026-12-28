@@ -2,6 +2,7 @@
 import { addNote, dropNote, editNote, inBook } from '../engine';
 import { ownNote, type NewNote } from '../notes';
 import { mute, noteKey } from '../review';
+import { zhOnly } from '../review/cards';
 import { guess, type Hit } from '../review/look';
 import type { Learn, Note } from '../types';
 
@@ -26,7 +27,7 @@ export function ownFrom({ ja, zh, way, hit, from, ai }: Typed, now: number): New
  * 补上日文，就换成新的一条，从明天排（editOwn）
  */
 const BARE = 'z:';
-export const isBare = (n: Pick<Note, 'id'>) => n.id.startsWith(BARE);
+export const isBare = (n: Pick<Note, 'id'>) => zhOnly(n.id);
 /** 存一条只有中文的。old：改了中文的、取消了又放回来的，还是原来那条 */
 export function addBare(l: Learn, zh: string, now: number, old?: Note): Learn {
   const id = old?.id ?? `${BARE}${now}`, had = inBook(l, id) ? l : mute(addNote(l, ownNote(id, { kind: 'line', ja: zh, zh }), now), noteKey(id), now); return old ? editNote(had, id, { ja: zh, zh, at: old.at }) : had;

@@ -168,10 +168,10 @@ function LastTalk({ id }: { id: string }) {
   return <><div className="box rv-last"><Pix name={iconOf(id)} size={46} /><p><b><Zh>{h.s ?? h.title}</Zh></b><small>{isLong(id) ? placeAt(id) : thing(homeOf(id)).name}</small></p></div><Btn kind="primary" big onClick={() => go(`/review/go?talk=${id}`)}>{words.turn}</Btn></>;
 }
 
-/** 一条：点喇叭放，点别处打开。日文、中文都写着；盖上的时候只有中文。没过来的写着没听懂还是没说出来；自己收藏的，最右边有书签。说法后面跟着它的套路（〜ても）。日文还没有的（isBare）只有中文，没有喇叭 */
+/** 一条：点喇叭放，点别处打开。日文、中文都写着；盖上的时候只有中文。没过来的写着没听懂还是没说出来；自己收藏的，最右边有书签。说法后面跟着它的套路（〜ても）。日文还没有的（isBare）只有中文，写着未填日文，没有喇叭 */
 function Row({ x, eye, label, onOpen }: { x: Item; eye: boolean; label: string; onOpen(): void }) {
   const learn = useLearn(), playing = usePlaying(), saying = useSaying(), speaks = useCanSay(), k = `rv:${x.id}`, on = playing === k || saying === k, talk = x.tab === 'talk', head = talk ? headOf(idOf(x.key)) : undefined;
-  const n = x.key[0] === 'n' && !x.line ? noteOf(learn, x.key) : undefined, bare = !!n && isBare(n), tag = x.missed && !x.off ? <>{'\u2002'}<em className={cx('ca-lost', x.mended && 'ok')}>{(x.mended ? words.mended : words.tags)[x.missed]}</em></> : null, mute = !!n && !n.from.recording && (bare || !speaks), far = useText(x.line), face = n && n.kind !== 'line' ? plainFace(n) : null;
+  const n = x.key[0] === 'n' && !x.line ? noteOf(learn, x.key) : undefined, bare = !!n && isBare(n), tag = bare ? <>{'\u2002'}<em className="ca-lost bare">{words.bare.tag}</em></> : x.missed && !x.off ? <>{'\u2002'}<em className={cx('ca-lost', x.mended && 'ok')}>{(x.mended ? words.mended : words.tags)[x.missed]}</em></> : null, mute = !!n && !n.from.recording && (bare || !speaks), far = useText(x.line), face = n && n.kind !== 'line' ? plainFace(n) : null;
   const text: Text | null = face ? { ja: face.ja, zh: face.zh ?? '', ruby: rubyOf(n!) } : n ? { ja: n.ja, zh: n.zh, ...(n.ruby ? { ruby: n.ruby } : {}) } : far;
   /** 自己加的那条，写过在哪儿听到的 */
   const at = n?.where ? <>{text?.zh ? ' · ' : null}<span className="rv-where"><Zh>{n.where}</Zh></span></> : null;
