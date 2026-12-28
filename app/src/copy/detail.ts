@@ -6,7 +6,6 @@
  * 联着网却没读出来的，用 common.failed 和 common.retry。
  */
 import { common } from './common';
-import { lines } from './lines';
 
 export const detail = {
   /** 【功能】顶上的标题。对话的标题可能就是答案，不写在这里 */
@@ -15,8 +14,8 @@ export const detail = {
   at: (n: number) => `第 ${n} 题`,
   /** 选完以后，有答案的那一句上面的小标题。下面是那句的日文和中文，点了再放 */
   line: '答案在这一句',
-  /** 【功能】那一句旁边的小按钮：回播放页，从那一句接着放 */
-  from: lines.tools.from,
+  /** 【功能】那一句旁边的小按钮：去播放页，从那一句接着放。会离开这一题，所以写「回到对话」，不用播放页里的 lines.tools.from（那个不换页） */
+  from: '回到对话，从这句听',
   /** 【功能】绿的按钮：还有题 ／ 最后一题，点了出下面那一页 */
   next: '下一题', last: '看结果',
 
