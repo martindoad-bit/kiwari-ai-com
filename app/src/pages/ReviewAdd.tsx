@@ -52,7 +52,8 @@ export default function ReviewAdd({ ja: first = '', note, onClose, onOpen }: { j
         </form>
         {text ? <>
           {done && !mean ? <AskZh key={text} ja={text} onGot={(s) => { wrote.current = !!note; setTold({ q: text, zh: s }); setZh(s); }} /> : null}
-          <Seg<Way> label={words.tabs.label} value={way} options={WAYS} onPick={setWant} />
+          {/* 读屏念分段条自己的名字，小标题不再念一遍 */}
+          <div className="rv-way"><b aria-hidden="true">{words.way}</b><Seg<Way> label={words.way} value={way} options={WAYS} onPick={setWant} /></div>
         </> : mean && !note ? <HowToSay text={mean} /> : null}
         {/* 只写了中文的，收藏的是文桑给的哪一句，不是这个键 */}
         {!text && mean && !note ? null : <Btn type="submit" form="rv-form" kind="primary" wide disabled={!text}>{note ? words.saveEdit : words.save}</Btn>}

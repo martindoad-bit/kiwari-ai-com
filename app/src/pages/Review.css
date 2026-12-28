@@ -32,7 +32,7 @@
 .rv-item{display:flex;flex-direction:column;gap:14px;padding:2px 0 6px} .rv-item .rg-word{box-shadow:none} .rv-item .box{box-shadow:none}
 .rv-item label{display:block;margin:0 2px 6px;font-size:calc(15px*var(--fz));font-weight:700} .rv-item textarea,.rv-add textarea{display:block;width:100%;min-height:50px;padding:11px 13px;border:1.6px solid var(--pen);border-radius:13px;background:#fffdf4;color:inherit;font:inherit;font-size:calc(17px*min(var(--fz),1.16));line-height:1.5;resize:none}
 .rv-item textarea:focus,.rv-add textarea:focus{outline:2px solid var(--accent);outline-offset:0} .rv-ask{padding:10px 14px;border-radius:14px;background:var(--soft);font-size:calc(15px*var(--fz));line-height:1.6;white-space:pre-wrap;overflow-wrap:anywhere} .rv-ask i{display:block;font-style:normal;font-size:calc(14px*var(--fz));color:var(--muted)}
-.rv-add{display:flex;flex-direction:column;gap:16px;padding:4px 0 6px} .rv-add label b{display:block;margin:0 2px 6px;font-size:calc(15px*var(--fz));font-weight:700} .rv-add textarea.big{font-size:calc(21px*min(var(--fz),1.16));font-weight:600}
+.rv-add{display:flex;flex-direction:column;gap:16px;padding:4px 0 6px} .rv-add :is(label,.rv-way)>b{display:block;margin:0 2px 6px;font-size:calc(15px*var(--fz));font-weight:700} .rv-add textarea.big{font-size:calc(21px*min(var(--fz),1.16));font-weight:600}
 @media(min-width:781px){.rv-start{padding:20px 26px 24px 20px} .rv-start>div{max-width:360px}}
 .rv-add form{display:flex;flex-direction:column;gap:16px} .rv-add small{display:block;margin:6px 2px 0} .rv-add :is(.box,.hw){box-shadow:none} .rv-add .box.li{border:2px solid var(--wood)} .rv-add .li b{font-size:calc(17px*var(--fz))} .rv-add .li>svg{flex:none;color:var(--muted)}
 /* 弹层里没有搜索框：名字贴在「手动添加」那一条下面 */
