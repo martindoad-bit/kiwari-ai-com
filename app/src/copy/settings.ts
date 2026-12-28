@@ -56,8 +56,8 @@ export const settings = {
   wen: names.wen,
 
   clear: '清除学习记录',
-  /** 【提示】清掉哪些，照 store 的 clearAll 和 Settings 里那个按钮写：图鉴的星、搜索历史也一起没了 */
-  clearing: { about: '收藏、收听记录、练习记录、图鉴、搜索历史和设置都会清空，找不回来。已下载的对话还在。想留一份，先备份。', ok: '清除', no: '取消', done: '清除完成' },
+  /** 【提示】清掉哪些，照 store 的 clearAll 和 Settings 里那个按钮写：课程学到哪了（kiwari.base）、图鉴的星、搜索历史也一起没了 */
+  clearing: { about: '收藏、收听记录、练习记录、课程进度、图鉴、搜索历史和设置都会清空，找不回来。已下载的对话还在。想留一份，先备份。', ok: '清除', no: '取消', done: '清除完成' },
 
   about: '关于',
   /** 署名：声音库的规约要求写出来，名字照它们自己的写法，不能改也不能省。用了哪些见 audio/coverage.json 的 voices */

@@ -23,6 +23,13 @@ export const home = {
   tryNew: (name: string) => `${name}，${place.tryNew}`,
   last: (what: What, when: When) => `${names.review}${WHEN[when]}${WHAT[what]}`,
 
+  /**
+   * 大卡下面并排的两个入口，名字是 names.basics、names.speak，这里是名字下面的一行小字。
+   * course：一节都没学过写 about；学过的写下一节的标题（在课程的内容里）；都学完了写 done。读不到课程的时候也写 about
+   */
+  course: { about: '学常用的词和句子', next: (title: string) => `下一节：${title}`, done: '全部学完了' },
+  speak: '先自己说，再听示范',
+
   /** 【提示】没网，一处都没下载过 */
   off: '没网，连上再听',
   /** 【提示】没网，有下载过的地方，别的方图都暗着 */

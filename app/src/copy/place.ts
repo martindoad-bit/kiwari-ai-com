@@ -21,9 +21,11 @@ export const place = {
   /** 格子角上小勾的名字（读屏）：这件事听过，还没掌握。掌握了的是樱花，用 doneOf */
   heard: '已听',
   clips: '对话',
-  long: '长对话',
-  /** 绿键底下那条「简单 ／ 稍难」（读屏） */
+  long: common.names.long,
+  /** 绿键底下那条「简单 ／ 稍难 ／ 长对话」（读屏）。没有的那一档不出 */
   level: '对话难度',
+  /** 「你可以说」下面的一行，点了去口语那一页（/speak） */
+  speak: `练${common.names.speak}`,
   /** 读屏：旁边有樱花的 */
   doneOf: (name: string) => `${name}，${common.names.known}`,
 };

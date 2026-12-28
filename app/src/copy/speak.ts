@@ -1,0 +1,70 @@
+// 【功能】
+/**
+ * 口语：首页（/speak）和里头三样（/speak/reply、/speak/swap、/speak/three）。第四样是和文桑聊，字在 talk.ts。
+ * 几个名字在 common.names：口语 speak、听后回答 reply、看中文说 swap、连说三句 three、和文桑聊 talkWen。话题的名字、三个中文提示在课程的内容里。
+ * 别处已经有的叫法直接用，这里不再写：轮到你、听听怎么说（practice）；没听懂、没说出来、说出来了、再来一组、结束练习（common.names）；不方便出声、能出声了、在心里说（review）；练完的标题和没说出来的几句（review.allRight、review.done、review.weak.say）；麦克风的几句（common.mic）。
+ * 联着网却没读出来的，用 common.failed 和 common.retry。
+ */
+import { common } from './common';
+import { lines } from './lines';
+import { play } from './play';
+
+const { names } = common;
+
+export const speak = {
+  /** 页面最上面的标题 */
+  title: names.speak,
+
+  /* ---------- 首页 /speak ---------- */
+  /** 四行，由易到难，每行都能直接点。about 是名字下面一行。talk 那行名字后面挂 AI 的小牌 */
+  levels: {
+    reply: { name: names.reply, about: '听对方说一句，用日语回答' },
+    swap: { name: names.swap, about: '课程里的句子，看中文说日语' },
+    three: { name: names.three, about: '选一个话题，连着说三句日语' },
+    talk: { name: names.talkWen, about: '文桑扮对方，和你对话' },
+  },
+
+  /* ---------- 听后回答、看中文说 ---------- */
+  /** 【学习】听后回答：对方说完了，写在 practice.you 下面。这时不出字，也不给中文 */
+  reply: '用日语回答',
+  /** 【学习】看中文说：题面，下面是中文 */
+  swap: play.turn.pick,
+  /** 【学习】听后回答：揭开以后，示范上面的小标题 */
+  sample: '可以这样回答',
+  /** 【学习】示范下面、「没说出来／说出来了」上面的一句：怎么才算说出来了。三样里只有前两样自己判，只在这两样出 */
+  judge: '意思对就算说出来了，不用一字不差',
+
+  /* ---------- 连说三句 ---------- */
+  three: {
+    /** 选话题那一屏的标题。下面一行一个话题；说过的，右边的小字是哪天（common.day） */
+    pick: '选一个话题',
+    /** 【学习】选好以后，写在三个中文提示上面 */
+    ask: '照着提示，连着说三句',
+    /** 【学习】点了 practice.model 以后：三句示范上面的小标题 */
+    sample: '示范',
+    /** 【学习】示范里能换的那个词，点开以后，几个可以换的词上面的小标题 */
+    own: '换成自己的情况',
+    /** 换完，三个中文提示又回来，再自己说一遍 */
+    again: '再说一遍',
+    /** 绿的按钮：这个话题说完了，回到选话题 */
+    done: '完成',
+  },
+
+  /**
+   * 录下来，跟示范对着听，不录也能往下走。听后回答、看中文说：揭开以后才出。
+   * 连说三句：选好话题就能录；听示范、轮流听等示范出来了再出。录着的时候（读屏）用 lines.record.going
+   */
+  record: {
+    title: names.record,
+    start: lines.record.start, stop: lines.record.stop, again: lines.record.again,
+    /** 录完：听示范 ／ 听自己的 ／ 一句示范一句自己的 */
+    model: '听示范', mine: lines.record.mine, both: lines.record.both,
+    /** 【提示】第一次录之前 */
+    note: lines.record.note,
+  },
+
+  /** 【提示】没网，题在手机里又没有。/speak 首页上不出 */
+  off: '没网，练习打不开，连上再练',
+  /** 【提示】话题的地址不对。底下的按钮去选话题，写 three.pick */
+  none: '找不到这个话题',
+};
