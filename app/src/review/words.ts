@@ -76,6 +76,8 @@ export function answerWord(b: Base, id: string, lane: 'ear' | 'say', ok: boolean
 export function answerSay(b: Base, key: string, ok: boolean, now: number): Base {
   const today = dayNo(now), had = b.says[key], was = had && sane(had, today), to = was ? step(was, ok, today) : { ...fresh(today + 1), tried: [{ day: today, ok }] }; return to === was ? b : { ...b, says: { ...b.says, [key]: to } };
 }
+/** 「连说三句」的一个话题，说过了：记最近一回是哪天。一天说几遍都是一样的 */
+export function saidTopic(b: Base, id: string, now: number): Base { const today = dayNo(now); return b.topics[id] === today ? b : { ...b, topics: { ...b.topics, [id]: today } }; }
 /** 学完一节：这一节的词明天进复习。划掉的不进，已经在复习里的不动 */
 export function finishLesson(b: Base, lesson: Pick<Lesson, 'id' | 'words'>, now: number): Base {
   const today = dayNo(now), more = lesson.words.filter((id) => !b.words[id]?.ear && !known(b.words[id])), did = b.lessons[lesson.id] !== undefined; if (did && !more.length) return b;
@@ -87,8 +89,8 @@ export function muteWord(b: Base, id: string, on = true): Base { const { off, ..
 export const nextLesson = (b: Base, head: CourseHead): string | null => head.lessons.find((l) => b.lessons[l.id] === undefined)?.id ?? null;
 
 /* ---------- 一轮出哪些 ---------- */
-/** 一张。答了用 answerWord。line：以前小节的整句混在里头，现在不给了（整句看 saysDue），等页面都不认它了就删 */
-export interface Due { id: string; lane: 'ear' | 'say'; line?: true }
+/** 一张。答了用 answerWord。只有词，小节的整句看 saysDue */
+export interface Due { id: string; lane: 'ear' | 'say' }
 /** 上次没过的 ／ 头一回听的 ／ 头一回说的 ／ 抽查 ／ 该来的 */
 const KINDS = ['miss', 'new', 'voice', 'check', 'old'] as const;
 type Kind = (typeof KINDS)[number];

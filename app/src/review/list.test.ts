@@ -1,5 +1,6 @@
 import { expect, it } from 'vitest';
 import { addNote, toggleLater } from '../engine';
+import { addBare } from '../pages/ReviewOwn';
 import { emptyLearn } from '../store/shape';
 import type { Learn, Note } from '../types';
 import { howOf, unitIn } from './group';
@@ -45,4 +46,11 @@ it('「换你说」里选错的一句：写「没答对」，不写「没说出�
   expect(tag(answer(no, k, say(false, 'self'), NOW + DAY), 1)).toEqual([['1.1-01/1', 'say', false]]);
   // 跟「你要怎么说」里一字不差的是同一句：一起排日子，本子里一行
   const both = answer(no, 'm:1.1-Q1/r/0', say(false, 'self'), NOW + DAY); expect(itemsIn(both, NOW + DAY)).toHaveLength(1); expect(both.cards[k].due).toBe(both.cards['m:1.1-Q1/r/0'].due);
+});
+it('只写了中文的：归在自己加的那堆，在；「不再复习」的记号丢了（从旧版的记录搬过来的），也不拿来考、不连着放', () => {
+  const l = addBare(addNote(emptyLearn(), note('o:1', '', 0, { own: true }), NOW), '能不能便宜一点', NOW + 1), [k] = Object.keys(l.cards).filter((x) => x.startsWith('n:z:')), { off, ...card } = l.cards[k], bad = { ...l, cards: { ...l.cards, [k]: card } }; expect(off).toBeTruthy();
+  for (const x of [l, bad]) {
+    expect(heapsIn(itemsIn(x), 'line').map((h) => [h.scene, h.unit, h.items.map((y) => [y.key, y.off, y.missed])])).toEqual([[null, null, [[k, true, undefined], ['n:o:1', false, undefined]]]]);
+    expect(keysOf(x)).toEqual(['n:o:1']);
+  }
 });

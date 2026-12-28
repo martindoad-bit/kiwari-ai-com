@@ -1,5 +1,6 @@
 import { expect, it } from 'vitest';
 import { addNote, dayNo, toggleLater } from '../engine';
+import { addBare } from '../pages/ReviewOwn';
 import { emptyLearn } from '../store/shape';
 import type { Learn, Note } from '../types';
 import { cameDue, isPlain } from './cards';
@@ -121,4 +122,10 @@ it('上次按了「没听懂」的几句，下一次都来：同一件事的、�
   came(l, plains, 9); let done = plains.slice(0, 2).reduce((x, k) => answer(x, k, pick(true, 5), on(4)), l); expect(todayKeys(done, on(4))).toContain(plains[2]); const n = groupOf(l, on(4)).length; for (let i = 0, k = todayKeys(done, on(4))[0]; k; k = todayKeys(done, on(4))[0], i++) { expect(i).toBeLessThanOrEqual(n - 2); done = answer(done, k, pick(true, 5), on(4)); }
   // 一口气按了十二句：还是一组
   expect(groupOf(far, on(1))).toHaveLength(8);
+});
+it('只写了中文的，不算今天几句、不排日子、首页不提：「不再复习」的记号丢了的也一样', () => {
+  const l = addBare(emptyLearn(), '能不能便宜一点', NOW), [[k, { off: _, ...card }]] = Object.entries(l.cards), bad = { ...l, cards: { [k]: card } };
+  for (const x of [l, bad]) for (const d of [0, 1, 2, 30]) { expect(todayOf(x, on(d))).toEqual({ state: 'none', n: 0, lines: 0, talk: false }); expect([todayKeys(x, on(d)), groupOf(x, on(d), true), homeHint(x, on(d))]).toEqual([[], [], null]); }
+  // 跟别的混在一起，别的照旧
+  const other = lost(emptyLearn(), '1.1-01', 0, NOW); for (const more of [false, true]) expect(groupOf({ ...other, book: bad.book, cards: { ...other.cards, ...bad.cards } }, on(1), more)).toEqual(groupOf(other, on(1), more));
 });

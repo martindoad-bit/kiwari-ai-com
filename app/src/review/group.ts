@@ -4,7 +4,7 @@ import { UNITS, unitOf } from '../content';
 import { headOf } from '../engine';
 import { dayNo } from '../engine/day';
 import type { Card, Learn } from '../types';
-import { idOf, isPlain, isFull, lackOf, noteOf, OFTEN, openOf, playsOf, pressed, RARE, spotOf, stuck, tired, topicOf, waitsOf } from './cards';
+import { idOf, isPlain, isFull, lackOf, noteOf, OFTEN, openOf, playsOf, pressed, RARE, spotOf, stuck, tired, topicOf, waitsOf, zhOnly } from './cards';
 import { isSmall } from './small';
 import { mineAt, minesIn } from './turns';
 
@@ -39,8 +39,8 @@ export function unitIn(learn: Learn, key: string): string | null {
   return id ? homeUnit(id) : null;
 }
 
-/** 在不在：收藏的那条删了、那段对话撤了，就当没有 */
-const real = (learn: Learn, key: string) => (key[0] === 'n' ? !!noteOf(learn, key) : unitIn(learn, key) !== null);
+/** 在不在：收藏的那条删了、那段对话撤了，就当没有。只有中文的也不算：放进来时就点了「不再复习」，可从旧版的记录搬过来的，没有那个记号 */
+const real = (learn: Learn, key: string) => (key[0] === 'n' ? !zhOnly(idOf(key)) && !!noteOf(learn, key) : unitIn(learn, key) !== null);
 /** 复习里全部的东西。点了「不再复习」的不算；「はい、わかりました」这样谁都会的短答也不算（small.ts），他自己收藏的、真没说出来过还没过来的除外 */
 export const keysOf = (learn: Learn): string[] => Object.keys(learn.cards).filter((k) => !learn.cards[k].off && real(learn, k) && (learn.cards[k].from === 'keep' || !isSmall(k) || openOf(learn, k).length > 0));
 

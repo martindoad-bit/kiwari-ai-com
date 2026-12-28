@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import type { CourseHead, CourseWord } from '../course';
 import { DAY, dayNo } from '../engine/day';
 import type { Base } from '../store/base';
-import { answerSay, answerWord, finishLesson, muteWord, nextLesson, ROUND, saysDue, sift, wordsDue, wordsLeft, wordState, type Due } from './words';
+import { answerSay, answerWord, finishLesson, muteWord, nextLesson, ROUND, saidTopic, saysDue, sift, wordsDue, wordsLeft, wordState, type Due } from './words';
 
 const NOW = new Date(2027, 0, 5, 20).getTime(), T = dayNo(NOW), on = (d: number) => NOW + d * DAY;
 /** 原样冻上：哪个函数偷偷改了手上那份，当场报错 */
@@ -82,6 +82,11 @@ describe('怎么进来', () => {
   });
   it('点了「不再复习」：听的说的都不来；放回来还照原来的日子', () => { const b = ice(muteWord(first(), 'a1')); expect(ids(due(b, 9))).not.toContain('a1'); expect(ids(due(b, 9, true))).not.toContain('a1'); expect(muteWord(b, 'a1', false)).toEqual(first()); expect(muteWord(b, 'a1')).toBe(b); });
   it('课程里撤掉的词，不来', () => expect(wordsDue(first(), { a2: W.a2 }, on(1))).toEqual([{ id: 'a2', lane: 'ear' }]));
+});
+
+it('说过三句的话题：记最近一回是哪天；一天说几遍，还是原来那份，不用再存；别的不动', () => {
+  const a = ice(saidTopic(first(), 'eat', NOW)); expect(a).toEqual({ ...first(), topics: { eat: T } }); expect(saidTopic(a, 'eat', NOW)).toBe(a);
+  const b = ice(saidTopic(saidTopic(a, 'rain', NOW), 'eat', on(3))); expect(b).toEqual({ ...first(), topics: { eat: T + 3, rain: T } });
 });
 
 describe('说', () => {

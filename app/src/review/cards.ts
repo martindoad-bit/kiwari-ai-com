@@ -13,6 +13,8 @@ export const replyKey = (ask: string, i: number) => lineKey(`${ask}/r`, i);
 export const turnKey = lineKey;
 /** 拆开一个键。m 的最后一段是第几句：m:1.1-01/3、m:1.4-say/0、m:1.1-Q1/r/2 */
 export const idOf = (key: string) => key.slice(2);
+/** 收藏的编号是 z: 开头的：只写了中文，日文以后再补（pages/ReviewOwn.ts 的 addBare）。日文那一格里先放着中文，不能当日文用：不考、不念、不导出 */
+export const zhOnly = (id: string): boolean => id.startsWith('z:');
 export const spotOf = (key: string): { clip: string; line: number } => { const i = key.lastIndexOf('/'); return { clip: key.slice(2, i), line: Number(key.slice(i + 1)) || 0 }; };
 
 /** 过了第几关以后隔几天再来。最后一个是抽查，一直是它 */

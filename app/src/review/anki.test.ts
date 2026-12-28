@@ -1,8 +1,10 @@
 import { expect, it } from 'vitest';
 import { review } from '../copy';
+import { addBare } from '../pages/ReviewOwn';
+import { emptyLearn } from '../store/shape';
 import type { Note } from '../types';
 import { signOf } from '../world/names';
-import { csvOf } from './anki';
+import { csvOf, forAnki } from './anki';
 
 /** 界面上的字从文案里拿：文案改字，这里不跟着红。标签中间不能有空格 */
 const { mine, anki: { columns: c, deck, from, kinds } } = review, tag = (s: string) => s.replace(/\s+/g, '_'), clinic = signOf(5);
@@ -13,4 +15,8 @@ it('Anki 的文件：开头几行、BOM、逗号引号换行、「#」开头、�
   expect(s.startsWith(`\ufeff#separator:Comma\n#html:true\n#tags column:8\n#deck:${deck}\n#${[c.ja, c.back, c.read, c.zh, c.why, c.from, c.where, c.tags].join(',')}\n`)).toBe(true);
   expect(rows[5]).toBe(`薬,"くすり<br>药, ""吃的""<br>第一行<br>第二行<br>${from('原句')}",くすり,"药, ""吃的""",第一行<br>第二行,原句,${clinic},${tag(clinic)} ${tag(kinds.word)}`);
   expect(rows[6]).toBe(`"#1 &lt;b&gt;",,,,,,${mine},${tag(mine)} ${tag(kinds.say)}`); expect(rows).toHaveLength(8);
+});
+it('只写了中文、日文以后再补的，不导出：不然日文那一栏是中文。别的照旧；只有这种的，一条都没有', () => {
+  const only = addBare(emptyLearn(), '能不能便宜一点', 1).book, word = note('w:薬', { zh: '药' }); expect(only).toHaveLength(1);
+  expect(forAnki([...only, word])).toEqual([word]); expect(csvOf([...only, word])).toBe(csvOf([word])); expect(csvOf([...only, word])).not.toContain('便宜'); expect(forAnki(only)).toEqual([]);
 });
