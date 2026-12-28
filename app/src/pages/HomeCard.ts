@@ -3,7 +3,8 @@ import { UNITS } from '../content';
 import { home } from '../copy';
 import type { CourseHead, CourseWord } from '../course';
 import { headOf } from '../engine';
-import { baseOf, firstOf, lastStay, lastWay, pileOf, stayKey, stayOf } from '../play/list';
+import { baseOf, firstOf, pileOf, stayKey } from '../play/list';
+import { resumeOf, type Resume } from '../play/resume';
 import type { DeckView } from '../play/deck';
 import { nextLesson, wordsDue } from '../review/words';
 import type { Base } from '../store';
@@ -20,13 +21,12 @@ export const TEMPLE = 0;
 /** 一段都没听过的，从这件事开始 */
 export const FIRST_UNIT = '1.1';
 /** k 哪件事（'1.1'）或者哪个地方随机播放（'s1'）；way 键上写什么；clip 点了会放哪一段：开始听是头一段，继续听是停着的那段，别的没有；here 现在放着的就是它 */
-export interface Card { k: string; way: 'start' | ReturnType<typeof lastWay>; clip?: string; here: boolean }
-/** 大卡放哪件事。正放着的就是它，键是「继续听」：点了回播放页，不打断 */
-export function cardOf(learn: Learn, v: Pick<DeckView, 'src' | 'ids' | 'at' | 'playing' | 'before'>): Card {
-  const last = lastStay(learn), k = last ?? FIRST_UNIT, now = v.playing && !v.before ? stayKey(v.src, v.ids, v.at) : null;
+export interface Card { k: string; way: 'start' | Resume['way']; clip?: string; here: boolean }
+/** 大卡放哪件事。接哪一段、键上写什么，跟点下去放的是同一处算的（play/resume.ts）。正放着的就是它，键是「继续听」：点了回播放页，不打断 */
+export function cardOf(learn: Learn, v: Pick<DeckView, 'src' | 'ids' | 'at' | 'playing' | 'before' | 'dial'>): Card {
+  const last = resumeOf(learn, v), k = last?.k ?? FIRST_UNIT, now = v.playing && !v.before ? stayKey(v.src, v.ids, v.at) : null;
   if (now && baseOf(now) === k) return { k, way: 'resume', clip: v.ids[v.at], here: true };
-  const way = last ? lastWay(learn, k) : 'start', { level } = learn.prefs;
-  return { k, way, clip: way === 'start' ? firstOf(learn, pileOf(k, level)) : way === 'resume' ? stayOf(learn, k, level)?.clip : undefined, here: false };
+  return last ? { k, way: last.way, clip: last.clip, here: false } : { k, way: 'start', clip: firstOf(learn, pileOf(k, learn.prefs.level)), here: false };
 }
 /** 名字底下那行小字：头一次写那个键怎么用，停在半路写停在哪一段。没有就不留空行 */
 export const lineOf = ({ way, clip }: Pick<Card, 'way' | 'clip'>): string | undefined => (way === 'start' ? home.first : clip ? headOf(clip)?.s : undefined);

@@ -26,7 +26,7 @@ vi.mock('../play/deck', async (real) => ({ ...(await real<typeof import('../play
 vi.mock('../offline', async (real) => ({ ...(await real<typeof import('../offline')>()), useSavedClips: () => new Set<string>() }));
 vi.mock('../install', async (real) => ({ ...(await real<typeof import('../install')>()), useInstall: () => ({ way: null, device: null, closed: true }) }));
 
-const { names } = common, T = Date.now(), none = { src: null, ids: [], at: 0, playing: false, before: null };
+const { names } = common, T = Date.now(), none = { src: null, ids: [], at: 0, playing: false, before: null, dial: null };
 const easy = pileOf('1.1', 'easy'), hard = pileOf('1.1', 'hard');
 const make = (o: Partial<Learn>): Learn => ({ ...emptyLearn(), ...o }), went = [{ scene: 1, unit: '1.1' }], heard = (xs: string[]) => Object.fromEntries(xs.map((x) => [x, { heard: 1, at: T }]));
 const stay = (clip: string, at = T) => ({ clip, line: 1, at });
@@ -68,6 +68,12 @@ describe('大卡', () => {
   it('停在哪一段，只看拨着的那一堆；这一堆没停过，不写', () => {
     const l = { ...HALF, prefs: { ...HALF.prefs, level: 'hard' as const } }; expect(see(l)).toEqual(['1.1', 'resume', undefined]);
     expect(see({ ...l, stays: { ...l.stays, '1.1+': stay(hard[1]) } })).toEqual(['1.1', 'resume', s(hard[1])]);
+  });
+  it('拨着稍难、停在一段长对话中间：接着它，写的也是它，稍难的都听完了也不写「练一练」', () => {
+    const [long] = pileOf('1.1', 'long'), l = make({ recent: went, prefs: { ...FRESH.prefs, level: 'hard' }, clips: heard(hard), stays: { '1.1+': { ...stay(long), line: 9 } } });
+    expect(cardOf(l, none)).toEqual({ k: '1.1', way: 'resume', clip: long, here: false }); expect(see(l)[2]).toBe(s(long)); expect(s(long)).toBeTruthy();
+    // 停下以后自己拨过开关的，照他拨的
+    expect(cardOf(l, { ...none, dial: 'long' }).way).toBe('drill');
   });
   it('正放着的就是它：继续听，点了回播放页；放着别的、停着、从播放页点出去听的，都不算', () => {
     const src = { by: 'unit', unit: '1.1', level: 'easy' } as const, ids = queueOf(src), v = { ...none, src, ids, at: 1, playing: true };
