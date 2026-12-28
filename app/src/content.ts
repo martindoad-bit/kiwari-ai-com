@@ -23,6 +23,7 @@ export const SHELVES = ['每天用', '住在日本', '上班', '基本功'] as c
 /** 目录里的先后顺序 */
 export const UNIT_ORDER = SCENES.flatMap((s) => s.units);
 
+/** 只认短编号：1.1-01 → 1.1。长对话（1.L1）原样还给你，它没有自己的小节文件：读一段用 getClip，算哪件事看 LONGS 的 units */
 export const unitOf = (clipOrAskId: string) => clipOrAskId.split('-')[0];
 /** 内容里分在哪个大场景：借错选项、搜索认字用它。界面上摆在哪，看 UNITS[…].scene */
 export const sceneOf = (unitId: string) => data.scenes.find((s) => s.units.includes(unitId));
@@ -78,9 +79,9 @@ export const getRefs = once<Record<string, string[]>>('index');
 let clipKeys: Promise<Map<string, Set<string>>> | null = null;
 /** 出现得比这还多的不算「又碰到」：「すみません」「けど」段段都有，提醒了等于没提醒 */
 const COMMON = 20;
-/** 反过来：一段对话里有哪些词和说法。长对话是短的接起来的，合着算 */
+/** 反过来：一段对话里有哪些词和说法。短的接起来的长对话，合着算；整段新写的（parts 是空的）词表里有它自己，不动 */
 export function getHas(): Promise<(clip: string) => ReadonlySet<string>> {
-  clipKeys ??= getRefs().then((refs) => { const m = new Map<string, Set<string>>(); for (const [k, xs] of Object.entries(refs)) if (new Set(xs.map((x) => x.split('/')[0])).size <= COMMON) for (const x of xs) { const c = x.split('/')[0]; let s = m.get(c); if (!s) m.set(c, s = new Set()); s.add(k); } for (const l of LONGS) if (l.parts) m.set(l.id, new Set(l.parts.flatMap((p) => [...m.get(p) ?? []]))); return m; });
+  clipKeys ??= getRefs().then((refs) => { const m = new Map<string, Set<string>>(); for (const [k, xs] of Object.entries(refs)) if (new Set(xs.map((x) => x.split('/')[0])).size <= COMMON) for (const x of xs) { const c = x.split('/')[0]; let s = m.get(c); if (!s) m.set(c, s = new Set()); s.add(k); } for (const l of LONGS) if (l.parts?.length) m.set(l.id, new Set(l.parts.flatMap((p) => [...m.get(p) ?? []]))); return m; });
   clipKeys.catch(() => { clipKeys = null; });
   const none = new Set<string>();
   return clipKeys.then((m) => (c) => m.get(c) ?? none);

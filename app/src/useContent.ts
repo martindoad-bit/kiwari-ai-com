@@ -1,6 +1,6 @@
 /** 组件里读内容：段落、词典、反查表 */
 import { useCallback, useEffect, useState } from 'react';
-import { getClip, getHas, getRefs, getSays, getUnit, getWords, unitOf } from './content';
+import { getClip, getHas, getRefs, getSays, getWords, LONGS, unitOf } from './content';
 import type { Has } from './engine';
 import { calm } from './quiet';
 import type { Clip, Say, Word } from './types';
@@ -32,15 +32,17 @@ const NONE: Has = () => new Set();
 /** 一段里有哪些词和说法。没读到时什么都没有，不挡着用 */
 export const useHas = () => useOnce<Has>(getHas, NONE);
 
+/** 这一段是哪个小节的。长对话的编号（5.L53）里没有小节，去目录里查 */
+const homeOf = (id: string) => LONGS.find((l) => l.id === id)?.units[0] ?? unitOf(id);
 /** 「别的对话里也有」：同一个词、说法出现的句子，不要 not 这一段，优先听过的，最多 n 句 */
 export async function elsewhere(key: string, not: string, heard: (clip: string) => boolean, n = 3): Promise<{ clip: Clip; line: number }[]> {
   const refs = (await getRefs())[key] ?? [], seen = new Set<string>([not]);
   const at = refs.map((r) => ({ id: r.split('/')[0], line: Number(r.split('/')[1]) })).filter((r) => !seen.has(r.id) && seen.add(r.id)).sort((a, b) => Number(heard(b.id)) - Number(heard(a.id)));
   // 别三句都出自同一个小节
-  const units = new Set<string>(), first = at.filter((r) => !units.has(unitOf(r.id)) && units.add(unitOf(r.id))), out: { clip: Clip; line: number }[] = [], said = new Set<string>();
+  const units = new Set<string>(), first = at.filter((r) => !units.has(homeOf(r.id)) && units.add(homeOf(r.id))), out: { clip: Clip; line: number }[] = [], said = new Set<string>();
   for (const r of [...first, ...at.filter((x) => !first.includes(x))]) {
     if (out.length >= n) break;
-    const clip = (await getUnit(unitOf(r.id))).clips.find((c) => c.id === r.id), l = clip?.lines[r.line];
+    const clip = await getClip(r.id), l = clip?.lines[r.line];
     if (clip && l && !said.has(l.ja)) { said.add(l.ja); out.push({ clip, line: r.line }); }
   }
   return out;
