@@ -8,7 +8,9 @@ import { Check, ChevronRight, MessageCircle, Mic, Pause, Play, Volume2, VolumeX,
 import { hush, playOne, preload, say as speak, stopAll, useCanSay, usePlaying, useSaying } from '../audio';
 import { rateOf, slowly } from '../audio/timing';
 import { common, phrases, play, review as words } from '../copy';
+import { isLong } from '../engine';
 import { work } from '../pages/packs';
+import { homeOf as unitFor } from '../play/list';
 import { Wave, Yes } from '../steps/Bits';
 import { cx, Kbd } from '../steps/practice';
 import '../steps/trip.css';
@@ -23,8 +25,8 @@ import { picking } from '../ui/pick';
 import { Tap, type Spot } from '../ui/Tap';
 import { Face, ScenePic } from '../world';
 import { FOCUS, PEOPLE, unitArtOf } from '../world/art';
-import { plain } from '../world/cast';
-import { thing } from '../world/things';
+import { homeOf as partOf, plain } from '../world/cast';
+import { spotOf, thing } from '../world/things';
 import type { QuizOpt } from '../steps/kinds';
 import { useSee } from '../steps/see';
 import type { Face as Told } from './face';
@@ -74,10 +76,14 @@ const Where = ({ x, scene }: { x: Shown; scene?: boolean }) => {
   const told = scene && (x.place ?? (x.same && x.clip?.scene));
   const art = x.pic && /([\w-]+)\.webp$/.exec(x.pic)?.[1], [bad, setBad] = useState(false);
   if (x.scene === null) return <div className="rg-own"><Pix name="wen-listen" size={92} /></div>;
+  // 长对话没有对得上的：放它自己的小图，跟播放页一样。一件事里装着好几样东西，买洗衣机的放便利店就不对了
+  const id = x.clip?.id; if ((!art || bad) && id && isLong(id)) return <div className={cx('rg-spot', !!told && 'told')}><Pix name={spotOf(id, unitFor(id))} size={told ? 46 : 92} />{told ? <p><Zh>{told}</Zh></p> : null}</div>;
   // 没有对得上那段的：放这件事的画，跟练一练一样。里面有人物的不放，旁边说话的不一定是他
   if (!art || bad) { const u = x.unit ?? undefined, own = u && unitArtOf(u); return <div className={cx('wk-where', !!told && 'told')}><ScenePic scene={x.scene} unit={own && !PEOPLE[own] ? u : undefined} />{told ? <p><Zh>{told}</Zh></p> : null}</div>; }
   return <div className={cx('wk-where', !!told && 'told')}><span className="sp" aria-hidden="true"><img src={x.pic!} alt="" style={{ objectPosition: `50% ${FOCUS[art] ?? 50}%` }} onError={() => setBad(true)} /></span>{told ? <p><Zh>{told}</Zh></p> : null}</div>;
 };
+/** 出事的，不放玩偶。长对话是几截接起来的，看这一句本来在哪一截 */
+export const graveIn = (x: Shown): boolean => { const l = x.how === 'talk' ? undefined : x.clip?.lines[x.at]; return plain(x.clip && l ? partOf(x.clip, l) : x.clip?.id ?? x.unit ?? ''); };
 const ME = { speaker: '', isMe: true } as Line;
 const Who = ({ x, me, at }: { x: Shown; me?: boolean; at?: number }) => {
   const clip = x.clip ?? { id: x.unit ?? '0', lines: [] } as unknown as Clip, l = clip.lines[at ?? x.at];
@@ -241,7 +247,7 @@ function Aloud({ x, was, last, quiet, onAnswer, onNext, link, onOpen }: Of<Say> 
         <Bubble x={x} p={said} k="me" me ear={ear} open />
         <div className="rg-row">{rec || quiet.on ? null : <button type="button" className="rg-link" onClick={() => { ear.stop(); setRec(true); }}><Mic size={18} aria-hidden="true" />{words.compare}</button>}{link}</div>
         {rec ? <div ref={(el) => el?.scrollIntoView({ block: 'nearest' })}><Record line={{ ...said, speaker: '', isMe: true }} no={0} rate={rateOf(null, true, ear.pace)} onClose={() => setRec(false)} /></div> : null}
-      </> : <><Ring secs={secs} round={round} going={mine} grave={plain(x.clip?.id ?? x.unit ?? '')} quiet={quiet.on} onTap={model}><Zh>{said.zh}</Zh></Ring><Hush quiet={quiet} /></>}
+      </> : <><Ring secs={secs} round={round} going={mine} grave={graveIn(x)} quiet={quiet.on} onTap={model}><Zh>{said.zh}</Zh></Ring><Hush quiet={quiet} /></>}
       <Foot on={open}>{open && quiet.on ? <Next last={last} onNext={onNext} /> : open ? <div className="pair"><Btn big onClick={() => judge(false)}>{names.unsaid}<Kbd>1</Kbd></Btn><Btn big onClick={() => judge(true)}>{names.saidIt}<Kbd>2</Kbd></Btn></div> : <Btn big wide kind={due ? 'primary' : 'secondary'} data-main={due || undefined} onClick={model}>{words.model}</Btn>}</Foot>
     </>
   );

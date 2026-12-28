@@ -9,9 +9,10 @@ import { Bookmark, ChevronDown, ChevronRight, Eye, EyeOff, Plus, Volume2 } from 
 import { playOne, rateNow, say, stopAll, useCanSay, usePlaying, useSaying, whyFailed } from '../audio';
 import { common, review as words } from '../copy';
 import { getCourse, type CourseWord } from '../course';
-import { headOf } from '../engine';
+import { headOf, isLong } from '../engine';
 import { dayNo } from '../engine/day';
 import { FLAGS } from '../flags';
+import { homeOf } from '../play/list';
 import { playHands } from '../play/open';
 import { groupOf, todayKeys, todayOf, type Today } from '../review';
 import { idOf, noteOf, topicOf } from '../review/cards';
@@ -26,8 +27,8 @@ import { useBase, type Base } from '../store/base';
 import type { Learn } from '../types';
 import { Btn, IconBtn, Ja, Link, Pix, Seg, toast, Zh } from '../ui';
 import { useSettle } from '../ui/settle';
-import { nameAt } from '../world';
-import { thing } from '../world/things';
+import { nameAt, placeAt } from '../world';
+import { spotOf, thing } from '../world/things';
 import { cx, useKept, useKeepScroll } from './ca-kit';
 import ReviewAdd from './ReviewAdd';
 import ReviewItem from './ReviewItem';
@@ -137,10 +138,12 @@ function Heaps({ id, items, tab, eye, onOpen }: { id: string; items: Item[]; tab
   })}</>;
 }
 
-/** 还空着：最近听过的那段，换他说 */
+/** 一段对话的小图：长对话有它自己的，跟播放页一样 */
+const iconOf = (clip: string): string => spotOf(clip, homeOf(clip));
+/** 还空着：最近听过的那段，换他说。长对话连着办几件，只写地方 */
 function LastTalk({ id }: { id: string }) {
-  const h = headOf(id)!, unit = id.split('-')[0];
-  return <><div className="box rv-last"><Pix name={thing(unit).icon} size={46} /><p><b><Zh>{h.s ?? h.title}</Zh></b><small>{thing(unit).name}</small></p></div><Btn kind="primary" big onClick={() => go(`/review/go?talk=${id}`)}>{words.turn}</Btn></>;
+  const h = headOf(id)!;
+  return <><div className="box rv-last"><Pix name={iconOf(id)} size={46} /><p><b><Zh>{h.s ?? h.title}</Zh></b><small>{isLong(id) ? placeAt(id) : thing(homeOf(id)).name}</small></p></div><Btn kind="primary" big onClick={() => go(`/review/go?talk=${id}`)}>{words.turn}</Btn></>;
 }
 
 /** 一条：点喇叭放，点别处打开。日文、中文都写着；盖上的时候只有中文。没过来的写着没听懂还是没说出来；自己收藏的，最右边有书签。说法后面跟着它的套路（〜ても） */
@@ -158,7 +161,7 @@ function Row({ x, eye, label, onOpen }: { x: Item; eye: boolean; label: string; 
   };
   return (
     <div className={cx('rv-row', on && 'on', x.off && 'off')}>
-      {talk ? <Pix name={thing(x.unit ?? '').icon} size={36} /> : mute ? <span className="rv-horn" /> : <button type="button" className="rv-horn" aria-label={`${common.play}：${label}`} onClick={() => void hear()}><span><Volume2 size={22} aria-hidden="true" /></span></button>}
+      {talk ? <Pix name={iconOf(idOf(x.key))} size={36} /> : mute ? <span className="rv-horn" /> : <button type="button" className="rv-horn" aria-label={`${common.play}：${label}`} onClick={() => void hear()}><span><Volume2 size={22} aria-hidden="true" /></span></button>}
       <button type="button" className="rv-open" aria-label={head || text ? undefined : label} onClick={onOpen}>
         {head ? <b className="grow"><Zh>{head.s ?? head.title}</Zh></b> : !text ? <Wave ja={'あ'.repeat(x.len)} on={on} />
           : eye || !text.zh ? <><span className="grow rv-text">{/* 自己收的词、说法，一律标读音：记的就是怎么念 */}<Ja p={text} kana={learn.prefs.kana || !!face} />{text.zh || tag || at ? <small><Zh>{text.zh}</Zh>{at}{tag}</small> : null}</span>{face?.of ? <i lang="ja">{face.of.ja}</i> : null}</> : <b className="grow"><Zh>{text.zh}</Zh>{at}{tag}</b>}

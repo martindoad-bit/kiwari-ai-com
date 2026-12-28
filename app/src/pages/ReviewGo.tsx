@@ -2,16 +2,17 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { ChevronRight, Ellipsis, Volume2, VolumeX } from 'lucide-react';
 import { PACES, preload, setPace } from '../audio';
-import { getAsks, unitOf } from '../content';
+import { getAsks } from '../content';
 import { askName, common, review as words } from '../copy';
 import { headOf } from '../engine';
 import { answer, groupOf, mute, todayKeys } from '../review';
-import Card, { ToClip, toName, type Answer, type Quiet } from '../review/Card';
+import Card, { graveIn, ToClip, toName, type Answer, type Quiet } from '../review/Card';
 import { before, clipKey, glance, undo, type Lane } from '../review/cards';
 import { deal, resultOf, wasMissed } from '../review/deal';
 import { picFor } from '../review/pics';
 import { begin, drop, ending, step, type Done as Answered } from '../review/run';
 import type { Shown } from '../review/show';
+import { homeOf } from '../play/list';
 import { playClip } from '../play/open';
 import { back, go, replace, usePath } from '../router';
 import { End, EndFoot, type Left } from '../steps/End';
@@ -20,8 +21,7 @@ import type { Card as Kept, Pace } from '../types';
 import { Failed, IconBtn, Loading, Pix, Seg, Sheet, Task, Zh } from '../ui';
 import { PaceMark } from '../ui/PaceMark';
 import { nameAt } from '../world';
-import { plain } from '../world/cast';
-import { thing } from '../world/things';
+import { spotOf } from '../world/things';
 import { isBlank, missedOf, titleOf, type Went } from './ReviewEnd';
 
 /** 这一张答了什么。old：答之前是什么样，改主意的时候退回去重新算 */
@@ -80,7 +80,7 @@ export default function ReviewGo() {
   const toClip = () => { if (!x?.to) return; left = { run, x, now: said.current, was: was.current, at: Date.now() }; if (typeof x.to === 'string') go(x.to); else playClip(x.to.clip, x.to.line); };
   const never = () => { setMenu(false); if (key) { setGone(key); update((l) => mute(l, key, Date.now())); keep(); setX(null); setRun((r) => ({ ...r, ...drop(r, key), out: [...(r.out ?? []), key], ...(x ? { missed: [...(r.missed ?? []), x] } : {}) })); } };
   const regret = () => { if (!gone) return; update((l) => mute(l, gone, Date.now(), false)); keep(); setGone(null); setX(null); setRun((r) => ({ ...r, out: r.out?.filter((k) => k !== gone), missed: r.missed?.filter((y) => y.key !== gone), keys: [...r.keys.slice(0, r.at), gone, ...r.keys.slice(r.at)] })); };
-  const link = x?.to ? <ToClip x={x} onGo={toClip} /> : null, grave = !x || plain(x.clip?.id ?? x.unit ?? ''), sorry = gone ? <div className="rg-gone" role="status"><span>{words.gone}</span><button type="button" onClick={regret}>{words.undo}</button></div> : null;
+  const link = x?.to ? <ToClip x={x} onGo={toClip} /> : null, grave = !x || graveIn(x), sorry = gone ? <div className="rg-gone" role="status"><span>{words.gone}</span><button type="button" onClick={regret}>{words.undo}</button></div> : null;
 
   if (over) return !blank ? <Done run={run} sorry={sorry} onClose={close} onMore={() => { setGone(null); setRun(start(true)); setN(n + 1); }} /> : null;
   return (
@@ -123,7 +123,7 @@ function Done({ run, sorry, onClose, onMore }: { run: Went; sorry: ReactNode; on
   return (
     <Task title={words.title} onClose={onClose} foot={<EndFoot onAgain={onMore} onLeave={onClose} />}>
       <End blooms={names} lists={lists}><header className={names.length || talks.length || lists.some((y) => y.xs.length) ? 'rg-over few' : 'rg-over'}>{title ? <h1>{title}</h1> : null}</header>
-        {talks.map((y) => <section key={y.title}><h2>{y.title}</h2><div className="box">{y.xs.map((t) => <button key={t.id} type="button" className="li" onClick={() => { replace('/review'); playClip(t.id, t.line); }}><Pix name={thing(unitOf(t.id)).icon} size={40} /><b className="grow"><Zh>{t.name}</Zh></b><ChevronRight size={20} aria-hidden="true" /></button>)}</div></section>)}
+        {talks.map((y) => <section key={y.title}><h2>{y.title}</h2><div className="box">{y.xs.map((t) => <button key={t.id} type="button" className="li" onClick={() => { replace('/review'); playClip(t.id, t.line); }}><Pix name={spotOf(t.id, homeOf(t.id))} size={40} /><b className="grow"><Zh>{t.name}</Zh></b><ChevronRight size={20} aria-hidden="true" /></button>)}</div></section>)}
       </End>
       {sorry}
     </Task>
