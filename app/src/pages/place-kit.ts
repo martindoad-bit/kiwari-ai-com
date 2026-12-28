@@ -1,9 +1,9 @@
 /** 地方、一件事两页的几条规则。纯函数，测试在 place-kit.test.ts */
 import { SCENES, UNITS, unitOf } from '../content';
 import { headOf } from '../engine';
-import { allOf, clipsOf, firstOf, pileOf, stayOf } from '../play/list';
+import { allOf, firstOf, levelIn, pileOf, pilesFor, stayOf } from '../play/list';
 import { unitState } from '../review';
-import type { ClipHead, Learn, UnitHead } from '../types';
+import type { ClipHead, Learn, Pile, UnitHead } from '../types';
 
 /** 一个地方的那几格 */
 export const tilesOf = (scene: number): string[] => SCENES.find((s) => s.no === scene)?.units ?? [];
@@ -18,14 +18,14 @@ export const onlyQuiz = (h: UnitHead): boolean => !h.clips.length;
 /** 广播和机器，没有人问话 */
 export const nobody = (h: UnitHead): boolean => h.type === '只听';
 
-/** 对话分三堆：平常的、难一点的、长的。跟放的时候是同一张单子 */
-export function pilesOf(unit: string): Record<'easy' | 'twist' | 'long', ClipHead[]> {
-  const { easy, twist, long } = clipsOf(unit), heads = (ids: string[]) => ids.flatMap((id) => headOf(id) ?? []);
-  return { easy: heads(easy), twist: heads(twist), long: heads(long) };
+/** 对话分几堆，没有的那一堆不列。拨着的那一堆在最前（这件事没有的，是它退到的那一堆），别的由易到难。跟放的时候是同一张单子 */
+export function pilesOf(unit: string, level: Pile): { name: Pile; xs: ClipHead[] }[] {
+  const all = pilesFor(unit), now = levelIn(unit, level);
+  return [...all.filter((p) => p === now), ...all.filter((p) => p !== now)].map((name) => ({ name, xs: pileOf(unit, name).flatMap((id) => headOf(id) ?? []) }));
 }
 
 /** 没网的时候，这件事有没有放得出来的：下载过，或者听过（听过的录音浏览器自己留着） */
-export const playable = (unit: string, have: ReadonlySet<string>, learn: Pick<Learn, 'clips'>): boolean => { const { easy, twist, long } = clipsOf(unit); return [...easy, ...twist, ...long].some((id) => have.has(id) || learn.clips[id]?.heard); };
+export const playable = (unit: string, have: ReadonlySet<string>, learn: Pick<Learn, 'clips'>): boolean => allOf(unit).some((id) => have.has(id) || learn.clips[id]?.heard);
 
 /** 做题的地址：of 是哪一种，* 是混着来 */
 export const quizPath = (unit: string, of = '*') => `/unit/${unit}/bank?of=${encodeURIComponent(of)}`;

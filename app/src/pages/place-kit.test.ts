@@ -6,9 +6,9 @@ import { FIRST } from '../data/first';
 import type { Unit } from '../types';
 import { pathOf, upOf } from '../world/names';
 import { OTHERS, TOWN } from '../world/town';
-import { firstOf, pileOf } from '../play/list';
+import { allOf, firstOf, pileOf } from '../play/list';
 import { emptyLearn } from '../store/shape';
-import type { Learn } from '../types';
+import type { Learn, Pile } from '../types';
 import { beginOf, hasSay, heardIn, nobody, onlyQuiz, pilesOf, playable, quizPath, tilesOf } from './place-kit';
 
 const read = (id: string) => JSON.parse(readFileSync(new URL(`../../site/content/${id}.json`, import.meta.url), 'utf8')) as Unit;
@@ -25,17 +25,27 @@ describe('一件事那一页', () => {
   it('对话一段不少；短名都有；长的至少在一件事里找得到', () => {
     const long = new Set<string>();
     for (const h of Object.values(UNITS)) {
-      const x = pilesOf(h.id), all = [...x.easy, ...x.twist, ...x.long];
-      expect([...x.easy, ...x.twist].map((c) => c.id).sort(), h.id).toEqual(h.clips.map((c) => c.id).sort());
-      for (const c of all) expect(c.s, c.id).toBeTruthy(); for (const c of x.long) long.add(c.id);
+      const x = pilesOf(h.id, 'easy'), of = (long: boolean) => x.filter((p) => (p.name === 'long') === long).flatMap((p) => p.xs);
+      expect(of(false).map((c) => c.id).sort(), h.id).toEqual(h.clips.map((c) => c.id).sort());
+      for (const c of x.flatMap((p) => p.xs)) expect(c.s, c.id).toBeTruthy(); for (const c of of(true)) long.add(c.id);
     }
     expect(LONGS.filter((l) => !long.has(l.id)).map((l) => l.id)).toEqual([]);
+  });
+  it('拨着的那一堆摆在最前，别的由易到难；换一档只换先后，一段不多不少', () => {
+    const names = (u: string, level: Pile) => pilesOf(u, level).map((p) => p.name).join();
+    // 三档的：便利店结账；两档的：炸鸡和咖啡，没有长对话，拨在长对话上，摆最前的是稍难；只有题的，一堆都没有
+    expect((['easy', 'hard', 'long'] as const).map((l) => names('1.1', l))).toEqual(['easy,hard,long', 'hard,easy,long', 'long,easy,hard']);
+    expect((['easy', 'hard', 'long'] as const).map((l) => names('1.2', l))).toEqual(['easy,hard', 'hard,easy', 'hard,easy']); expect(names('0.3', 'long')).toBe('');
+    for (const u of Object.keys(UNITS)) {
+      const ids = (l: Pile) => pilesOf(u, l).flatMap((p) => p.xs.map((c) => c.id));
+      for (const l of ['easy', 'hard', 'long'] as const) { expect([...ids(l)].sort(), u).toEqual([...allOf(u)].sort()); expect(ids(l).slice(0, pileOf(u, l).length), u).toEqual(pileOf(u, l)); }
+    }
   });
 });
 it('提到最前面的几段：真有，真在最前面，一段不重；列表、放的先后是同一张单子', () => {
   for (const [u, ids] of Object.entries(FIRST)) {
-    const x = pilesOf(u), all = [...x.easy, ...x.twist].map((c) => c.id);
-    expect(x.easy.slice(0, ids.length).map((c) => c.id), u).toEqual(ids); expect([...all].sort(), u).toEqual(UNITS[u].clips.map((c) => c.id).sort()); expect(x.easy.slice(ids.length).every((c) => c.lv < 3), u).toBe(true);
+    const x = pilesOf(u, 'easy'), easy = x.find((p) => p.name === 'easy')!.xs, all = x.filter((p) => p.name !== 'long').flatMap((p) => p.xs.map((c) => c.id));
+    expect(easy.slice(0, ids.length).map((c) => c.id), u).toEqual(ids); expect([...all].sort(), u).toEqual(UNITS[u].clips.map((c) => c.id).sort()); expect(easy.slice(ids.length).every((c) => c.lv < 3), u).toBe(true);
   }
 });
 it('每件事都进得去', () => {

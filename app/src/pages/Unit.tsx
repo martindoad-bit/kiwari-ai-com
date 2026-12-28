@@ -5,8 +5,9 @@ import { say, useCanSay } from '../audio';
 import { soloIn, UNITS } from '../content';
 import { askName, common, place as words } from '../copy';
 import { useSavedClips } from '../offline';
+import { FLAGS } from '../flags';
 import { deck } from '../play/deck';
-import { firstOf, hasBoth, pileOf, stayOf } from '../play/list';
+import { firstOf, levelIn, pileOf, pilesFor, stayOf } from '../play/list';
 import { playUnit } from '../play/open';
 import { askKnown, unitState } from '../review';
 import { go } from '../router';
@@ -35,7 +36,7 @@ function Page({ h }: { h: UnitHead }) {
   useKeepScroll();
   const learn = useLearn(), { unit, failed, retry } = useUnit(h.id), t = thing(h.id), quiz = onlyQuiz(h), { level } = learn.prefs, stay = quiz ? undefined : stayOf(learn, h.id, level), st = unitState(learn, h.id);
   const online = useOnline(), have = useSavedClips(), dead = !online && (failed || (!quiz && !playable(h.id, have, learn)));
-  const start = () => { if (quiz) go(quizPath(h.id)); else playUnit(h.id); }, piles = pilesOf(h.id), two = hasBoth(h.id), first = quiz ? undefined : stay?.clip ?? firstOf(learn, pileOf(h.id, level));
+  const start = () => { if (quiz) go(quizPath(h.id)); else playUnit(h.id); }, piles = pilesOf(h.id, level), first = quiz ? undefined : stay?.clip ?? firstOf(learn, pileOf(h.id, level));
   useKeys({ Enter: !dead && start });
   // 点了马上出声：要放的那段先读好
   useEffect(() => { if (first && !dead) { const x = setTimeout(() => deck.warm(first), 250); return () => clearTimeout(x); } }, [first, dead]);
@@ -47,8 +48,8 @@ function Page({ h }: { h: UnitHead }) {
       <div className="un-side">
         <PlaceTop scene={h.scene} unit={h.id} name={headingOf(h.id)} up={upOf(h.id)} bloom={st.done} />
         {dead ? <p className="pc-off" role="status">{words.off}</p> : <Btn kind="primary" big wide data-main onClick={start}>{quiz ? null : <Play size={24} fill="currentColor" aria-hidden="true" />}{quiz ? words.start : stay ? names.resume : names.start}</Btn>}
-        {/* 难度就这一个开关，全 App 都听它：拨在哪，绿的放哪一堆，下面的单子先摆哪一堆 */}
-        {two && !dead ? <Seg className="un-level" label={words.level} value={level} options={[{ v: 'easy', name: names.easy }, { v: 'hard', name: names.hard }]} onPick={(v) => setPrefs({ level: v })} /> : null}
+        {/* 难度就这一个开关，全 App 都听它：拨在哪，绿的放哪一堆，下面的单子先摆哪一堆。这件事有几堆出几格；拨着的那一堆它没有，亮的是退到的那一格，绿的放的就是它 */}
+        {piles.length > 1 && !dead ? <Seg className="un-level" label={words.level} value={levelIn(h.id, level)} options={pilesFor(h.id).map((v) => ({ v, name: names[v] }))} onPick={(v) => setPrefs({ level: v })} /> : null}
         {st.tryNow && !dead ? <Link className="box un-try" to={`/try/${h.id}`}><Pix name={t.icon} size={46} /><b>{words.tryNew}</b><ChevronRight size={22} aria-hidden="true" /></Link> : null}
       </div>
       <div className="un-main">
@@ -58,11 +59,15 @@ function Page({ h }: { h: UnitHead }) {
             <Link key={a.id} className="li" to={`/ask/${a.id}`} aria-label={known ? words.doneOf(askName(a.intent)) : undefined}><b className="grow"><Zh>{askName(a.intent)}</Zh></b>{known ? <Blossom id={a.id} size={30} /> : null}<ChevronRight size={20} aria-hidden="true" /></Link>
           ); }) : Array.from({ length: h.asks }, (_, i) => <span key={i} className="li un-wait" aria-hidden="true"><i /></span>)}</Part>
         ) : null}
-        {hasSay(h.id) && !failed ? <div className="box"><Link className="li un-say" to={`/say/${h.id}`}>{plain(h.id) ? null : <Pix name="huahua-speak" size={38} />}<b className="grow">{names.mine}</b><ChevronRight size={20} aria-hidden="true" /></Link></div> : null}
+        {/* 开口的两行。上面一行是这件事的：要说的几句，练这几句、照这件事和文桑聊都在里面；下面一行去口语页，不分哪件事 */}
+        {hasSay(h.id) && !failed ? <div className="box">
+          <Link className="li un-say" to={`/say/${h.id}`}>{plain(h.id) ? null : <Pix name="huahua-speak" size={38} />}<b className="grow">{names.mine}</b><ChevronRight size={20} aria-hidden="true" /></Link>
+          {FLAGS.basics ? <Link className="li un-say" to="/speak">{plain(h.id) ? null : <Pix name="friend" size={38} />}<b className="grow">{words.speak}</b><ChevronRight size={20} aria-hidden="true" /></Link> : null}
+        </div> : null}
         {unit?.keywords.length ? <Part title={names.words}><Fold name="words" xs={unit.keywords}>{(p, i) => <Word key={i} p={p} />}</Fold></Part> : null}
         {groups.length ? <Part title={quiz ? undefined : names.drill}>{groups.map((g) => <Link key={g} className="li" to={quizPath(h.id, g)}><b className="grow"><Zh>{g}</Zh></b><ChevronRight size={20} aria-hidden="true" /></Link>)}</Part> : null}
         {dead ? null : <>
-          {(level === 'hard' && two ? ['twist', 'long', 'easy'] as const : ['easy', 'twist', 'long'] as const).map((name) => <Pile key={name} h={h} name={name} title={name === 'long' ? words.long : !two ? nobody(h) ? undefined : words.clips : name === 'easy' ? names.easy : names.hard} xs={piles[name]} now={stay?.clip} />)}
+          {piles.map(({ name, xs }) => <Pile key={name} h={h} name={name} title={name === 'long' ? words.long : piles.length > 1 ? names[name] : nobody(h) ? undefined : words.clips} xs={xs} now={stay?.clip} />)}
         </>}
         {/* 没有上一层的（药店、邮局）：地方页底下那条下载，放在这儿 */}
         {soloIn(h.scene) ? <Download place={String(h.scene)} /> : null}
@@ -81,7 +86,7 @@ function Fold<T>({ name, xs, at = 0, children }: { name: string; xs: T[]; at?: n
 }
 
 /** 一堆对话，一行一段。听过的字淡一点，停着的那段垫一层底色 */
-function Pile({ h, name, title, xs, now }: { h: UnitHead; name: 'easy' | 'twist' | 'long'; title?: string; xs: ClipHead[]; /** 绿的会从哪一段接着 */ now?: string }) {
+function Pile({ h, name, title, xs, now }: { h: UnitHead; name: string; title?: string; xs: ClipHead[]; /** 绿的会从哪一段接着 */ now?: string }) {
   const learn = useLearn();
   return xs.length ? (
     <Part title={title}><Fold name={name} xs={xs} at={xs.findIndex((c) => c.id === now)}>{(c) => (
