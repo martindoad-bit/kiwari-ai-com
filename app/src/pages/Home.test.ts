@@ -1,21 +1,21 @@
-/** 首页：方图一处不漏；大卡在每种记录下出什么；课程那块写什么 */
+/** 首页：方图一处不漏；大卡在每种记录下出什么，是下一节课还是对话；课程那块写什么 */
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { SCENES } from '../content';
 import { common, home } from '../copy';
 import type { CourseHead, CourseWord } from '../course';
 import { headOf } from '../engine';
 import { dayNo } from '../engine/day';
 import { pileOf, queueOf } from '../play/list';
-import { answerSay, finishLesson } from '../review/words';
+import { answerSay, finishLesson, sift } from '../review/words';
 import type { Base } from '../store';
 import { emptyLearn } from '../store/shape';
 import type { Learn } from '../types';
 import { mixOf, nameOf, pathOf } from '../world';
 import { spotName } from '../world/Town';
 import Home from './Home';
-import { begun, canPlay, cardOf, courseLine, GROUPS, lineOf, TEMPLE, wordsWait } from './HomeCard';
+import { begun, canPlay, cardOf, courseLine, didOf, GROUPS, heardAt, lessonOf, lessonsFrom, lineOf, sideOf, studiedOn, talkOf, TEMPLE, tipOf, wordsWait, type Seen } from './HomeCard';
 
 /** 测试里拨的：谁的记录、有没有网、在放什么、课程的开关 */
 const set = vi.hoisted(() => ({ learn: null as unknown, base: null as unknown, online: true, deck: null as unknown, basics: true }));
@@ -95,6 +95,71 @@ describe('大卡', () => {
   });
 });
 
+describe('大卡接着他上次做的', () => {
+  const DAY = 86400000, D = dayNo(T), yes = (_: string) => true, line = (s: string) => s.replace(/<wbr\/?>/g, '');
+  const lesson = (id: string, clip?: string) => ({ id, g: 1, title: `标题${id}`, point: '〜ます／〜ました', words: [`${id}词`], ...(clip ? { clip } : {}) });
+  const lessons = [lesson('1-01', '1.1-01'), lesson('1-02', '2.1-01'), lesson('1-03'), lesson('1-04', '4.1-01')];
+  /** 学完头几节，各是几天以前 */
+  const did = (...ago: number[]): Base => ago.reduce((b, n, i) => finishLesson(b, lessons[i], T - n * DAY), NONE);
+  const at = (ago: number) => make({ recent: went, stays: { '1.1': stay(easy[2], T - ago * DAY) }, clips: { [easy[0]]: { heard: 1, at: T - ago * DAY } } });
+  it('最近一回是学课，就是课；是听对话，照旧；头一次来的照旧', () => {
+    expect(sideOf(FRESH, NONE, null)).toBe('talk'); expect(sideOf(at(0), NONE, null)).toBe('talk');
+    expect(sideOf(FRESH, did(3), null)).toBe('lesson'); expect(sideOf(at(2), did(3, 1), null)).toBe('lesson'); expect(sideOf(at(1), did(3, 2), null)).toBe('talk');
+    // 同一天两样都做了，记录分不出先后：算学课
+    expect(sideOf(at(1), did(1), null)).toBe('lesson');
+    // 一节都没学完过，只挑过生词的，还是照旧；学过几节的，今天学到一半也算
+    expect(sideOf(FRESH, sift(NONE, 'x', false, T), null)).toBe('talk'); expect(sideOf(at(1), sift(did(3), 'x', false, T), null)).toBe('lesson');
+    expect([studiedOn(NONE), studiedOn(did(3, 1))]).toEqual([0, D - 1]);
+  });
+  it('这回打开以后看过首页的：后来听了的是听对话，后来学了的是学课，什么都没做不来回换', () => {
+    const b = did(0), t = T - 60000, seen = (side: Seen['side']): Seen => ({ t, did: didOf(b), side });
+    expect(sideOf(at(0), b, seen('lesson'))).toBe('talk'); expect(sideOf(at(1), b, seen('lesson'))).toBe('lesson'); expect(sideOf(at(0.01), b, seen('talk'))).toBe('talk');
+    expect(sideOf(at(0), did(0, 0), seen('talk'))).toBe('lesson');
+  });
+  it('哪一回听的：放完了一件事、停的地方清掉了也认得；学完一节顺手听的那段不算', () => {
+    expect(heardAt(FRESH)).toBe(0); expect(heardAt(at(2))).toBe(T - 2 * DAY); expect(heardAt(DONE)).toBe(T);
+    expect(heardAt(make({ clips: heard(['2.1-01']) }))).toBe(0); expect(sideOf(make({ clips: heard(['2.1-01']) }), did(3), null)).toBe('lesson');
+  });
+  it('课推荐的对话：上回听对话以后学完的，还没听过的，刚学完的先', () => {
+    const tip = (l: Learn, b: Base, can = yes) => tipOf(l, b, lessons, can);
+    expect(tip(FRESH, NONE)).toBe(null); expect(tip(FRESH, did(3, 2))).toBe('2.1-01'); expect(tip(FRESH, did(3, 2, 1))).toBe('2.1-01'); expect(tip(FRESH, did(1, 1, 1, 1))).toBe('4.1-01');
+    expect(tip(make({ clips: heard(['2.1-01']) }), did(3, 2))).toBe('1.1-01'); expect(tip(make({ clips: heard(['1.1-01', '2.1-01']) }), did(3, 2))).toBe(null); expect(tip(make({ clips: { '2.1-01': { heard: 0, at: 0, passed: T } } }), did(3, 2))).toBe('1.1-01');
+    // 上回听对话以前学的，不再翻出来
+    expect(tip(at(1), did(3, 2))).toBe(null); expect(tip(at(2), did(3, 2))).toBe('2.1-01');
+    // 没网，那一段又没存的，不给；撤掉了的也不给
+    expect(tip(FRESH, did(3, 2), (id) => id === '1.1-01')).toBe('1.1-01'); expect(tipOf(FRESH, did(1), [lesson('1-01', '99.9-01')], yes)).toBe(null);
+  });
+  it('听对话那边：接课推荐的那段；听到一半的写「继续听」；正放着别的，不打断', () => {
+    expect(talkOf(FRESH, none, null)).toEqual(cardOf(FRESH, none)); expect(talkOf(HALF, none, '2.1-01')).toEqual({ k: '2.1', way: 'start', clip: '2.1-01', here: false, tip: true }); expect(lineOf(talkOf(HALF, none, '2.1-01'))).toBe(headOf('2.1-01')!.s);
+    expect(talkOf(make({ clips: { '2.1-01': { heard: 0, at: 0, stop: 3, stopAt: T } } }), none, '2.1-01').way).toBe('resume'); expect(talkOf(HALF, none, easy[2])).toEqual(cardOf(HALF, none));
+    const src = { by: 'unit', unit: '1.1', level: 'easy' } as const, on = { ...none, src, ids: queueOf(src), at: 1, playing: true }; expect(talkOf(HALF, on, '2.1-01')).toEqual(cardOf(HALF, on));
+    const two = { by: 'unit', unit: '2.1', level: 'easy' } as const, ids = queueOf(two); expect(talkOf(HALF, { ...none, src: two, ids, at: ids.indexOf('2.1-01'), playing: true }, '2.1-01')).toMatchObject({ k: '2.1', way: 'resume', here: true });
+  });
+  it('存着的目录读不懂、缺东西，当没有；下一节照先后', () => {
+    expect(lessonsFrom(JSON.stringify(lessons))).toEqual(lessons); for (const x of [null, '', '{', '[]', '{}', '[1]', '[null]', '[{"id":"1-01"}]']) expect(lessonsFrom(x), String(x)).toBe(null);
+    expect(lessonOf(did(1), lessons)?.id).toBe('1-02'); expect(lessonOf(did(1, 1, 1, 1), lessons)).toBe(undefined);
+  });
+  describe('页面上', () => {
+    let saved: string | null = null;
+    beforeEach(() => { saved = JSON.stringify(lessons); vi.stubGlobal('localStorage', { getItem: (k: string) => (k === 'kiwari.lessons' ? saved : null), setItem: () => {} }); }); afterEach(() => { vi.unstubAllGlobals(); });
+    const card = () => line(html()).split('class="hm-ways"')[0], ways = () => line(html()).split('class="hm-ways"')[1]?.split('class="hm-groups"')[0] ?? '';
+    it('是课：大卡是下一节，底下有目录；课程那一块换成对话，写着接哪件事', () => {
+      set.base = did(1); expect(card()).toContain(home.lesson.title('标题1-02')); expect(card()).toContain(`>${home.lesson.start}</span>`); expect(card()).toContain('href="#/basics"'); expect(html().match(/data-main/g)).toHaveLength(1); expect(html()).not.toContain('hold');
+      expect(ways()).toContain(`<b>${home.talk.name}</b>`); expect(ways()).toContain(home.talk.line(names.start, nameOf('1.1'))); expect(ways()).toContain('href="#/speak"'); expect(ways()).not.toContain('#/basics');
+      set.base = did(3, 2); expect(ways()).toContain(home.talk.line(names.start, nameOf('2.1'))); set.learn = make({ ...HALF, clips: heard([easy[0], '2.1-01']) }); set.base = did(0, 0); expect(ways()).toContain(home.talk.line(names.resume, nameOf('1.1')));
+    });
+    it('是听对话、都学完了：照旧，课程在它那一块', () => {
+      set.learn = HALF; set.base = did(3); expect(card()).toContain(nameOf('1.1')); expect(card()).not.toContain('#/basics'); expect(ways()).toContain(`<b>${names.basics}</b>`);
+      set.learn = FRESH; set.base = did(1, 1, 1, 1); expect(card()).toContain(nameOf('4.1')); expect(card()).toContain(`>${names.start}</span>`); expect(ways()).toContain(`<b>${names.basics}</b>`);
+    });
+    it('目录还没有：先空着，不出一样再换一样。没网的时候不信存着的那份', () => {
+      saved = null; set.base = did(1); expect(html()).toContain('box hm-card hold'); expect(html()).toContain('hm-way hold'); expect(html()).not.toContain(home.lesson.start);
+      saved = JSON.stringify(lessons); set.online = false; expect(html()).toContain('hold'); expect(html()).not.toContain(home.lesson.start);
+    });
+    it('开关关了：大卡照旧，课程一处都不出', () => { set.base = did(1); set.basics = false; expect(card()).toContain(nameOf('1.1')); expect(html()).not.toMatch(/#\/(basics|speak)/); expect(html()).not.toContain('hold'); });
+  });
+});
+
 describe('课程、口语', () => {
   const word = (id: string, o: Partial<CourseWord> = {}): CourseWord => ({ id, layer: 1, g: 1, set: '1-1', ja: id, zh: id, kana: id, ex: { ja: id, zh: id, kana: id }, ...o });
   const words = { a: word('a', { recording: 'a.mp3' }), b: word('b') }, lesson = (id: string, xs: string[]) => ({ id, g: 1, title: `标题 ${id}`, point: '', words: xs });
@@ -111,7 +176,8 @@ describe('课程、口语', () => {
   it('有没有词要复习：今天刚学的明天才来；只剩要听的，又放不出声音，不说有', () => {
     expect(wordsWait(ONE, words, T, true)).toBe(false); expect(wordsWait(ONE, words, T + DAY, false)).toBe(true);
     const b = did(NONE, '1-02'); expect([wordsWait(b, words, T + DAY, false), wordsWait(b, words, T + DAY, true)]).toEqual([false, true]);
-    expect(wordsWait(answerSay(b, '1-02/0', true, T), words, T + DAY, false)).toBe(true); expect(wordsWait(NONE, words, T, true)).toBe(false);
+    // 整句归「看中文说」：只有它到日子的，不说有词要复习
+    expect(wordsWait(answerSay(b, '1-02/0', true, T), words, T + DAY, false)).toBe(false); expect(wordsWait(answerSay(NONE, '1-02/0', true, T), words, T + DAY, true)).toBe(false); expect(wordsWait(NONE, words, T, true)).toBe(false);
   });
   it('学过、挑过词的才去读课程', () => {
     expect(begun(NONE)).toBe(false); expect(begun({ ...NONE, topics: { x: dayNo(T) } })).toBe(false); expect(begun(ONE)).toBe(true); expect(begun({ ...NONE, words: { a: { sift: { yes: false, day: 1 } } } })).toBe(true);
