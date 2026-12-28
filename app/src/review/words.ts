@@ -9,8 +9,8 @@ import { dayNo } from '../engine/day';
 import type { Base, Lane, WordMark } from '../store/base';
 import { SINCE } from './cards';
 
-/** 一轮最多几个 */
-export const ROUND = 20;
+/** 一轮最多几个：三分多钟。为什么是四十，看下面 CAP */
+export const ROUND = 40;
 /** 过了第几关隔几天再来。最后一个是抽查，一直是它。现在跟句子的一样，可是各写各的：词改快慢，不牵着句子 */
 const WAIT = [1, 3, 7, 21, 60], TOP = WAIT.length - 1;
 /** 筛的时候说认识的，当它过到了这一关：21 天后抽查 */
@@ -90,26 +90,33 @@ export interface Due { id: string; lane: 'ear' | 'say'; line?: true }
 /** 上次没过的 ／ 头一回听的 ／ 头一回说的 ／ 抽查 ／ 该来的 */
 const KINDS = ['miss', 'new', 'voice', 'check', 'old'] as const;
 type Kind = (typeof KINDS)[number];
-interface One { x: Due; kind: Kind; due: number; /** 上次答是哪天，没答过是 0 */ last: number; /** 晚了几天，跟该隔的比：越大越急 */ late: number; /** 第二层的词，没有小节教过，又是头一回来 */ raw: boolean; /** 课程里排第几 */ n: number }
+interface One { x: Due; kind: Kind; due: number; /** 上次答是哪天，没答过是 0 */ last: number; /** 晚了几天，跟该隔的比：越大越急 */ late: number; /** 第二层的词：用小节剩下的位子 */ far: boolean; /** 第二层的，没有小节教过，又是头一回来 */ raw: boolean; /** 课程里排第几 */ n: number }
 /**
- * 到日子的比一轮多，每样先只拿这么多，剩下的位子全给「该来的」，最急的先。不这么分，停几天回来，一轮全是没过的，或者全是新的。
- * 数是量出来的（一天一节、只做一轮，六十天，忘得多快是假想的）：没过的拿到八个、头一回说的拿到四个，最后还听得懂的都更少——旧的没人管，忘得比新学的快。
- * 说的顶多一半；整句顶多三句：一句的工夫够听四个词，再多，一轮就不止两三分钟了。一节也就四句，三句够让它们跟着词走，不用另开一轮
+ * 一轮多少个，是照「一天一节，开头一轮、学完一轮，三个月学完 500 个」量出来的（words.test.ts 最后一组，docs/裁决.md 121）：最忙的那些天，一天到日子的有七八十张。
+ * 一轮二十个，一天只做得了四十张，三个月越积越多，积到五百多；四十个跟得上，也还是三分多钟：听的一张五秒，说一个词六秒，说一句九秒。平常没这么多，到了几张就几张，不凑。
+ *
+ * 到日子的比一轮多（停了几天、少做了一轮），每样先只拿这么多，剩下的位子全给「该来的」，最急的先：不然一轮全是没过的，或者全是新的。
+ * 刚学的八个，装得下一节；说的顶多一半；整句顶多七句，一分钟
  */
-const CAP: Partial<Record<Kind, number>> = { miss: 4, new: 6, voice: 1, check: 2 }, SAYS = ROUND / 2, LINES = 3;
-/** 别的都不够了，再拿它们补满，可这两样还是有个顶：没教过的词，一口气认不了二十个；整句，八句就是一两分钟 */
-const RAW = 10, LONG = 8;
+const CAP: Partial<Record<Kind, number>> = { miss: 8, new: 8, voice: 4, check: 3 }, SAYS = ROUND / 2, LINES = 7;
+/** 词不够了，才拿整句补满，也有个顶：二十句就是三分钟 */
+const LONG = 20;
+/**
+ * 没教过的词（第二层里说不认识的）：小节的词和整句都排完了，还有位子才来新的。一轮最多十个；还没站稳（没过第二关）的攒到三十个，先不添新的。
+ * 不管着的话，一口气进来两百个，过几天它们自己就把一天占满了
+ */
+const RAW = 10, YOUNG = 30;
 /** 一样里头谁先：没过的，昨天的先；刚学的，昨天那节的先（没教过的词照课程的先后，常用的在前）；抽查的，早到日子的先 */
 const FIRST: Record<Kind, (p: One, q: One) => number> = {
-  miss: (p, q) => q.last - p.last, new: (p, q) => Number(p.raw) - Number(q.raw) || (p.raw ? 0 : q.due - p.due), voice: (p, q) => q.due - p.due, check: (p, q) => p.due - q.due, old: (p, q) => q.late - p.late,
+  miss: (p, q) => q.last - p.last, new: (p, q) => (p.raw ? 0 : q.due - p.due), voice: (p, q) => q.due - p.due, check: (p, q) => p.due - q.due, old: (p, q) => q.late - p.late,
 };
-/** 照先后往里放，放满一轮为止 */
-function fill(into: One[], from: One[]): One[] {
+/** 照先后往里放，放满一轮为止。raw：没教过的还能来几个 */
+function fill(into: One[], from: One[], raw = 0): One[] {
   const out = [...into], count = (f: (y: One) => boolean) => out.filter(f).length;
   const pour = (cap: typeof CAP, says: number, lines: number) => {
     for (const y of from) {
       if (out.length >= ROUND) return; if (out.some((z) => z.x.id === y.x.id) || count((z) => z.kind === y.kind) >= (cap[y.kind] ?? ROUND)) continue;
-      if ((y.x.lane === 'say' && count((z) => z.x.lane === 'say') >= says) || (y.x.line && count((z) => !!z.x.line) >= lines) || (y.raw && count((z) => z.raw) >= RAW)) continue;
+      if ((y.x.lane === 'say' && count((z) => z.x.lane === 'say') >= says) || (y.x.line && count((z) => !!z.x.line) >= lines) || (y.raw && count((z) => z.raw) >= raw)) continue;
       out.push(y);
     }
   };
@@ -130,14 +137,14 @@ function lineUp(xs: One[], today: number): One[] {
   const n = Math.max(1, Math.min(ears.length, says.length, Math.max(Math.ceil(ears.length / 4), Math.ceil(says.length / 3)))), a = cut(ears, n), b = cut(says, n); return a.flatMap((ys, i) => [...ys, ...b[i]]);
 }
 /**
- * 一轮，最多 20 个，照先后。开始的时候拿一次，留着走完：答着答着再拿，排的就不是这一轮了。到日子的都答完了是空的；还有的，再叫一次就是下一轮。一个词一天只来一样：刚听见的马上让他说，是白考。
+ * 一轮，最多 40 个，照先后。开始的时候拿一次，留着走完：答着答着再拿，排的就不是这一轮了。到日子的都答完了是空的；还有的，再叫一次就是下一轮。一个词一天只来一样：刚听见的马上让他说，是白考。
  * more：不管到没到日子，到了的先，再拿最久没见的，抽查的最后；今天都见过了，也给一轮，不空着
  */
 export function wordsDue(b: Base, words: Record<string, CourseWord>, now: number, more = false): Due[] {
   const today = dayNo(now), all: One[] = [];
   const one = (x: Due, had: Lane, layer: 1 | 2 = 1): One => {
     const l = sane(had, today), last = lastOf(l), at = Math.min(TOP, l.step), kind: Kind = last && !last.ok ? 'miss' : at >= (last ? TOP : CHECK) ? 'check' : last ? 'old' : x.lane === 'ear' ? 'new' : 'voice';
-    return { x, kind, due: l.due, last: last?.day ?? 0, late: (today - l.due + 1) / WAIT[at], raw: layer === 2 && kind === 'new', n: all.length };
+    return { x, kind, due: l.due, last: last?.day ?? 0, late: (today - l.due + 1) / WAIT[at], far: layer === 2, raw: layer === 2 && kind === 'new', n: all.length };
   };
   for (const w of Object.values(words)) {
     // 今天才筛的，今天不考
@@ -148,7 +155,10 @@ export function wordsDue(b: Base, words: Record<string, CourseWord>, now: number
   }
   for (const [id, l] of Object.entries(b.says)) all.push(one({ id, lane: 'say', line: true }, l));
   const open = all.filter((y) => y.last < today), due = open.filter((y) => y.due <= today), old = (p: One, q: One) => Number(p.kind === 'check') - Number(q.kind === 'check') || p.last - q.last || p.n - q.n;
-  let got = fill([], KINDS.flatMap((k) => due.filter((y) => y.kind === k).sort((p, q) => FIRST[k](p, q) || p.n - q.n)));
-  if (more) { got = fill(got, open.filter((y) => !got.includes(y)).sort(old)); if (!got.length) got = fill([], all.sort(old)); }
+  const young = Object.entries(b.words).filter(([id, m]) => words[id]?.layer === 2 && !m.off && !m.sift?.yes && m.ear && m.ear.step < 2).length, raw = Math.max(0, Math.min(RAW, YOUNG - young));
+  const by = (f: (y: One) => boolean) => KINDS.flatMap((k) => due.filter((y) => y.kind === k && f(y)).sort((p, q) => FIRST[k](p, q) || p.n - q.n));
+  // 第一层的词和整句先，排不满再轮到第二层：在学的先，没教过的最后
+  let got = fill(fill(fill([], by((y) => !y.far)), by((y) => y.far && !y.raw)), by((y) => y.raw), raw);
+  if (more) { got = fill(got, open.filter((y) => !got.includes(y)).sort(old), raw); if (!got.length) got = fill([], all.sort(old), raw); }
   return lineUp(got, today).map((y) => y.x);
 }
