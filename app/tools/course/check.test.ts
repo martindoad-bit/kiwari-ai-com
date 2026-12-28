@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
 // @ts-expect-error 工具是 mjs，没有类型
-import { load } from '../build-course.mjs';
+import { audioOf, load } from '../build-course.mjs';
 // @ts-expect-error 工具是 mjs，没有类型
 import { check, hasWord } from './check.mjs';
 
@@ -25,6 +25,16 @@ it('正文：题数、选项、长度、标记不对是错；没教过的词、�
   expect(body((l) => { l.say[0].ja = 'すみません、すみません、すみません、すみません。'; }).bad.join('\n')).toMatch(/太长/);
   const r = body((l) => { l.say[0].ja = '{映画|えいが}を ください。'; });
   expect(r.bad).toEqual([]); expect(r.warn.join('\n')).toMatch(/还没教过 映画/); expect(r.warn.join('\n')).toMatch(/用了后面才教的 〜をください/);
+});
+it('「听差别」的两句可能不是一个人念的，提醒', () => {
+  // 1-01：第 2 题两句对话里都有；第 3 题只有前一句有，后一句要自己配
+  const tips = (has: string[], cast: object) => after((d) => { d.cast = cast; d.has = (f: string) => has.map(audioOf).includes(f); }).warn.filter((w) => /^1-01　听差别的两句/.test(w)).join('\n');
+  const ask = 'お願いします。', fine = 'すみません、大丈夫です。', no7 = { also: [{ ja: ask, voice: 'No7' }] };
+  expect(tips([], {})).toMatch(/都是对话里的录音.*大丈夫です。／お願いします。$/); // 第 3 题还没配齐，不说
+  expect(tips([], no7)).toMatch(/「お願いします。」要另配，还没配/); expect(tips([ask], no7)).toBe('');
+  expect(tips([ask, fine], no7)).toMatch(/一句另配、一句是对话里的，没写照谁的声音配：すみません、お願いします。／すみません、大丈夫です。$/);
+  expect(tips([ask, fine], { ...no7, voices: { [fine]: { voice: 'WhiteCUL' } } })).toBe('');
+  expect(tips([ask, '大丈夫です。'], no7)).toMatch(/另配的声音不一样（没写／No7）/);
 });
 it('句子里有没有这个词：变了形的也认得', () => {
   for (const [ja, w] of [['寒くなりましたね。', 'なる'], ['電気がつきません。', 'つく'], ['来週も来ますね。', '来る'], ['もう少し静かに。', '静か'], ['食べました。', '食べる']]) expect(hasWord(ja, w), `${ja} ${w}`).toBe(true);

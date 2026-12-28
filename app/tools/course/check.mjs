@@ -1,7 +1,7 @@
 // 【系统：课程】查 tools/course/ 的稿。错的退 1；提醒只列出来，人来看。
 // 用法：node tools/course/check.mjs [1-03 只看这一节的提醒，也可以写 1 看一组] [--taught 到这一节为止教过的说法和词] [--dict 词典里还没有的词] [--same 同音的词]
 import fs from 'node:fs';
-import { build, formOf, groupOf, hira, layerOf, load, parse, wordOf } from '../build-course.mjs';
+import { audioOf, build, formOf, groupOf, hira, layerOf, load, parse, wordOf } from '../build-course.mjs';
 
 /** 小节里一句最多几个字（标点不算）：越往后越长 */
 const LONGEST = { 1: 18, 2: 20, 3: 28, 4: 22, 5: 24 };
@@ -18,6 +18,23 @@ export function hasWord(ja, id) {
   return s.includes(h) || (kanji ? kanji.every((k) => ja.includes(k)) : h.length > 2 && /[うくすつぬむるぐぶい]$/.test(h) && s.includes(h.slice(0, -1)));
 }
 
+/** 「听差别」的两句是不是一个人念的，只看录音从哪来，听不了声音。返回哪里不放心；两句没配齐的不管（--need 会列）。
+ *  also 写了要另配、还在用对话里的：没配好。两句都是对话里的：谁念的没人对过。一句另配、一句对话里的：录音那边（speak-course.json）要写过照谁的声音配。两句都另配：写的声音要一样。
+ *  跟 speak.py 一样：连在一起比的几句算一伙，voices 写了其中一句，一伙都用它 */
+export function voicesOf(lessons, { voices = {}, also = [] }) {
+  const up = new Map(), top = (x) => { while (up.has(x)) x = up.get(x); return x; }, ja = (x) => x.replace(/\{([^|{}]+)\|[^{}]+\}/g, '$1').replaceAll(' ', '');
+  for (const h of lessons.flatMap((l) => l.hear ?? [])) { const a = top(ja(h.say.ja)), b = top(ja(h.vs.ja)); if (a !== b) up.set(a, b); }
+  const extra = new Map(also.map((x) => [x.ja, x.voice])), group = new Map(Object.entries(voices).map(([k, v]) => [top(k), v.voice])), who = (x) => extra.get(x) ?? group.get(top(x));
+  return ({ say, vs }) => {
+    if (!say.recording || !vs.recording) return;
+    const own = [say, vs].filter((x) => x.recording === audioOf(x.ja)), pair = `${say.ja}／${vs.ja}`;
+    const wait = [say, vs].find((x) => !own.includes(x) && extra.has(x.ja)); if (wait) return `听差别的两句不是一个人念的，「${wait.ja}」要另配，还没配：${pair}`;
+    if (!own.length) return `听差别的两句都是对话里的录音，没对过是不是一个人念的：${pair}`;
+    if (own.length === 1) return who(own[0].ja) ? undefined : `听差别的两句，一句另配、一句是对话里的，没写照谁的声音配：${pair}`;
+    return who(say.ja) === who(vs.ja) ? undefined : `听差别的两句，另配的声音不一样（${who(say.ja) ?? '没写'}／${who(vs.ja) ?? '没写'}）：${pair}`;
+  };
+}
+
 export function check(data) {
   const { src, lessons, topics, dict, says } = data, bad = [], warn = [], err = (at, why) => bad.push(`${at}　${why}`), tip = (at, why) => warn.push(`${at}　${why}`);
   // 分张
@@ -30,7 +47,7 @@ export function check(data) {
   }
   for (const w of Object.keys(src.words)) if (!where.has(w)) err(w, '没分到哪一张');
   // 词：读音、中文、例句
-  const { at, bad: broken } = (() => { const b = build(data, true); return { at: b.course.words, bad: b.bad }; })(); for (const x of broken) err('稿', x);
+  const { at, bad: broken, bodies } = (() => { const b = build(data, true); return { at: b.course.words, bad: b.bad, bodies: b.bodies.flat() }; })(); for (const x of broken) err('稿', x);
   const sound = new Map(), lines = new Map(data.units.flatMap((u) => u.clips.flatMap((c) => c.lines.map((l, i) => [`${c.id}/${i}`, l])))), exam = new Set(data.units.flatMap((u) => u.clips.filter((c) => c.use === 'exam').map((c) => c.id)));
   for (const [id, w] of Object.entries(at)) {
     if (!/^[ぁ-ゖー、。！？]+$/.test(w.kana)) err(id, `读音不是一个：${w.kana}`);
@@ -45,7 +62,7 @@ export function check(data) {
   const kanjiOf = (id) => { const w = wordOf(id, src, dict); return w.ja ? [...blocks(w.ja), ...kata(formOf(id))] : []; };
   /** 教过的字块自己、它的一截，或者几块拼起来的（中国＋人）。只有一个字的，要一字不差：教了「大丈夫」不算教了「大きい」 */
   const joined = (b) => taught.some((t) => t === b || (b.length > 1 && t.includes(b))) || [...b].some((_, i) => i > 0 && taught.includes(b.slice(0, i)) && joined(b.slice(i)));
-  const used = new Map(), re = (ids) => says.filter((s) => ids.includes(s.id)).map((s) => [s.ja, new RegExp(s.re, 'u')]);
+  const apart = voicesOf(lessons, data.cast), used = new Map(), re = (ids) => says.filter((s) => ids.includes(s.id)).map((s) => [s.ja, new RegExp(s.re, 'u')]);
   for (const [n, l] of lessons.entries()) {
     const g = Number(l.id[0]);
     for (const w of l.words) { if (known.has(w)) err(l.id, `${w} 在 ${known.get(w)} 教过了`); known.set(w, l.id); taught.push(...kanjiOf(w)); if (!where.has(w) || groupOf(where.get(w)) !== g || layerOf(where.get(w)) !== 1) err(l.id, `${w} 不在这一组`); }
@@ -64,6 +81,7 @@ export function check(data) {
       if (h.opts.length < 2 || h.opts.length > 3 || new Set(h.opts).size !== h.opts.length) err(l.id, `选项要两三个、不重样：${h.opts}`);
       if (h.opts[h.ok] !== h.say.zh) err(l.id, `对的那个选项要跟这句的中文一字不差：${h.say.zh}`); if (!h.opts.includes(h.vs.zh)) err(l.id, `拿来比的那句，中文也要是选项里的一个：${h.vs.zh}`); if (h.say.ja === h.vs.ja) err(l.id, `两句一样：${h.say.ja}`);
     }
+    for (const h of bodies.find((b) => b.id === l.id)?.hear ?? []) { const why = apart(h); if (why) tip(l.id, why); }
     if (l.hear.length > 1 && new Set(l.hear.map((h) => h.ok)).size === 1) tip(l.id, '三题的答案都在同一个位置');
     if (new Set(l.say.map((x) => x.ja)).size !== l.say.length) err(l.id, '换着说里有一样的句子');
     const later = re(lessons.slice(n + 1).flatMap((x) => x.says ?? []).filter((s) => !lessons.slice(0, n + 1).some((x) => x.says?.includes(s)))), text = [];

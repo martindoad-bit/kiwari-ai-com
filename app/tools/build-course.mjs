@@ -2,7 +2,8 @@
 // 稿：words.json 词和分张；lessons/1…5.json 一组一个文件；topics.json 话题。日文带标记 {漢字|かな}，文节之间空半格（换行点，界面上看不见）。怎么写看 tools/course/说明.md。
 // 词的读音、中文从词典（tools/words.json）拿，稿里写了的用稿里的。例句写「1.1-01/3」（第几段/第几句，从 0 数）、「5.1-Q1/2」（问法）、「5.1-Q1/r0」（答法），或者自己写一句 {ja, zh}。
 // 要先有 content/编号.json（tools/build-data.mjs 写的）。正文还空着的小节、话题先跳过，目录里也不列。
-// 用法：node tools/build-course.mjs [--all 目录里连没写正文的也列] [--need 只列哪些还没有录音：日文、读音、文件名，配音照这张单子来，读音以 kana 为准] [--out 目录]
+// 录音：对话里有一字不差的先用对话里的，没有才用课程自己配的。只有「听差别」反过来，先用自己配的：两句要是同一个人念，不然听声音就猜得出。
+// 用法：node tools/build-course.mjs [--all 目录里连没写正文的也列] [--need 只列还要配哪些录音：日文、读音、文件名，配音照这张单子来，读音以 kana 为准。对话里有、「听差别」还要另配的（speak-course.json 的 also）也在里面] [--out 目录]
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -39,13 +40,14 @@ export const formOf = (id) => id.replace(/（.+）$/, '');
 export const layerOf = (set) => (set.startsWith('w-') ? 2 : 1);
 export const groupOf = (set) => (set.startsWith('w-') ? 0 : Number(set[0]));
 
-/** 稿，和它要用的词典、对话 */
+/** 稿，和它要用的词典、对话。cast 是录音那边写的：also 对话里有现成的、可是跟「听差别」的另一句不是一个人，要另配的；voices 照对话里那个人的声音配的。has 问一条录音在不在 */
 export function load() {
   const src = read(path.join(ROOT, 'tools/course/words.json')), topics = read(path.join(ROOT, 'tools/course/topics.json'), []);
   const lessons = [1, 2, 3, 4, 5].flatMap((g) => read(path.join(ROOT, `tools/course/lessons/${g}.json`), []));
   const dict = { ...read(path.join(ROOT, 'tools/words.json')), ...read(path.join(ROOT, 'tools/words-fix.json'), {}).words };
   const units = fs.readdirSync(C).filter((f) => /^\d+\.\d+\.json$/.test(f)).sort((a, b) => parseFloat(a) - parseFloat(b) || a.localeCompare(b, 'en', { numeric: true })).map((f) => read(path.join(C, f)));
-  return { src, lessons, topics, dict, units, says: read(path.join(ROOT, 'tools/says.json')) };
+  return { src, lessons, topics, dict, units, says: read(path.join(ROOT, 'tools/says.json')),
+    cast: read(path.join(ROOT, 'tools/speak-course.json'), {}), has: (file) => fs.existsSync(path.join(AUDIO, file)) };
 }
 /** 对话里现成的句子：按编号找，按字找录音 */
 export function lines(units) {
@@ -64,13 +66,13 @@ export function wordOf(id, src, dict) {
   return { ja, zh, ...(note ? { note } : {}), ex: own.ex, dict: Boolean(dict[id]) };
 }
 
-export function build({ src, lessons, topics, dict, units, says }, all = false) {
-  const { at, sound } = lines(units), bad = [], need = new Map();
-  const sayOf = (x, who, id = '') => {
+export function build({ src, lessons, topics, dict, units, says, cast, has }, all = false) {
+  const { at, sound } = lines(units), bad = [], need = new Map(), also = new Set((cast.also ?? []).map((x) => x.ja));
+  const sayOf = (x, who, id = '', hear = false) => {
     try {
-      const p = parse(x.ja), own = audioOf(id.includes('（') ? id : p.ja), rec = sound(p.ja, p.kana) ?? (fs.existsSync(path.join(AUDIO, own)) ? own : undefined);
+      const p = parse(x.ja), own = audioOf(id.includes('（') ? id : p.ja), mine = has(own) ? own : undefined, talk = sound(p.ja, p.kana), rec = hear ? mine ?? talk : talk ?? mine;
       if (!x.zh) throw new Error('没有中文：' + x.ja);
-      if (!rec) { const same = need.get(own); if (same && same.kana !== p.kana) throw new Error(`读音跟 ${same.who} 的不一样，录音会撞：${p.ja}`); need.set(own, same ?? { ja: p.ja, kana: p.kana, file: own, who }); }
+      if (!rec || (hear && !mine && also.has(p.ja))) { const same = need.get(own); if (same && same.kana !== p.kana) throw new Error(`读音跟 ${same.who} 的不一样，录音会撞：${p.ja}`); need.set(own, same ?? { ja: p.ja, kana: p.kana, file: own, who }); }
       return { ja: p.ja, zh: x.zh, kana: p.kana, ...(p.ruby ? { ruby: p.ruby } : {}), ...(rec ? { recording: rec } : {}) };
     } catch (e) { bad.push(`${who} ${e.message}`); return { ja: String(x?.ja), zh: x?.zh ?? '', kana: '' }; }
   };
@@ -88,7 +90,7 @@ export function build({ src, lessons, topics, dict, units, says }, all = false) 
   const written = lessons.filter((l) => l.hear?.length), bodies = [1, 2, 3, 4, 5].map((g) => written.filter((l) => l.id[0] === String(g)).map((l) => {
     const clip = clipFor(l, units, says);
     return { id: l.id, g, title: l.title, point: l.point, words: l.words,
-      hear: l.hear.map((h) => ({ say: sayOf(h.say, l.id), opts: h.opts, ok: h.ok, vs: sayOf(h.vs, l.id) })), note: l.note, ex: l.ex.map((x) => sayOf(x, l.id)), say: l.say.map((x) => sayOf(x, l.id)), ...(clip ? { clip } : {}) };
+      hear: l.hear.map((h) => ({ say: sayOf(h.say, l.id, '', true), opts: h.opts, ok: h.ok, vs: sayOf(h.vs, l.id, '', true) })), note: l.note, ex: l.ex.map((x) => sayOf(x, l.id)), say: l.say.map((x) => sayOf(x, l.id)), ...(clip ? { clip } : {}) };
   }));
   const talk = topics.filter((t) => t.model?.length).map((t) => ({ id: t.id, title: t.title, asks: t.asks, model: t.model.map((m) => sayOf(m, t.id)), swaps: (t.swaps ?? []).map((s) => ({ at: s.at, from: s.from, to: s.to.map((x) => sayOf(x, t.id)) })) }));
   const head = { sets, lessons: (all ? lessons : written).map((l) => ({ id: l.id, g: Number(l.id[0]), title: l.title, point: l.point, words: l.words })), topics: (all ? topics : talk).map((t) => ({ id: t.id, title: t.title })) };
@@ -114,7 +116,7 @@ if (process.argv[1] && import.meta.filename === fs.realpathSync(process.argv[1])
   else {
     fs.mkdirSync(out, { recursive: true });
     for (const [n, x] of [['course', r.course], ...r.bodies.map((b, i) => [`lessons-${i + 1}`, b]), ['topics', r.topics]]) fs.writeFileSync(path.join(out, n + '.json'), JSON.stringify(x));
-    console.log(`课程　词 ${Object.keys(r.course.words).length}　小节 ${r.bodies.flat().length}　话题 ${r.topics.length}　还没有录音的 ${r.need.length} 句`);
+    console.log(`课程　词 ${Object.keys(r.course.words).length}　小节 ${r.bodies.flat().length}　话题 ${r.topics.length}　还要配录音的 ${r.need.length} 句`);
   }
   if (r.bad.length) { console.error('课程的稿有错：', r.bad.length, r.bad.slice(0, 20)); process.exitCode = 1; }
 }

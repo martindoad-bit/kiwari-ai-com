@@ -23,6 +23,23 @@ it('录音的文件名照约好的算法来，同形不同音的词不撞', () =
   const { words } = made.course; expect(words['入れる'].kana).toBe('いれる'); expect(words['入れる（はいれる）']).toMatchObject({ ja: '入れる', kana: 'はいれる' });
   expect(audioOf('入れる')).not.toBe(audioOf('入れる（はいれる）'));
 });
+it('「听差别」先用自己配的那条，没有才用对话里的；别处照旧先用对话里的', () => {
+  type Say = { ja: string; recording?: string }; type Made = { need: { ja: string; kana: string; file: string }[]; bodies: { id: string; hear: { say: Say; vs: Say }[]; ex: Say[]; say: Say[] }[][] };
+  // 1-01 第 2 题的两句，对话里都有现成的；给后一句另配一条
+  const ja = 'お願いします。', own = audioOf(ja), run = (has: string[], also: { ja: string }[] = []): Made => build({ ...data, cast: { also }, has: (f: string) => has.includes(f) });
+  const pair = (m: Made) => m.bodies.flat().find((l) => l.id === '1-01')!.hear[1], listed = (m: Made) => m.need.filter((n) => n.ja === ja);
+  const none = run([]), mine = run([own], [{ ja }]), talk = pair(none).vs.recording;
+  expect(pair(none).vs.ja).toBe(ja); expect(talk).toBeTruthy(); expect(talk).not.toBe(own);
+  expect(pair(mine).vs.recording).toBe(own); expect(pair(mine).say.recording).toBe(pair(none).say.recording);
+  // 全配齐了：听差别两句都用自己的，别处对话里有的还是对话里的
+  const all = build({ ...data, has: () => true }) as Made, rest = (m: Made) => m.bodies.flat().flatMap((l) => [...l.ex, ...l.say]);
+  for (const l of all.bodies.flat()) for (const h of l.hear) for (const x of [h.say, h.vs]) expect(x.recording, `${l.id} ${x.ja}`).toBe(audioOf(x.ja));
+  const before = rest(none), after = rest(all); expect(before.some((x) => x.recording)).toBe(true);
+  before.forEach((x, i) => { if (x.recording) expect(after[i].recording, x.ja).toBe(x.recording); });
+  // 单子：录音那边说了要另配的才列，配好就不列；没说的，对话里有就不用配
+  expect(listed(none)).toEqual([]); expect(listed(mine)).toEqual([]);
+  expect(listed(run([], [{ ja }]))).toMatchObject([{ ja, kana: 'おねがいします。', file: own }]); expect(pair(run([], [{ ja }])).vs.recording).toBe(talk);
+});
 it('1500 词都写得出来，例句是对话里的就跟那一句一字不差', () => {
   expect(made.bad).toEqual([]);
   const words = Object.values(made.course.words) as { layer: number; g: number; ear?: true; ex: { ja: string; clip?: string; line?: number; recording?: string } }[];
