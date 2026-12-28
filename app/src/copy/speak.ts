@@ -19,9 +19,9 @@ export const speak = {
   /** 四行，由易到难，每行都能直接点。about 是名字下面一行。talk 那行名字后面挂 AI 的小牌 */
   levels: {
     reply: { name: names.reply, about: '听对方说一句，用日语回答' },
-    swap: { name: names.swap, about: '课程里的句子，看中文说日语' },
+    swap: { name: names.swap, about: '把课程里的句子用日语说出来' },
     three: { name: names.three, about: '选一个话题，连着说三句日语' },
-    talk: { name: names.talkWen, about: '文桑扮对方，和你对话' },
+    talk: { name: names.talkWen, about: '模拟对话，文桑扮演对方' },
   },
 
   /* ---------- 听后回答、看中文说 ---------- */
@@ -36,8 +36,10 @@ export const speak = {
 
   /* ---------- 连说三句 ---------- */
   three: {
-    /** 选话题那一屏的标题。下面一行一个话题；说过的，右边的小字是哪天（common.day） */
+    /** 选话题那一屏的标题。下面一行一个话题 */
     pick: '选一个话题',
+    /** 说过的话题，右边的小字。day 是 common.day 里的写法。话题的名字里就有「昨天」「今天」，光写哪天会当成名字的一部分：「昨天晚上　昨天」 */
+    said: (day: string) => `${day}说过`,
     /** 【学习】选好以后，写在三个中文提示上面 */
     ask: '照着提示，连着说三句',
     /** 【学习】点了 practice.model 以后：三句示范上面的小标题 */

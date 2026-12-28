@@ -6,7 +6,7 @@ import { common } from './common';
 const gap = (who: string) => (/^[\dA-Za-z]/.test(who) ? ` ${who}` : who);
 
 export const talk = {
-  as: (who: string) => `文桑扮${gap(who)}`,
+  as: (who: string) => `文桑扮演${gap(who)}`,
   start: '开始',
   /** 说自己的一件事。点了出一个框 */
   own: '自定话题',

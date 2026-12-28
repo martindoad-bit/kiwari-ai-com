@@ -7,7 +7,6 @@
  */
 import { common } from './common';
 import { lines } from './lines';
-import { play } from './play';
 
 export const detail = {
   /** 【功能】顶上的标题。对话的标题可能就是答案，不写在这里 */
@@ -26,8 +25,8 @@ export const detail = {
   done: '答完了',
   /** 选错的、点了「不知道」的几道，小标题。点「不知道」的不算答错，所以不写「没答对」（docs/裁决.md 117）。每道写题面、答案和那一句 */
   missed: '没选对的题',
-  /** 【功能】底下两个按钮：从头放这段对话 ／ 绿的，接着放下一段。后面没有了的，不出 next */
-  again: '再听一遍对话', onward: play.end.next,
+  /** 【功能】底下两个按钮：从头放这段对话 ／ 绿的，接着放下一段对话。写明是听：刚做完题，光写「下一段」不知道是什么。后面没有了的，不出 onward */
+  again: '再听一遍对话', onward: '听下一段',
 
   /** 【提示】没网，题还没读到 */
   off: '没网，听力题打不开，连上再做',
