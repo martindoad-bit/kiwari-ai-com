@@ -1,7 +1,7 @@
 // 【系统：课程】查 tools/course/ 的稿。错的退 1；提醒只列出来，人来看。
 // 用法：node tools/course/check.mjs [1-03 只看这一节的提醒，也可以写 1 看一组] [--taught 到这一节为止教过的说法和词] [--dict 词典里还没有的词] [--same 同音的词]
 import fs from 'node:fs';
-import { audioOf, build, formOf, groupOf, hira, layerOf, load, parse, wordOf } from '../build-course.mjs';
+import { audioOf, build, formOf, groupOf, hira, layerOf, load, parse, refOf, wordOf } from '../build-course.mjs';
 
 /** 小节里一句最多几个字（标点不算）：越往后越长 */
 const LONGEST = { 1: 18, 2: 20, 3: 28, 4: 22, 5: 24 };
@@ -51,8 +51,8 @@ export function check(data) {
   const sound = new Map(), lines = new Map(data.units.flatMap((u) => u.clips.flatMap((c) => c.lines.map((l, i) => [`${c.id}/${i}`, l])))), exam = new Set(data.units.flatMap((u) => u.clips.filter((c) => c.use === 'exam').map((c) => c.id)));
   for (const [id, w] of Object.entries(at)) {
     if (!/^[ぁ-ゖー、。！？]+$/.test(w.kana)) err(id, `读音不是一个：${w.kana}`);
-    if (!hasWord(w.ex.ja, id) && !(typeof src.words[id].ex === 'string' && lines.get(src.words[id].ex)?.w?.some((t) => t[2] === id))) err(id, `例句里没有它：${w.ex.ja}`);
-    if (exam.has(w.ex.clip)) err(id, `例句是自测用的对话里的，会漏题：${src.words[id].ex}`);
+    if (!hasWord(w.ex.ja, id) && !lines.get(refOf(src.words[id].ex))?.w?.some((t) => t[2] === id)) err(id, `例句里没有它：${w.ex.ja}`);
+    if (exam.has(w.ex.clip)) err(id, `例句是自测用的对话里的，会漏题：${refOf(src.words[id].ex)}`);
     if (size(w.ex.ja) > 40) err(id, `例句太长：${w.ex.ja}`); else if (w.layer === 1 && size(w.ex.ja) > 26) tip(id, `例句长：${w.ex.ja}`);
     const k = w.kana; sound.set(k, [...(sound.get(k) ?? []), id]);
   }
@@ -105,6 +105,7 @@ export function check(data) {
   for (const t of topics) {
     if (t.asks.length !== 3) err(t.id, '要三个提示'); if (!t.model?.length) continue; if (t.model.length !== 3) err(t.id, '示范要三句');
     for (const s of t.swaps ?? []) { const m = t.model[s.at]; if (!m || !parse(m.ja).ja.includes(s.from)) err(t.id, `第 ${s.at} 句里没有「${s.from}」`); if (!s.to.length) err(t.id, `「${s.from}」没有能换的`); }
+    if (t.back && !/？$/.test(t.back.ja)) err(t.id, `反问要是一句问话：${t.back.ja}`); if (t.back && /さん|様|あなた/.test(t.back.ja)) err(t.id, `反问不带称呼：${t.back.ja}`);
   }
   return { bad, warn, same: [...sound.values()].filter((x) => x.length > 1), dict: Object.keys(at).filter((w) => !dict[w]).map((w) => at[w]), written: lessons.filter((l) => l.hear?.length).length, lessons: lessons.length };
 }

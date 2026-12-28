@@ -37,6 +37,8 @@ export interface Topic {
   model: Saying[];
   /** 能换进去的词：第几句、哪一截、换成什么 */
   swaps: { at: number; from: string; to: Saying[] }[];
+  /** 说完三句，把话递回给对方的一句问话。不合适的话题没有 */
+  back?: Saying;
 }
 export interface CourseHead {
   sets: { id: string; layer: 1 | 2; g: number; name: string; words: string[] }[];

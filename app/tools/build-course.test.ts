@@ -50,6 +50,21 @@ it('1500 词都写得出来，例句是对话里的就跟那一句一字不差',
   const from = words.filter((w) => w.ex.clip); expect(from.length).toBeGreaterThan(800);
   for (const w of from) { const l = line.get(`${w.ex.clip}/${w.ex.line}`)!; expect(l.ja).toBe(w.ex.ja); expect(l.use, `${w.ex.clip} 是自测用的，不拿来当例句`).not.toBe('exam'); expect(w.ex.recording).toBeTruthy(); }
 });
+it('例句可以只换中文：日文、录音、出处还是对话里那一句的', () => {
+  const ref = '7.1-03/0', run = (ex: unknown) => build({ ...data, src: { ...data.src, words: { ...data.src.words, 乗る: { ex } } } }).course.words['乗る'].ex;
+  const plain = run(ref), mine = run({ at: ref, zh: '我要上车！' });
+  expect(plain.recording).toBeTruthy(); expect(mine).toEqual({ ...plain, zh: '我要上车！' });
+  expect(build({ ...data, src: { ...data.src, words: { ...data.src.words, 乗る: { ex: { at: '9.9-99/0', zh: '没有' } } } } }).bad.join()).toMatch(/乗る 例句没有这一句 9\.9-99\/0/);
+  // 同一句日文在不同的词下面，中文写得一样
+  const zh = new Map<string, string>(), two: string[] = [];
+  for (const [id, w] of Object.entries(made.course.words) as [string, { ex: { ja: string; zh: string } }][]) { const was = zh.get(w.ex.ja); if (was && was !== w.ex.zh) two.push(`${id} ${w.ex.ja} ${was}／${w.ex.zh}`); zh.set(w.ex.ja, w.ex.zh); }
+  expect(two).toEqual([]);
+});
+it('话题的反问句带上了，没写的就没有；没有录音的也列进单子', () => {
+  type T = { id: string; back?: { ja: string; zh: string; kana: string; recording?: string } }; const topics = made.topics as T[], files = new Set(made.need.map((n: { file: string }) => n.file));
+  for (const t of data.topics as T[]) { const x = topics.find((y) => y.id === t.id)!; if (!t.back) { expect('back' in x, t.id).toBe(false); continue; } expect(x.back!.zh).toBe(t.back.zh); expect(x.back!.recording || files.has(audioOf(x.back!.ja)), t.id).toBeTruthy(); }
+  expect(topics.filter((t) => !t.back).map((t) => t.id)).toEqual(['unwell', 'invite']);
+});
 it('正文还空着的小节、话题先跳过，目录里也不列；--all 才全列', () => {
   const ids = made.bodies.flat().map((l: { id: string }) => l.id); expect(ids).toContain('1-01');
   expect(made.course.head.lessons.map((l: { id: string }) => l.id)).toEqual(ids);

@@ -1,6 +1,6 @@
 // 【系统：课程】把 tools/course/ 里的稿写成 content/ 里的几份：course.json（目录和 1500 词）、lessons-1…5.json（小节正文）、topics.json（说三句的话题）。
 // 稿：words.json 词和分张；lessons/1…5.json 一组一个文件；topics.json 话题。日文带标记 {漢字|かな}，文节之间空半格（换行点，界面上看不见）。怎么写看 tools/course/说明.md。
-// 词的读音、中文从词典（tools/words.json）拿，稿里写了的用稿里的。例句写「1.1-01/3」（第几段/第几句，从 0 数）、「5.1-Q1/2」（问法）、「5.1-Q1/r0」（答法），或者自己写一句 {ja, zh}。
+// 词的读音、中文从词典（tools/words.json）拿，稿里写了的用稿里的。例句写「1.1-01/3」（第几段/第几句，从 0 数）、「5.1-Q1/2」（问法）、「5.1-Q1/r0」（答法），或者自己写一句 {ja, zh}。对话里的中文离开上文就对不上的，写 {at: 编号, zh: 单独看也对得上的中文}：日文、录音还是那一句的。
 // 要先有 content/编号.json（tools/build-data.mjs 写的）。正文还空着的小节、话题先跳过，目录里也不列。
 // 录音：对话里有一字不差的先用对话里的，没有才用课程自己配的。只有「听差别」反过来，先用自己配的：两句要是同一个人念，不然听声音就猜得出。
 // 用法：node tools/build-course.mjs [--all 目录里连没写正文的也列] [--need 只列还要配哪些录音：日文、读音、文件名，配音照这张单子来，读音以 kana 为准。对话里有、「听差别」还要另配的（speak-course.json 的 also）也在里面] [--out 目录]
@@ -59,6 +59,8 @@ export function lines(units) {
   }
   return { at, sound: (ja, kana) => { const x = sound.get(key(ja)); return x && x.kana === kana.replace(/。$/, '') ? x.recording : undefined; } };
 }
+/** 例句用的是对话里的哪一句；自己写的没有 */
+export const refOf = (ex) => (typeof ex === 'string' ? ex : ex?.at);
 /** 一个词的读音、中文：稿里写了用稿里的，没写用词典的 */
 export function wordOf(id, src, dict) {
   const own = src.words[id] ?? {}, d = dict[id] ?? {};
@@ -81,9 +83,9 @@ export function build({ src, lessons, topics, dict, units, says, cast, has }, al
     const w = wordOf(id, src, dict);
     if (!w.ja || !w.zh) { bad.push(`${id} 没有读音或中文`); continue; }
     let ex;
-    if (typeof w.ex === 'string') {
-      const l = at.get(w.ex); if (!l) { bad.push(`${id} 例句没有这一句 ${w.ex}`); continue; }
-      ex = { ja: l.ja, zh: l.zh, kana: l.kana, ...(l.ruby ? { ruby: l.ruby } : {}), ...(l.recording ? { recording: l.recording } : {}), ...(l.clip ? { clip: l.clip, line: l.line } : {}) };
+    const ref = refOf(w.ex); if (ref) {
+      const l = at.get(ref); if (!l) { bad.push(`${id} 例句没有这一句 ${ref}`); continue; }
+      ex = { ja: l.ja, zh: w.ex.zh ?? l.zh, kana: l.kana, ...(l.ruby ? { ruby: l.ruby } : {}), ...(l.recording ? { recording: l.recording } : {}), ...(l.clip ? { clip: l.clip, line: l.line } : {}) };
     } else if (w.ex) ex = sayOf(w.ex, `${id} 的例句`); else { bad.push(`${id} 没有例句`); continue; }
     words[id] = { id, ...sayOf(w, id, id), layer: s.layer, g: s.g, set: s.id, ...(s.layer === 2 || s.g === 3 ? { ear: true } : {}), ...(w.note ? { note: w.note } : {}), ex };
   }
@@ -92,7 +94,7 @@ export function build({ src, lessons, topics, dict, units, says, cast, has }, al
     return { id: l.id, g, title: l.title, point: l.point, words: l.words,
       hear: l.hear.map((h) => ({ say: sayOf(h.say, l.id, '', true), opts: h.opts, ok: h.ok, vs: sayOf(h.vs, l.id, '', true) })), note: l.note, ex: l.ex.map((x) => sayOf(x, l.id)), say: l.say.map((x) => sayOf(x, l.id)), ...(clip ? { clip } : {}) };
   }));
-  const talk = topics.filter((t) => t.model?.length).map((t) => ({ id: t.id, title: t.title, asks: t.asks, model: t.model.map((m) => sayOf(m, t.id)), swaps: (t.swaps ?? []).map((s) => ({ at: s.at, from: s.from, to: s.to.map((x) => sayOf(x, t.id)) })) }));
+  const talk = topics.filter((t) => t.model?.length).map((t) => ({ id: t.id, title: t.title, asks: t.asks, model: t.model.map((m) => sayOf(m, t.id)), swaps: (t.swaps ?? []).map((s) => ({ at: s.at, from: s.from, to: s.to.map((x) => sayOf(x, t.id)) })), ...(t.back ? { back: sayOf(t.back, t.id) } : {}) }));
   const head = { sets, lessons: (all ? lessons : written).map((l) => ({ id: l.id, g: Number(l.id[0]), title: l.title, point: l.point, words: l.words })), topics: (all ? topics : talk).map((t) => ({ id: t.id, title: t.title })) };
   return { course: { head, words }, bodies, topics: talk, bad, need: [...need.values()] };
 }

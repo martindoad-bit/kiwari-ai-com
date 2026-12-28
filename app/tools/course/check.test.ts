@@ -26,6 +26,10 @@ it('正文：题数、选项、长度、标记不对是错；没教过的词、�
   const r = body((l) => { l.say[0].ja = '{映画|えいが}を ください。'; });
   expect(r.bad).toEqual([]); expect(r.warn.join('\n')).toMatch(/还没教过 映画/); expect(r.warn.join('\n')).toMatch(/用了后面才教的 〜をください/);
 });
+it('话题的反问：要是问话，不带称呼', () => {
+  const back = (ja: string) => after((d) => { d.topics[0].back = { ja, zh: '？' }; }).bad.join('\n');
+  expect(back('{何|なに}を {食|た}べましたか？')).toBe(''); expect(back('おいしいです。')).toMatch(/反问要是一句问话/); expect(back('{田中|たなか}さんは？')).toMatch(/反问不带称呼/);
+});
 it('「听差别」的两句可能不是一个人念的，提醒', () => {
   // 1-01：第 2 题两句对话里都有；第 3 题只有前一句有，后一句要自己配
   const tips = (has: string[], cast: object) => after((d) => { d.cast = cast; d.has = (f: string) => has.map(audioOf).includes(f); }).warn.filter((w) => /^1-01　听差别的两句/.test(w)).join('\n');
