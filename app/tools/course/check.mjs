@@ -1,0 +1,99 @@
+// 【系统：课程】查 tools/course/ 的稿。错的退 1；提醒只列出来，人来看。
+// 用法：node tools/course/check.mjs [1-03 只看这一节的提醒，也可以写 1 看一组] [--taught 到这一节为止教过的说法和词] [--dict 词典里还没有的词] [--same 同音的词]
+import fs from 'node:fs';
+import { build, formOf, groupOf, hira, layerOf, load, parse, wordOf } from '../build-course.mjs';
+
+/** 小节里一句最多几个字（标点不算）：越往后越长 */
+const LONGEST = { 1: 18, 2: 20, 3: 28, 4: 22, 5: 24 };
+const size = (ja) => ja.replace(/[、。？！「」…\s]/g, '').length;
+const blocks = (marked) => [...marked.matchAll(/\{([^|]+)\|[^}]+\}/g)].map((m) => m[1]);
+const kata = (ja) => ja.match(/[ァ-ヶー]{2,}/g) ?? [];
+/** 数字、时间、日期、量词不用先教（另有专项题）；人名只用 ワン */
+const FREE = /^[0-9０-９一二三四五六七八九十百千万]+[時分円人個枚本杯階回日月年番名度歳]?[間半目]?$|^[月火水木金土日]曜日?$/;
+/** 句子里有没有这个词：写法、去掉词尾的写法、汉字，有一样就算 */
+export function hasWord(ja, id) {
+  const f = formOf(id), s = hira(ja), h = hira(f), kanji = f.match(/[一-鿿々]+/g);
+  if (f === 'する') return /[しす]/.test(ja); if (f === '来る') return /来/.test(ja);
+  if (/^[ぁ-ん][うくすつぬむるぐぶ]$/.test(f)) return new RegExp(`${f[0]}[${'うわいえおっ くかきけこい すさしせそ つたちてとっ ぬなにねのん むまみめもん るらりれろっ ぐがぎげごい ぶばびべぼん'.split(' ').find((x) => x[0] === f[1])}]`).test(s); // なる → なりました
+  return s.includes(h) || (kanji ? kanji.every((k) => ja.includes(k)) : h.length > 2 && /[うくすつぬむるぐぶい]$/.test(h) && s.includes(h.slice(0, -1)));
+}
+
+export function check(data) {
+  const { src, lessons, topics, dict, says } = data, bad = [], warn = [], err = (at, why) => bad.push(`${at}　${why}`), tip = (at, why) => warn.push(`${at}　${why}`);
+  // 分张
+  const want = [...[1, 2, 3, 4, 5].flatMap((g) => [1, 2, 3, 4].map((n) => `${g}-${n}`)), ...Array.from({ length: 40 }, (_, i) => `w-${i + 1}`)];
+  if (src.sets.map((s) => s.id).join() !== want.join()) err('分张', '要正好是 1-1…5-4、w-1…w-40，按顺序');
+  const where = new Map();
+  for (const s of src.sets) {
+    if (s.words.length !== 25) err(s.id, `有 ${s.words.length} 个词，要 25 个`); if (!s.name) err(s.id, '没有名字');
+    for (const w of s.words) { if (where.has(w)) err(w, `${where.get(w)} 和 ${s.id} 都有`); where.set(w, s.id); if (!src.words[w]) err(w, '词表里没有这一条'); }
+  }
+  for (const w of Object.keys(src.words)) if (!where.has(w)) err(w, '没分到哪一张');
+  // 词：读音、中文、例句
+  const { at, bad: broken } = (() => { const b = build(data, true); return { at: b.course.words, bad: b.bad }; })(); for (const x of broken) err('稿', x);
+  const sound = new Map(), lines = new Map(data.units.flatMap((u) => u.clips.flatMap((c) => c.lines.map((l, i) => [`${c.id}/${i}`, l])))), exam = new Set(data.units.flatMap((u) => u.clips.filter((c) => c.use === 'exam').map((c) => c.id)));
+  for (const [id, w] of Object.entries(at)) {
+    if (!/^[ぁ-ゖー、。！？]+$/.test(w.kana)) err(id, `读音不是一个：${w.kana}`);
+    if (!hasWord(w.ex.ja, id) && !(typeof src.words[id].ex === 'string' && lines.get(src.words[id].ex)?.w?.some((t) => t[2] === id))) err(id, `例句里没有它：${w.ex.ja}`);
+    if (exam.has(w.ex.clip)) err(id, `例句是自测用的对话里的，会漏题：${src.words[id].ex}`);
+    if (size(w.ex.ja) > 40) err(id, `例句太长：${w.ex.ja}`); else if (w.layer === 1 && size(w.ex.ja) > 26) tip(id, `例句长：${w.ex.ja}`);
+    const k = w.kana; sound.set(k, [...(sound.get(k) ?? []), id]);
+  }
+  // 小节
+  const known = new Map(), order = [1, 2, 3, 4, 5].flatMap((g) => Array.from({ length: 16 }, (_, i) => `${g}-${String(i + 1).padStart(2, '0')}`)), taught = [];
+  if (lessons.map((l) => l.id).join() !== order.join()) err('小节', '要正好 80 节，1-01…5-16，按顺序');
+  const kanjiOf = (id) => { const w = wordOf(id, src, dict); return w.ja ? [...blocks(w.ja), ...kata(formOf(id))] : []; };
+  const used = new Map(), re = (ids) => says.filter((s) => ids.includes(s.id)).map((s) => [s.ja, new RegExp(s.re, 'u')]);
+  for (const [n, l] of lessons.entries()) {
+    const g = Number(l.id[0]);
+    for (const w of l.words) { if (known.has(w)) err(l.id, `${w} 在 ${known.get(w)} 教过了`); known.set(w, l.id); taught.push(...kanjiOf(w)); if (!where.has(w) || groupOf(where.get(w)) !== g || layerOf(where.get(w)) !== 1) err(l.id, `${w} 不在这一组`); }
+    if (l.words.length < 5 || l.words.length > 7) err(l.id, `有 ${l.words.length} 个词，要 6 个上下`);
+    if (!l.title || [...l.title].length > 14) err(l.id, `标题要有，14 个字以内：${l.title}`); if (/我/.test(l.title)) err(l.id, '标题里不写「我」'); if (!l.point) err(l.id, '没有 point');
+    for (const s of l.says ?? []) if (!says.some((x) => x.id === s)) err(l.id, `说法表里没有 ${s}`);
+    if (exam.has(l.clip)) err(l.id, `${l.clip} 是自测用的`);
+    if (l.clip && !lines.has(`${l.clip}/0`)) err(l.id, `没有这一段对话：${l.clip}`);
+    if (!l.hear?.length && !l.note?.length && !l.ex?.length && !l.say?.length) continue; // 正文还没写
+    // 正文
+    const max = LONGEST[g], all = [...l.hear.flatMap((h) => [h.say, h.vs]), ...l.ex, ...l.say];
+    if (l.hear.length !== 3) err(l.id, `听差别 ${l.hear.length} 题，要 3 题`); if (l.say.length !== 4) err(l.id, `换着说 ${l.say.length} 句，要 4 句`);
+    if (l.ex.length < 2 || l.ex.length > 3) err(l.id, `说明的例句 ${l.ex.length} 句，要 2、3 句`); if (l.note.length < 1 || l.note.length > 3) err(l.id, `说明 ${l.note.length} 行，要 1–3 行`);
+    for (const x of l.note) if ([...x].length > 50) err(l.id, `说明一行 50 个字以内：${x}`);
+    for (const h of l.hear) {
+      if (h.opts.length < 2 || h.opts.length > 3 || new Set(h.opts).size !== h.opts.length) err(l.id, `选项要两三个、不重样：${h.opts}`);
+      if (h.opts[h.ok] !== h.say.zh) err(l.id, `对的那个选项要跟这句的中文一字不差：${h.say.zh}`); if (!h.opts.includes(h.vs.zh)) err(l.id, `拿来比的那句，中文也要是选项里的一个：${h.vs.zh}`); if (h.say.ja === h.vs.ja) err(l.id, `两句一样：${h.say.ja}`);
+    }
+    if (l.hear.length > 1 && new Set(l.hear.map((h) => h.ok)).size === 1) tip(l.id, '三题的答案都在同一个位置');
+    if (new Set(l.say.map((x) => x.ja)).size !== l.say.length) err(l.id, '换着说里有一样的句子');
+    const later = re(lessons.slice(n + 1).flatMap((x) => x.says ?? []).filter((s) => !lessons.slice(0, n + 1).some((x) => x.says?.includes(s)))), text = [];
+    for (const x of all) {
+      let p; try { p = parse(x.ja); } catch { continue; } text.push(p.ja); // 标记拆不开的上面已经报了
+      if (size(p.ja) > max) err(l.id, `太长（${size(p.ja)} 个字，这一组最多 ${max}）：${p.ja}`);
+      if (/我/.test(x.zh) === false && /私/.test(p.ja)) tip(l.id, `日文有「私」，中文没有：${x.zh}`);
+      const fresh = [...blocks(x.ja), ...kata(p.ja)].filter((b) => b !== 'ワン' && !FREE.test(b) && !taught.some((t) => t === b || t.includes(b) || (b.length > 1 && [...b].every((c) => taught.includes(c)))));
+      if (fresh.length) tip(l.id, `还没教过 ${[...new Set(fresh)].join('、')}：${p.ja}`);
+      for (const [ja, r] of later) if (r.test(p.ja)) tip(l.id, `用了后面才教的 ${ja}：${p.ja}`);
+    }
+    const zh = new Map(); for (const x of all) { if (zh.has(x.ja) && zh.get(x.ja) !== x.zh) tip(l.id, `同一句，中文写得不一样：${zh.get(x.ja)}／${x.zh}`); zh.set(x.ja, x.zh); }
+    for (const s of l.say) { const at = used.get(s.ja); if (at) tip(l.id, `${at} 里说过一样的：${s.ja}`); used.set(s.ja, l.id); }
+    const never = l.words.filter((w) => !text.some((t) => hasWord(t, w))); if (never.length) tip(l.id, `这几个词正文里没用上：${never.join('、')}`);
+  }
+  for (const [w, s] of where) if (layerOf(s) === 1 && !known.has(w)) err(w, '没有哪一节教它');
+  src.sets.filter((s) => layerOf(s.id) === 1).forEach((s, i) => { const four = lessons.slice(i * 4, i * 4 + 4).flatMap((l) => l.words); if (four.length !== 25 || four.some((w) => !s.words.includes(w))) err(s.id, '跟它那四节教的词对不上'); });
+  // 话题
+  for (const t of topics) {
+    if (t.asks.length !== 3) err(t.id, '要三个提示'); if (!t.model?.length) continue; if (t.model.length !== 3) err(t.id, '示范要三句');
+    for (const s of t.swaps ?? []) { const m = t.model[s.at]; if (!m || !parse(m.ja).ja.includes(s.from)) err(t.id, `第 ${s.at} 句里没有「${s.from}」`); if (!s.to.length) err(t.id, `「${s.from}」没有能换的`); }
+  }
+  return { bad, warn, same: [...sound.values()].filter((x) => x.length > 1), dict: Object.keys(at).filter((w) => !dict[w]).map((w) => at[w]), written: lessons.filter((l) => l.hear?.length).length };
+}
+
+if (process.argv[1] && import.meta.filename === fs.realpathSync(process.argv[1])) {
+  const arg = process.argv.slice(2), only = arg.find((a) => /^\d/.test(a)), r = check(load());
+  if (arg.includes('--dict')) for (const w of r.dict) console.log([w.id, w.kana, w.zh].join('\t'));
+  if (arg.includes('--same')) for (const x of r.same) console.log(x.join('　'));
+  if (arg.includes('--taught')) { const ls = load().lessons, i = ls.findIndex((l) => l.id === only); for (const l of ls.slice(0, i + 1)) console.log(`${l.id}　${l.point}　｜　${l.words.join(' ')}`); }
+  const tips = r.warn.filter((w) => !only || w.startsWith(only)); for (const x of tips) console.log('提醒　' + x);
+  for (const x of r.bad) console.log('错　' + x);
+  console.log(`课程的稿：错 ${r.bad.length}，提醒 ${tips.length}。写了正文的 ${r.written}/80 节，同音的 ${r.same.length} 组，词典里还没有的 ${r.dict.length} 个`);
+  process.exit(r.bad.length ? 1 : 0);
+}

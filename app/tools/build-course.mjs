@@ -1,0 +1,120 @@
+// 【系统：课程】把 tools/course/ 里的稿写成 content/ 里的几份：course.json（目录和 1500 词）、lessons-1…5.json（小节正文）、topics.json（说三句的话题）。
+// 稿：words.json 词和分张；lessons/1…5.json 每组 16 节；topics.json 话题。日文带标记 {漢字|かな}，文节之间空半格（换行点，界面上看不见）。怎么写看 tools/course/说明.md。
+// 词的读音、中文从词典（tools/words.json）拿，稿里写了的用稿里的。例句写「1.1-01/3」（第几段/第几句，从 0 数）、「5.1-Q1/2」（问法）、「5.1-Q1/r0」（答法），或者自己写一句 {ja, zh}。
+// 要先有 content/编号.json（tools/build-data.mjs 写的）。正文还空着的小节、话题先跳过，目录里也不列。
+// 用法：node tools/build-course.mjs [--all 目录里连没写正文的也列] [--need 只列哪些还没有录音：日文、读音、文件名，配音照这张单子来，读音以 kana 为准] [--out 目录]
+import crypto from 'node:crypto';
+import fs from 'node:fs';
+import path from 'node:path';
+const ROOT = path.resolve(import.meta.dirname, '..'), C = path.join(ROOT, 'site/content'), AUDIO = path.join(ROOT, 'site/audio');
+const read = (p, or) => (or !== undefined && !fs.existsSync(p) ? or : JSON.parse(fs.readFileSync(p, 'utf8')));
+const BREAK = '\u200b';
+
+/** 片假名 → 平假名。kana 一律平假名，跟对话里的一样，听写、挑读音像的选项好比 */
+export const hira = (s) => s.replace(/[ァ-ヶ]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 0x60));
+/** 带标记的一句拆成 ja、kana、ruby。标记不对就报错：括号不配对、汉字和数字没标读音、读音里有假名以外的字 */
+export function parse(src) {
+  const bad = (why) => { throw new Error(`${why}：${src}`); };
+  if (typeof src !== 'string' || !src.trim()) bad('没有日文');
+  if (src !== src.trim() || src.includes('  ')) bad('多了空格');
+  const parts = src.split(/(\{[^{}|]+\|[^{}|]+\})/).filter(Boolean).map((x) => { const m = /^\{([^|]+)\|(.+)\}$/.exec(x); return m ? [m[1], m[2]] : x; });
+  for (const p of parts) {
+    if (typeof p === 'string') { if (/[{}|]/.test(p)) bad('标记拆不开'); if (/[一-鿿々〆0-9０-９]/.test(p)) bad('有字没标读音'); }
+    else { if (!/^[ぁ-ゖァ-ヶー]+$/.test(p[1])) bad('读音不是假名'); if (/\s/.test(p[0])) bad('标记里有空格'); }
+  }
+  const put = (f) => parts.map((p) => (typeof p === 'string' ? p : f(p))).join('');
+  const ruby = put(([b, r]) => `{${b}|${r}}`).replaceAll(' ', BREAK);
+  return { ja: put((p) => p[0]).replaceAll(' ', ''), kana: hira(put((p) => p[1]).replaceAll(' ', '')), ...(/[{\u200b]/.test(ruby) ? { ruby } : {}) };
+}
+/** 词典里的词没有标记：照读音对出来，書く＋かく → {書|か}く。对不上返回 null */
+export function align(word, kana) {
+  const parts = word.split(/([ぁ-ゖァ-ヶー]+)/).filter(Boolean), kanaOnly = (p) => /^[ぁ-ゖァ-ヶー]+$/.test(p);
+  const m = new RegExp('^' + parts.map((p) => (kanaOnly(p) ? `(${hira(p)})` : '(.+?)')).join('') + '$').exec(hira(kana));
+  return m && parts.map((p, i) => (kanaOnly(p) ? p : `{${p}|${m[i + 1]}}`)).join('');
+}
+/** 课程自己配的录音叫什么。同形不同音的词（「入れる（はいれる）」）拿编号算，不然跟「入れる」撞成一个文件 */
+export const audioOf = (ja) => { const h = crypto.createHash('sha256').update('course/' + ja).digest('hex').slice(0, 16); return `items/${h.slice(0, 2)}/${h}.mp3`; };
+/** 词的写法：「入れる（はいれる）」后面的括号只用来分开同形的词 */
+export const formOf = (id) => id.replace(/（.+）$/, '');
+export const layerOf = (set) => (set.startsWith('w-') ? 2 : 1);
+export const groupOf = (set) => (set.startsWith('w-') ? 0 : Number(set[0]));
+
+/** 稿，和它要用的词典、对话 */
+export function load() {
+  const src = read(path.join(ROOT, 'tools/course/words.json')), topics = read(path.join(ROOT, 'tools/course/topics.json'), []);
+  const lessons = [1, 2, 3, 4, 5].flatMap((g) => read(path.join(ROOT, `tools/course/lessons/${g}.json`), []));
+  const dict = { ...read(path.join(ROOT, 'tools/words.json')), ...read(path.join(ROOT, 'tools/words-fix.json'), {}).words };
+  const units = fs.readdirSync(C).filter((f) => /^\d+\.\d+\.json$/.test(f)).sort((a, b) => parseFloat(a) - parseFloat(b) || a.localeCompare(b, 'en', { numeric: true })).map((f) => read(path.join(C, f)));
+  return { src, lessons, topics, dict, units, says: read(path.join(ROOT, 'tools/says.json')) };
+}
+/** 对话里现成的句子：按编号找，按字找录音 */
+export function lines(units) {
+  const at = new Map(), sound = new Map(), key = (ja) => ja.replace(/。$/, '');
+  const add = (p) => { if (p?.recording && !sound.has(key(p.ja))) sound.set(key(p.ja), { kana: hira(p.kana ?? '').replace(/。$/, ''), recording: p.recording }); };
+  for (const u of units) {
+    for (const c of u.clips) c.lines.forEach((l, i) => { at.set(`${c.id}/${i}`, { ...l, clip: c.id, line: i, use: c.use, lv: c.lv }); add(l); });
+    for (const a of u.asks) { a.variants.forEach((v, i) => { if (!v.off) { at.set(`${a.id}/${i}`, v); add(v); } }); a.replies.forEach((r, i) => { if (!r.off) { at.set(`${a.id}/r${i}`, r); add(r); } }); }
+  }
+  return { at, sound: (ja, kana) => { const x = sound.get(key(ja)); return x && x.kana === kana.replace(/。$/, '') ? x.recording : undefined; } };
+}
+/** 一个词的读音、中文：稿里写了用稿里的，没写用词典的 */
+export function wordOf(id, src, dict) {
+  const own = src.words[id] ?? {}, d = dict[id] ?? {};
+  const ja = own.ja ?? (d.read ? align(formOf(id), d.read) : null), zh = own.zh ?? d.zh, note = own.note ?? d.note;
+  return { ja, zh, ...(note ? { note } : {}), ex: own.ex, dict: Boolean(dict[id]) };
+}
+
+export function build({ src, lessons, topics, dict, units, says }, all = false) {
+  const { at, sound } = lines(units), bad = [], need = new Map();
+  const sayOf = (x, who, id = '') => {
+    try {
+      const p = parse(x.ja), own = audioOf(id.includes('（') ? id : p.ja), rec = sound(p.ja, p.kana) ?? (fs.existsSync(path.join(AUDIO, own)) ? own : undefined);
+      if (!x.zh) throw new Error('没有中文：' + x.ja);
+      if (!rec) { const same = need.get(own); if (same && same.kana !== p.kana) throw new Error(`读音跟 ${same.who} 的不一样，录音会撞：${p.ja}`); need.set(own, same ?? { ja: p.ja, kana: p.kana, file: own, who }); }
+      return { ja: p.ja, zh: x.zh, kana: p.kana, ...(p.ruby ? { ruby: p.ruby } : {}), ...(rec ? { recording: rec } : {}) };
+    } catch (e) { bad.push(`${who} ${e.message}`); return { ja: String(x?.ja), zh: x?.zh ?? '', kana: '' }; }
+  };
+  const words = {}, sets = src.sets.map((s) => ({ id: s.id, layer: layerOf(s.id), g: groupOf(s.id), name: s.name, words: s.words }));
+  for (const s of sets) for (const id of s.words) {
+    const w = wordOf(id, src, dict);
+    if (!w.ja || !w.zh) { bad.push(`${id} 没有读音或中文`); continue; }
+    let ex;
+    if (typeof w.ex === 'string') {
+      const l = at.get(w.ex); if (!l) { bad.push(`${id} 例句没有这一句 ${w.ex}`); continue; }
+      ex = { ja: l.ja, zh: l.zh, kana: l.kana, ...(l.ruby ? { ruby: l.ruby } : {}), ...(l.recording ? { recording: l.recording } : {}), ...(l.clip ? { clip: l.clip, line: l.line } : {}) };
+    } else if (w.ex) ex = sayOf(w.ex, `${id} 的例句`); else { bad.push(`${id} 没有例句`); continue; }
+    words[id] = { id, ...sayOf(w, id, id), layer: s.layer, g: s.g, set: s.id, ...(s.layer === 2 || s.g === 3 ? { ear: true } : {}), ...(w.note ? { note: w.note } : {}), ex };
+  }
+  const written = lessons.filter((l) => l.hear?.length), bodies = [1, 2, 3, 4, 5].map((g) => written.filter((l) => l.id[0] === String(g)).map((l) => {
+    const clip = clipFor(l, units, says);
+    return { id: l.id, g, title: l.title, point: l.point, words: l.words,
+      hear: l.hear.map((h) => ({ say: sayOf(h.say, l.id), opts: h.opts, ok: h.ok, vs: sayOf(h.vs, l.id) })), note: l.note, ex: l.ex.map((x) => sayOf(x, l.id)), say: l.say.map((x) => sayOf(x, l.id)), ...(clip ? { clip } : {}) };
+  }));
+  const talk = topics.filter((t) => t.model?.length).map((t) => ({ id: t.id, title: t.title, asks: t.asks, model: t.model.map((m) => sayOf(m, t.id)), swaps: (t.swaps ?? []).map((s) => ({ at: s.at, from: s.from, to: s.to.map((x) => sayOf(x, t.id)) })) }));
+  const head = { sets, lessons: (all ? lessons : written).map((l) => ({ id: l.id, g: Number(l.id[0]), title: l.title, point: l.point, words: l.words })), topics: (all ? topics : talk).map((t) => ({ id: t.id, title: t.title })) };
+  return { course: { head, words }, bodies, topics: talk, bad, need: [...need.values()] };
+}
+/** 学完去听哪一段：稿里写了 clip 就用它；没写，挑这一节的词出现得最多的。难一档、上班见客户的各让一步；还一样多，挑用到这一节说法的、短的。只碰上一个词的不给。
+ *  出急事的（报警、救护车、漏煤气）不拿来当练习；第 ④⑤ 组聊的是自己，只在买东西、吃饭、聊天、坐车、聚餐里挑 */
+export function clipFor(l, units, says = []) {
+  if (l.clip !== undefined) return l.clip || undefined;
+  const mine = says.filter((s) => l.says?.includes(s.id)).map((s) => s.re), re = mine.length ? new RegExp(mine.join('|'), 'u') : null; let best = null;
+  for (const u of units) for (const c of u.clips) {
+    if (c.use === 'exam' || /^(8\.|6\.10$)/.test(u.id) || (/^[45]/.test(l.id) && !/^[12349]\./.test(u.id))) continue;
+    const has = new Set(c.lines.flatMap((x) => (x.w ?? []).map((t) => t[2])).filter((w) => l.words.includes(w))).size; if (has < 2) continue;
+    const score = has - (c.lv - 1) - (/^(7|13|14)\./.test(u.id) ? 1 : 0) + (re && c.lines.some((x) => re.test(x.ja)) ? 0.5 : 0) - c.lines.length / 100;
+    if (!best || score > best.score) best = { id: c.id, score };
+  }
+  return best?.id;
+}
+
+if (process.argv[1] && import.meta.filename === fs.realpathSync(process.argv[1])) {
+  const arg = process.argv.slice(2), out = arg.includes('--out') ? path.resolve(arg[arg.indexOf('--out') + 1]) : C, r = build(load(), arg.includes('--all'));
+  if (arg.includes('--need')) console.log(JSON.stringify(r.need, null, 1));
+  else {
+    fs.mkdirSync(out, { recursive: true });
+    for (const [n, x] of [['course', r.course], ...r.bodies.map((b, i) => [`lessons-${i + 1}`, b]), ['topics', r.topics]]) fs.writeFileSync(path.join(out, n + '.json'), JSON.stringify(x));
+    console.log(`课程　词 ${Object.keys(r.course.words).length}　小节 ${r.bodies.flat().length}　话题 ${r.topics.length}　还没有录音的 ${r.need.length} 句`);
+  }
+  if (r.bad.length) { console.error('课程的稿有错：', r.bad.length, r.bad.slice(0, 20)); process.exitCode = 1; }
+}
