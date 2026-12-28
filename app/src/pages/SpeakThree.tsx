@@ -89,7 +89,7 @@ function Talk({ t, close }: { t: Topic; close(): void }) {
       <div className="wk say sk" ref={top}>
         <h1 className="bt-h1"><Zh>{t.title}</Zh></h1>
         {show ? (
-          <section className="sk-model"><h2 className="sk-h">{words.sample}</h2><div className="box">{mine.slice(0, n).map(line)}</div>
+          <section className="sk-model"><h2 className="sk-h">{words.sample}</h2>{t.swaps.some((s) => cutAt(t.model[s.at], s.from)) ? <p className="sk-swap"><Zh>{words.swap}</Zh></p> : null}<div className="box">{mine.slice(0, n).map(line)}</div>
             {t.back ? <><h2 className="sk-h">{words.back.sample}</h2><div className="box">{line(t.back, n)}</div></> : null}
             {silent ? <small className="sk-by">{common.sound.none}</small> : null}</section>
         ) : (

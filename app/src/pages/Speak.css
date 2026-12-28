@@ -8,6 +8,7 @@
 /* 示范：上面一行小标题，靠右，跟他说的那边对齐 */
 .sk-eg{display:flex;flex-direction:column;align-items:flex-end;gap:9px;scroll-margin:12px} .sk .sk-eg .wk-me{margin-top:0}
 .sk>.wk-in>.wk-more{scroll-margin:4px} .sk-h{margin:4px 4px 0;font-size:calc(15px*var(--fz));font-weight:700;line-height:1.4;color:var(--muted)}
+.sk-swap{margin:-9px 4px 0;font-size:calc(15px*var(--fz));line-height:1.45;color:var(--muted)}
 .sk-by{align-self:flex-end;margin:-3px 6px 0;font-size:calc(14px*var(--fz));line-height:1.5;color:var(--muted)}
 .sk-judge{margin-bottom:9px;text-align:center;font-size:calc(14px*min(var(--fz),1.16));line-height:1.4;color:var(--muted)}
 /* 连说三句：三个提示，写在「轮到你」那张卡上 */
