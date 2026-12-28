@@ -1,16 +1,21 @@
-/* 波波岛日语：App 外壳先缓存，内容优先用新的，录音和配图用过就留着（最多 800 条）；配图留着的同时在背后看一眼换没换。「存到手机」的另放一处，不会被挤掉。 */
-const VERSION = 'c5c9b08326';
+/* 波波岛日语：App 外壳先缓存，内容优先用新的，录音和配图用过就留着（单句的录音最多 5000 条，整段的和配图最多 800 条）；配图留着的同时在背后看一眼换没换。打开过课程，几组的正文一起留下。「存到手机」的另放一处，不会被挤掉。 */
+const VERSION = '5fc25e86f0';
 /** 录音用过就一直用存下来的那份。换了录音、文件名没变时，这里加 1，旧的才会丢掉重新读（下面 SAVED 的名字也要一起换）。配图换了不用加：renew() 自己会换 */
 const MEDIA_VERSION = 1;
 // 录音的仓库名字沿用上一版，已经存在手机里的不用重下
-const SHELL = 'k15-shell-' + VERSION, DATA = 'k15-data', MEDIA = 'k14-media-' + MEDIA_VERSION, MAX_MEDIA = 800;
+const SHELL = 'k15-shell-' + VERSION, DATA = 'k15-data', MEDIA = 'k14-media-' + MEDIA_VERSION;
+/**
+ * 用过的留多少，两堆各数各的，各挤各的。单句（audio/items/，一条十几 KB）：对话的单句和课程的声音都在这儿，文件名看不出是谁的。
+ * 课程自己就有四千来条，学几个星期就过八百，跟整段的录音、配图数在一起，会把它们全挤掉。五千条装得下整个课程，还给对话的单句留了近一千条，存满了八九十 MB
+ */
+const MAX_MEDIA = 800, MAX_LINES = 5000;
 /** 「存到手机」存下来的（src/offline.ts 写进来，名字两边要一样）。只有用户自己点了才删 */
 const SAVED = 'k16-saved';
-const FILES = ["./index.html","./mark.svg","./manifest.webmanifest","./assets/End-BS0neHk8.js","./assets/End-DppDXW0L.css","./assets/homophones-DNSJzUzU.js","./assets/index--yRl50mi.css","./assets/index-fmnos5ig.js","./assets/more-tabs-CehOm3rs.js","./assets/more-tabs-D8gLT4r9.css","./assets/more-work-CUkz7MIj.css","./assets/more-work-CeDYizZJ.js"];
+const FILES = ["./index.html","./mark.svg","./manifest.webmanifest","./assets/AskSheet-C4XXo531.css","./assets/AskSheet-D_fLmlzS.js","./assets/Blossom-BC7S4PKS.js","./assets/Blossom-qIn7X2kZ.css","./assets/Download-Biy-ojFV.css","./assets/Download-C_Gpkl6X.js","./assets/End-CH7bwulj.css","./assets/End-DBX63VB3.js","./assets/Speak-BT-L_y5H.js","./assets/Speak-WOTzIEql.css","./assets/Tap-6RSubYZL.css","./assets/Tap-MtNLoQMe.js","./assets/Tool-DUisUxSI.js","./assets/after-DOWaJhON.js","./assets/ask-B70U-H3k.js","./assets/basics-COpXG2mi.js","./assets/basics-KLoCwTPn.css","./assets/home-CqYWaD-J.js","./assets/homophones-DNSJzUzU.js","./assets/index-CZopxseq.js","./assets/index-Daqg805w.css","./assets/lines-BcOyjqUz.js","./assets/more-tabs-DiNWUM01.js","./assets/more-tabs-_2pgrFsf.css","./assets/more-work-Bafb2bYH.css","./assets/more-work-BxAWcQZt.js","./assets/options-CrHrvQXC.js","./assets/packs-CeUj57EV.js","./assets/packs-DqxcrjpV.css","./assets/rolldown-runtime-DRW34idl.js","./assets/saved-Bc-yczVV.js","./assets/steps-ClscKIvI.js","./assets/trip-D0I2t3NU.js","./assets/trip-DYImOgc2.css","./assets/turn-pick-C1ZxNwu4.js"];
 /** 用到才下、下了一直留着的（背景人声）。跟录音放在一起，但是不会被挤掉 */
 const LATER = ["./assets/crowd-6-PmKYYmqD.mp3","./assets/crowd-9-DdK6unvb.mp3"];
 /** 现在的内容是哪一版（src/content.ts 的 V） */
-const CONTENT = '17.7';
+const CONTENT = '18.0';
 const current = (url) => new URL(url).searchParams.get('v') === CONTENT;
 
 // 名字不带版本的（index.html 等）要绕过浏览器自己的缓存去拿，不然刚发布时会把旧页面当成新外壳存下来
@@ -21,9 +26,7 @@ self.addEventListener('install', (e) => {
 self.addEventListener('activate', (e) => {
   e.waitUntil((async () => {
     for (const k of await caches.keys()) if (![SHELL, DATA, MEDIA, SAVED].includes(k)) await caches.delete(k);
-    // 上几版的内容（?v= 不一样）没人会再读，占着地方
-    const data = await caches.open(DATA);
-    for (const r of await data.keys()) if (!current(r.url)) await data.delete(r);
+    // 上一版的内容不在这里丢：刚更新完就没网的人，还要靠它打开。同一个文件的新版来了才换掉（keepData），所以一个文件始终只有一份
     const m = await caches.open(MEDIA);
     for (const r of await m.keys()) if (r.url.includes('/assets/') && !LATER.some((f) => r.url.endsWith(f.slice(1)))) await m.delete(r);
     await self.clients.claim();
@@ -35,19 +38,46 @@ const timeout = (p, ms) => Promise.race([p, new Promise((_, no) => setTimeout(()
 /** 没存过东西的人不建这个仓库 */
 const saved = async (url, how) => (await caches.has(SAVED) ? (await caches.open(SAVED)).match(url, how) : undefined);
 
-async function dataFirst(req) {
-  const c = await caches.open(DATA);
-  try {
-    const r = await timeout(fetch(req), 4000);
-    if (r.ok && current(req.url)) c.put(req, r.clone());
-    return r;
-  } catch (err) {
+/** 打开了前一个，后面几个也留下，都不大：课程翻到下一组、去说三句，长对话放完做题，那时候可能已经没网了 */
+const WITH = { course: ['lessons-1', 'lessons-2', 'lessons-3', 'lessons-4', 'lessons-5', 'topics'], long: ['details'] };
+const nameOf = (url) => new URL(url).pathname.split('/').pop().replace('.json', '');
+/** 新的放好了，再丢同一个文件上一版的 */
+async function keepData(c, url, r) { await c.put(url, r); for (const k of await c.keys(url, { ignoreSearch: true })) if (k.url !== url) await c.delete(k); }
+/** 已经有的跳过。课程的都齐了，告诉那一页：可以去取接下来两节的声音了（src/offline.ts 的 carry()），学到哪儿只有它知道 */
+async function bring(c, url, id) {
+  const name = nameOf(url);
+  for (const n of WITH[name] || []) {
+    const u = url.replace(`/${name}.json`, `/${n}.json`);
+    if (await c.match(u) || await saved(u)) continue;
+    const r = await fetch(u);
+    if (r.ok) await keepData(c, u, r);
+  }
+  if (name === 'course') { const page = await self.clients.get(id); if (page) page.postMessage('course'); }
+}
+
+async function dataFirst(req, event) {
+  const c = await caches.open(DATA), url = req.url;
+  // 拿到了就存下，哪怕慢得等不及、已经先给了存着的
+  const ask = () => { const got = fetch(req); event.waitUntil(got.then(async (r) => { if (r.ok && current(url)) { await keepData(c, url, r.clone()); await bring(c, url, event.clientId); } }).catch(() => {})); return got; };
+  const first = ask();
+  try { return await timeout(first, 4000); } catch (err) {
     // 存到手机的内容可能是上一版的，网址里的版本号不用一样
-    const hit = await c.match(req) || await saved(req.url) || await saved(req.url, { ignoreSearch: true });
+    const hit = await c.match(req) || await saved(url) || await saved(url, { ignoreSearch: true });
     if (hit) return hit;
-    return fetch(req);
+    const more = err.message === 'timeout' ? first : ask(), old = await c.match(url, { ignoreSearch: true });
+    // 更新以后还没再打开过的，只有上一版的：再等一下网，真没有才给它
+    return old ? timeout(more, 4000).catch(() => old) : more;
   }
 }
+
+/** 两堆各留各的，多出来的挤掉最早存的 */
+async function cut(c) {
+  const keys = (await c.keys()).filter((k) => !k.url.includes('/assets/')), line = (k) => k.url.includes('/audio/items/');
+  for (const [xs, most] of [[keys.filter((k) => !line(k)), MAX_MEDIA], [keys.filter(line), MAX_LINES]]) for (const k of xs.slice(0, Math.max(0, xs.length - most))) await c.delete(k);
+}
+/** 一节课几十条一起来：正在数的时候又来的，合成一次数，不一条数一遍几千个 */
+let cutting = Promise.resolve(), next = null;
+const trim = (c) => (next ??= cutting = cutting.then(() => { next = null; return cut(c); }).catch(() => {}));
 
 /** Safari 放录音一定带 Range，缓存里存整份，要哪段切哪段 */
 async function media(req, event) {
@@ -58,8 +88,7 @@ async function media(req, event) {
     if (r.status !== 200) return r;
     event.waitUntil((async () => {
       await c.put(url, r.clone());
-      const keys = (await c.keys()).filter((k) => !k.url.includes('/assets/'));
-      for (const k of keys.slice(0, Math.max(0, keys.length - MAX_MEDIA))) await c.delete(k);
+      await trim(c);
     })());
     full = r.clone();
   }
@@ -109,6 +138,6 @@ self.addEventListener('fetch', (e) => {
     // no-cache：每次问一下有没有新版。旧页面要的脚本发布后就没有了，拿到旧页面会白屏
     e.respondWith(timeout(fetch(e.request.url, { cache: 'no-cache', redirect: 'manual' }), 4000).catch(() => caches.match(new URL('./index.html', registration.scope).href).then((r) => r || fetch(e.request))));
   } else if (/\.(mp3|webp|avif)$/.test(u.pathname)) e.respondWith(media(e.request, e));
-  else if (/\/content\/.*\.json$/.test(u.pathname)) e.respondWith(dataFirst(e.request));
+  else if (/\/content\/.*\.json$/.test(u.pathname)) e.respondWith(dataFirst(e.request, e));
   else e.respondWith(caches.match(e.request).then((r) => r || fetch(e.request)));
 });
