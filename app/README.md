@@ -47,7 +47,9 @@
 | `tools/picks.json` | 每段「可以记的」 |
 | `tools/numbers.mjs` | 7時、4日、3階 这些数字怎么念、什么意思 |
 | `tools/long.json` | 长对话由哪几段接成。改完跑 `node tools/build-long.mjs`（要 ffmpeg）接录音 |
-| `tools/long-new.json` | 新写的 30 条长对话，还没配音。配音照 `kana` 念 |
+| `tools/long-new.json` | 新写的 40 条长对话。改了哪句，用 `python3 tools/speak.py long` 重配（要本机的 VOICEVOX），照 `kana` 念 |
+| `tools/details.json` | 长对话的听力题，一段三道。改完 `node tools/details-check.mjs` |
+| `tools/course/` | 课程：1500 个词（`words.json`）、82 节、30 个话题，写法见里头的说明。改完 `node tools/course/check.mjs`；缺的声音 `node tools/build-course.mjs --need > 单子.json`，再 `python3 tools/speak.py course 单子.json` |
 | `tools/tok.json`、`tok-light.json` | 台词切词，`python3 tools/words.py`，再跑 `python3 tools/words_light.py` |
 | `src/data/homophones.json` | 听写用的同音写法，`python3 tools/homophones.py` 生成。取自 mecab-ipadic，版权说明在文件里 |
 | `tools/shared-off.json`、`quick.json`、`bank-why.json`、`todo.json`、`speakers.json`、`icons.json` | 不适合这个场合的公共问法、不能互相当错项的说法、题库解释、只听类该怎么做、说话人中文名、小节图标 |

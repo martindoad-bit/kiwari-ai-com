@@ -18,6 +18,7 @@
 | `app/docs/内容缺口.md`、`app/docs/待重配.md` | 接下来要补的内容、要重录的句子 |
 | `index.html`、`404.html`、`assets/`、`sw.js` | 构建出来的，不要手改 |
 | `content/编号.json`、`content/` 里的 `long`、`words`、`grammar`、`index`、`search` | 每个小节的内容、长对话、词典、说法表、反查表、搜索，由 `app/` 里的 `npm run data` 生成，不要手改 |
+| `content/course.json`、`content/lessons-*.json`、`content/topics.json`、`content/details.json` | 课程的词、小节、说三句的话题，长对话的听力题，也是 `npm run data` 生成的 |
 | `audio/`、`art/` | 录音和配图。`audio/long/` 是接好的长对话 |
 | `docs/`、`scripts/`、`phrases.json`、`content/catalog.json`、`content/packs`、`content/v3` | V13 以前留下的，现在不用，只作参考 |
 
