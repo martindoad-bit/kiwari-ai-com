@@ -17,7 +17,7 @@ const lane = (step: number, day = D, ok = true): Lane => ({ step, due: day + 3, 
 /** 每样都有一点 */
 const ALL: Base = {
   words: { 袋: { sift: { yes: false, day: D }, ear: lane(2), say: lane(1) }, '入れる（はいれる）': { sift: { yes: true, day: D } }, 箸: { ear: lane(3), off: true } },
-  says: { '1-03/2': lane(1), '1-03/0': { step: 0, due: D, tried: [] } }, lessons: { '1-01': D - 5, '1-03': D }, topics: { food: D },
+  says: { '1-03/2': lane(1), '1-03/0': { step: 0, due: D, tried: [] } }, lessons: { '1-01': D - 5, '1-03': D }, topics: { food: D }, at: T, on: { lesson: '1-05', at: T - 60_000 },
 };
 const word = (id: string, w: WordMark) => (b: Base): Base => ({ ...b, words: { ...b.words, [id]: w } });
 const lesson = (id: string, day: number) => (b: Base): Base => ({ ...b, lessons: { ...b.lessons, [id]: day } });
@@ -118,8 +118,13 @@ describe('坏数据', () => {
     const tried = Array.from({ length: 20 }, (_, i) => ({ day: i, ok: true })); data.set(KEY, disk({ words: { 袋: { ear: { step: 1, due: 2, tried } } } }));
     expect((await open()).getBase().words.袋.ear!.tried).toEqual(tried.slice(8));
   });
+  it('做事的时刻、学到一半的那一节坏了：当没有，别的照样在', async () => {
+    const rest = { ...NONE, lessons: ALL.lessons };
+    for (const at of ['5', null, 0, -1, {}, [T], true]) { data.set(KEY, disk({ ...rest, at, on: ALL.on })); const b = (await open()).getBase(); expect(b, JSON.stringify(at)).toEqual({ ...rest, on: ALL.on }); expect(b).not.toHaveProperty('at'); }
+    for (const on of ['1-05', null, 3, [], {}, { lesson: '1-05' }, { at: T }, { lesson: 5, at: T }, { lesson: '', at: T }, { lesson: '1-05', at: 'x' }, { lesson: '1-05', at: 0 }]) { data.set(KEY, disk({ ...rest, at: T, on })); const b = (await open()).getBase(); expect(b, JSON.stringify(on)).toEqual({ ...rest, at: T }); expect(b).not.toHaveProperty('on'); }
+  });
   it('以后的版本加的字段，这一版不认识也留着：每一层都是，改了别的、存回去都还在', async () => {
-    const later = { ...NONE, words: { 袋: { ear: { ...lane(1), pace: 'slow', tried: [{ day: D, ok: true, how: 'pick' }] }, sift: { yes: true, day: D, by: 'x' }, star: 2 }, 箸: { star: 1 } }, streaks: { a: 1 } };
+    const later = { ...NONE, words: { 袋: { ear: { ...lane(1), pace: 'slow', tried: [{ day: D, ok: true, how: 'pick' }] }, sift: { yes: true, day: D, by: 'x' }, star: 2 }, 箸: { star: 1 } }, streaks: { a: 1 }, at: T, on: { lesson: '1-05', at: T, step: 2 } };
     data.set(KEY, disk(later)); const s = await open(); s.updateBase(lesson('1-01', D));
     expect(stored()).toEqual({ v: 1, got: { ...later, lessons: { '1-01': D } } });
   });
@@ -141,7 +146,7 @@ describe('不碰学习记录和图鉴的星', () => {
   it('改学习记录、给星，不碰底子；那三份里没有底子', async () => {
     const s = await open(); s.updateBase(() => ALL); const was = s.getBase(), text = data.get(KEY); wrote = [];
     s.setPrefs({ speed: 0.9, level: 'long' }); s.flush(); s.award('1', 1, 1, T);
-    expect(s.getBase()).toBe(was); expect(data.get(KEY)).toBe(text); expect(wrote).not.toContain(KEY); for (const k of LEARN) expect(data.get(k)).not.toMatch(/"(got|says|lessons|topics|base)"/);
+    expect(s.getBase()).toBe(was); expect(data.get(KEY)).toBe(text); expect(wrote).not.toContain(KEY); for (const k of LEARN) expect(data.get(k)).not.toMatch(/"(got|says|lessons|topics|base|on)"/);
   });
 });
 
@@ -187,7 +192,26 @@ describe('备份、清空', () => {
     const { now } = await joined({ words: { a: { sift: yes }, b: { sift: no }, c: { ear: lane(1) }, d: { ear: lane(1), off: true } }, lessons: { x: 5, y: 5 }, topics: { x: 5, y: 5 } }, { ...NONE, words: { a: { sift: no }, b: { sift: yes }, c: { off: true }, d: { ear: lane(2) } }, lessons: { x: 3, y: 8, z: 1 }, topics: { x: 3, y: 8, z: 1 } });
     expect(now).toEqual({ ...NONE, words: { a: { sift: no }, b: { sift: no }, c: { ear: lane(1), off: true }, d: { ear: lane(2), off: true } }, lessons: { x: 3, y: 5, z: 1 }, topics: { x: 5, y: 8, z: 1 } });
   });
-  it('备份里的都没有手上的远：还是同一个对象', async () => { const { now, was } = await joined(ALL, { ...NONE, words: { 袋: { ear: lane(0) } }, lessons: { '1-01': D } }); expect(now).toBe(was); });
+  it('做事的时刻用晚的；只有一边有，用有的那边；都没有，就没有', async () => {
+    expect((await joined({ at: T }, { ...NONE, at: T + 5 })).now).toEqual({ ...NONE, at: T + 5 }); expect((await joined({ at: T + 5 }, { ...NONE, at: T })).now).toEqual({ ...NONE, at: T + 5 });
+    expect((await joined({}, { ...NONE, at: T })).now).toEqual({ ...NONE, at: T }); expect((await joined({ at: T }, NONE)).now).toEqual({ ...NONE, at: T });
+    const { now, was } = await joined({}, { ...NONE, at: 'x', on: 'x' }); expect(now).toBe(was); expect(Object.keys(now)).toHaveLength(4);
+  });
+  it('学到一半的那一节用晚的，整个留；哪边学完过的都不要，另一边还学着的就用另一边的', async () => {
+    const a = { lesson: '1-05', at: T }, b = { lesson: '1-06', at: T + 5 }, on = async (mine: Partial<Base>, other: Partial<Base>) => (await joined(mine, { ...NONE, ...other })).now.on;
+    expect(await on({ on: a }, { on: b })).toEqual(b); expect(await on({ on: b }, { on: a })).toEqual(b); expect(await on({}, { on: a })).toEqual(a); expect(await on({ on: a }, {})).toEqual(a);
+    // 一样晚：用手上的
+    expect(await on({ on: a }, { on: { ...b, at: T } })).toEqual(a);
+    // 学完的：自己这边、那边，记在哪边都算；第 0 天学完的也算
+    expect(await on({ lessons: { '1-05': D } }, { on: a })).toBeUndefined(); expect(await on({ on: a }, { lessons: { '1-05': 0 } })).toBeUndefined();
+    expect(await on({ on: a, lessons: { '1-06': D } }, { on: b })).toEqual(a); expect(await on({ on: b }, { on: a, lessons: { '1-06': D } })).toEqual(a);
+    const { now } = await joined({ on: a }, { ...NONE, lessons: { '1-05': D } }); expect(now).not.toHaveProperty('on');
+  });
+  it('备份里的都没有手上的远：还是同一个对象', async () => {
+    const { now, was } = await joined(ALL, { ...NONE, words: { 袋: { ear: lane(0) } }, lessons: { '1-01': D }, at: T - 9, on: { lesson: '1-04', at: T - 90_000 } }); expect(now).toBe(was);
+    // 学完了写成 on: undefined 的，也算没有
+    const x = await joined({ at: T, on: undefined }, { ...NONE, at: T }); expect(x.now).toBe(x.was);
+  });
   it('老备份没有这一项、这一项读不懂：记录照样还原，手上的底子不动；有几条坏的，只收好的', async () => {
     const s = await open(); s.updateBase(() => ALL); const was = s.getBase(), text = data.get(KEY), x = JSON.parse(await s.exportBackup().text()); x.learn.filter = R; delete x.base;
     for (const base of [undefined, 'x', 3, null, [1], {}]) {
@@ -201,6 +225,9 @@ describe('备份、清空', () => {
     const s = await open(); s.clearAll(); expect(data.has(KEY)).toBe(false);
     s.updateBase(() => ALL); s.clearAll(); expect(s.getBase()).toEqual(NONE); expect(stored()).toEqual({ v: 1, got: NONE });
     const t = await open(); expect(t.getBase()).toEqual(NONE); t.updateBase(lesson('1-01', D)); expect(t.getBase()).toEqual({ ...NONE, lessons: { '1-01': D } });
+  });
+  it('只有时刻、只有学到一半的，也算有东西：清空一起清', async () => {
+    for (const x of [{ at: T }, { on: ALL.on }]) { data.clear(); const s = await open(); s.updateBase((b) => ({ ...b, ...x })); expect((await open()).getBase()).toEqual({ ...NONE, ...x }); s.clearAll(); expect(s.getBase()).toEqual(NONE); expect(stored()).toEqual({ v: 1, got: NONE }); }
   });
   it('清空的时候存不进去：不报错，照样清掉；没存进去的改动也不会再冒出来', async () => {
     const s = await open(); s.updateBase(() => ALL); full = (k) => k === KEY; s.updateBase(lesson('1-09', D));

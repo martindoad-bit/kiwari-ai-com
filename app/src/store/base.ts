@@ -12,7 +12,9 @@ import { useSyncExternalStore } from 'react';
 export interface Lane { step: number; due: number; tried: { day: number; ok: boolean }[] }
 /** 一个词 */
 export interface WordMark { /** 筛的时候说的：yes 认识，no 不认识，第几天 */ sift?: { yes: boolean; day: number }; /** 听 */ ear?: Lane; /** 说 */ say?: Lane; /** 不再复习 */ off?: true }
-export interface Base { /** 键是词的编号（course.ts 的 CourseWord.id） */ words: Record<string, WordMark>; /** 小节的「换着说」：'1-03/2' */ says: Record<string, Lane>; /** 哪天头一回学完 */ lessons: Record<string, number>; /** 说过三句的话题，最近哪天 */ topics: Record<string, number> }
+/** 学到一半的一节 */
+interface Doing { lesson: string; at: number }
+export interface Base { /** 键是词的编号（course.ts 的 CourseWord.id） */ words: Record<string, WordMark>; /** 小节的「换着说」：'1-03/2' */ says: Record<string, Lane>; /** 哪天头一回学完 */ lessons: Record<string, number>; /** 说过三句的话题，最近哪天 */ topics: Record<string, number>; /** 最近一次在课程里做事（学课、挑词、词汇复习）的时刻，毫秒 */ at?: number; /** 正学到一半的那一节，at 是最近学它的时刻，毫秒。学完就没有 */ on?: Doing }
 
 const KEY = 'kiwari.base';
 /** 一条线上留最近几次 */
@@ -41,8 +43,15 @@ function word(x: unknown): WordMark | null {
   const w: WordMark = { ...rest, ...(isObj(s) && typeof s.yes === 'boolean' && isNum(s.day) ? { sift: { ...s, yes: s.yes, day: s.day } } : {}), ...(a ? { ear: a } : {}), ...(b ? { say: b } : {}), ...(off === true ? { off } : {}) };
   return Object.keys(w).length ? w : null;
 }
+/** 时刻，毫秒：不是正数就是坏的 */
+const isAt = (x: unknown): x is number => isNum(x) && x > 0;
+const doing = (x: unknown): Doing | null => (isObj(x) && typeof x.lesson === 'string' && x.lesson && isAt(x.at) ? { ...x, lesson: x.lesson, at: x.at } : null);
 /** 检查一份（存着的、备份里的）。不是一份记录，是 null。只给 store/index.ts 读备份用 */
-export const fixBase = (x: unknown): Base | null => (isObj(x) ? { ...x, words: each(x.words, word), says: each(x.says, lane), lessons: each(x.lessons, day), topics: each(x.topics, day) } : null);
+export function fixBase(x: unknown): Base | null {
+  if (!isObj(x)) return null;
+  const { at, on, ...rest } = x, d = doing(on);
+  return { ...rest, words: each(x.words, word), says: each(x.says, lane), lessons: each(x.lessons, day), topics: each(x.topics, day), ...(isAt(at) ? { at } : {}), ...(d ? { on: d } : {}) };
+}
 /** 存成什么样 */
 const pack = (b: Base) => JSON.stringify({ v: 1, got: b });
 /** 没有、读不懂是 null */
@@ -63,12 +72,14 @@ function joinWord(a: WordMark, b: WordMark): WordMark {
   const c: WordMark = { ...b, ...a, ...(sift ? { sift } : {}), ...(ear ? { ear } : {}), ...(say ? { say } : {}) };
   return c.sift === a.sift && c.ear === a.ear && c.say === a.say && Object.keys(c).length === Object.keys(a).length ? a : c;
 }
-/** 小节记的是头一回，用早的；话题记的是最近一回，用晚的 */
+/** 小节记的是头一回，用早的；话题、做事的时刻记的是最近一回，用晚的。学到一半的：哪边学完过的都不算，剩下的用晚的，一样晚用 a */
 function merge(a: Base, b: Base): Base {
-  const c: Base = { ...b, ...a, words: join(a.words, b.words, joinWord), says: join(a.says, b.says, far), lessons: join(a.lessons, b.lessons, Math.min), topics: join(a.topics, b.topics, Math.max) };
-  return c.words === a.words && c.says === a.says && c.lessons === a.lessons && c.topics === a.topics && Object.keys(c).length === Object.keys(a).length ? a : c;
+  const { at: _at, on: _on, ...rest } = { ...b, ...a }, lessons = join(a.lessons, b.lessons, Math.min), at = Math.max(a.at ?? 0, b.at ?? 0);
+  const on = [a.on, b.on].reduce((x, y) => (y && !Object.hasOwn(lessons, y.lesson) && (!x || y.at > x.at) ? y : x), undefined);
+  const c: Base = { ...rest, words: join(a.words, b.words, joinWord), says: join(a.says, b.says, far), lessons, topics: join(a.topics, b.topics, Math.max), ...(at ? { at } : {}), ...(on ? { on } : {}) };
+  return c.on === a.on && (Object.keys(c) as (keyof Base)[]).every((k) => c[k] === a[k]) ? a : c;
 }
-/** 什么都没有：四张表都是空的，也没有不认识的 */
+/** 什么都没有：四张表都是空的，也没有别的（时刻、学到一半的、不认识的） */
 const none = (b: Base) => Object.keys(b).length === 4 && [b.words, b.says, b.lessons, b.topics].every((x) => !Object.keys(x).length);
 
 const subs = new Set<() => void>();
