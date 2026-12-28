@@ -1,0 +1,71 @@
+/* 页·基础。大半样子在 steps/trip.css（wk-）、steps/bits.css（bt-）、ui/base.css，这里只有它们没有的 */
+
+/* ---------- 课程首页 ---------- */
+.bs-page .ca-top{margin-bottom:14px}
+/* 今天：下一节，下面一行是到日子的词 */
+.bs-go{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:14px 12px;padding:14px 16px 18px 12px} .bs-go .btn{grid-column:1/-1;width:auto;margin:0 0 0 4px}
+.bs-go small{display:block;font-size:calc(14px*var(--fz));line-height:1.4;font-weight:700;color:var(--accent)} .bs-go h2{font-size:calc(21px*min(var(--fz),1.2));font-weight:700;line-height:1.35} .bs-go p{margin-top:3px;font-size:calc(15px*var(--fz));line-height:1.45;color:var(--muted)}
+.bs-review small{color:var(--muted)} .bs-review .btn{flex:none;padding:0 12px;font-size:calc(15px*min(var(--fz),1.2));white-space:nowrap} .bs-review:active .btn{transform:translateY(2.5px);box-shadow:var(--down)} .bs-go+.bs-review{border-top:1.5px dashed var(--dash)} .bs-review.box.li{border:2px solid var(--wood)}
+.bs-tabs{margin:22px 0 6px}
+/* 一组一块，名字点了收起、打开 */
+.bs-heap{margin-top:4px} .bs-heap+.bs-heap{border-top:1.5px dashed var(--dash)} .bs-heap.on{padding-bottom:16px} .bs-heap.on+.bs-heap{border-top:0}
+.bs-heap h2 button{display:flex;align-items:center;gap:10px;width:100%;min-height:60px;padding:8px 6px;text-align:left} .bs-heap h2 button>span{flex:1;min-width:0} .bs-heap h2 b{display:block;font-size:calc(17px*min(var(--fz),1.24));font-weight:700;line-height:1.4} .bs-heap h2 small{display:block;font-size:calc(14px*var(--fz));font-weight:400;line-height:1.45;color:var(--muted)} .bs-heap h2 svg.lucide-chevron-down{flex:none;color:var(--muted);transition:transform .16s} .bs-heap.on h2 svg.lucide-chevron-down{transform:rotate(180deg)}
+.bs-li>svg{color:var(--muted)} .bs-li.now{background:#fbefc9} .bs-li em{flex:none;font-style:normal;font-size:calc(14px*min(var(--fz),1.2));color:var(--muted)}
+.bs-done{flex:none;display:grid;place-items:center;width:24px;height:24px;border-radius:50%;background:var(--light);color:var(--accent)}
+.bs-temple{margin-top:18px}
+.bs-layer{margin:18px 6px 2px} .bs-layer h2{font-size:calc(19px*min(var(--fz),1.2));font-weight:700;line-height:1.4} .bs-layer p{font-size:calc(14px*var(--fz));line-height:1.45;color:var(--muted)} .bs-layer+.box{margin-top:10px} .bs-layer~.bs-layer{margin-top:26px}
+.bs-more{justify-content:center;gap:6px;min-height:50px;font-size:calc(15px*var(--fz));font-weight:700;color:var(--accent)}
+
+/* ---------- 一节：顶上五步 ---------- */
+.bs-steps{position:sticky;top:0;z-index:4;display:flex;gap:7px;margin:-16px -4px 0;padding:8px 4px 9px;background:var(--paper)} .bs-steps>div{flex:1 1 0;min-width:0}
+/* 五步粘在顶上：揭开以后自己卷上来的那一下（steps/see.ts），给它让出这一条 */
+.bs-steps~.bs-in .bs-open{margin-top:-52px;padding-top:52px}
+.bs-steps b{display:block;text-align:center;font-size:calc(14px*min(var(--fz),1.16));line-height:1.5;font-weight:600;color:var(--muted);white-space:nowrap} .bs-steps .here b{font-weight:700;color:var(--accent-press)}
+.bs-steps span{display:flex;gap:2px;margin-top:3px} .bs-steps i{flex:1;height:6px;border-radius:3px;background:var(--line)} .bs-steps i.past{background:var(--accent)} .bs-steps i.here{background:var(--mid)}
+
+/* ---------- 一张卡 ---------- */
+.bs-in,.bs-card{flex:1;display:flex;flex-direction:column;gap:14px} .bs-open{display:flex;flex-direction:column;gap:16px;animation:fade .16s}
+/* 先出声音：一张小画，一个泡泡，摆在中间 */
+.bs-cue{margin:auto;display:flex;flex-direction:column;align-items:center;gap:10px} .bs-cue .wk-them{align-self:center;margin:0;padding-right:18px} .bs-cue .wk-them::before{left:calc(50% - 7px)} .bs-cue>.pix{width:clamp(72px,17dvh,132px);height:auto}
+.bs-phone{display:block;font-size:calc(14px*var(--fz));line-height:1.45;color:var(--muted)}
+.bs-foot{display:flex;flex-direction:column;gap:9px} .bs-foot .btn.big{min-height:54px;font-size:18px} .bs-ask{text-align:center;font-size:calc(17px*min(var(--fz),1.2));font-weight:700;line-height:1.4} .taskfoot .bs-pair{grid-template-columns:2fr 3fr}
+.bs-foot .btn:focus:not(:focus-visible){outline:0}
+/* 一个词 */
+.bs-word{position:relative;padding:15px 68px 16px 18px;border:2px solid var(--wood);border-radius:18px;background:var(--card);box-shadow:var(--box)} .bs-word .ja{font-size:calc(28px*min(var(--fz),1.2));line-height:1.35;font-weight:700;overflow-wrap:anywhere} .bs-word .read{font-size:calc(16px*var(--fz));line-height:1.5;color:var(--muted)} .bs-word .mean{margin-top:4px;font-size:calc(18px*var(--fz));line-height:1.45;font-weight:700} .bs-word .why{margin:7px -50px 0 0;font-size:calc(15px*var(--fz));line-height:1.6;color:var(--muted)}
+.bs-horn{position:absolute;right:12px;top:14px;display:grid;place-items:center;width:48px;height:48px;border-radius:50%;background:var(--light);color:var(--accent)} .bs-horn.on{background:var(--accent);color:#fff}
+.bs-part h2{margin:0 4px 9px;font-size:calc(17px*min(var(--fz),1.24));font-weight:700;line-height:1.4} .bs-part h2 small{display:block;font-size:calc(14px*var(--fz));font-weight:400;color:var(--muted)}
+.bs-row .bt-tap{padding-right:12px;cursor:default} .bs-row .bt-tap[role=button]{cursor:pointer} .bs-row .bt-tap:not([role=button]){padding-left:16px} .bs-row.me .bt-tap{background:none}
+.bs-row .ja.rb{line-height:1.8} .bs-row .bt-tx{padding-left:6px}
+/* 两句比着看：不一样的那一截垫黄底，跟复习里认词的那块一个颜色 */
+.bs-two .tap .on{--fill:#ffe08a;--dash:transparent;border-radius:0}
+.bs-point>span{display:inline-block}
+.bs-tag,.bs-lopen em{flex:none;padding:1px 9px;border-radius:9px;background:var(--soft);color:var(--muted);font-style:normal;font-size:calc(14px*min(var(--fz),1.2));font-weight:700;line-height:1.6;white-space:nowrap} .bs-row em[data-mark],.bs-lopen em:is([data-mark=ear],[data-mark=say]){background:var(--light);color:var(--accent-press)}
+/* 对没对：跟复习里的同一个样子 */
+.bs-none,.bs-res:empty{position:absolute} .bs-mark{display:flex;align-items:center;flex-wrap:wrap;gap:4px 9px;margin:0 4px -4px;font-size:calc(18px*min(var(--fz),1.24));font-weight:700;line-height:1.4;color:var(--accent-press);animation:fade .18s} .bs-mark.wrong{color:var(--warm)} .bs-mark svg{flex:none;width:26px;height:26px;padding:4px;border-radius:8px;stroke-width:4;color:var(--cream);background:var(--accent)} .bs-mark.wrong svg{background:var(--warm)} .bs-mark s{font-size:calc(15px*min(var(--fz),1.24));font-weight:400;color:var(--muted);text-decoration-color:var(--warm)}
+/* 说一说 */
+.bs-say>.wk-q{margin:0 4px -4px} .bs-turn{width:100%;margin:auto 0;text-align:left} .bs-turn .p{flex:1;min-width:0;font-size:calc(22px*min(var(--fz),1.24));line-height:1.45;font-weight:700} .bs-turn .p small{display:block;font-size:calc(14px*var(--fz));line-height:1.45;color:var(--me-ink)}
+.bs-link{align-self:flex-end;display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 6px;font-size:calc(15px*min(var(--fz),1.24));font-weight:700;color:var(--accent)} .bs-hush{align-self:center}
+/* 放不出来：说清楚 */
+.bs-mute{display:flex;align-items:flex-start;gap:10px;padding:11px 14px;border-radius:14px;background:var(--soft);font-size:calc(15px*var(--fz));line-height:1.6} .bs-mute svg{flex:none;margin-top:3px;color:var(--muted)}
+/* 用法 */
+.bs-note{padding:14px 18px 16px;border:2px solid var(--wood);border-radius:18px;background:var(--card);box-shadow:var(--box)} .bs-note h1{font-size:calc(22px*min(var(--fz),1.2));font-weight:700;line-height:1.4} .bs-note p{margin-top:9px;font-size:calc(16px*var(--fz));line-height:1.65}
+
+/* ---------- 小结、挑完、练完 ---------- */
+.bs-end{gap:20px} .bs-end>header{display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center} .bs-end h1{font-size:calc(23px*min(var(--fz),1.2));font-weight:700;line-height:1.35}
+.bs-clip{display:flex;align-items:center;gap:12px;width:100%;min-height:74px;padding:10px 12px;text-align:left} .bs-clip .grow{flex:1;min-width:0} .bs-clip b{display:block;font-size:calc(17px*min(var(--fz),1.24));font-weight:700;line-height:1.4} .bs-clip small{display:block;font-size:calc(14px*var(--fz));line-height:1.45;color:var(--muted)} .bs-clip .btn{flex:none} .bs-clip:active .btn{transform:translateY(3px);box-shadow:var(--green-down)}
+.bs-gone{position:sticky;bottom:0;z-index:5;align-self:center;display:flex;align-items:center;gap:6px;min-height:48px;padding:0 6px 0 18px;border:1.6px solid var(--wood);border-radius:16px;background:var(--card);box-shadow:var(--box);font-size:15.5px;animation:fade .16s} .bs-gone button{min-height:44px;padding:0 12px;font-weight:700;color:var(--accent)}
+
+/* ---------- 词汇表 ---------- */
+.bs-start{margin:auto;display:flex;flex-direction:column;align-items:center;gap:12px;text-align:center} .bs-start:has(~.box){margin:6px auto} .bs-start p{font-size:calc(17px*var(--fz));line-height:1.55}
+.bs-line{display:flex;align-items:center;border-top:1.5px dashed var(--dash)} .bs-line:first-child{border-top:0} .bs-line.on{background:#fbefc9} .bs-line.off .bs-lopen .grow{opacity:.5}
+.bs-lhorn{flex:none;display:grid;place-items:center;width:52px;min-height:58px;color:var(--accent)} .bs-lhorn span{display:grid;place-items:center;width:38px;height:38px;border-radius:50%} .bs-line.on .bs-lhorn span{background:var(--accent);color:#fff}
+.bs-lopen{flex:1;min-width:0;display:flex;align-items:center;gap:8px;min-height:60px;padding:6px 10px 7px 0;text-align:left} .bs-lopen .grow{flex:1;min-width:0;overflow-wrap:anywhere} .bs-lopen .ja{font-size:calc(18px*min(var(--fz),1.24));line-height:1.5;font-weight:600} .bs-lopen .ja.rb{line-height:1.8} .bs-lopen small{display:block;font-size:calc(15px*var(--fz));line-height:1.45;color:var(--muted)} .bs-lopen>svg{flex:none;color:var(--muted)}
+.bs-sheet{display:flex;flex-direction:column;gap:16px;padding:2px 0 6px} .bs-sheet .bs-word,.bs-sheet .box{box-shadow:none}
+@media(hover:hover){.bs-lopen:hover,.bs-heap h2 button:hover{background:#fbefd2}}
+
+/* 窄的、矮的：先保住要点的 */
+@media(max-width:359px){.bs-go{padding:12px 12px 16px 10px;gap:12px 8px} .bs-go>.pix{width:72px;height:72px} .bs-review>.pix,.bs-clip>.pix{display:none} .bs-lhorn{width:46px} .bs-word{padding-left:15px}}
+@media(max-height:700px){.bs-in,.bs-card{gap:10px} .bs-cue{gap:8px} .bs-cue>.pix{width:64px} .bs-end>header .pix,.bs-start .pix{width:72px;height:72px} .bs-card .wk-opts{gap:9px} .bs-card .wk-opt{min-height:50px;padding-block:5px}}
+@media(max-height:600px){.bs-card:has(.wk-opts) .bs-cue>.pix{display:none} .bs-card:has(.wk-opts) .bs-cue .wk-them::before{display:none} .bs-turn{padding:12px 14px}}
+/* 手机横过来：听的和选项并排 */
+@media(max-height:480px) and (min-width:600px){.bs-card:has(>.wk-opts){display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center} .bs-card>.wk-opts{margin:0}}
