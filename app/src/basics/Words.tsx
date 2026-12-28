@@ -9,14 +9,14 @@ import { preload } from '../audio';
 import { basics as words, common, review } from '../copy';
 import { getCourse, type CourseHead, type CourseWord } from '../course';
 import { cx, Empty } from '../pages/ca-kit';
-import { muteWord, sift, wordState } from '../review/words';
+import { muteWord, wordState } from '../review/words';
 import { back, replace } from '../router';
 import { PaceBtn } from '../steps/Bits';
 import { getBase, updateBase, useBase } from '../store';
 import { Btn, Ja, Loading, Pix, Seg, Sheet, Task, Zh } from '../ui';
 import { useSettle } from '../ui/settle';
 import { Foot, FOOT, Lost, Mute, useLoad, useSound, wakePhone, WordCard, WordFace, type Sound } from './parts';
-import { markOf, nextSet, setState, toAsk, type Words } from './plan';
+import { choose, markOf, nextSet, setState, toAsk, type Words } from './plan';
 
 const HOME = '/basics', leave = () => back(HOME);
 type SetHead = CourseHead['sets'][number];
@@ -41,7 +41,7 @@ function Page({ set, head, all }: { set: SetHead; head: CourseHead; all: Words }
     const n = run!.length, rest = words.pick.left(n - at);
     return (
       <Task title={set.name} sub={rest} along={{ at: at + 1, of: n, label: rest }} closeIcon="back" onClose={leave} right={<PaceBtn />} foot={FOOT}>
-        <WordCard key={w.id} w={w} sound={sound} onAnswer={(yes) => updateBase((x) => sift(x, w.id, yes, Date.now()))} onNext={() => setAt(at + 1)} />
+        <WordCard key={w.id} w={w} sound={sound} onAnswer={(yes) => updateBase((x) => choose(x, head, w.id, yes, Date.now()))} onNext={() => setAt(at + 1)} />
       </Task>
     );
   }
@@ -58,7 +58,7 @@ function Page({ set, head, all }: { set: SetHead; head: CourseHead; all: Words }
           {/* 一个都没法问：不拦着，字和意思照样给看 */}
           {can.length ? asked.length ? table(asked) : null : mute ? table(mine) : null}
         </>}
-      {seen ? <WordSheet w={seen} sound={sound} onClose={() => { sound.stop(); setSeen(null); }} /> : null}
+      {seen ? <WordSheet w={seen} head={head} sound={sound} onClose={() => { sound.stop(); setSeen(null); }} /> : null}
     </Task>
   );
 }
@@ -88,13 +88,13 @@ function Line({ w, sound, onOpen }: { w: CourseWord; sound: Sound; onOpen(): voi
   );
 }
 /** 点开的一个词：例句，认不认识（点错了在这儿改），不再复习的放回来 */
-function WordSheet({ w, sound, onClose }: { w: CourseWord; sound: Sound; onClose(): void }) {
-  const b = useBase(), m = b.words[w.id], { known } = wordState(b, w);
+function WordSheet({ w, head, sound, onClose }: { w: CourseWord; head: CourseHead; sound: Sound; onClose(): void }) {
+  const b = useBase(), m = b.words[w.id], mark = markOf(b, w), now = mark && (mark === 'no' ? 'no' : 'yes');
   return (
     <Sheet title={common.names.wordList} onClose={onClose}>
       <div className="bs-sheet"><WordFace w={w} sound={sound} />{sound.can(w) === false ? <Mute>{common.sound.none}</Mute> : null}
         {m?.off ? <Btn wide onClick={() => updateBase((x) => muteWord(x, w.id, false))}>{review.askAgain}</Btn>
-          : <Seg<'no' | 'yes'> label={words.ask} value={known ? 'yes' : m?.sift ? 'no' : null} options={[{ v: 'no', name: review.strange }, { v: 'yes', name: review.know }]} onPick={(v) => updateBase((x) => sift(x, w.id, v === 'yes', Date.now()))} />}
+          : <Seg<'no' | 'yes'> label={words.ask} value={now} options={[{ v: 'no', name: review.strange }, { v: 'yes', name: review.know }]} onPick={(v) => { if (v !== now) updateBase((x) => choose(x, head, w.id, v === 'yes', Date.now())); }} />}
       </div>
     </Sheet>
   );

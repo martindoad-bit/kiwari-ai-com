@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import type { CourseHead, CourseWord, Lesson } from '../course';
-import { answerWord, finishLesson, sift } from '../review/words';
+import { answerWord, finishLesson, sift, wordsDue } from '../review/words';
 import type { Base } from '../store';
-import { apart, land, lessonAfter, markOf, meet, nextSet, resume, setState, sizes, toAsk, whole, wordsIn } from './plan';
+import { againOf, choose, hearAt, holds, land, lessonAfter, markOf, meet, nextSet, resume, setState, sizes, toAsk, whole, wordsIn } from './plan';
 
 const DAY = 86400000, NOW = Date.UTC(2026, 11, 28, 3);
 const none: Base = { words: {}, says: {}, lessons: {}, topics: {} };
@@ -30,6 +30,15 @@ describe('一张词汇表', () => {
     const yes = sift(none, 'a', true, NOW), slip = answerWord(yes, 'a', 'ear', false, NOW + 21 * DAY);
     const ear = [1, 2, 5].reduce((b, d) => answerWord(b, 'a', 'ear', true, NOW + d * DAY), finishLesson(none, lesson, NOW));
     expect([none, yes, slip, ear].map((b) => markOf(b, words.a))).toEqual([null, 'yes', 'no', 'ear']);
+  });
+  it('小签：挑的时候说不认识，后来考听选对了就不写「不认识」；又听错了，再写回来；考过以后改口的，听他的', () => {
+    const no = finishLesson(sift(none, 'a', false, NOW), lesson, NOW), right = answerWord(no, 'a', 'ear', true, NOW + DAY), wrong = answerWord(right, 'a', 'ear', false, NOW + 4 * DAY);
+    expect([no, right, wrong, sift(right, 'a', false, NOW + 2 * DAY)].map((b) => markOf(b, words.a))).toEqual(['no', 'yes', 'no', 'no']);
+  });
+  it('教它的那一节已经学过了，再说不认识：直接进复习；还没学到的，等那一节教', () => {
+    const did: Base = { ...none, lessons: { '1-01': 1 } }, due = (b: Base) => wordsDue(b, words, NOW + DAY).map((x) => x.id);
+    expect(due(choose(did, head, 'a', false, NOW))).toEqual(['a']); expect(due(choose(did, head, 'b', false, NOW))).toEqual([]);
+    expect(choose(did, head, 'a', false, NOW).lessons).toEqual({ '1-01': 1 }); expect(choose(did, head, 'a', true, NOW).words.a.ear).toBeUndefined();
   });
 });
 
@@ -61,8 +70,24 @@ describe('一节', () => {
   it('正文没写齐的时候看得出来', () => { expect(whole(head)).toBe(true); expect(whole({ ...head, lessons: head.lessons.slice(0, 1) })).toBe(false); });
 });
 
-it('两句差在哪一截', () => {
-  expect(apart('食べます。', '食べました。')).toEqual([3, 4]); expect(apart('食べました。', '食べます。')).toEqual([3, 5]);
-  expect(apart('行きますか。', '行きます。')).toEqual([4, 5]); expect(apart('行きます。', '行きますか。')).toBeNull();
-  expect(apart('はい、お願いします。', 'いえ、大丈夫です。')).toBeNull(); expect(apart('同じ', '同じ')).toBeNull();
+describe('学到一半', () => {
+  it('记着的位置：走过的词记录里有才作数，清空过记录的不作数；一个词都不用出的一直作数', () => {
+    const b = sift(none, 'a', false, NOW), at = (step: 0 | 1 | 2 | 3, n: number, ids = ['a', 'b']) => ({ at: { step, n }, ids, again: [] });
+    expect(holds(b, at(0, 1))).toBe(true); expect(holds(b, at(1, 2))).toBe(true); expect(holds(none, at(1, 2))).toBe(false); expect(holds(none, at(0, 0))).toBe(true); expect(holds(none, at(1, 0, []))).toBe(true);
+  });
+});
+
+describe('听一听：答错的末尾再来', () => {
+  const one = { say: { ...say, ja: 'A', zh: '甲' }, vs: { ...say, ja: 'B', zh: '乙' }, opts: ['乙', '甲', '丙'], ok: 1 }, two = { ...one, opts: ['甲', '丁'], ok: 0 }, l = { hear: [one, two] }, right = (x: ReturnType<typeof hearAt>) => x && x.h.opts[x.h.ok] === x.h.say.zh;
+  it('换成比着的那句来问，答案跟着换；选项换位置，还是只有一个对', () => {
+    const same = hearAt(l, [0, -1], 2)!, flip = hearAt(l, [0, -1], 3)!;
+    expect([same.h.say.ja, same.h.vs.ja, right(same), same.back]).toEqual(['A', 'B', true, true]); expect([flip.h.say.ja, flip.h.vs.ja, right(flip), flip.i]).toEqual(['B', 'A', true, 0]); expect(same.h.opts).toEqual(['丙', '甲', '乙']);
+    expect(hearAt(l, [], 1)).toMatchObject({ i: 1, back: false }); expect(hearAt(l, [], 2)).toBeNull(); expect(hearAt(l, [7], 2)).toBeNull();
+  });
+  it('比着的那句放不了音，或者选项里没有它的意思：照原样再来', () => {
+    expect([againOf(0, one, true, 0.1), againOf(0, one, true, 0.9), againOf(0, one, false, 0.1), againOf(1, two, true, 0.1)]).toEqual([-1, 0, 0, 1]);
+  });
+  it('多一题，这一步就多一张，走完才到「用法」', () => {
+    expect(land({ step: 1, n: 1 }, sizes(lesson, 2, 1))).toEqual({ step: 1, n: 1 }); expect(land({ step: 1, n: 2 }, sizes(lesson, 2, 1))).toEqual({ step: 2, n: 0 });
+  });
 });

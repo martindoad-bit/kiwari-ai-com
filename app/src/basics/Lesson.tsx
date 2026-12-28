@@ -1,7 +1,7 @@
 // 【系统：页·基础】先读 docs/系统.md。
 /**
  * 一节 /basics/lesson/1-03：新词 → 听一听 → 用法 → 说一说 → 小结。顶上一直看得见到第几步、这一步还剩几张。
- * 随时能走：位置记在这一条浏览记录里，刷新、点返回再进来，都接着刚才那一张；关了 App 的，看 plan.ts 的 resume。
+ * 随时能走，关掉 App 再进来也接着原来那一张（left.ts）；「听一听」答错的，这一步末尾再来一次。
  * 到了小结，这一节才算学完，词进复习。
  */
 import { useEffect, useMemo } from 'react';
@@ -21,7 +21,9 @@ import { useSettle } from '../ui/settle';
 import { whereOf } from '../world';
 import { thing } from '../world/things';
 import { Foot, FOOT, Lost, Mute, Next, Point, Quiz, ReviewRow, Row, SayCard, useLoad, useSound, wakePhone, WordCard, type Sound } from './parts';
-import { apart, land, lessonAfter, meet, resume, sizes, wordsIn, type At, type Words } from './plan';
+import { apart } from './apart';
+import { forget, leaveAt, leftAt } from './left';
+import { againOf, hearAt, holds, land, lessonAfter, meet, resume, sizes, wordsIn, type At, type Left, type Words } from './plan';
 
 const HOME = '/basics', { names } = common;
 const leave = () => back(HOME);
@@ -34,32 +36,32 @@ export default function Lesson({ id }: { id: string }) {
   return <Task title={names.basics} closeIcon="back" onClose={leave}>{!bad ? <Loading /> : isNone(bad, id) ? <Empty to={HOME} label={words.end.leave} onGo={leave} title>{words.none.lesson}</Empty> : <Lost off={words.off.lesson} retry={retry} />}</Task>;
 }
 
-/** 走到一半去了别的页，再从目录点进来，也接着：这回打开 App 期间都算 */
-const left = new Map<string, { at: At; ids: string[] }>();
+/** 从哪儿开始：记着的位置还作数就接着，不然看 resume。开头就定下来出哪几个词：答着答着划掉的，不从手底下抽走 */
+function startOf(lesson: Body, all: Words): Left {
+  const b = getBase(), had = leftAt(lesson.id); return had && holds(b, had) ? had : { at: resume(b, lesson), ids: wordsIn(b, lesson, all).map((w) => w.id), again: [] };
+}
 /** 这一节有哪些声音 */
 const soundsOf = (l: Body, ws: CourseWord[]): Saying[] => [...ws.flatMap((w) => [w, w.ex]), ...l.hear.flatMap((h) => [h.say, h.vs]), ...l.ex, ...l.say];
 
 function Page({ head, all, lesson }: { head: CourseHead; all: Words; lesson: Body }) {
-  const key = `bs-${lesson.id}`, sound = useSound();
-  // 开头就定下来出哪几个词：答着答着划掉的，不从手底下抽走
-  const [ids, setIds] = useKept<string[]>(`${key}-ids`, left.get(lesson.id)?.ids ?? wordsIn(getBase(), lesson, all).map((w) => w.id)), ask = useMemo(() => ids.flatMap((id) => (Object.hasOwn(all, id) ? [all[id]] : [])), [ids, all]), size = sizes(lesson, ask.length);
-  const [raw, setAt] = useKept<At>(key, left.get(lesson.id)?.at ?? resume(getBase(), lesson)), { step, n } = land(raw, size), sounds = useMemo(() => soundsOf(lesson, ask), [lesson, ask]);
-  const next = () => setAt(land({ step, n: n + 1 }, size));
-  // 一开始就写进这一条浏览记录：去听一段再点返回，还是小结
-  useEffect(() => { setIds(ids); setAt({ step, n }); }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  // 浏览记录里也留一份：去听一段再点返回，还是小结
+  const sound = useSound(), [left, setLeft] = useKept<Left>(`bsLeft-${lesson.id}`, useMemo(() => startOf(lesson, all), [])), { ids, again } = left; // eslint-disable-line react-hooks/exhaustive-deps
+  const ask = useMemo(() => ids.flatMap((id) => (Object.hasOwn(all, id) ? [all[id]] : [])), [ids, all]), size = sizes(lesson, ask.length, again.length), { step, n } = land(left.at, size), sounds = useMemo(() => soundsOf(lesson, ask), [lesson, ask]);
+  const next = () => setLeft({ ...left, at: land({ step, n: n + 1 }, size) });
   // 先都读好：进了隧道也走得完
   useEffect(() => { preload(sounds.flatMap((x) => x.recording ?? [])); }, [sounds]);
-  // 到了小结才算学完。再从目录点进来，是想重学，从头
-  useEffect(() => { if (step !== 4) { left.set(lesson.id, { at: { step, n }, ids }); return; } left.delete(lesson.id); updateBase((b) => finishLesson(b, lesson, Date.now())); }, [step, n, lesson]); // eslint-disable-line react-hooks/exhaustive-deps
+  // 每翻一张记一次。到了小结才算学完，位置就不用记了：再从目录点进来，是想重学，从头
+  useEffect(() => { if (step < 4) { leaveAt(lesson.id, { ids, again, at: { step, n } }); return; } forget(lesson.id); setLeft({ ids, again, at: { step, n } }); updateBase((b) => finishLesson(b, lesson, Date.now())); }, [step, n, again]); // eslint-disable-line react-hooks/exhaustive-deps
   // 换了一张，从上面看起
   useEffect(() => { document.querySelector('.taskbody')?.scrollTo(0, 0); }, [step, n]);
-  const card = `${step}/${n}`, w = step === 0 ? ask[n] : undefined, h = step === 1 ? lesson.hear[n] : undefined, s = step === 3 ? lesson.say[n] : undefined;
+  const card = `${step}/${n}`, w = step === 0 ? ask[n] : undefined, h = step === 1 ? hearAt(lesson, again, n) : null, s = step === 3 ? lesson.say[n] : undefined;
+  const heard = (ok: boolean) => { if (h && !ok && !h.back) setLeft({ ...left, again: [...again, againOf(h.i, h.h, !!sound.can(h.h.vs))] }); };
   return (
     <Task title={lesson.title} closeIcon="back" onClose={leave} right={<PaceBtn />} foot={FOOT}>
       <Steps at={{ step, n }} size={size} />
       <div className="bs-in" onClickCapture={() => wakePhone(sounds)}>
         {w ? <WordCard key={card} w={w} sound={sound} onAnswer={(yes) => updateBase((b) => meet(b, w.id, yes, Date.now()))} onNext={next} /> : null}
-        {h ? <Hear key={card} h={h} sound={sound} onNext={next} /> : null}
+        {h ? <Hear key={card} h={h.h} sound={sound} onAnswer={heard} onNext={next} /> : null}
         {step === 2 ? <Note lesson={lesson} sound={sound} onNext={next} /> : null}
         {s ? <SayCard key={card} p={s} sound={sound} onAnswer={(ok) => updateBase((b) => answerSay(b, `${lesson.id}/${n}`, ok, Date.now()))} onNext={next} /> : null}
         {step === 4 ? <End lesson={lesson} head={head} all={all} sound={sound} /> : null}
@@ -77,11 +79,11 @@ const Steps = ({ at, size }: { at: At; size: number[] }) => (
 );
 
 /** 听差别：答完两句摆在一起，先放刚才那句，再放拿来比的，不一样的那一截标出来 */
-function Hear({ h, sound, onNext }: { h: Body['hear'][number]; sound: Sound; onNext(): void }) {
-  const { say, vs } = h, both = (ok: boolean) => void sound.run([['q', say, { slow: !ok }], ...(sound.can(vs) ? [['vs', vs, { slow: !ok }] as [string, Saying, { slow: boolean }]] : [])]);
+function Hear({ h, sound, onAnswer, onNext }: { h: Body['hear'][number]; sound: Sound; onAnswer(ok: boolean): void; onNext(): void }) {
+  const { say, vs } = h, [cut, cutVs] = apart(say, vs), both = (ok: boolean) => void sound.run([['q', say, { slow: !ok }], ...(sound.can(vs) ? [['vs', vs, { slow: !ok }] as [string, Saying, { slow: boolean }]] : [])]);
   return (
-    <Quiz p={say} ask={words.hear} opts={h.opts.map((zh, i) => ({ zh, right: i === h.ok }))} sound={sound} after={both} onAnswer={() => {}} onNext={onNext}>
-      <section className="bs-part bs-two"><h2>{words.pair}</h2><div className="box"><Row k="q" p={say} sound={sound} cut={apart(say.ja, vs.ja)} /><Row k="vs" p={vs} sound={sound} cut={apart(vs.ja, say.ja)} /></div>{sound.can(vs) === false ? <Mute>{common.sound.none}</Mute> : null}</section>
+    <Quiz p={say} ask={words.hear} opts={h.opts.map((zh, i) => ({ zh, right: i === h.ok }))} sound={sound} after={both} onAnswer={onAnswer} onNext={onNext}>
+      <section className="bs-part bs-two"><h2>{words.pair}</h2><div className="box"><Row k="q" p={say} sound={sound} cut={cut} /><Row k="vs" p={vs} sound={sound} cut={cutVs} /></div>{sound.can(vs) === false ? <Mute>{common.sound.none}</Mute> : null}</section>
     </Quiz>
   );
 }

@@ -31,13 +31,13 @@
 .bs-foot{display:flex;flex-direction:column;gap:9px} .bs-foot .btn.big{min-height:54px;font-size:18px} .bs-ask{text-align:center;font-size:calc(17px*min(var(--fz),1.2));font-weight:700;line-height:1.4} .taskfoot .bs-pair{grid-template-columns:2fr 3fr}
 .bs-foot .btn:focus:not(:focus-visible){outline:0}
 /* 一个词 */
-.bs-word{position:relative;padding:15px 68px 16px 18px;border:2px solid var(--wood);border-radius:18px;background:var(--card);box-shadow:var(--box)} .bs-word .ja{font-size:calc(28px*min(var(--fz),1.2));line-height:1.35;font-weight:700;overflow-wrap:anywhere} .bs-word .read{font-size:calc(16px*var(--fz));line-height:1.5;color:var(--muted)} .bs-word .mean{margin-top:4px;font-size:calc(18px*var(--fz));line-height:1.45;font-weight:700} .bs-word .why{margin:7px -50px 0 0;font-size:calc(15px*var(--fz));line-height:1.6;color:var(--muted)}
+.bs-word{position:relative;padding:15px 68px 16px 18px;border:2px solid var(--wood);border-radius:18px;background:var(--card);box-shadow:var(--box)} .bs-word .ja{font-size:min(28px*min(var(--fz),1.2),8.6vw);line-height:1.35;font-weight:700;overflow-wrap:anywhere} .bs-word .read{font-size:calc(16px*var(--fz));line-height:1.5;color:var(--muted)} .bs-word .mean{margin-top:4px;font-size:calc(18px*var(--fz));line-height:1.45;font-weight:700} .bs-word .why{margin:7px -50px 0 0;font-size:calc(15px*var(--fz));line-height:1.6;color:var(--muted)}
 .bs-horn{position:absolute;right:12px;top:14px;display:grid;place-items:center;width:48px;height:48px;border-radius:50%;background:var(--light);color:var(--accent)} .bs-horn.on{background:var(--accent);color:#fff}
 .bs-part h2{margin:0 4px 9px;font-size:calc(17px*min(var(--fz),1.24));font-weight:700;line-height:1.4} .bs-part h2 small{display:block;font-size:calc(14px*var(--fz));font-weight:400;color:var(--muted)}
 .bs-row .bt-tap{padding-right:12px;cursor:default} .bs-row .bt-tap[role=button]{cursor:pointer} .bs-row .bt-tap:not([role=button]){padding-left:16px} .bs-row.me .bt-tap{background:none}
 .bs-row .ja.rb{line-height:1.8} .bs-row .bt-tx{padding-left:6px}
 /* 两句比着看：不一样的那一截垫黄底，跟复习里认词的那块一个颜色 */
-.bs-two .tap .on{--fill:#ffe08a;--dash:transparent;border-radius:0}
+.bs-two .tap .top{--fill:#ffe08a;--dash:transparent;border-radius:0}
 .bs-point>span{display:inline-block}
 .bs-tag,.bs-lopen em{flex:none;padding:1px 9px;border-radius:9px;background:var(--soft);color:var(--muted);font-style:normal;font-size:calc(14px*min(var(--fz),1.2));font-weight:700;line-height:1.6;white-space:nowrap} .bs-row em[data-mark],.bs-lopen em:is([data-mark=ear],[data-mark=say]){background:var(--light);color:var(--accent-press)}
 /* 对没对：跟复习里的同一个样子 */

@@ -10,7 +10,7 @@ import { cx } from '../pages/ca-kit';
 import { work } from '../pages/packs';
 import { wordsDue } from '../review/words';
 import { Wave } from '../steps/Bits';
-import { useEar } from '../steps/ear';
+import { spoken, useEar } from '../steps/ear';
 import { useSee } from '../steps/see';
 import '../steps/trip.css';
 import { useBase, useLearn } from '../store';
@@ -21,13 +21,14 @@ import { picking } from '../ui/pick';
 import { useSettle } from '../ui/settle';
 import { Tap } from '../ui/Tap';
 import { useOnline } from '../world/saved';
+import type { Cut } from './apart';
 import { askable, type Words } from './plan';
 import './basics.css';
 
 const Record = lazySheet(work, 'Record');
 const { names } = common;
-/** 选的那一下，看得见对错再翻过来；对了，看一眼意思就自己往下走；两句中间停一口气（毫秒） */
-const FLASH = 480, MISS = 950, REST = 2200, GAP = 450;
+/** 选的那一下，看得见对错再翻过来；两句中间停一口气（毫秒） */
+const FLASH = 480, MISS = 950, GAP = 450;
 /** 开口的那三秒。长的多留一点，再留出看中文的工夫 */
 const secsFor = (p: Saying) => Math.min(8, 3 + Math.max(0, [...p.kana].length - 12) * 0.12 + Math.min(2, p.zh.length / 9));
 
@@ -79,14 +80,12 @@ export function useSound(): Sound {
   const ear = useEar(), now = useCanSay(), [asked, setAsked] = useState(now), alive = useRef(true), turn = useRef(0), phone = now || (asked ? false : null);
   useEffect(() => { let on = true; void canSay().then(() => { if (on) setAsked(true); }); return () => { on = false; }; }, []);
   useEffect(() => { alive.current = true; return () => { alive.current = false; turn.current++; hush(); stopOthers(); }; }, []);
-  // 一句话照字念，助词才念得对；一个词照假名念，汉字才不会念错
-  const text = (p: Said) => (/[。？！、]/.test(p.ja) ? p.ja : p.kana || p.ja);
   const one = async (k: string, p: Said, o: { slow?: boolean; auto?: boolean; told?: boolean } = {}): Promise<'done' | 'cut' | 'failed'> => {
     if (!p.recording && !phone) return 'failed';
-    if (await ear.play(k, { ...p, kana: text(p) }, { slow: o.slow, quiet: true })) return 'done';
+    if (await ear.play(k, p, { slow: o.slow, quiet: true })) return 'done';
     const why = p.recording ? whyFailed() : null; if (!alive.current || !why) return 'cut';
     if (why === BLOCKED) { if (!o.auto) toast(why); return 'cut'; }
-    if (phone) return await speak(text(p), k, 0.9 * rateNow()) ? 'done' : 'cut';
+    if (phone) return await speak(spoken(p), k, 0.9 * rateNow()) ? 'done' : 'cut';
     if (!o.told) toast(why); return 'failed';
   };
   return {
@@ -115,21 +114,20 @@ export function Foot({ on, children }: { on: string; children: ReactNode }) {
   useLayoutEffect(() => { if (last.current === on) return; last.current = on; if (keys.current) (box.current?.querySelector<HTMLElement>('[data-main]') ?? box.current?.querySelector<HTMLElement>('button'))?.focus({ preventScroll: true }); }, [on]);
   return el ? createPortal(<div className="bs-foot" ref={box} onClickCapture={(e) => { keys.current = !e.detail; }}>{children}</div>, el) : null;
 }
-/** 继续。going：自己往下走，还剩多久 */
-export const Next = ({ onNext, going = 0 }: { onNext(): void; going?: number }) => <button type="button" data-main className={cx('btn primary wide wk-next', !!going && 'going')} style={{ '--ms': `${going}ms` } as object} onClick={onNext}><span>{review.next}</span></button>;
+export const Next = ({ onNext }: { onNext(): void }) => <Btn kind="primary" wide data-main onClick={onNext}>{review.next}</Btn>;
 
 /* ---------- 一句、一个词 ---------- */
 /** 这一节教的那一处：〜ます／〜ました。只在「／」「・」后面换行，不从一个词中间断 */
 export const Point = ({ children }: { children: string }) => <span className="bs-point" lang="ja">{children.split(/(?<=[／・])/).map((x, i) => <span key={i}>{x}</span>)}</span>;
 /** 一行一句：点哪儿都是放。放不出来的没有喇叭，也点不动 */
-export function Row({ k, p, sound, me, mark, cut, children }: { k: string; p: Saying; sound: Sound; me?: boolean; /** 右边的小签 */ mark?: ReactNode; /** 标出来的一截 */ cut?: [number, number] | null; children?: ReactNode }) {
+export function Row({ k, p, sound, me, mark, cut, children }: { k: string; p: Saying; sound: Sound; me?: boolean; /** 右边的小签 */ mark?: ReactNode; /** 标出来的几截 */ cut?: Cut[]; children?: ReactNode }) {
   const { kana } = useLearn().prefs, on = sound.on(k), can = !!sound.can(p), tap = () => { if (on) sound.stop(); else void sound.play(k, p); };
   return (
     <div className={cx('bt-row bs-row', me && 'me', on && 'on now')}>
       {/* 用 div 不用 button：字要能选中复制 */}
       <div role={can ? 'button' : undefined} tabIndex={can ? 0 : undefined} className="bt-tap" onClick={(e) => { if (can && !picking(e)) tap(); }} onKeyDown={(e) => { if (can && e.target === e.currentTarget && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); if (!e.repeat) tap(); } }}>
         {can ? <span className="bt-horn" aria-hidden="true"><Volume2 size={21} /></span> : null}
-        <span className="bt-tx">{cut ? <Tap line={p} kana={kana} still onPick={() => {}} marks={[cut]} on={{ s: cut[0], e: cut[1] }} /> : <Ja p={p} kana={kana} />}<span className="zh"><Zh>{p.zh}</Zh></span>{sound.phone(p) ? <small className="bs-phone">{common.sound.phone}</small> : null}{children}</span>
+        <span className="bt-tx">{cut?.length ? <Tap line={p} kana={kana} still onPick={() => {}} marks={cut} /> : <Ja p={p} kana={kana} />}<span className="zh"><Zh>{p.zh}</Zh></span>{sound.phone(p) ? <small className="bs-phone">{common.sound.phone}</small> : null}{children}</span>
         {mark}
       </div>
     </div>
@@ -140,7 +138,7 @@ export function WordFace({ w, sound }: { w: CourseWord; sound: Sound }) {
   const can = sound.can(w);
   return <>
     <div className="bs-word">
-      <p className="ja" lang="ja">{w.ja}</p>
+      <p className="ja"><Ja p={w} /></p>
       {/[一-鿿々0-9]/.test(w.ja) ? <p className="read" lang="ja">{w.kana}</p> : null}
       <p className="mean"><Zh>{w.zh}</Zh></p>
       {sound.phone(w) ? <small className="bs-phone">{common.sound.phone}</small> : null}
@@ -174,19 +172,18 @@ export function WordCard({ w, sound, onAnswer, onNext }: { w: CourseWord; sound:
 
 export interface Opt { zh: string; right: boolean }
 /**
- * 听一句（一个词），几个意思里选一个，都没听出来点「不知道」。选了，对错当场亮，再揭开。
- * auto：对了自己往下走，碰一下屏幕就停住。错了的、点「不知道」的，都停在这儿
+ * 听一句（一个词），几个意思里选一个，都没听出来点「不知道」。选了，对错当场亮，再揭开，停在这儿等他点「继续」：说明和例句看多久，他定。
+ * 还没揭开就点「继续」的，马上揭开，不跳过去
  */
-export function Quiz({ p, ask, opts, sound, auto, still, after, onAnswer, onNext, children }: { p: Saying; ask: string; opts: Opt[]; sound: Sound; auto?: boolean; /** 开着「更多」：先别走，不然「不再复习」点到的是下一个词 */ still?: boolean; /** 揭开以后放什么 */ after(ok: boolean): void; onAnswer(ok: boolean): void; onNext(): void; children: ReactNode }) {
-  const { ready, why, hear } = useCue(p, 'q', sound), [picked, setPicked] = useState<number | null>(null), [open, setOpen] = useState(false), [hold, setHold] = useState(false), right = opts.findIndex((o) => o.right), ok = picked === right, shown = open || (!!why && picked === null), box = useSee<HTMLDivElement>(shown), going = open && ok && auto && !hold && !still ? REST : 0, it = picked === null ? undefined : opts[picked];
+export function Quiz({ p, ask, opts, sound, after, onAnswer, onNext, children }: { p: Saying; ask: string; opts: Opt[]; sound: Sound; /** 揭开以后放什么 */ after(ok: boolean): void; onAnswer(ok: boolean): void; onNext(): void; children: ReactNode }) {
+  const { ready, why, hear } = useCue(p, 'q', sound), [picked, setPicked] = useState<number | null>(null), [open, setOpen] = useState(false), [soon, setSoon] = useState(false), right = opts.findIndex((o) => o.right), ok = picked === right, shown = open || (!!why && picked === null), box = useSee<HTMLDivElement>(shown), it = picked === null ? undefined : opts[picked];
   const choose = (i: number) => { if (picked !== null || !ready || why || i >= opts.length) return; sound.stop(); setPicked(i); onAnswer(i === right); };
-  useEffect(() => { if (picked === null) return; const t = setTimeout(() => { setOpen(true); after(ok); }, ok ? FLASH : picked < 0 ? 0 : MISS); return () => clearTimeout(t); }, [picked]); // eslint-disable-line react-hooks/exhaustive-deps
-  // 切到别的 App 去了，就别自己往下走
-  useEffect(() => { if (!going) return; const t = setTimeout(() => (document.hidden ? setHold(true) : onNext()), going); return () => clearTimeout(t); }, [going]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (picked === null || open) return; const t = setTimeout(() => { setOpen(true); after(ok); }, soon || picked < 0 ? 0 : ok ? FLASH : MISS); return () => clearTimeout(t); }, [picked, soon]); // eslint-disable-line react-hooks/exhaustive-deps
   useKeys({ ' ': () => void (shown ? sound.play('q', p) : hear()), 1: () => choose(0), 2: () => choose(1), 3: () => choose(2), 0: () => choose(-1) });
-  const on = `${picked === null}/${shown}`;
+  // 「继续」是选的那一下出来的，0.4 秒从那时算起：自己揭开的时候按钮没换意思，不再锁一遍
+  const on = `${picked === null && !shown}/${soon}`;
   return (
-    <div className="bs-card" {...useSettle(on)} onPointerDown={() => { if (open && ok) setHold(true); }}>
+    <div className="bs-card" {...useSettle(on)}>
       <div className={shown ? 'bs-open' : 'bs-none'} ref={box}>
         {/* 空着的时候也留在那儿，不然读屏不念新出来的 */}
         <div role="status" className="bs-res">{open && it ? <p className={cx('bs-mark', !ok && 'wrong')}>{ok ? <Check aria-hidden="true" /> : <X aria-hidden="true" />}{ok ? playing.quiz.right : playing.quiz.wrong}{ok ? null : <s><Zh>{it.zh}</Zh></s>}</p> : null}</div>
@@ -199,7 +196,7 @@ export function Quiz({ p, ask, opts, sound, auto, still, after, onAnswer, onNext
           return <button key={i} type="button" className="btn secondary wk-opt" data-mark={mark} disabled={picked !== null || !ready} onClick={() => choose(i)}><span><Zh>{o.zh}</Zh></span>{mark === 'right' ? <Check size={22} aria-label={review.aria.right} /> : mark === 'wrong' ? <X size={22} aria-label={review.aria.wrong} /> : null}</button>;
         })}</div>
       </>}
-      <Foot on={on}>{picked === null && !shown ? <Btn wide disabled={!ready} onClick={() => choose(-1)}>{practice.unknown}</Btn> : <Next going={going} onNext={onNext} />}</Foot>
+      <Foot on={on}>{picked === null && !shown ? <Btn wide disabled={!ready} onClick={() => choose(-1)}>{practice.unknown}</Btn> : <Next onNext={shown ? onNext : () => setSoon(true)} />}</Foot>
     </div>
   );
 }

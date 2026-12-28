@@ -1,6 +1,6 @@
 // 【系统：页·基础】先读 docs/系统.md。
 /**
- * 词的一轮 /basics/go：最多 20 个，两三分钟，随时能停，停在哪都算数（答一个记一个）。?more=1 不管到没到日子。
+ * 词的一轮 /basics/go：最多 40 个（review/words.ts 的 ROUND），三四分钟，随时能停，停在哪都算数（答一个记一个）。?more=1 不管到没到日子。
  * 出哪些、先后、哪天再来都是 review/words.ts 定的：开始的时候拿一次，留着走完。听的三选一，说的自己判；带 line 的是小节里「换着说」的句子。
  */
 import { useEffect, useMemo, useRef, useState } from 'react';
@@ -71,7 +71,7 @@ function Walk({ round, onMore }: { round: Round; onMore(): void }) {
   return (
     <Task title={words.go.title} sub={rest} along={{ at: at + 1, of: ones.length, label: rest }} onClose={leave} right={<IconBtn up label={review.more} onClick={() => setMenu(true)}><Ellipsis size={20} /></IconBtn>} foot={FOOT}>
       <div className="bs-in" onClickCapture={() => wakePhone(ones.map((y) => y.p))}>
-        {opts && w ? <Quiz key={key} p={p} ask={words.go.ear} opts={opts} sound={sound} auto still={menu} after={(ok) => { if (!ok) void sound.run([['w', w, { slow: true }], ...(sound.can(w.ex) ? [['ex', w.ex] as [string, Saying]] : [])]); }} onAnswer={answer} onNext={next}><WordFace w={w} sound={sound} /></Quiz>
+        {opts && w ? <Quiz key={key} p={p} ask={words.go.ear} opts={opts} sound={sound} after={(ok) => void sound.run(ok ? [['w', w]] : [['w', w, { slow: true }], ...(sound.can(w.ex) ? [['ex', w.ex] as [string, Saying]] : [])])} onAnswer={answer} onNext={next}><WordFace w={w} sound={sound} /></Quiz>
           : <SayCard key={key} p={p} sound={sound} onAnswer={answer} onNext={next}>{w ? <WordEx w={w} sound={sound} /> : null}</SayCard>}
       </div>
       {sorry}
