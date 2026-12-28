@@ -1,16 +1,19 @@
 /**
  * 下载：一个地方的录音、内容、画整个存进浏览器的缓存仓库，没网也能放。
- * 仓库单独一个（SAVED），平时听过的录音放在另一个、满 800 条会挤掉旧的，这个不会。取的时候在 tools/sw.template.js 的 media()。
+ * 仓库单独一个（SAVED），平时听过的录音放在另一个、满了会挤掉旧的，这个不会。取的时候、满多少条，在 tools/sw.template.js 的 media()。
  * 存了哪些写在仓库自己里面（清单），仓库被清掉时清单也一起没了，不会对不上。
- * 清单有两种：整个地方的（saved/5.json、saved/5.3.json），和挑着存的几段（saved/pick.json）。
+ * 清单有两种：整个地方的（saved/5.json、saved/5.3.json；课程也算一处，saved/course.json），和挑着存的几段（saved/pick.json）。
+ * 没点过下载、只是打开过课程的：内容由 tools/sw.template.js 一起留下，接下来两节的声音由最底下的 carry() 先取来。
  */
 import { useEffect, useSyncExternalStore } from 'react';
 import { crowdFor } from './audio/crowd';
 import { getClip, getUnit, MOVES, SCENES, soloIn, UNIT_ORDER, UNITS, unitOf, V } from './content';
+import { getCourse, getLesson, getTopics, type CourseHead, type CourseWord, type Lesson } from './course';
 import pictures from './data/pictures.json';
 import sizes from './data/sizes.json';
 import { clipsAt, headOf, isLong } from './engine';
-import { keep } from './store';
+import { nextLesson } from './review/words';
+import { getBase, keep } from './store';
 import type { Clip, Unit } from './types';
 import { clipArt, sceneArt } from './world';
 import { unitArtOf } from './world/art';
@@ -22,19 +25,25 @@ export const SAVED = 'k16-saved';
 /** 带着它去取，service worker 不插手，不会在平时的仓库里再存一份 */
 const DIRECT = { headers: { 'X-Save': '1' } };
 
+/** 课程也是一处：save([COURSE])、useSaved([COURSE])、drop([COURSE])，跟大场景一样用。它的「几段」是小节、词汇表，和学完去听的那几段对话 */
+export const COURSE = 'course';
+/** 课程的内容是哪几个文件。跟 tools/offline-size.mjs、tools/sw.template.js 里的一样 */
+const COURSE_FILES = ['course', 'lessons-1', 'lessons-2', 'lessons-3', 'lessons-4', 'lessons-5', 'topics'];
 /** 大场景的号变成它里面的小节 */
 const unitsIn = (place: string) => (UNITS[place] ? [place] : SCENES.find((s) => String(s.no) === place)?.units ?? []);
 /** 列表里会出现哪几段，跟挑对话是同一条规则：长对话里有一截在这儿的也算 */
 const clipsIn = clipsAt;
 /** 一个地方都没挑 = 全部 */
 const placesOf = (places: string[]) => (places.length ? [...new Set(places)] : SCENES.map((s) => String(s.no)));
+/** 这几处一共几段 */
+const countOf = (places: string[]) => clipsIn(places).length + (places.includes(COURSE) ? sizes.courseParts : 0);
 /** 一段对话的录音大约一秒 11.7 KB（整段的一份，一句一句的一份）。随便挑 22 段，跟真的差不到一成 */
 const RATE = 11.7;
 /** 一共几段，大约多大（KB）。ids：只要这几段 */
 export function sizeOf(places: string[], ids?: string[]): { clips: number; kb: number } {
   if (ids) return { clips: ids.length, kb: ids.reduce((n, id) => n + (headOf(id)?.sec ?? 60) * RATE, sizes.all) };
   const ps = placesOf(places);
-  return { clips: clipsIn(places).length, kb: ps.reduce((n, p) => n + ((sizes as Record<string, number>)[p] ?? 0), sizes.all) };
+  return { clips: countOf(places), kb: ps.reduce((n, p) => n + ((sizes as Record<string, number>)[p] ?? 0), sizes.all) };
 }
 /** 内容里所有的录音。跟 tools/offline-size.mjs 是同一条规则 */
 export function soundsIn(x: unknown, out = new Set<string>()): Set<string> {
@@ -51,19 +60,32 @@ const extras = (clips: Clip[]) => [...clips.map((c) => clipArt(c)), ...new Set(c
 /** 存哪儿都要带上的：词典、目录、搜索用的句子、地图 */
 const BASE = [...['words', 'grammar', 'index', 'asks', 'search'].map(json), ...PICTURES.map((x) => `./art/${x}`)];
 /** 只存一段要哪些。内容放第一个，看它就知道是哪一版的 */
-const filesOf = (c: Clip) => [...new Set([json(isLong(c.id) ? 'long' : unitOf(c.id)), ...audio(c), ...extras([c])])];
+const filesOf = (c: Clip) => [...new Set([json(isLong(c.id) ? 'long' : unitOf(c.id)), ...audio(c), ...extras([c]), ...(isLong(c.id) ? [json('details')] : [])])];
+/** 一节课要的声音：它自己的句子，和这一节的词、词的例句 */
+const lessonSounds = (l: Lesson, words: Record<string, CourseWord>) => audio([l, l.words.map((id) => words[id])]);
 /** 要存的一组：一段对话（clip）的录音，或者内容、问法、题、画。有 clip 的才算进「存了几段」 */
 interface Batch { files: string[]; clip?: string }
 /** 内容从哪儿读：平常照旧，搬清单的时候读存着的那一版 */
 interface Read { unit(id: string): Promise<Unit>; clip(id: string): Promise<Clip | null> }
+/** 课程：照先后一节一组，后面跟着学完去听的那一段；再是说三句；最后是小节里没教到的词，一张词汇表一组。只存了一半的，前面几节是全的 */
+async function courseBatches(): Promise<Batch[]> {
+  const { head, words } = await getCourse(), lessons = await Promise.all(head.lessons.map((l) => getLesson(l.id))), topics = await getTopics();
+  const clips = new Map((await Promise.all([...new Set(lessons.flatMap((l) => l.clip ?? []))].map((id) => getClip(id)))).flatMap((c) => (c ? [[c.id, c] as const] : [])));
+  /** 一段对话只跟着头一回说到它的那一节 */
+  const after = (l: Lesson): Batch[] => { const c = clips.get(l.clip ?? ''); if (!c) return []; clips.delete(c.id); return [{ clip: c.id, files: filesOf(c) }]; };
+  return [{ files: [...COURSE_FILES.map(json), ...BASE] }, ...lessons.flatMap((l) => [{ clip: l.id, files: lessonSounds(l, words) }, ...after(l)]), { files: audio(topics) }, ...untaught(head).map((s) => ({ clip: s.id, files: audio(s.words.map((id) => words[id])) }))];
+}
+/** 有词没在小节里教的那几张词汇表 */
+const untaught = (head: CourseHead) => { const taught = new Set(head.lessons.flatMap((l) => l.words)); return head.sets.filter((s) => s.words.some((id) => !taught.has(id))); };
 async function batchesOf(place: string, read: Read = { unit: getUnit, clip: getClip }): Promise<Batch[]> {
+  if (place === COURSE) return courseBatches();
   const us = unitsIn(place), units: Unit[] = [], longs: Clip[] = [];
   for (const u of us) units.push(await read.unit(u));
   for (const l of clipsIn([place]).filter((c) => isLong(c.id))) { const c = await read.clip(l.id); if (c) longs.push(c); }
   const clips = [...units.flatMap((u) => u.clips), ...longs], art = [...us.map((u) => sceneArt(UNITS[u].scene)).filter((x): x is string => !!x), ...us.map((u) => unitArtOf(u)).filter((x): x is string => !!x).map((x) => `./art/${x}.webp`)];
   // 内容先存：哪怕只存了一半，存好的那几段也放得出来
   return [
-    { files: [...us.map(json), ...(longs.length ? [json('long')] : []), ...BASE] },
+    { files: [...us.map(json), ...(longs.length ? ['long', 'details'].map(json) : []), ...BASE] },
     ...clips.map((c) => ({ clip: c.id, files: audio(c) })),
     { files: [...new Set([...audio(units.map((u) => [u.asks, u.say, u.keywords, u.tests, u.bank])), ...art, ...extras(clips)])] },
   ];
@@ -103,8 +125,8 @@ let kept: string[] = [], have: ReadonlySet<string> = new Set();
 /** 整个地方没存、只存了里面一件事的；一段一段挑着存、哪个地方都不包着的 */
 let parts: string[] = [], loose: string[] = [];
 const idsIn = (p: string) => clipsIn([p]).map((c) => c.id);
-/** 这份清单里真的存着哪几段。早先整个下好的没记是哪几段，就当全在；not：后来才搬来的几件，那时候没有它们 */
-const idsOf = (p: string, l: List, not: string[] = []): string[] => l.ids ?? (l.done ? clipsIn(unitsIn(p).filter((u) => !not.includes(u))).map((c) => c.id) : []);
+/** 这份清单里真的存着哪几段对话（课程的小节、词汇表不是对话，不算）。早先整个下好的没记是哪几段，就当全在；not：后来才搬来的几件，那时候没有它们 */
+const idsOf = (p: string, l: List, not: string[] = []): string[] => (p === COURSE ? l.ids?.filter((id) => headOf(id)) : l.ids) ?? (l.done ? clipsIn(unitsIn(p).filter((u) => !not.includes(u))).map((c) => c.id) : []);
 
 const listUrl = (name: string) => new URL(`./saved/${name}.json`, document.baseURI).href, full = (f: string) => new URL(f, document.baseURI).href;
 const readJson = async <T>(c: Cache, name: string): Promise<T | null> => { try { const r = await c.match(listUrl(name)); return r ? await r.json() as T : null; } catch { return null; } };
@@ -118,7 +140,7 @@ const readPicks = async (c: Cache): Promise<Picks | null> => { const p = await r
 interface All { lists: Map<string, List>; picks: Picks | null }
 async function readAll(c: Cache): Promise<All> {
   const lists = new Map<string, List>();
-  for (const r of await c.keys()) { const p = /\/saved\/([\d.]+)\.json$/.exec(new URL(r.url).pathname)?.[1], l = p && await readList(c, p); if (p && l) lists.set(p, l); }
+  for (const r of await c.keys()) { const p = /\/saved\/([\d.]+|course)\.json$/.exec(new URL(r.url).pathname)?.[1], l = p && await readList(c, p); if (p && l) lists.set(p, l); }
   return { lists, picks: await readPicks(c) };
 }
 /**
@@ -164,11 +186,11 @@ async function lookAgain(but?: string) {
 
 /** 看看存了没有。正在存的不动 */
 export async function look(places: string[], ids?: string[], found?: All) {
-  const key = keyOf(places, ids), want = ids ?? clipsIn(places).map((c) => c.id), all = want.length;
+  const key = keyOf(places, ids), want = ids ?? clipsIn(places).map((c) => c.id), all = ids?.length ?? countOf(places);
   if (jobs.has(key)) return;
   const c = await open(); if (!c) { set(key, { at: 'none', clips: 0, all }); return; }
   const { lists, picks } = found ?? await readAll(c), whole = [...lists].filter(([, l]) => l.done && l.v === V).map(([p, l]) => [p, new Set(idsOf(p, l))] as const);
-  const got = new Set([...[...lists].flatMap(([p, l]) => idsOf(p, l)), ...picks?.got ?? []]), clips = want.filter((x) => got.has(x)).length;
+  const got = new Set([...[...lists].flatMap(([p, l]) => idsOf(p, l)), ...picks?.got ?? []]), clips = want.filter((x) => got.has(x)).length + (!ids && places.includes(COURSE) ? lists.get(COURSE)?.ids?.length ?? 0 : 0);
   let done: boolean, own: boolean, inside: string[] | undefined;
   if (ids) {
     // 内容换过一版的，录音可能多了，要再对一遍
@@ -185,7 +207,7 @@ export async function look(places: string[], ids?: string[], found?: All) {
   if (!jobs.has(key)) set(key, { at: done ? 'done' : clips || own ? 'some' : 'none', clips, all, ...(inside ? { inside } : {}), ...(own ? { own } : {}) });
 }
 const watch = (f: () => void) => { subs.add(f); return () => { subs.delete(f); }; };
-/** 不写地方：整个存好了的有哪几处（「5」「5.3」）；写了：这几处存得怎么样了；再写 ids：只看这几段 */
+/** 不写地方：整个存好了的有哪几处（「5」「5.3」「course」）；写了：这几处存得怎么样了；再写 ids：只看这几段 */
 export function useSaved(): string[];
 export function useSaved(places: string[], ids?: string[]): Saved;
 export function useSaved(places?: string[], ids?: string[]): Saved | string[] {
@@ -196,12 +218,12 @@ export function useSaved(places?: string[], ids?: string[]): Saved | string[] {
 }
 const LOOK: Saved = { at: 'look', clips: 0, all: 0 };
 /** 下载页用：每个地方存得怎么样了。仓库里几千个文件，只翻一遍 */
-export interface Shelf { places: { place: string; saved: Saved }[]; /** 挑着存的几段 */ loose: string[] }
+export interface Shelf { places: { place: string; saved: Saved }[]; /** 课程，place 写 COURSE。没有画，名字也不在地方的名册里，所以不混在 places 里 */ course: Saved; /** 挑着存的几段 */ loose: string[] }
 export function useShelf(): Shelf {
-  useEffect(() => { for (const s of SCENES) if (!states.has(String(s.no))) states.set(String(s.no), LOOK); void lookAgain(); }, []);
+  useEffect(() => { for (const p of [COURSE, ...SCENES.map((s) => String(s.no))]) if (!states.has(p)) states.set(p, LOOK); void lookAgain(); }, []);
   useSyncExternalStore(watch, () => turns);
   useEffect(() => { for (const p of parts) if (!states.has(p)) void look([p]); });
-  return { places: [...SCENES.map((s) => String(s.no)), ...parts].map((place) => ({ place, saved: states.get(place) ?? LOOK })), loose };
+  return { places: [...SCENES.map((s) => String(s.no)), ...parts].map((place) => ({ place, saved: states.get(place) ?? LOOK })), course: states.get(COURSE) ?? LOOK, loose };
 }
 /** 存着的每一段：跟着地方存的、存了一半的、挑着存的，都算 */
 export const useSavedClips = (): ReadonlySet<string> => useSyncExternalStore(watch, () => have);
@@ -309,3 +331,27 @@ export async function drop(places: string[], ids?: string[]) {
   if (!(await c.keys()).length) await caches.delete(SAVED);
   await look(places, ids); await lookAgain(key);
 }
+
+/* ---------- 没点下载，只是打开过课程的 ---------- */
+/** 接下来几节的声音先取来。等一会儿再开始：眼前这一节的先走，页面自己在读 */
+const AHEAD = 2, SETTLE = 8_000;
+let carrying = false;
+/**
+ * 一节大约六百 KB，连着学完去听的那一段。取来的放在平时的仓库里（tools/sw.template.js 的 media()），不进清单，下载页不写「已下载」。
+ * 一个一个取，已经有的跳过；没网、省流量、正在下载课程的时候不取，断了就算了，下次打开再接着
+ */
+export async function carry(): Promise<void> {
+  if (carrying || !navigator.onLine || jobs.has(COURSE) || (navigator as { connection?: { saveData?: boolean } }).connection?.saveData) return;
+  carrying = true;
+  try {
+    const { head, words } = await getCourse(); let b = getBase();
+    for (let i = 0; i < AHEAD; i++) {
+      const id = nextLesson(b, head); if (!id) return;
+      b = { ...b, lessons: { ...b.lessons, [id]: 0 } };
+      const l = await getLesson(id), c = l.clip ? await getClip(l.clip) : null;
+      for (const f of [...lessonSounds(l, words), ...(c ? filesOf(c) : [])].map(full)) if (!(await caches.match(f))) await (await fetch(f, { priority: 'low' })).arrayBuffer();
+    }
+  } catch { /* 网断了 */ } finally { carrying = false; }
+}
+// service worker 说「课程打开了，内容都留好了」（bring()）
+if (typeof navigator !== 'undefined' && 'serviceWorker' in navigator) navigator.serviceWorker.addEventListener('message', (e) => { if (e.data === COURSE) setTimeout(() => void carry(), SETTLE); });
