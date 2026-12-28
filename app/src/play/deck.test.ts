@@ -414,3 +414,18 @@ it('长对话听到一半点错了「下一段」，点「上一段」：回到�
     const a = await oldUser({ level: lv }); await card(a); audio().open(); const { src } = a.deck.view; a.deck.next(); await settle(); expect(now(a)).toBe(lv === 'hard' ? pileOf('1.1', 'hard')[0] : pileOf('1.1', 'long')[1]); audio().open(); over(); a.deck.prev(); await settle(); expect([...spot(a), a.deck.view.src], lv).toEqual(['1.L1', 9, true, src]);
   }
 });
+
+/* ---------- 没有录音，手机念 ---------- */
+/** 一台念得出日语的手机：记下它念了什么，叫一声就算念完 */
+const phone = () => {
+  const said: { text: string; onend: (() => void) | null }[] = [];
+  vi.stubGlobal('SpeechSynthesisUtterance', class { onend = null; constructor(public text: string) {} });
+  vi.stubGlobal('speechSynthesis', { getVoices: () => [{ lang: 'ja-JP', localService: true }], speak: (u: (typeof said)[number]) => { if (u.text.trim()) said.push(u); }, cancel: () => {} });
+  return said;
+};
+afterEach(() => { Reflect.deleteProperty(globalThis, 'speechSynthesis'); Reflect.deleteProperty(globalThis, 'SpeechSynthesisUtterance'); });
+it('没有录音的，手机念：整句照原文，助词 は、へ 不念成 ha、he；短短一个词念假名，汉字不念错；没有假名的照原文。一句接一句念完', async () => {
+  const said = phone(), a = await load(); await begin(a); a.deck.pause(); const clip = a.deck.view.clip!, xs = [['袋は要りません。', 'ふくろはいりません。', '袋は要りません。'], ['駅へ行きます。', 'えきへいきます。', '駅へ行きます。'], ['入れる', 'はいれる', 'はいれる'], ['お会計は', 'おかいけいは', 'お会計は'], ['領収書をください。', '', '領収書をください。']];
+  a.deck.view = { ...a.deck.view, clip: { ...clip, track: null, lines: xs.map(([ja, kana]) => ({ ...clip.lines[0], ja, kana, recording: '' })) } };
+  a.deck.playFrom(0); for (let i = 0; i < xs.length; i++) { expect(said.at(-1)!.text).toBe(xs[i][2]); said.at(-1)!.onend!(); over(); } expect(said.map((u) => u.text)).toEqual(xs.map((x) => x[2]));
+});

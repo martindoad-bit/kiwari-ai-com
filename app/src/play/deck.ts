@@ -18,6 +18,7 @@ import { headOf, hear, isLong, listenMore, pass, stopAt, unstop, visit, type Has
 import { dayNo } from '../engine/day';
 import { isStored } from '../offline';
 import { later, soon } from '../quiet';
+import { spoken } from '../steps/ear';
 import { getLearn, keep, setPrefs, sub as watchLearn, update } from '../store';
 import type { Clip, Pile, Prefs } from '../types';
 import { PILES } from './level';
@@ -409,8 +410,8 @@ class Deck {
     this.set({ playing: true, loading: false, waiting: false, phase: 'line', line: i, round, ended: this.view.asking !== null, touched: true, error: null, offline: false, hush: 0, model });
     this.session(); this.clock(true); crowdOff();
     start(me, silence(30), 0, 1);
-    // 念假名，免得汉字念错；假名是空的、其实还是汉字的，就照原文念
-    const off = readOut(l.kana || l.ja, this.rate(i), () => { if (this.job !== me) return; this.tongue = null; rest(me); this.job = null; this.lineOver(i, round); });
+    // 照哪一种写法念，跟练习页是同一条（steps/ear.ts 的 spoken）：整句照原文，短短一个词才念假名
+    const off = readOut(spoken(l), this.rate(i), () => { if (this.job !== me) return; this.tongue = null; rest(me); this.job = null; this.lineOver(i, round); });
     if (off) { this.tongue = off; return; }
     rest(me); this.job = null;
     // 这台设备没有日语声音：跳过这句。一句都放不了，停下
