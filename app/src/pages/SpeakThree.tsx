@@ -107,7 +107,7 @@ function Line({ t, i, p, pick, on, can, open, onOpen, onPick, onPlay }: { t: Top
       <div>
         <p className="sk-ja" lang="ja">{cut ? <>{bit(cut[0])}<button type="button" className="sk-word" aria-expanded={open} onClick={onOpen}>{bit(now ? now.ruby ?? now.ja : cut[1])}</button>{bit(cut[2])}</> : <Ja p={p} kana={kana} />}</p>
         {/* 换过词的，整句的中文对不上了，只写换进去的那个词 */}
-        <p className="zh">{now ? <><span lang="ja">{now.ja}</span><Zh>{now.zh}</Zh></> : <Zh>{p.zh}</Zh>}{can && !p.recording ? <small>{common.sound.phone}</small> : null}</p>
+        <p className="zh">{now ? <>{now.ja === now.zh ? null : <span lang="ja">{now.ja}</span>}<Zh>{now.zh}</Zh></> : <Zh>{p.zh}</Zh>}{can && !p.recording ? <small>{common.sound.phone}</small> : null}</p>
         {open && s && cut ? <div className="sk-own" ref={see} role="group" aria-label={words.own}><small>{words.own}</small><div>
           <button type="button" aria-pressed={pick === null} onClick={() => onPick(null)}>{bit(cut[1])}</button>
           {s.to.map((x, k) => <button key={k} type="button" aria-pressed={pick === k} onClick={() => onPick(k)}>{bit(x.ruby ?? x.ja)}<small><Zh>{x.zh}</Zh></small></button>)}
