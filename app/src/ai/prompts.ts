@@ -6,6 +6,7 @@ import { SCENES, UNITS } from '../content';
 import type { Clip, Level, Line } from '../types';
 import { bare, type Ja } from './ja';
 import type { Answer, To } from './read';
+import { spanOf } from './role';
 
 export interface Msg { role: 'system' | 'user' | 'assistant'; content: string }
 const sys = (content: string): Msg => ({ role: 'system', content }), user = (content: string): Msg => ({ role: 'user', content }), bot = (x: object): Msg => ({ role: 'assistant', content: JSON.stringify(x) });
@@ -181,9 +182,9 @@ ${MARKS}
 
 【例】便利店店员，接着往下
 {"ja":"あ、お{客様|きゃくさま}、レシートはよろしいですか？","zh":"啊，小票不要吗？","end":false}`;
-/** 在哪儿、什么事，从哪里说起 */
+/** 在哪儿、什么事，从哪里说起。长对话只给他扮的这个人在的那一截 */
 function talkSet({ clip, role, way, what }: TalkSet): string {
-  const all = clip.lines.length, near = way === 'on' ? linesOf(clip, Math.max(0, all - MANY), all) : linesOf(clip, 0, MANY), first = `先照${role.name}平常的样子开口（店里是招呼，电话是接起来报名字，看病是问怎么了，挑对得上的一种），等他自己说出来。你不知道他要说什么`;
+  const [from, to] = spanOf(clip, way, role), near = way === 'on' ? linesOf(clip, Math.max(from, to - MANY), to) : linesOf(clip, from, Math.min(to, from + MANY)), first = `先照${role.name}平常的样子开口（店里是招呼，电话是接起来报名字，看病是问怎么了，挑对得上的一种），等他自己说出来。你不知道他要说什么`;
   const how: Record<TalkWay, string> = {
     own: `这次他要说的是自己的一件事：${what}。${first}，别替他说。上面的场合、对话跟这件事对不上的，照他写的来。`,
     on: '上面这些已经说完了。人没走，时间接着往下：你先开口，带出一件挨着的小事，让他有话可接。挑这个人在这里真会说的一件（比如要再确认一件事、少拿了东西、下一步怎么办），配不上的别用。不把说完的再问一遍。',

@@ -29,6 +29,11 @@ describe('和文桑聊', () => {
   it('看病的场合多一条；换个变化时写明是什么；难度跟着这段走', () => { expect(text(talkMsgs(set, []))).toContain('不开玩笑'); const s = text(talkMsgs({ ...set, way: 'twist', what: '没带保险证', grave: false }, [])); expect(s).toContain('没带保险证'); expect(s).not.toContain('不开玩笑'); expect(text(talkMsgs({ ...set, lv: 1 }, []))).toContain('15 个字上下'); });
   it('看哪几句能更自然：只给他说的编号', () => { const s = last(reviewMsgs(set, log)); expect(s).toContain('医生：お薬は食後に。'); expect(s).toContain('[1] 他：何日ですか'); });
   it('提示：带上打了一半的', () => { expect(last(hintMsgs(set, log, 'なんにち'))).toContain('他打了一半：「なんにち」'); expect(last(hintMsgs(set, [], ''))).not.toContain('打了一半'); });
+  it('长对话只给他在的那一截：扮楼下邻居的，不给后面超市、便利店的话', () => {
+    const long = { ...clip, lines: [line('楼下的人', 'おでかけ？', '出门呀？'), line('王', '行ってきます。', '我走了。'), line('店员', '袋は？', '袋子要吗？'), line('王', '大丈夫です。', '不用。')], parts: [{ id: '3.1-04', from: 0 }, { id: '1.1-37', from: 2, gap: '轮到你结账。' }] } as Clip, at = (name: string, way: TalkSet['way'], what?: string) => last(talkMsgs({ ...set, clip: long, role: { name }, way, what }, []));
+    expect(at('楼下的人', 'scene')).toContain('楼下的人：おでかけ？'); expect(at('楼下的人', 'scene')).not.toMatch(/袋は|轮到你结账/);
+    expect(at('店员', 'own', '想退货')).toContain('（轮到你结账。）\n店员：袋は？'); expect(at('店员', 'own', '想退货')).not.toContain('おでかけ');
+  });
   it('长对话换了地方，过场也写上', () => { expect(text(talkMsgs({ ...set, clip: { ...clip, parts: [{ id: 'a', from: 0 }, { id: 'b', from: 3, gap: '叫到你了。' }] } }, []))).toContain('（叫到你了。）\n医生：熱は？'); });
 });
 it('复述：原来的对话和他讲的都带上', () => { const s = last(tellMsgs(clip, '喉が痛いです')); expect(s).toContain('自己：喉が痛いです。'); expect(s).toContain('他讲的：\n喉が痛いです'); });

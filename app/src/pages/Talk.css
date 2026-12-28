@@ -1,6 +1,7 @@
 /* 开始之前 */
 .tk-hello{display:flex;align-items:center;gap:12px} .tk-hello img{width:66px;height:auto} .tk-hello h1{font-size:calc(22px*min(var(--fz),1.2));font-weight:700;line-height:1.35} .tk-title .wen-ai{margin-left:8px;vertical-align:3px}
 .wk-where{position:relative} .tk-other{position:absolute;right:9px;top:9px} .tk-own{align-self:center}
+.tk-spot{flex:none;display:flex;align-items:center;gap:12px;padding:12px 14px;border:2px solid var(--wood);border-radius:18px;background:var(--card);box-shadow:var(--box)} .tk-spot p{flex:1;min-width:0;font-size:calc(15.5px*var(--fz));line-height:1.5} .tk-spot .pix,.tk-spot .iconbtn{flex:none} .tk-spot .tk-other{position:static}
 .tk-mine label{display:block;margin:0 4px 8px;font-size:calc(17px*var(--fz));font-weight:700} .tk-mine input{width:100%;height:56px;padding:0 15px;border:2px solid var(--wood);border-radius:15px;background:#fffdf4;font-size:calc(18px*var(--fz))} .tk-mine input:focus{outline:0;border-color:var(--accent)}
 .tk-told{font-size:calc(15px*var(--fz));line-height:1.55;text-align:center}
 

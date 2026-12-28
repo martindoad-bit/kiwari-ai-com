@@ -1,5 +1,5 @@
 /**
- * 和文桑聊 /talk/1.1：文桑扮这件事里的对方，照着一段对话的场合，或者他自己写的一件事。/talk/1.1-03 是照这一段的。
+ * 和文桑聊 /talk/1.1：文桑扮这件事里的对方，照着一段对话的场合，或者他自己写的一件事。/talk/1.1-03、/talk/1.L51 是照这一段的。
  * 今天聊的，回来接着；聊的只存在这台设备上。第一次开始之前，说清楚会发给谁。
  */
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
@@ -9,21 +9,22 @@ import { cutAt, talks, type Talk as Session } from '../ai/box';
 import { voiceOf, type Ja as JaText } from '../ai/ja';
 import { clipIdea, freeIdea } from '../ai/note';
 import { Badge, Fixes, graveAt, soberAt, Line, Oops, Signed, useAboveKeys, useGrow, Waiting, WenFace } from '../ai/parts';
-import { roleOf, youFirst } from '../ai/role';
+import { roleOf, spanOf, youFirst } from '../ai/role';
 import { earOf, hush, readyToSay, say, stopAll, useCanSay, useDictation, useSaying } from '../audio';
 import { ai, common, talk } from '../copy';
 import { UNITS, unitOf } from '../content';
 import { dayNo, sceneNoOf } from '../engine';
 import { deck } from '../play/deck';
-import { lastIn } from '../play/list';
 import { back } from '../router';
 import { Clauses, cx } from '../steps/practice';
 import { getLearn, useLearn } from '../store';
 import type { Clip } from '../types';
-import { Btn, Failed, IconBtn, Ja, Loading, Task, Zh } from '../ui';
+import { Btn, Failed, IconBtn, Ja, Loading, Pix, Task, Zh } from '../ui';
 import { useClip } from '../useContent';
 import { ScenePic } from '../world';
+import { homeOf as partOf } from '../world/cast';
 import { KeepIcon, Missing } from './ca-kit';
+import { clipFor, lookOf, outOf } from './TalkFrom';
 import '../steps/trip.css';
 import './Talk.css';
 
@@ -33,22 +34,23 @@ const has = (k: string) => { try { return localStorage.getItem(k) === '1'; } cat
 const set = (k: string, on: boolean) => { try { if (on) localStorage.setItem(k, '1'); else localStorage.removeItem(k); } catch { /* 下次还是默认的 */ } };
 const today = () => dayNo(Date.now());
 
-/** 一件事里照哪段聊：今天聊过的那段，停着的那段，最近听过的，都没有就是第一段 */
-function clipFor(unit: string): string | undefined {
-  const { clips } = UNITS[unit], l = getLearn(), mine = (id: string | undefined) => (clips.some((c) => c.id === id) ? id : undefined);
-  const heard = clips.filter((c) => l.clips[c.id]?.heard).sort((a, b) => l.clips[b.id].at - l.clips[a.id].at)[0];
-  return mine(talks.all().find((x) => unitOf(x.id) === unit && dayNo(x.at) === today())?.id) ?? mine(lastIn(l, unit)?.clip) ?? heard?.id ?? [...clips].sort((a, b) => a.lv - b.lv)[0]?.id;
-}
-
 export default function Talk({ id }: { id: string }) {
-  const unit = Object.hasOwn(UNITS, id) ? id : null, [at, setAt] = useState(() => (unit ? clipFor(unit) : id)), { clip, failed, missing, retry } = useClip(at ?? null), out = () => back(unit ? `/say/${unit}` : UNITS[unitOf(id)] ? `/unit/${unitOf(id)}` : '/');
+  const unit = Object.hasOwn(UNITS, id) ? id : null, [first] = useState(() => (unit ? clipFor(unit, getLearn(), talks.all().map((x) => ({ id: x.id, day: dayNo(x.at) })), today()) : id)), [at, setAt] = useState(first), { clip, failed, missing, retry } = useClip(at ?? null), out = () => back(outOf(id));
   useEffect(() => { deck.pause(); return () => { hush(); stopAll(); }; }, []);
-  const ids = unit ? UNITS[unit].clips.map((c) => c.id) : [];
+  // 换一个场合：短的轮着来。进来时照的是长对话，转一圈也回得到它
+  const ids = unit ? [...new Set([...UNITS[unit].clips.map((c) => c.id), ...(first ? [first] : [])])] : [];
   if (clip?.lines.length) return <Chat key={clip.id} clip={clip} out={out} onOther={ids.length > 1 ? () => setAt(ids[(ids.indexOf(clip.id) + 1) % ids.length]) : undefined} />;
   return !at || missing || clip ? <Missing /> : <Task title={common.names.talkWen} onClose={out} closeIcon="back">{failed ? <Failed retry={retry} /> : <Loading />}</Task>;
 }
 
-const setOf = (clip: Clip, way: TalkWay, what?: string): TalkSet => ({ clip, way, what, lv: clip.lv, role: roleOf(clip, way, talk.stand), grave: graveAt(clip.id) });
+/** 长对话跨着几个地方的，看文桑扮的这个人在哪一截：公司的事里去看病，扮医生就照看病的来 */
+function setOf(clip: Clip, way: TalkWay, what?: string): TalkSet { const role = roleOf(clip, way, talk.stand); return { clip, way, what, lv: clip.lv, role, grave: graveAt(clip.id) || graveAt(partOf(clip, clip.lines[spanOf(clip, way, role)[0]])) }; }
+
+/** 在哪儿、什么事。长对话没有对得上的画，放它自己的小图，跟播放页、复习页一样 */
+function Where({ clip, children }: { clip: Clip; children: ReactNode }) {
+  const look = lookOf(clip.id);
+  return look && 'pix' in look ? <div className="tk-spot"><Pix name={look.pix} size={46} />{children}</div> : <div className="wk-where told"><ScenePic scene={sceneNoOf(clip.id)} unit={unitOf(clip.id)} clip={look?.clip} />{children}</div>;
+}
 
 function Chat({ clip, out, onOther }: { clip: Clip; out(): void; onOther?: () => void }) {
   const can = useCanSay(), [mute, setMute] = useState(() => has(MUTE)), aloud = can && !mute;
@@ -123,7 +125,7 @@ function Chat({ clip, out, onOther }: { clip: Clip; out(): void; onOther?: () =>
         </>}
       </div>
     }>
-      <div className="wk-where told"><ScenePic scene={sceneNoOf(clip.id)} unit={unitOf(clip.id)} /><p>{t.what ? <Zh>{t.what}</Zh> : <Clauses seg={clip.seg ?? clip.scene} />}</p></div>
+      <Where clip={clip}><p>{t.what ? <Zh>{t.what}</Zh> : <Clauses seg={clip.seg ?? clip.scene} />}</p></Where>
       <div className="tk-log" aria-live="polite">
         {log.map((x, i) => (
           <div key={i} className="tk-one">
@@ -153,7 +155,7 @@ function Start({ clip, grave, title, out, onOther, onBegin }: { clip: Clip; grav
     </>}>
       <div className="tk-hello">{grave ? <WenFace grave big bare /> : <img src="./art/wen-speak.webp" alt="" />}<h1>{title}</h1></div>
       {own === null ? <>
-        <div className="wk-where told"><ScenePic scene={sceneNoOf(clip.id)} unit={unitOf(clip.id)} /><p><Clauses seg={clip.seg ?? clip.scene} /></p>{onOther ? <IconBtn up label={talk.other} className="tk-other" onClick={onOther}><Shuffle size={20} /></IconBtn> : null}</div>
+        <Where clip={clip}><p><Clauses seg={clip.seg ?? clip.scene} /></p>{onOther ? <IconBtn up label={talk.other} className="tk-other" onClick={onOther}><Shuffle size={20} /></IconBtn> : null}</Where>
         <Btn className="tk-own" small onClick={() => setOwn('')}><PenLine size={18} aria-hidden="true" />{talk.own}</Btn>
       </> : <form className="tk-mine" onSubmit={(e) => { e.preventDefault(); if (what) onBegin(what); }}><label htmlFor="tk-own">{talk.ownLabel}</label><input id="tk-own" autoFocus value={own} maxLength={80} autoComplete="off" enterKeyHint="go" onChange={(e) => setOwn(e.target.value)} /></form>}
     </Task>
