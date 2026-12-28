@@ -2,7 +2,7 @@
  * 连说三句 /speak/three：选一个话题 → 三个中文提示，自己连着说三句 → 听示范，把里头的词换成自己的 → 再说一遍，或者完成。
  * 有反问的话题（topic.back），示范里三句后面多一句，把话递回给对方；听过了，再说一遍的时候才多一条提示。头一遍只说三句。
  * 卡在哪一句，点那一句的灯泡，只看那一句，别的还是自己说。能录下来跟示范对着听，不录也走得完。不听他说了什么，也不判。
- * 不方便出声的，在心里说：不出录音，完成了也不算说过。
+ * 不方便出声的，在心里说：不出录音，也不算说过。
  */
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { ChevronRight, Lightbulb, Volume2, VolumeX } from 'lucide-react';
@@ -11,6 +11,7 @@ import { getTopics, type Saying, type Topic } from '../course';
 import { common, practice, review, speak, talk } from '../copy';
 import { dayNo } from '../engine/day';
 import { deck } from '../play/deck';
+import { saidTopic } from '../review/words';
 import { back, go, up, usePath } from '../router';
 import { PaceBtn } from '../steps/Bits';
 import { useEar } from '../steps/ear';
@@ -27,6 +28,11 @@ import Compare from './SpeakRecord';
 const words = speak.three, HOME = '/speak/three';
 /** 连着说三句的工夫（秒）。满了也不催，「听听怎么说」亮起来等着 */
 const SECS = 15;
+/**
+ * 写「今天说过」要有一点凭据：录过音，或者在提示那一屏待够了这么久（毫秒），够把三句说完。
+ * 「完成」只是离开，不像前两级的「说出来了」是他自己说的；一进来就听示范、点完成的，写「说过」是假话，这个话题也会白白排到后面去。
+ */
+const ENOUGH = 8000;
 /** 多一句反问，多留这么久（秒） */
 const MORE = 5;
 /** 几句示范连着放，中间空一下（毫秒） */
@@ -56,7 +62,11 @@ function Talk({ t, close }: { t: Topic; close(): void }) {
   const mine = useMemo(() => [...saidAs(t, picks), ...(t.back ? [t.back] : [])], [t, picks]), n = t.model.length, asks = round && t.back ? [...t.asks, words.back.ask] : t.asks, secs = SECS + (asks.length > n ? MORE : 0), turn = useRef(0), top = useRef<HTMLDivElement>(null), last = useRef(rec.state);
   useEffect(() => { deck.pause(); return () => { turn.current++; ear.stop(); }; }, []); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { if (show || due) return; const x = setTimeout(() => setDue(true), secs * 1000); return () => clearTimeout(x); }, [show, due, round]);
-  const said = () => updateBase((b) => ({ ...b, topics: { ...b.topics, [t.id]: dayNo(Date.now()) } }));
+  const said = () => updateBase((b) => saidTopic(b, t.id, Date.now()));
+  /** 提示从几点摆在他面前；这几遍里，有没有一遍够他说完三句 */
+  const since = useRef(0), spoke = useRef(false);
+  useEffect(() => { since.current = Date.now(); }, [round, quiet]);
+  const model = () => { if (!quiet && Date.now() - since.current >= ENOUGH) spoke.current = true; rec.stop(); setShow(true); void playAll(); };
   // 录好了，就是说过了：不用等那几秒
   useEffect(() => { if (last.current === 'recording' && rec.state === 'ready') { setDue(true); said(); } last.current = rec.state; }, [rec.state]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { top.current?.closest('.taskbody')?.scrollTo({ top: 0 }); }, [show, round]);
@@ -74,8 +84,8 @@ function Talk({ t, close }: { t: Topic; close(): void }) {
   const silent = mine.some((p) => !ear.can(p)), line = (p: Saying, i: number) => <Line key={i} t={t} i={i} p={p} pick={picks[i] ?? null} on={ear.on(`m${i}`)} can={ear.can(p)} open={open === i} onOpen={() => setOpen(open === i ? null : i)} onPick={(k) => swap(i, k)} onPlay={() => play(i)} />;
   return (
     <Task title={speak.levels.three.name} closeIcon="back" onClose={close} right={<PaceBtn />} foot={<Settle on={`${show}/${round}`}>{show
-      ? <div className="pair"><Btn onClick={again}>{words.again}</Btn><Btn kind="primary" data-main onClick={() => { if (!quiet) said(); close(); }}>{words.done}</Btn></div>
-      : <Btn wide kind={due ? 'primary' : 'secondary'} data-main={due || undefined} onClick={() => { rec.stop(); setShow(true); void playAll(); }}>{practice.model}</Btn>}</Settle>}>
+      ? <div className="pair"><Btn onClick={again}>{words.again}</Btn><Btn kind="primary" data-main onClick={() => { if (spoke.current) said(); close(); }}>{words.done}</Btn></div>
+      : <Btn wide kind={due ? 'primary' : 'secondary'} data-main={due || undefined} onClick={model}>{practice.model}</Btn>}</Settle>}>
       <div className="wk say sk" ref={top}>
         <h1 className="bt-h1"><Zh>{t.title}</Zh></h1>
         {show ? (
