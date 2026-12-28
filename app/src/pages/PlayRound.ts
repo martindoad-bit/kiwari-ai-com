@@ -27,11 +27,11 @@ export function tally(r: Round, row: Row): Round {
 export const isFull = (r: Round | null, unit: string): boolean => r?.unit === unit && r.rows.length >= FULL;
 /** 看过小结了：几句清掉，连着答对几段接着数 */
 export const turnOver = (r: Round | null): Round | null => r && { ...r, rows: [] };
-/** 连着答对了几段。换了一件事的，是 0 */
-export const streakOf = (r: Round | null, unit: string): number => (r?.unit === unit ? r.right.length : 0);
+/** 连着答对了几段。换了一件事的，是 0。mine：只数哪几段（现在放的这一堆里的） */
+export const streakOf = (r: Round | null, unit: string, mine: (clip: string) => boolean = () => true): number => (r?.unit === unit ? r.right.filter(mine).length : 0);
 
-/** 这会儿能不能问。sheet：开着弹层（⋯、词卡、文桑），问了他也看不见；ready：出题要的几样读好了没有 */
-export const canAsk = (o: { ready: boolean; sheet: boolean }): boolean => o.ready && !o.sheet;
+/** 这会儿能不能问。sheet：开着弹层（⋯、词卡、文桑），问了他也看不见；ready：出题要的几样读好了没有；long：长对话不问这一句（裁决 106），听了一分半钟只考一句听没听清，没意思，后面摆的是「做听力题」（裁决 123） */
+export const canAsk = (o: { ready: boolean; sheet: boolean; long: boolean }): boolean => o.ready && !o.sheet && !o.long;
 /** 这一句的字，刚才已经揭开过了（按过「没听懂」、自己点开的）：知道答案了，不问（裁决 108） */
 export const opened = (seen: { ja: number[]; zh: number[] }, line: number): boolean => seen.ja.includes(line) || seen.zh.includes(line);
 /** 答完了自己往下接吗。没对的、答满了的、他又碰过屏幕的，停着等他 */

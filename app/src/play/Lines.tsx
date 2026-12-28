@@ -41,8 +41,8 @@ const Record = lazySheet(work, 'Record'), Dictate = lazySheet(work, 'Dictate'), 
 type Panel = { kind: 'record' | 'dictate'; line: number };
 const cx = (...a: (string | false | undefined)[]) => a.filter(Boolean).join(' ');
 
-/** after：放完了问一句的那张卡，排在对话后面；asked 问的是第几句：还没揭开（sealed）的时候，「字」拨在哪都盖着，题目正上方就是答案（裁决 117）；揭开了，平常不显示文字的也只写在卡上，他自己点开才在气泡里出。sealed 的时候「常用表达」也先不出，里头有答案；turning「换你说」轮到他的那一句（Turn.tsx） */
-export default function Lines({ clip, asked, sealed, after, turning }: { clip: Clip; asked: number | null; sealed: boolean; after: ReactNode; turning: Turning }) {
+/** after：放完了问一句的那张卡，排在对话后面；asked 问的是第几句：还没揭开（sealed）的时候，「字」拨在哪都盖着，题目正上方就是答案（裁决 117）；揭开了，平常不显示文字的也只写在卡上，他自己点开才在气泡里出。sealed 的时候「常用表达」也先不出，里头有答案；turning「换你说」轮到他的那一句（Turn.tsx）；head 长对话放完去做听力题，跟「常用表达」是一块 */
+export default function Lines({ clip, asked, sealed, after, head, turning }: { clip: Clip; asked: number | null; sealed: boolean; after: ReactNode; head: ReactNode; turning: Turning }) {
   const v = useDeck(), { prefs, book, clips } = useLearn(), [had] = useState(() => !!clips[clip.id]?.heard), { show, kana, size } = prefs, { mode } = playOf(prefs.way), made = isMade(clip.id), seen = useSeen(clip.id);
   const dict = useWords(), home = useHome(clip), asks = useAsks(clip);
   const kept = useMemo(() => { const ids = new Set(book.map((n) => n.id)); return (id: string) => ids.has(id); }, [book]);
@@ -110,9 +110,10 @@ export default function Lines({ clip, asked, sealed, after, turning }: { clip: C
           return <Fragment key={i}>{made && (!i || at !== fromOf(last)) ? <From unit={at} /> : null}{gap ? <li className="ln-gap"><button type="button" aria-label={copy.gap(gap)} onClick={() => { f.still(); deck.playFrom(i); }}><Zh>{gap}</Zh></button></li> : null}{line(l, i, !!gap || !last || last.isMe !== l.isMe || last.speaker !== l.speaker)}</Fragment>;
         })}
       </ol>
-      {/* 说法里就有答案：这一遍以前没听过的，放完最后一句才露；换你说，走完了才露 */}
+      {/* 说法里就有答案：这一遍以前没听过的，放完最后一句才露；换你说，走完了才露。
+          长对话有听力题的，头一回听完先只摆去做题的那一条：「お一人様1点限り」摆在旁边，「买了几份」就不用听了。做完回来、再听一遍，说法都在 */}
       {after}
-      {!sealed && (mode === 'role' ? atEnd(v) : v.told || had) ? <Tail clip={clip} loud={v.playing && v.phase === 'line' ? v.line : null} onHear={(i) => { f.stay(); setTail(i); deck.only(i); }} /> : null}
+      {!sealed && (mode === 'role' ? atEnd(v) : v.told || had) ? <Tail clip={clip} head={head} alone={!!head && !had} loud={v.playing && v.phase === 'line' ? v.line : null} onHear={(i) => { f.stay(); setTail(i); deck.only(i); }} /> : null}
       {more !== null ? <More h={home(more)} onDictate={() => open('dictate', more)} onRecord={() => open('record', more)} onAsk={() => { const h = home(more); setMore(null); toAsk({ clip: h.clip, line: h.line }); }} onFrom={() => { setMore(null); deck.playFrom(more); }} onClose={() => setMore(null)} /> : null}
       {others ? <Others xs={others} onClose={() => { setOthers(null); deck.unhold(); }} /> : null}
       {card ? <WordSheet clip={home(card.line).clip} line={home(card.line).line} spot={card.spot} onClose={() => { setCard(null); deck.unhold(); }} onAsk={(x) => toAsk(x.about, x.note)} /> : null}

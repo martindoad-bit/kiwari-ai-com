@@ -4,7 +4,7 @@ import { AlarmClock, ChevronLeft, Ellipsis, Eye, EyeOff } from 'lucide-react';
 import { common, play, title } from '../copy';
 import { headOf } from '../engine';
 import { deck, nowId, useDeck } from '../play/deck';
-import { AfterCard, Recap, RecapDock, useAfter } from '../play/After';
+import { AfterCard, Recap, RecapDock, ToDetail, useAfter, useDetail } from '../play/After';
 import Dock, { setHow, setMode } from '../play/Dock';
 import Lines from '../play/Lines';
 import { homeOf, isMade, levelOf, queueOf } from '../play/list';
@@ -51,10 +51,10 @@ const Nothing = ({ text = play.nothing }: { text?: string }) => (
 );
 
 function Playing() {
-  const v = useDeck(), id = nowId(v)!, name = whereOf(v), note = useSkipped(v.skipped), { show } = useLearn().prefs, a = useAfter(v), { quiz } = a, turning = useTurn(v), must = mustPick(turning.stage);
+  const v = useDeck(), id = nowId(v)!, name = whereOf(v), note = useSkipped(v.skipped), { show } = useLearn().prefs, a = useAfter(v), { quiz } = a, turning = useTurn(v), detail = useDetail(v), must = mustPick(turning.stage);
   const [pop, setPop] = useState<'text' | 'more' | 'list' | null>(null), shut = () => setPop(null);
-  // 去别的页面，点出去听的那一段就到此为止；去「复述」不算，还要回来
-  useLeave(() => { if (!/^#\/(play|tell|talk)\b/.test(location.hash)) deck.leave(); });
+  // 去别的页面，点出去听的那一段就到此为止；去「复述」、听力题不算，还要回来
+  useLeave(() => { if (!/^#\/(play|tell|talk|detail)\b/.test(location.hash)) deck.leave(); });
   // 点出去听别的时，按返回（左上角、手机的返回）是回到刚才那里，不是离开这一页
   const aside = !!v.before;
   useEffect(() => (aside ? layer(() => deck.goBack()) : undefined), [aside]);
@@ -86,7 +86,7 @@ function Playing() {
         <IconBtn up label={isMade(id) ? play.menu.timer : play.more} aria-haspopup="dialog" onClick={() => setPop('more')}>{isMade(id) ? <AlarmClock size={22} /> : <Ellipsis size={22} />}</IconBtn>
       </header>
       <main className="pl-body"><div>
-        {a.recap ? <Recap a={a} rows={a.recap} /> : v.clip ? <><Stage key={v.clip.id} clip={v.clip} /><Lines key={`${v.clip.id}/${v.visit}`} clip={v.clip} asked={quiz?.after.line ?? null} sealed={a.sealed} turning={turning} after={quiz ? <AfterCard key={quiz.key} a={a} v={v} /> : null} /></>
+        {a.recap ? <Recap a={a} rows={a.recap} /> : v.clip ? <><Stage key={v.clip.id} clip={v.clip} /><Lines key={`${v.clip.id}/${v.visit}`} clip={v.clip} asked={quiz?.after.line ?? null} sealed={a.sealed} turning={turning} after={quiz ? <AfterCard key={quiz.key} a={a} v={v} /> : null} head={detail ? <ToDetail id={detail} /> : null} /></>
           : v.bad === 'failed' ? <Failed retry={deck.reload} text={navigator.onLine ? undefined : common.offline.clip} />
           : v.bad ? <div className="pl-lost"><p>{common.noClip}</p><Btn onClick={() => replace('/')}>{common.toHome}</Btn></div>
           : <div className="pl-wait"><Loading text={v.offline && !v.weak ? play.now.offline : undefined} /></div>}

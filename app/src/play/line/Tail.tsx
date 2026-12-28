@@ -1,4 +1,5 @@
-/** 原文最后：听完要做什么（只听的才有），和这段常用的几个说法 */
+/** 原文最后：听完要做什么（只听的才有；长对话是去做听力题），和这段常用的几个说法 */
+import type { ReactNode } from 'react';
 import { Volume2 } from 'lucide-react';
 import { common, lines as copy } from '../../copy';
 import { cut, noteOf, picksOf } from '../../study/cut';
@@ -9,10 +10,11 @@ import { KeepMark } from '../../ui/Keep';
 import { picking } from '../../ui/pick';
 
 const FEW = 4;
-export default function Tail({ clip, loud, onHear }: { clip: Clip; /** 正在放第几句 */ loud: number | null; onHear(line: number): void }) {
-  const { kana } = useLearn().prefs, picks = picksOf(clip).slice(0, FEW); if (!picks.length && !clip.todo) return null;
+export default function Tail({ clip, head, alone, loud, onHear }: { clip: Clip; /** 听完接着做的，摆在最上面：这一块太高的时候从头看起，它总在眼前 */ head: ReactNode; /** 只摆 head，几个说法先不出 */ alone: boolean; /** 正在放第几句 */ loud: number | null; onHear(line: number): void }) {
+  const { kana } = useLearn().prefs, picks = alone ? [] : picksOf(clip).slice(0, FEW); if (!picks.length && !clip.todo && !head) return null;
   return (
     <section className="ln-tail">
+      {head}
       {clip.todo ? <p className="ln-todo"><Zh>{clip.todo}</Zh></p> : null}
       {picks.length ? (
         <div className="box ln-picks">

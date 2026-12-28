@@ -3,9 +3,11 @@
  * 问哪句、怎么出题在 steps/after.ts，声音和倒数在 deck.ts，数数在 pages/PlayRound.ts；这里只把它们接起来，摆出来。
  */
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
-import { Check, Volume2, X } from 'lucide-react';
+import { Check, ChevronRight, ListChecks, Volume2, X } from 'lucide-react';
 import { getUnit } from '../content';
 import { common, phrases, play as words, review } from '../copy';
+import { isLong } from '../engine';
+import { inPile } from '../pages/PlayPiles';
 import { enter, flowsOn, canAsk, isFull, leave, opened, streakOf, tally, turnOver, type Round, type Row } from '../pages/PlayRound';
 import { calm } from '../quiet';
 import { answer, askKey } from '../review';
@@ -15,12 +17,13 @@ import { useEar, type Ear } from '../steps/ear';
 import { matesOf, type Mate } from '../steps/mates';
 import { getLearn, keep, update, useLearn, useLost } from '../store';
 import type { Clip, Phrase, Unit } from '../types';
-import { Btn, Ja, Zh } from '../ui';
+import { Btn, Ja, Link, Zh } from '../ui';
 import { SETTLE, useSettle } from '../ui/settle';
 import { grave } from '../world';
 import { deck, nowId, type DeckView } from './deck';
 import { homeOf, isMade, unitAt } from './list';
 import { lostNow } from './lost';
+import { atEnd } from './now';
 import { reveal, seenIn } from './shown';
 import './After.css';
 
@@ -86,7 +89,7 @@ export function useAfter(v: DeckView): Asking {
   }, [home]);
   useEffect(() => {
     deck.asker = (clip) => {
-      const d = from.current, x = deck.view; if (!make || !d || !canAsk({ ready: d.unit.id === homeOf(clip.id), sheet: !!document.querySelector('[role=dialog]') })) return null;
+      const d = from.current, x = deck.view; if (!make || !d || !canAsk({ ready: d.unit.id === homeOf(clip.id), sheet: !!document.querySelector('[role=dialog]'), long: isLong(clip.id) })) return null;
       round = enter(round, unitAt(x.src, x.ids, x.at), Date.now());
       const after = make.afterOf(getLearn(), clip, d.unit, String(Date.now()), d.mates, round.last); if (!after || opened(seenIn(clip.id), after.line)) return null;
       round = { ...round, last: after.ask }; poked.current = false; quiz = { key: keyOf(x), clip, after, picked: null, open: false, given: false, saved: false };
@@ -124,7 +127,7 @@ export function useAfter(v: DeckView): Asking {
   const given = gave || !!q?.given, open = !!q && (q.open || (given && q.picked === null));
   return {
     // 没答的这一段，不给「难一点」
-    quiz: q && open !== q.open ? { ...q, open } : q, sealed: v.asking !== null && !open, choosing: v.asking !== null && !given && q?.picked === null, streak: given && q?.picked === null ? 0 : streakOf(round, unit), wrong: !!q && q.picked !== null && !okOf(q), full: isFull(round, unit), recap, ear,
+    quiz: q && open !== q.open ? { ...q, open } : q, sealed: v.asking !== null && !open, choosing: v.asking !== null && !given && q?.picked === null, streak: given && q?.picked === null ? 0 : streakOf(round, unit, inPile(unit, getLearn().prefs.level)), wrong: !!q && q.picked !== null && !okOf(q), full: isFull(round, unit), recap, ear,
     choose: (i) => {
       const x = nowQuiz(deck.view); if (!x || x.picked !== null || x.given || gaveOf(deck.view) || deck.view.asking === null || !x.after.quiz.opts[i]) return;
       const { opts, kind } = x.after.quiz, ok = opts[i].right; poked.current = false; at.current = performance.now(); deck.holdAsk();
@@ -199,6 +202,20 @@ function Said({ p, on, onHear }: { p: Phrase; on: boolean; onHear(): void }) {
   const { kana } = useLearn().prefs;
   return <div className={cx('af-row', on && 'on')} onClick={onHear}><button type="button" aria-label={(on ? common.stopHear : common.hear)(p.ja)} onClick={(e) => { e.stopPropagation(); onHear(); }}><Horn /></button><div><Ja p={p} kana={kana} /><p className="muted"><Zh>{p.zh}</Zh></p></div></div>;
 }
+
+/* ---------- 长对话放完 ---------- */
+/** 刚放完的这段长对话有没有听力题。第一段录音出了声就去读，放完的时候早就有了；没读到的（没网）、没写题的，都当没有 */
+export function useDetail(v: DeckView): string | null {
+  const id = nowId(v) ?? '', end = atEnd(v), [has, setHas] = useState('');
+  useEffect(() => {
+    if (!isLong(id)) return; let on = true;
+    calm(() => import('../steps').then((m) => m.detailsOf(id))).then((xs) => { if (on && xs.length) setHas(id); }, () => {});
+    return () => { on = false; };
+  }, [id]);
+  return end && has === id ? id : null;
+}
+/** 去做那三道题。不点也照样往下放：绿的还是「下一段」。头一回听完只摆它，「常用表达」等一等（Lines.tsx） */
+export const ToDetail = ({ id }: { id: string }) => <div {...useSettle()}><Link className="box af-to" to={`/detail/${id}`}><ListChecks size={24} aria-hidden="true" /><b>{words.end.detail}</b><ChevronRight size={22} aria-hidden="true" /></Link></div>;
 
 /* ---------- 答满五句 ---------- */
 export function Recap({ a, rows }: { a: Asking; rows: Row[] }) {

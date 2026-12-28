@@ -12,6 +12,7 @@ describe('连着答对几段', () => {
     expect(streakOf(run(['a', true], ['b', true]), '1.1')).toBe(2); expect(streakOf(run(['a', true], ['b', false]), '1.1')).toBe(0); expect(streakOf(run(['a', false], ['b', true], ['c', true]), '1.1')).toBe(2);
   });
   it('同一段再来一遍又答对，还是一段：凑不出「难一点」', () => { const r = said(said(start(), 'a', true, 0), 'a', true, 2); expect(streakOf(r, '1.1')).toBe(1); expect(turnFor({ level: 'easy', misses: 0, done: false, streak: streakOf(r, '1.1'), wrong: false })).toBeNull(); });
+  it('只数现在放的这一堆里的：别的堆里答对的不算，也不断', () => { const r = run(['e1', true], ['e2', true], ['h1', true]); expect([streakOf(r, '1.1', (c) => c[0] === 'e'), streakOf(r, '1.1', (c) => c[0] === 'h'), streakOf(said(r, 'h2', false), '1.1', (c) => c[0] === 'e')]).toEqual([2, 1, 0]); });
   it('连着两段，给「难一点」；换了一件事，从头数', () => { const r = run(['a', true], ['b', true]), of = (u: string) => turnFor({ level: 'easy', misses: 0, done: false, streak: streakOf(r, u), wrong: false }); expect([of('1.1'), of('1.2')]).toEqual(['hard', null]); expect(streakOf(null, '1.1')).toBe(0); });
 });
 describe('五句停一下', () => {
@@ -27,6 +28,7 @@ describe('走开、换一件', () => {
   it('走开十分钟、换了一件事：重新数', () => { for (const x of [enter(leave(r, NOW), '1.1', NOW + AWAY), enter(r, '1.2', NOW)]) expect([x.right, x.rows, x.last, x.left]).toEqual([[], [], undefined, null]); });
   it('先离开这一页、后来又锁了屏：从头一次离开算', () => { const x = leave(leave(r, NOW), NOW + 5 * 60_000); expect(x!.left).toBe(NOW); expect(leave(null, NOW)).toBeNull(); });
 });
-it('什么时候问：题读好了、没开着弹层', () => { expect([canAsk({ ready: true, sheet: false }), canAsk({ ready: false, sheet: false }), canAsk({ ready: true, sheet: true })]).toEqual([true, false, false]); });
+it('什么时候问：题读好了、没开着弹层', () => { expect([canAsk({ ready: true, sheet: false, long: false }), canAsk({ ready: false, sheet: false, long: false }), canAsk({ ready: true, sheet: true, long: false })]).toEqual([true, false, false]); });
+it('长对话放完不问这一句：后面摆的是听力题，一次只摆一样', () => { expect(canAsk({ ready: true, sheet: false, long: true })).toBe(false); });
 it('这一句的字揭开过了，不问；揭开的是别的句子，照问', () => { expect([opened({ ja: [2], zh: [] }, 2), opened({ ja: [], zh: [2] }, 2), opened({ ja: [0], zh: [0] }, 2)]).toEqual([true, true, false]); });
 it('答对了才自己往下接；答满了、他又碰过屏幕的，停着', () => { expect([flowsOn({ ok: true, full: false, poked: false }), flowsOn({ ok: false, full: false, poked: false }), flowsOn({ ok: true, full: true, poked: false }), flowsOn({ ok: true, full: false, poked: true })]).toEqual([true, false, false, false]); });
