@@ -39,11 +39,11 @@ export function step(r: Round, g: Grade, days: number, again: (q: Q) => Q, quiet
   if (g > 1 || !returns(now)) return { ...r, line: rest, log };
   // 换出来的问法出不了，就还用原来的
   const other = again(now.q), next: Slot = { no: now.no, nth: now.nth + 1, q: shape(other, quiet) ? other : now.q };
-  // 示范都听过了才点「不方便出声」的，又改不成拼句：不再来了
+  // 示范都听过了才点「不方便出声」的，又改不成拼的、选的：不再来了
   if (!shape(next.q, quiet)) return { ...r, line: rest, log };
   return { ...r, line: [...rest.slice(0, APART), next, ...rest.slice(APART)], log };
 }
-/** 点了「不方便出声」：改不成拼句的几道拿掉。一回都没答过的，这一组就当没有它。keep：手上这道答案已经出来了，留着让他判完 */
+/** 点了「不方便出声」：改不成拼的、选的几道拿掉。一回都没答过的，这一组就当没有它。keep：手上这道答案已经出来了，留着让他判完 */
 export function hush(r: Round, keep = false): Round {
   const out = r.line.filter((s, i) => !(keep && !i) && !shape(s.q, true)), line = r.line.filter((s) => !out.includes(s)), gone = out.filter((s) => s.nth === 1);
   return { ...r, line, count: r.count - gone.length };

@@ -1,13 +1,13 @@
 // 【系统：答题】拼句：点块上去，点掉回来。1–9 放上去，退格拿下来，0 不知道／蒙的，空格听（有声音的），回车对答案、继续
 import { useState } from 'react';
-import { Check, Volume2, X } from 'lucide-react';
+import { Check, X } from 'lucide-react';
 import { Btn } from '../ui';
 import { useKeys } from '../ui/keys';
 import { built, exact, scramble } from './judge';
-import { After, Answer, cx, Face, Foot, useCard, useCue, useFit, useResult, Verdict, type FormProps, type Told } from './parts';
+import { After, Answer, cx, Face, Foot, Loud, useCard, useCue, useFit, useResult, Verdict, type FormProps, type Told } from './parts';
 import { quiz as words } from '../copy';
 
-export function Build(p: FormProps & { told: Told; /** 本来是要说的，改成了拼：点了变回去 */ onLoud?(): void }) {
+export function Build(p: FormProps & { told: Told; onLoud?(): void }) {
   const { q, sound, kana, nth, more, sealed, onNext, onLoud } = p, [tiles] = useState(() => scramble(q)), [put, setPut] = useState<number[]>([]), [gave, setGave] = useState(false);
   const r = useResult(p), cue = useCue(p, r), { res } = r, fit = useFit(!!res, cue.mute);
   const full = exact(tiles, q) ? put.length === tiles.length : put.length > 1;
@@ -21,7 +21,7 @@ export function Build(p: FormProps & { told: Told; /** 本来是要说的，改�
   });
   return (
     <div className="qz-card" ref={fit.ref} {...card}>
-      {res ? <Answer q={q} sound={sound} kana={kana} /> : <Face q={q} cue={cue} sound={sound} kana={kana} nth={nth} told={p.told}>{onLoud ? <button type="button" className="qz-link" onClick={onLoud}><Volume2 size={18} aria-hidden="true" />{words.loud}</button> : null}</Face>}
+      {res ? <Answer q={q} sound={sound} kana={kana} /> : <Face q={q} cue={cue} sound={sound} kana={kana} nth={nth} told={p.told}><Loud on={onLoud} /></Face>}
       <Verdict ask={q.ask} res={res} unknown={gave} soon={more} />
       {gave ? null : <div className={cx('qz-tray', res && (res.ok ? 'right' : 'wrong'))} role="group" aria-label={words.aria.tray}>
         {put.map((i) => <button key={i} type="button" className="qz-tile" lang="ja" disabled={!!res} onClick={() => drop(i)}>{tiles[i]}</button>)}

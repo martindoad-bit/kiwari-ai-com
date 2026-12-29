@@ -39,13 +39,20 @@ describe('拼句', () => {
 });
 
 describe('这道题现在怎么出', () => {
-  it('不方便出声：说的改成拼的，记的问法也跟着改；没有块的出不了；别的照旧', () => {
+  it('不方便出声：说的改成拼的，记的问法也跟着改；没有块、也没有选项的出不了；别的照旧', () => {
     const say = q({ form: 'say', k: 'say', blocks });
     expect(shape(say, false)).toBe(say); expect(shape(say, true)).toMatchObject({ form: 'build', k: 'build' });
     // 问的那句话也换：题都是拼句了，不能还写着「说出这句话」；能出声了，换回原来那句
     const asked = { ...say, ask: sentences.ask.say }; expect(shape(asked, true)!.ask).toBe(sentences.ask.build); expect(shape(asked, false)!.ask).toBe(sentences.ask.say);
     expect(shape(q({ form: 'say' }), true)).toBeNull();
     const pick = q({ opts: [{ zh: '一' }, { zh: '二', right: true }] }); expect(shape(pick, true)).toBe(pick);
+  });
+  it('不方便出声，没有块、有选项的（他自己没说出来的句子）：改成选，问的那句话跟着换；有块的还是先拼', () => {
+    const opts = [{ ja: 'はい、お願いします。' }, { ja: '袋はいりません。', right: true as const }], say = q({ form: 'say', k: 'say', ask: sentences.ask.say, zh: '不要袋子。', where: '店员问要不要袋子', opts });
+    expect(shape(say, false)).toBe(say); expect(shape(say, true)).toEqual({ ...say, form: 'pick', k: 'pick', ask: sentences.ask.pick });
+    expect(shape({ ...say, blocks }, true)!.form).toBe('build'); expect(shape({ ...say, blocks: ['袋'] }, true)!.form).toBe('pick');
+    // 选项凑不齐的，跟没有一样：跳过去
+    expect(shape({ ...say, opts: opts.slice(1) }, true)).toBeNull(); expect(shape({ ...say, opts: opts.slice(0, 1) }, true)).toBeNull(); expect(shape({ ...say, opts: [] }, true)).toBeNull();
   });
   it('缺东西的题不出，不把人卡在那儿', () => {
     expect(shape(q({}), false)).toBeNull(); expect(shape(q({ opts: [{ zh: '一' }, { zh: '二' }] }), false)).toBeNull(); expect(shape(q({ form: 'build', blocks: ['袋'] }), false)).toBeNull();

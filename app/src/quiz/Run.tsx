@@ -57,18 +57,18 @@ function Walk({ title, qs, again, gap, onGrade, onMore, left, kana = true, onClo
     return shown(g, days);
   };
   const next = () => { const m = mark.current; if (!m) return; send(); mark.current = null; setSealed(false); setHeld(null); sound.stop(); setRound(step(round, m.g, m.days, again, quiet)); };
-  /** 「不方便出声」点一下换过来。点上了，要开口说、又改不成拼句的几道拿掉 */
+  /** 「不方便出声」点一下换过来。点上了，要开口说、又改不成拼的选的几道拿掉 */
   const turn = () => { if (!quiet) setRound(hush(round, !!held)); turnQuiet(); };
 
-  const same = slot && { q: q!, sound, kana, quiet, nth: slot.nth, more: returns(slot), sealed, onGrade: grade, onNext: next }, key = slot && `${slot.no}/${slot.nth}`;
+  const same = slot && { q: q!, sound, kana, quiet, nth: slot.nth, more: returns(slot), sealed, onGrade: grade, onNext: next }, key = slot && `${slot.no}/${slot.nth}`, /** 本来是要说的，改成了拼、选：题面上多一行，点了变回去 */ loud = slot?.q.form === 'say' ? turn : undefined;
   return (
     <Task title={title} sub={slot ? words.left(rest) : undefined} along={slot ? { at: past(round) + 1, of: round.count, label: words.left(rest) } : undefined} onClose={() => { send(); onClose(); }} foot={FOOT}
       right={slot ? <IconBtn up label={quiet ? words.loud : words.quiet} onClick={turn}>{quiet ? <VolumeX size={20} /> : <Volume2 size={20} />}</IconBtn> : undefined}>
       {/* iPhone 只让点过一次的页面自己开口念：有要靠手机念的，点哪一下都先叫醒它 */}
       <div className="qz" onClickCapture={() => { if (qs.some((x) => !(x.hear ?? x.right).recording)) readyToSay(); }}>
         {!same ? <Over quiet={quiet} log={round.log} left={left ?? Math.max(0, qs.length - GROUP)} sound={sound} kana={kana} busy={busy} onMore={onMore} onLeave={onClose} />
-          : same.q.form === 'pick' ? <Pick key={key} {...same} told={told} />
-          : same.q.form === 'build' ? <Build key={key} {...same} told={told} onLoud={slot.q.form === 'say' ? turn : undefined} />
+          : same.q.form === 'pick' ? <Pick key={key} {...same} told={told} onLoud={loud} />
+          : same.q.form === 'build' ? <Build key={key} {...same} told={told} onLoud={loud} />
           : <Say key={key} {...same} gap={(g) => gap(same.q, g)} onQuiet={turn} onOpen={() => setHeld(same.q)} />}
       </div>
     </Task>

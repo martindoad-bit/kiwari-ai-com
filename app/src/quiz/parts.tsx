@@ -87,6 +87,8 @@ export function Face({ q, cue, sound, kana, nth, told, children }: { q: Q; cue: 
     </div>
   );
 }
+/** 「能出声了」：本来是要说的，不方便出声改成了拼、选，点了变回去。别的题没有 */
+export const Loud = ({ on }: { on?(): void }) => (on ? <button type="button" className="qz-link" onClick={on}><Volume2 size={18} aria-hidden="true" />{words.loud}</button> : null);
 /** 是一句话，不是一个词：字小一号，读音标在字上面 */
 export const long = (ja: string) => [...ja].length > 8 || /[。？！]$/.test(ja);
 

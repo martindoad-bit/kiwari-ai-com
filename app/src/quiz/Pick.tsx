@@ -3,10 +3,10 @@ import { useState } from 'react';
 import { Check, X } from 'lucide-react';
 import { Btn, Ja, Zh } from '../ui';
 import { useKeys } from '../ui/keys';
-import { After, Answer, cx, Face, Foot, long, useCard, useCue, useFit, useResult, Verdict, type FormProps, type Told } from './parts';
+import { After, Answer, cx, Face, Foot, long, Loud, useCard, useCue, useFit, useResult, Verdict, type FormProps, type Told } from './parts';
 import { quiz as words } from '../copy';
 
-export function Pick(p: FormProps & { told: Told }) {
+export function Pick(p: FormProps & { told: Told; onLoud?(): void }) {
   const { q, sound, kana, nth, more, sealed, onNext } = p, opts = q.opts!, r = useResult(p), cue = useCue(p, r), { res } = r, [at, setAt] = useState<number | null>(null), fit = useFit(!!res, cue.mute);
   /** -1：不知道 */
   const choose = (i: number) => { if (res || i >= opts.length) return; setAt(i); r.tell(!!opts[i]?.right, cue.slowed.current); };
@@ -17,7 +17,7 @@ export function Pick(p: FormProps & { told: Told }) {
   });
   return (
     <div className="qz-card" ref={fit.ref} {...card}>
-      {res ? <Answer q={q} sound={sound} kana={kana} /> : <Face q={q} cue={cue} sound={sound} kana={kana} nth={nth} told={p.told} />}
+      {res ? <Answer q={q} sound={sound} kana={kana} /> : <Face q={q} cue={cue} sound={sound} kana={kana} nth={nth} told={p.told}><Loud on={p.onLoud} /></Face>}
       <Verdict ask={q.ask} res={res} unknown={at === -1} soon={more} />
       <div className="qz-opts" data-short={opts.every((o) => [...(o.ja ?? o.zh ?? '')].length <= 5) || undefined} role="group" aria-label={q.ask}>{opts.map((o, i) => {
         const full = res ? o.full : undefined, ja = full ?? (o.ja ? { ja: o.ja, ruby: o.ruby } : null), mark = !res ? undefined : o.right ? 'right' : i === at ? 'wrong' : 'rest';

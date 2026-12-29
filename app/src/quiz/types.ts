@@ -28,7 +28,7 @@ export interface Q {
   hear?: Saying; text?: Saying; zh?: string;
   /** 场合：开口之前就知道的 */
   where?: string;
-  /** pick：先后照给的出，这里不打乱 */
+  /** pick：先后照给的出，这里不打乱。say 的没有 blocks，就带上它：不方便出声的时候改成选。两样都没有的，跳过去 */
   opts?: Opt[];
   /** build：拼起来是 right.ja（标点不算），可以多几块用不上的。照原来的先后给就行，这里打乱。say 的也带上：不方便出声的时候改成拼句 */
   blocks?: string[];

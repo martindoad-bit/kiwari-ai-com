@@ -40,9 +40,15 @@ export function scramble(q: Q): string[] {
   return [...xs].reverse();
 }
 
-/** 这道题现在怎么出：不方便出声的，说的改成拼的，问的那句话跟着换。null 是出不了，跳过去：没有块，或者题本身缺东西 */
+/** 有几个选、里头有对的 */
+const picks = (q: Q) => (q.opts?.length ?? 0) > 1 && q.opts!.some((o) => o.right);
+/**
+ * 这道题现在怎么出：不方便出声的，说的改成拼的；没有拆好的块（他自己没说出来的句子，裁决 137），改成选的。记的问法、问的那句话跟着换。
+ * null 是出不了，跳过去：说的既没有块也没有选项，或者题本身缺东西
+ */
 export function shape(q: Q, quiet: boolean): Q | null {
-  if (q.form === 'pick') return (q.opts?.length ?? 0) > 1 && q.opts!.some((o) => o.right) ? q : null;
+  if (q.form === 'pick') return picks(q) ? q : null;
   if (q.form === 'build') return fits(q.blocks, q) ? q : null;
-  return !quiet ? q : fits(q.blocks, q) ? { ...q, form: 'build', k: 'build', ask: sentences.ask.build } : null;
+  if (!quiet) return q;
+  const form = fits(q.blocks, q) ? 'build' : picks(q) ? 'pick' : null; return form && { ...q, form, k: form, ask: sentences.ask[form] };
 }
