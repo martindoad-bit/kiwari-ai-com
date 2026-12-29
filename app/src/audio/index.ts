@@ -8,4 +8,5 @@ export { PACES, rateNow, setPace, turnPace } from './pace';
 export { BLOCKED, stopAll, stopOthers, wake } from './engine';
 export { playOne, playPart, preload, useLoading, usePlaying, whyFailed } from './one';
 export { useRecorder, type Recorder } from './recorder';
-export { canSay, earOf, hush, readyToSay, say, useCanSay, useDictation, useSaying, type Dictation } from './voice';
+export { canSay, earOf, hush, readyToSay, say, useCanSay, useSaying } from './voice';
+export { useDictation, type Dictation, type Hear } from './dictate';

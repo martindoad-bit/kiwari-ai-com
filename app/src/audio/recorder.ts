@@ -10,18 +10,27 @@ type View = Pick<Recorder, 'state' | 'error' | 'seconds'>;
 
 const LONGEST = 45;
 /** 不能录音的原因；能录是 null */
-function blocked(): string | null {
+export function blocked(): string | null {
   if (!window.isSecureContext) return common.mic.cannot;
   if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === 'undefined') return common.mic.cannot;
   return null;
 }
+/** 苹果的内核：iPhone 上不管哪个浏览器都是，Mac 上是 Safari */
+export const apple = () => /Apple/.test(navigator.vendor);
+/** 开麦之前叫：正在放的、正在念的都停干净。以后别的声音一响，就叫 stop 让开。返回的函数用来撤掉登记 */
+export const takeMic = (stop: () => void) => { stopAll(); hush(); return recording(stop); };
 function mime(): string | null {
   const probe = document.createElement('audio');
-  return pickMime((t) => MediaRecorder.isTypeSupported(t) && probe.canPlayType(t) !== '', /Apple/.test(navigator.vendor));
+  return pickMime((t) => MediaRecorder.isTypeSupported(t) && probe.canPlayType(t) !== '', apple());
 }
 
-class Mic implements Job {
+/** 不带 React 的那一半。说的话变成字（dictate.ts）也用它录 */
+export class Mic implements Job {
   view: View;
+  /** 录好的那一段；没有是 null */
+  blob: Blob | null = null;
+  /** 上一次没录成，是因为没给麦克风 */
+  denied = false;
   draw: (v: View) => void = () => {};
   readonly blocked = blocked();
   private turn = 0;
@@ -46,20 +55,22 @@ class Mic implements Job {
     const r = this.rec;
     if (r) { r.ondataavailable = r.onstop = r.onerror = null; if (r.state !== 'inactive') r.stop(); }
     this.hangUp();
+    this.blob = null;
     if (this.src) { forget(this.src); URL.revokeObjectURL(this.src); this.src = ''; }
   }
 
   start = () => {
     if (this.view.state === 'asking' || this.view.state === 'recording') return;
-    stopAll(); hush();
+    const off = takeMic(() => this.stop());
     this.drop();
-    if (this.blocked) { this.set({ state: 'error', error: this.blocked, seconds: 0 }); return; }
-    const turn = this.turn;
-    this.off = recording(() => this.stop());
+    if (this.blocked) { off(); this.set({ state: 'error', error: this.blocked, seconds: 0 }); return; }
+    const turn = this.turn; this.denied = false;
+    this.off = off;
     const lost = (e: unknown) => {
       if (turn !== this.turn) return;
       this.drop();
-      this.set({ state: 'error', error: micMessage((e as { name?: string } | null)?.name ?? ''), seconds: 0 });
+      const error = micMessage((e as { name?: string } | null)?.name ?? ''); this.denied = error === common.mic.denied;
+      this.set({ state: 'error', error, seconds: 0 });
     };
     this.set({ state: 'asking', error: null, seconds: 0 });
     navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } }).then((stream) => {
@@ -77,7 +88,7 @@ class Mic implements Job {
         if (turn !== this.turn) return;
         this.hangUp();
         if (!parts.length) { this.set({ state: 'error', error: common.mic.empty, seconds: 0 }); return; }
-        this.src = URL.createObjectURL(new Blob(parts, { type: rec.mimeType || type || undefined }));
+        this.blob = new Blob(parts, { type: rec.mimeType || type || undefined }); this.src = URL.createObjectURL(this.blob);
         this.set({ state: 'ready' });
       };
       // 录到一半麦克风被拔掉或被系统收走：留下已经录到的

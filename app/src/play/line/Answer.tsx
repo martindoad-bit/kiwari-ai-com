@@ -1,6 +1,5 @@
 /** 对完以后怎么画：原句里没听到的几处、打的字里多出来的几处 */
 import { lines as copy } from '../../copy';
-import { cx } from '../../steps/practice';
 import { Zh } from '../../ui';
 import type { Match } from './match';
 
@@ -13,7 +12,7 @@ export const Marked = ({ m }: { m: Match }) => (
     return p.miss ? <mark key={i}>{s}</mark> : <span key={i}>{s}</span>;
   })}</p>
 );
-const Typed = ({ m }: { m: Match }) => <span lang="ja">{m.typed.map((b, i) => (b.as ? <s key={i} className={cx(b.as === 'odd' && 'odd')}>{b.text}</s> : <span key={i}>{b.text}</span>))}</span>;
+const Typed = ({ m }: { m: Match }) => <span lang="ja">{m.typed.map((b, i) => (b.as ? <s key={i} className={b.as === 'odd' ? 'odd' : undefined}>{b.text}</s> : <span key={i}>{b.text}</span>))}</span>;
 export function Result({ m, zh }: { m: Match; zh: string }) {
   const { dictate: words } = copy;
   return (

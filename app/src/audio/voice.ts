@@ -1,6 +1,6 @@
-/** 手机自带的日语声音和语音识别。都不一定有，没有就返回 false / null，界面上别显示 */
-import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
-import { recording, stopAll, stopMic } from './engine';
+/** 手机自带的日语声音。不一定有，没有就返回 false / null，界面上别显示。说的话变成字在 dictate.ts */
+import { useEffect, useState, useSyncExternalStore } from 'react';
+import { stopAll, stopMic } from './engine';
 import { rateNow } from './pace';
 
 const synth = () => (typeof window !== 'undefined' && 'speechSynthesis' in window ? window.speechSynthesis : null);
@@ -52,27 +52,5 @@ export function hush() { now = null; tell(null); synth()?.cancel(); }
 let primed = false;
 export function readyToSay() { const s = synth(); if (primed || !s || !jaVoice()) return; primed = true; const u = new SpeechSynthesisUtterance(' '); u.volume = 0; s.speak(u); }
 
-interface Rec { lang: string; interimResults: boolean; continuous: boolean; start(): void; stop(): void; abort(): void; onresult: ((e: { results: ArrayLike<ArrayLike<{ transcript: string }> & { isFinal: boolean }> }) => void) | null; onend: (() => void) | null; onerror: ((e: { error: string }) => void) | null }
-const Maker = () => (typeof window === 'undefined' ? undefined : ((window as unknown as Record<string, unknown>).SpeechRecognition ?? (window as unknown as Record<string, unknown>).webkitSpeechRecognition) as (new () => Rec) | undefined);
 /** 说的话变成字，是哪家公司在听：按下去之前要写清 */
 export const earOf = (ua = typeof navigator === 'undefined' ? '' : navigator.userAgent): string => (/iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && /Safari/.test(ua) && !/Chrome|Edg/.test(ua)) ? 'Apple' : /Edg/.test(ua) ? 'Microsoft' : 'Google');
-export interface Dictation { /** 这台设备能不能说成文字 */ can: boolean; on: boolean; /** 说到现在的文字 */ text: string; /** denied 没给麦克风；failed 别的 */ error: 'denied' | 'failed' | null; start(): void; stop(): void; clear(): void }
-/** 说日语，变成文字。手机上说完一句会自己停，再点接着说，文字接在后面 */
-export function useDictation(): Dictation {
-  const rec = useRef<Rec | null>(null), had = useRef('');
-  const [st, set] = useState<{ on: boolean; text: string; error: Dictation['error'] }>({ on: false, text: '', error: null });
-  useEffect(() => () => { const r = rec.current; rec.current = null; r?.abort(); }, []);
-  const start = () => {
-    const M = Maker(); if (!M || rec.current) return;
-    stopAll(); hush();
-    const r = new M(); rec.current = r; r.lang = 'ja-JP'; r.interimResults = true; r.continuous = true;
-    let now = '';
-    r.onresult = (e) => { now = Array.from(e.results, (x) => x[0].transcript).join(''); if (rec.current === r) set((s) => ({ ...s, text: had.current + now })); };
-    r.onerror = (e) => { if (rec.current === r && e.error !== 'no-speech' && e.error !== 'aborted') set((s) => ({ ...s, error: e.error === 'not-allowed' || e.error === 'service-not-allowed' ? 'denied' : 'failed' })); };
-    r.onend = () => { if (rec.current !== r) return; rec.current = null; off(); had.current += now; set((s) => ({ ...s, on: false })); };
-    const off = recording(() => rec.current?.stop());
-    set((s) => ({ ...s, on: true, error: null }));
-    try { r.start(); } catch { rec.current = null; off(); set((s) => ({ ...s, on: false, error: 'failed' })); }
-  };
-  return { can: !!Maker(), ...st, start, stop: () => rec.current?.stop(), clear: () => { had.current = ''; set({ on: false, text: '', error: null }); } };
-}
