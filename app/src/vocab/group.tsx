@@ -51,6 +51,8 @@ export const questions = (g: Group, all: Vocab, o: Omit<Ask, 'way'>): Q[] => les
 export const answered = (g: Group, q: Asked): Group => (g.asked.includes(nameOf(q)) ? g : { ...g, asked: [...g.asked, nameOf(q)] });
 /** 开考时定下的那几道都考过了。中途点了「不方便出声」，能问的会变，所以照当时的数，不重算 */
 export const allAsked = (g: Group, qs: Asked[]): boolean => qs.every((q) => g.asked.includes(nameOf(q)));
+/** 还有几个词没考完，一样都没剩的不算。跟接着考的时候顶上写的「还剩几个」是一个数 */
+export const waiting = (g: Group, all: Vocab, o: Omit<Ask, 'way'>): number => new Set(questions(g, all, o).map((q) => q.id)).size;
 /** 开考之前，今天已经错过一回的：说「认识」却选错的，上半截考错了、中途走开又回来的。后面都答对了，做完那页也列进「需要再练」 */
 export const missedOf = (g: Group, box: MemBox, day: number): string[] => g.ids.map(keyOf).filter((k) => { const t = box.items[k]?.tries.at(-1); return t?.day === day && t.g === 1; });
 /** 说「认识」的当场考一题：听音选意思，出不了声的换别的问法 */

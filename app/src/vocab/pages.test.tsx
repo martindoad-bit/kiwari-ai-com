@@ -2,11 +2,11 @@
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { due as dueCopy, vocab as words } from '../copy';
+import { due as dueCopy, quiz, vocab as words } from '../copy';
 import { next, stateOf } from '../memory';
 import type { Grade, MemBox } from '../store';
 import { books, keyOf, learned, news } from '.';
-import { allAsked, answered, check, extraFor, extraOf, FEW, finish, leave, LONG, missedOf, nextWord, open, questions, restOf, resume, unseen, type Group } from './group';
+import { allAsked, answered, check, extraFor, extraOf, FEW, finish, leave, LONG, missedOf, nextWord, open, questions, restOf, resume, unseen, waiting, type Group } from './group';
 import { Far, Today } from './Home';
 import { all, boxOf, ids, mem } from './vocab.fixture';
 
@@ -68,6 +68,10 @@ describe('学到一半', () => {
     const b = boxOf(), g0 = look(start(b), b), qs = questions(g0, all, { can: () => false }); expect(qs).toHaveLength(10); let g: Group = { ...g0, quiz: true };
     for (const q of qs) { expect(allAsked(g, qs)).toBe(false); g = answered(g, q); } expect(allAsked(g, qs)).toBe(true); expect(questions(g, all, { can })).toHaveLength(5);
   });
+  it('都看完了、没考完就关掉：还有几个没考完，照题数出来，跟接着考时顶上写的一样', () => {
+    const b = boxOf(); let g: Group = { ...look(start(b), b), quiz: true }; expect(waiting(g, all, { can })).toBe(5); const mine = questions(g, all, { can }).filter((q) => q.id === keyOf(g.ids[0]));
+    for (const q of mine.slice(0, 2)) g = answered(g, q); expect(waiting(g, all, { can })).toBe(5); g = answered(g, mine[2]); expect(waiting(g, all, { can })).toBe(4);
+  });
   it('说「认识」却选错的、上半截考错的，做完那页要列出来；别的日子错的不算', () => {
     let b = boxOf(); const g = look(start(b), b); b = mark(mark(b, g.ids[1], 1), g.ids[2], 3); expect(missedOf(g, b, DAY)).toEqual([keyOf(g.ids[1])]); expect(missedOf(g, b, DAY + 1)).toEqual([]);
   });
@@ -81,7 +85,7 @@ describe('学到一半', () => {
 });
 
 describe('今天那张卡', () => {
-  const no = () => {}, show = (b: MemBox, p: Partial<Parameters<typeof Today>[0]>) => { const html = renderToStaticMarkup(createElement(Today, { rows: books(b, all, stateOf), fresh: 0, old: 0, half: false, extra: 10, soon: Infinity, later: 0, onLearn: no, onReview: no, ...p })); return { text: html.replace(/<[^>]*>/g, ''), green: (html.match(/btn primary/g) ?? []).length, main: html.match(/btn primary[^>]*>([^<]*)/)?.[1] }; };
+  const no = () => {}, show = (b: MemBox, p: Partial<Parameters<typeof Today>[0]>) => { const html = renderToStaticMarkup(createElement(Today, { rows: books(b, all, stateOf), fresh: 0, old: 0, half: false, wait: 0, extra: 10, soon: Infinity, later: 0, onLearn: no, onReview: no, ...p })); return { text: html.replace(/<[^>]*>/g, ''), green: (html.match(/btn primary/g) ?? []).length, main: html.match(/btn primary[^>]*>([^<]*)/)?.[1] }; };
   const some = boxOf(Object.fromEntries(ids.slice(0, 40).map((id) => [keyOf(id), mem()]))), full = boxOf(Object.fromEntries(ids.map((id) => [keyOf(id), mem()])));
   it('第一天：从哪本学起、学几个，不提复习', () => { const { text, green } = show(boxOf(), { fresh: 10 }); expect(text).toContain(all.books[0].name); expect(text).toContain(words.learn(10)); expect(text).not.toContain('复习'); expect(green).toBe(1); });
   it('绿的只有一个：有到日子的是复习，学新的在它下面；没有到日子的才是学新的（裁决 140）；都做完了没有绿的，写着哪天再来，还想学也有得点', () => {
@@ -96,7 +100,7 @@ describe('今天那张卡', () => {
   it('今天的学到一半：绿的是「继续学」，还有几个跟首页一样', () => { const { text, green } = show(some, { fresh: 10, half: true }); expect(text).toContain(words.done.part(10)); expect(text).toContain(words.done.more); expect(green).toBe(1); });
   it('份额学完了、加学到一半：写学完了，剩几个在键上，不是绿的，不说「今天还有几个新词」；只剩几道没考的是「继续学」', () => {
     const a = show(some, { half: true, extra: 5 }); expect(a.green).toBe(0); expect(a.text).toContain(words.entry(0, 0)); expect(a.text).toContain(words.extra(5)); expect(a.text).not.toContain('今天还有');
-    const b = show(some, { half: true, extra: 0, old: 3 }); expect(b.green).toBe(1); for (const x of [words.enough, words.review(3), words.done.more]) expect(b.text).toContain(x); expect(b.text).not.toMatch(/还有 0|再学/);
+    const b = show(some, { half: true, extra: 0, wait: 4, old: 3 }); expect(b.main).toBe(words.review(3)); for (const x of [words.enough, words.done.more, quiz.left(4)]) expect(b.text).toContain(x); expect(b.text).not.toMatch(/还有 0|再学/);
   });
   it('2000 个都学过了，不再给「再学」', () => { const { text } = show(full, { extra: 0, old: 5 }); expect(text).toContain(words.all(2000)); expect(text).toContain(words.review(5)); expect(text).not.toContain('再学'); });
   it('学到哪了：两个数都写，一开始就是 0', () => { const text = renderToStaticMarkup(createElement(Far, { seen: 42, mastered: 0, all: 2000 })).replace(/<[^>]*>/g, ''); expect(text).toContain(words.known(0, 2000)); expect(text).toContain(words.books.seen(42, 2000)); });

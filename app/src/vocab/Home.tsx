@@ -5,8 +5,8 @@
  */
 import { useEffect, useMemo, useState } from 'react';
 import { ChevronRight, Info } from 'lucide-react';
-import { preload } from '../audio';
-import { due as dueCopy, progress, vocab as words } from '../copy';
+import { preload, useCanSay } from '../audio';
+import { due as dueCopy, progress, quiz, vocab as words } from '../copy';
 import { stateOf } from '../memory';
 import { Top, useKeepScroll } from '../pages/ca-kit';
 import { useProgress } from '../progress';
@@ -17,7 +17,7 @@ import { Btn, Link, Pix, Seg, Sheet, Zh } from '../ui';
 import { useKeys } from '../ui/keys';
 import { useSettle } from '../ui/settle';
 import { books, learned, news, type BookRow, type Vocab } from '.';
-import { extraFor, resume, unseen } from './group';
+import { extraFor, resume, unseen, waiting } from './group';
 import { cx, useVocab, wake } from './parts';
 
 export function Words() {
@@ -34,8 +34,10 @@ function Page({ all }: { all: Vocab }) {
   const core = rows.filter((r) => r.core), rest = rows.filter((r) => !r.core), sum = (f: (r: BookRow) => number) => rows.reduce((n, r) => n + f(r), 0), total = sum((r) => r.all), seen = sum((r) => r.seen);
   /** 今天复习几个、几个排在后面，听【进度】的，几页一个数。soon：单词往后最早的哪天来，离今天几天 */
   const { due } = useProgress(), half = resume(b, all, day), extra = extraFor(b, all, day), fresh = news(b, all, day).length, soon = useMemo(() => Math.min(...Object.entries(b.items).flatMap(([k, m]) => (k.startsWith('w:') && !m.off && m.due > day ? [m.due - day] : []))), [b, day]);
+  /** 份额都学过一回了，手上那组还有几个没考完。没有的是 0，再学就是加学 */
+  const [quiet] = useQuiet(), phone = useCanSay(), wait = half && half.goal <= learned(b, day) ? waiting(half, all, { can: (p) => !quiet && (!!p.recording || phone) }) : 0;
   return <>
-    <Today soon={soon} later={due.later} rows={rows} fresh={fresh} old={due.words} half={!!half} extra={half && half.goal <= learned(b, day) ? 0 : extra.n} onLearn={learn} onReview={() => { wake(next); go('/words/go'); }} />
+    <Today soon={soon} later={due.later} rows={rows} fresh={fresh} old={due.words} half={!!half} wait={wait} extra={wait ? 0 : extra.n} onLearn={learn} onReview={() => { wake(next); go('/words/go'); }} />
     <div className="box vc-far"><Far seen={seen} mastered={sum((r) => r.mastered)} all={total} />{total > seen ? <button type="button" className="li" onClick={() => setDaily(true)}><span className="grow"><b>{words.daily.title}</b></span><span className="n">{words.daily.each(b.set.words)}</span><ChevronRight size={20} aria-hidden="true" /></button> : null}</div>
     <h2 className="vc-h2 big">{words.books.title}</h2>
     {([[words.books.core, core], [words.books.rest, rest]] as const).map(([name, xs]) => (xs.length ? <section key={name} className="vc-books"><h3>{name}</h3><div className="box">{xs.map((r) => <BookLi key={r.id} r={r} />)}</div></section> : null))}
@@ -47,7 +49,7 @@ function Page({ all }: { all: Vocab }) {
  * 今天。有到日子的先复习。上次一组学到一半的，学新的那个键写「继续学」。几个新的跟首页一个数：今天的份额里，没考过的都算。
  * 份额学完了就写学完了，不管加学的那几个：加学到一半的，还剩几个写在键上，不是绿的，接不接着学随他
  */
-export function Today({ soon, later, rows, fresh, old, half, extra, onLearn, onReview }: { /** 离下一个要复习的几天，没有是无穷 */ soon: number; /** 到了日子、排到后面几天的几个 */ later: number; rows: BookRow[]; fresh: number; /** 今天复习几个，封过顶的 */ old: number; /** 上次一组学到一半 */ half: boolean; /** 加学几个：上回加学剩下的，或者新的一份。0 是词都学过一回了，要么没有没学过的，要么只剩几道没考 */ extra: number; onLearn(more?: boolean): void; onReview(): void }) {
+export function Today({ soon, later, rows, fresh, old, half, wait, extra, onLearn, onReview }: { /** 离下一个要复习的几天，没有是无穷 */ soon: number; /** 到了日子、排到后面几天的几个 */ later: number; rows: BookRow[]; fresh: number; /** 今天复习几个，封过顶的 */ old: number; /** 上次一组学到一半 */ half: boolean; /** 今天的都学过一回了，还有几个没考完 */ wait: number; /** 加学几个：上回加学剩下的，或者新的一份。没有没学过的、先要考完手上的，是 0 */ extra: number; onLearn(more?: boolean): void; onReview(): void }) {
   const at = rows.find((r) => r.on), learning = fresh > 0, main = old ? onReview : learning ? () => onLearn() : null, any = rows.some((r) => r.seen), settle = useSettle(`${learning}/${!!old}`), [quiet, turn] = useQuiet();
   useKeys({ Enter: main });
   return (
@@ -59,7 +61,8 @@ export function Today({ soon, later, rows, fresh, old, half, extra, onLearn, onR
       {old ? <Btn big wide kind="primary" data-main onClick={onReview}>{words.review(old)}</Btn> : null}
       {later ? <p className="vc-none"><Zh>{dueCopy.later(later)}</Zh></p> : null}
       {learning ? <Btn big={!old} wide kind={old ? 'secondary' : 'primary'} data-main={!old || undefined} onClick={() => onLearn()}>{half ? words.done.more : words.learn(fresh)}</Btn> : null}
-      {!learning && (extra || half) ? <Btn wide onClick={() => onLearn(true)}>{extra ? words.extra(extra) : words.done.more}</Btn> : null}
+      {!learning && (extra || wait) ? <Btn wide onClick={() => onLearn(true)}>{wait ? words.done.more : words.extra(extra)}</Btn> : null}
+      {!learning && wait ? <p className="vc-none">{quiz.left(wait)}</p> : null}
       {!old && !later && any && learning ? <p className="vc-none">{words.none}</p> : null}
       {main ? <QuietBtn on={quiet} turn={turn} /> : null}
     </div>

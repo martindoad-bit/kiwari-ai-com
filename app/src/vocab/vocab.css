@@ -40,7 +40,7 @@
 
 /* ---------- 学新词 ---------- */
 .vc-task{display:contents}
-.vc-foot{display:flex;flex-direction:column;gap:9px} .vc-foot .btn.big{min-height:56px;padding:0 10px;font-size:18px} .vc-foot .btn:focus:not(:focus-visible){outline:0} .vc-ask{text-align:center;font-size:calc(17px*min(var(--fz),1.2));font-weight:700;line-height:1.4}
+.vc-foot{display:flex;flex-direction:column;gap:9px} .vc-foot .btn.big{min-height:56px;padding:0 10px;font-size:18px} .vc-foot .btn:focus:not(:focus-visible){outline:0} .vc-foot .btn[data-main]{position:relative} .vc-foot .btn[data-main]>:not(.push){position:relative} .vc-ask{text-align:center;font-size:calc(17px*min(var(--fz),1.2));font-weight:700;line-height:1.4}
 /* 先听：字盖着 */
 .vc-cue{flex:1 0 auto;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:16px 18px;text-align:center} .vc-cue.small{min-height:128px} .vc-cue .ja{font-size:min(36px*min(var(--fz),1.2),10vw);line-height:1.35;font-weight:700;overflow-wrap:anywhere} .vc-cue .read{margin-top:-10px;font-size:calc(18px*var(--fz));color:var(--muted)} .vc-cue .zh{font-size:calc(26px*min(var(--fz),1.2));line-height:1.45;font-weight:700}
 .vc-say{display:flex;align-items:center;gap:8px;min-width:210px;max-width:100%;min-height:64px;padding:6px 20px 6px 8px;border:2px solid var(--wood);border-radius:32px;background:var(--cream);box-shadow:var(--up)} .vc-say:active{transform:translateY(2.5px);box-shadow:var(--down)} .vc-say.on{border-color:var(--accent)}

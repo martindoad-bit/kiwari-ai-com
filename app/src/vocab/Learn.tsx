@@ -4,7 +4,7 @@
  * 说「认识」的当场考一题，对了就不占今天的份额，没对的跟不认识的一起学。
  * 今天的学够了再进来（?more=1），是他自己加学的，不算今天的份额；没学完的下次接着那几个。随时能走，回来接着（group.tsx）；叉、「结束练习」，从哪来回哪去。
  */
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { Check, Eye, Volume2, X } from 'lucide-react';
 import { preload } from '../audio';
 import { common, play, quiz, review, vocab as words } from '../copy';
@@ -23,8 +23,10 @@ import { allAsked, answered, check, extraFor, finish, leave, missedOf, nextWord,
 import { cx, useVocab, wake, WordFace } from './parts';
 
 const close = () => back('/words');
-/** 选的那一下，看得见对错再翻过来；认识的，翻过来停这么久自己往下走，碰一下就停住（跟【答题】一样） */
-const FLASH = 420, MISS = 900, STAY = 1500;
+/** 选的那一下，看得见对错再翻过来（毫秒） */
+const FLASH = 420, MISS = 900;
+/** 考对了自己往下走，跟【答题】一个走法（src/quiz/parts.tsx 的 useResult，门里没有，照写一份）：放完声音再停四秒，看得完，也来得及点「其实不认识」；声音一直放不完的，最多等十秒 */
+const REST = 4000, MOST = 10_000;
 
 export function WordsLearn() {
   const { all, wait } = useVocab();
@@ -73,7 +75,7 @@ function Walk({ all }: { all: Vocab }) {
  * 放不出声音的、不方便出声的，字先亮着，中文还盖着。
  */
 function Card({ told, w, all, seed, sound, quiet, onQuiet, sub, along, onTell, onNext }: { told: { current: string | null }; w: Word; all: Vocab; seed: string; sound: Sound; quiet: boolean; onQuiet(): void; sub?: string; along: Along; /** 认识（考过了）；不认识、考了没对 */ onTell(yes: boolean): void; onNext(): void }) {
-  const [at, setAt] = useState<'ask' | 'check' | 'know' | 'miss' | 'new'>('ask'), [shown, setShown] = useState(false), [q, setQ] = useState<Q | null>(null), [picked, setPicked] = useState<number | null>(null), [stay, setStay] = useState(false), [failed, setFailed] = useState(false), [days, setDays] = useState(0);
+  const [at, setAt] = useState<'ask' | 'check' | 'know' | 'miss' | 'new'>('ask'), [shown, setShown] = useState(false), [q, setQ] = useState<Q | null>(null), [picked, setPicked] = useState<number | null>(null), [stay, setStay] = useState(false), [run, setRun] = useState(false), [failed, setFailed] = useState(false), [days, setDays] = useState(0);
   const can = sound.can(w), mute = can === false || failed, silent = mute || quiet, bare = shown || silent, open = at === 'know' || at === 'miss' || at === 'new', settle = useSettle(at);
   if (can === false) told.current ??= w.id;
   const hear = (auto?: boolean) => { void sound.play('w', w, { auto }).then((x) => setFailed(x === 'failed')); };
@@ -96,10 +98,18 @@ function Card({ told, w, all, seed, sound, quiet, onQuiet, sub, along, onTell, o
     if (!q || picked !== null || i >= q.opts.length) return;
     const ok = !!q.opts[i]?.right; setPicked(i); sound.stop();
     if (ok) { owed.current = q.k; setDays(daysOf(q.id, 4)); } else { setDays(daysOf(q.id, 1)); mark(q.id, 1, q.k); onTell(false); }
-    setTimeout(() => { if (ok) setAt('know'); else teach('miss'); }, ok ? FLASH : i < 0 ? 0 : MISS);
+    setTimeout(() => { if (!ok) { teach('miss'); return; } setAt('know'); if (!isQuiet() && sound.can(w)) heard.current = sound.play('w', w, { auto: true }); }, ok ? FLASH : i < 0 ? 0 : MISS);
   };
-  const going = useRef(next); going.current = next;
-  useEffect(() => { if (at !== 'know' || stay || paid) return; const t = setTimeout(() => going.current(), STAY); return () => clearTimeout(t); }, [at, stay, paid]);
+  /** 绿键上看得出在走。碰一下屏幕哪儿都行、切出去，就停下来等他 */
+  const heard = useRef<Promise<unknown>>(Promise.resolve()), then = useRef(next), going = at === 'know' && !stay && !paid; then.current = next;
+  useEffect(() => {
+    if (!going) return; let on = true, t: ReturnType<typeof setTimeout> | undefined;
+    const most = setTimeout(() => walk(), MOST), walk = () => { if (!on || t) return; clearTimeout(most); setRun(true); t = setTimeout(() => then.current(), REST); };
+    void heard.current.then(walk);
+    const halt = () => setStay(true), away = () => { if (document.hidden) halt(); };
+    document.addEventListener('pointerdown', halt, true); document.addEventListener('visibilitychange', away);
+    return () => { on = false; clearTimeout(t); clearTimeout(most); setRun(false); document.removeEventListener('pointerdown', halt, true); document.removeEventListener('visibilitychange', away); };
+  }, [going]);
   useKeys({
     ' ': () => { setStay(true); if (can) hear(); }, 0: at === 'check' && (() => choose(-1)),
     1: at === 'ask' ? strange : at === 'check' ? () => choose(0) : at === 'know' && !paid ? strange : null, 2: at === 'ask' ? know : at === 'check' ? () => choose(1) : null, 3: at === 'check' && (() => choose(2)), 4: at === 'check' && (() => choose(3)),
@@ -108,11 +118,11 @@ function Card({ told, w, all, seed, sound, quiet, onQuiet, sub, along, onTell, o
   const horn = can ? <button type="button" className={cx('vc-say', sound.on('w') && 'on')} aria-label={common.replay} onClick={() => hear()}><span className="vc-horn" aria-hidden="true"><Volume2 size={26} /></span><Wave ja={w.ja} on={sound.on('w')} /></button> : null;
   const foot = at === 'ask' ? <><p className="vc-ask"><Zh>{silent ? words.card.askSeen : words.card.ask}</Zh></p><div className="pair"><Btn big onClick={strange}>{review.strange}</Btn><Btn big onClick={know}>{review.know}</Btn></div></>
     : at === 'check' ? <Btn big wide disabled={picked !== null} onClick={() => choose(-1)}>{quiz.unknown}</Btn>
-    : at === 'know' && !paid ? <div className="pair"><Btn big onClick={strange}>{review.not.word}</Btn><Btn big kind="primary" data-main onClick={next}>{words.card.next}</Btn></div>
+    : at === 'know' && !paid ? <div className="pair"><Btn big onClick={strange}>{review.not.word}</Btn><Btn big kind="primary" data-main onClick={next}>{going && run ? <i className="push" style={{ '--ms': `${REST}ms` } as CSSProperties} aria-hidden="true" /> : null}<span>{words.card.next}</span></Btn></div>
     : <Btn big wide kind="primary" data-main onClick={next}>{words.card.next}</Btn>;
   return (
     // iPhone 只让点过一次的页面自己开口念：点哪一下都先叫醒它
-    <div className="vc-task" {...settle} onPointerDownCapture={() => { settle.onPointerDownCapture(); if (at === 'know') setStay(true); }} onClick={() => wake([w, w.ex])}>
+    <div className="vc-task" {...settle} onClick={() => wake([w, w.ex])}>
       <Task title={words.run.learn} sub={sub} along={{ ...along, label: sub }} onClose={() => { if (at === 'know') { pay(); onTell(true); } close(); }} right={<PaceBtn />} foot={<div className="vc-foot">{foot}</div>}>
         {at === 'ask' ? <div className="box vc-cue">
           {bare ? <><p className="ja"><Ja p={w} /></p>{w.kana !== w.ja ? <p className="read" lang="ja">{w.kana}</p> : null}</> : <Pix name="huahua-listen" size={132} />}
