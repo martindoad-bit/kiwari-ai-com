@@ -5,7 +5,7 @@
 //
 // 量的是「听」，不是事情绕不绕。先给对方的每一句算一个分量，单位是拍，再合成一段：
 //   长短　　这一句一共几拍占八成，中间不停顿的最长一截占两成。套话（いらっしゃいませ、はい）和刚说过一遍的，只算三成
-//   生词　　2000 词（content/vocab.json；还没有就用 content/course.json 的 1500 个）以外的，一个加 2 拍。他自己刚说过的不算。地名、店名加 0.5
+//   生词　　2000 词（content/vocab.json；还没有就用 content/course.json 的 1500 个）以外的，一个加 2.5 拍（只有 1500 词的时候是 2 拍：表大了，剩下的更少见，更费耳朵）。他自己刚说过的不算。地名、店名加 0.5
 //   几件事　一口气每多说一件，加 2.5 拍：前一件还没想完，后一件来了
 //   数字　　一个加 1 拍：别的漏了能猜，数字漏了就没了
 //   敬语　　18 拍以上还用敬语的加 2 拍：要紧的动词拖在最后
@@ -22,7 +22,7 @@ const ROOT = path.resolve(import.meta.dirname, '..'), C = path.join(ROOT, 'site/
 const read = (p) => JSON.parse(fs.readFileSync(p, 'utf8')), opt = (p) => (fs.existsSync(p) ? read(p) : null);
 
 /** 各占多少。改一个数，全 App 的档都要重算：改完跑 tools/build-grade.test.ts，跟先标好的那六十段对一对 */
-export const W = { run: 0.2, word: 2, name: 0.5, more: 2.5, num: 1, polite: 2, short: 2, fast: 1.06, slow: 0.88, noisy: 1.04, old: 3, oldAsk: 3.5, worst: 0.8, many: 0.6, long: 6 };
+export const W = { run: 0.2, word: 2.5, name: 0.5, more: 2.5, num: 1, polite: 2, short: 2, fast: 1.06, slow: 0.88, noisy: 1.04, old: 3, oldAsk: 3.5, worst: 0.8, many: 0.6, long: 6 };
 /** 套话、刚说过一遍的，拍数只算这么多 */
 const EASE = 0.3;
 /** 几拍算几档：不到第一个数是 1，不到第二个是 2…… */
