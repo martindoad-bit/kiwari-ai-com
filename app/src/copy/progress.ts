@@ -1,0 +1,60 @@
+// 【功能】
+/**
+ * 练习时间和进度：首页那一条、「我的」里的几块。
+ * 时间一律传秒：练了多久往少里算，还差多久往多里算，不多报。
+ */
+import { common } from './common';
+import { place } from './place';
+
+const { names } = common;
+
+const hm = (min: number) => [min >= 60 && `${Math.floor(min / 60)} 小时`, (min % 60 || !min) && `${min % 60} 分钟`].filter(Boolean).join(' ');
+/** 练了多久：「18 分钟」「1 小时 5 分钟」「不到 1 分钟」 */
+const spent = (secs: number) => (secs > 0 && secs < 60 ? '不到 1 分钟' : hm(Math.floor(secs / 60)));
+/** 接在「练了」后面：数字开头的空一格，「不到 1 分钟」不空 */
+const trained = (secs: number) => `练了${/^\d/.test(spent(secs)) ? ' ' : ''}${spent(secs)}`;
+/** 还差多久 */
+const left = (secs: number) => hm(Math.max(1, Math.ceil(secs / 60)));
+const DAYS = ['一', '二', '三', '四', '五', '六', '日'];
+const did = (fresh: number, old: number) => [fresh && `新学 ${fresh} 个`, old && `复习 ${old} 个`].filter(Boolean).join('，');
+
+export const progress = {
+  spent, left,
+
+  /** 首页那一条，点了去「我的」。secs：今天几秒；days：这周练了几天，今天也算 */
+  line: (secs: number, days: number) => (!days ? '这周还没有练习记录' : `${secs > 0 ? `今天${trained(secs)}，` : ''}这周练了 ${days} 天`),
+
+  /* ---------- 「我的」：练习时间 ---------- */
+  time: {
+    title: names.time,
+    /** 今天的大字，上面的小字是 common.day.today */
+    today: spent,
+    /** 今天的时间分三样，每样右边写 spent */
+    what: { hear: '听对话', say: names.speak, quiz: '做题' },
+    /** 七根柱子上面的小标题 ／ 柱子下面的字，周一起 ／ 读屏：「周三，18 分钟」 */
+    week: '这周', days: DAYS, day: (i: number, secs: number) => `周${DAYS[i]}，${spent(secs)}`,
+    /** 最下面一行：从开始用到现在 */
+    total: (secs: number) => `一共${trained(secs)}`,
+    /** 再下面一行，点了去图鉴。secs：离下一栋还差几秒。两条街都盖好了，用 towns.done */
+    next: (secs: number) => `再练 ${left(secs)}，图鉴里会多一栋房子`,
+  },
+
+  /* ---------- 「我的」：今天练了什么 ---------- */
+  today: {
+    title: '今天练了什么',
+    /** 一样一行，左边是名字（names.vocab、names.sentences、place.clips），右边是这几句。是 0 的那样不出 */
+    words: did, lines: did,
+    clips: (n: number) => `听完 ${n} 段`,
+    /** 今天什么都没做 */
+    none: '今天还没有练习记录',
+  },
+
+  /* ---------- 「我的」：学到哪了 ---------- */
+  title: '学习进度',
+  /** 三行，名字是 names.vocab、names.sentences、things.name，右边是它：「已掌握 128 / 2000」。单词页、句子页的标题下面也用 */
+  known: (n: number, all: number) => `${names.known} ${n} / ${all}`,
+  /** 第三行：练熟了几件事。about 是名字下面一行，说清数的是什么 */
+  things: { name: place.clips, about: '一件事算一个，比如结账、问路' },
+  /** 三行下面的小字：怎么算掌握。照 memory 的 stateOf 写：最近一次答对，算出来隔 21 天以上才用再考 */
+  about: `一个单词或句子，答对以后隔三个星期以上才用再复习，就算${names.known}。答错了，会回到「${names.learning}」。`,
+};

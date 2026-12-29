@@ -30,6 +30,17 @@ const names = {
   speak: '口语', reply: '听后回答', swap: '看中文说', three: '连说三句',
   /** 一段长对话放完，可以做的三道选择题（/detail/5.L1） */
   detail: '听力题',
+  /**
+   * V19 的几样。vocab、sentences 是两页（/words、/lines）的名字，首页的入口、「我的」里的一行、标签页的标题都是它。
+   * 一个单词、一句话学到哪了，只有三种：没学过 unseen ／ 答过、还没掌握 learning ／ 已掌握 known（上面那个）。算不算掌握，照 src/memory 的 stateOf
+   */
+  vocab: '单词', sentences: '句子', unseen: '未学', learning: '学习中',
+  /** 口语里的第二样（换掉 three） */
+  topic: '聊一个话题',
+  /** 首页那一条点进去、「我的」里那一块 */
+  time: '练习时间',
+  /** 设置里的一块。没部署好（FLAGS.cloud 关着）不出 */
+  login: '登录和同步',
   wen: '文桑', askWen: '问 AI 文桑', talkWen: '和文桑聊',
 };
 
