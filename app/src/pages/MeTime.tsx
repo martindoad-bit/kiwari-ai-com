@@ -7,11 +7,11 @@ import type { Built } from '../progress';
 import type { Summary } from '../time';
 import { Link, Zh } from '../ui';
 import { picUrl } from '../world/atlas';
-import { columnsOf, lotOf, type Lot } from './MeKit';
+import { columnsOf, evenOf, KINDS, lotOf, type Lot } from './MeKit';
 
 /** 最高的柱子几像素 */
 const TALL = 58;
-const KINDS = ['hear', 'say', 'quiz'] as const, t = words.time;
+const t = words.time;
 /** 「1 小时 5 分钟」：数字大，别的小。「不到 1 分钟」不放大：一眼只看见 1，会当成练了 1 分钟 */
 const Big = ({ children }: { children: string }) => (/^\d/.test(children) ? <span className="mt-big">{children.split(/(\d+)/).filter((x) => x.trim()).map((x, i) => (/^\d/.test(x) ? <b key={i}>{x}</b> : <span key={i}>{x.trim()}</span>))}</span> : <span className="mt-few">{children}</span>);
 /** 一句里带着多久的：数字跟后面的单位不拆成两行 */
@@ -19,7 +19,7 @@ const Span = ({ children }: { children: string }) => <>{children.split(/(\d+ \S\
 
 /** 今天、这周。pic：头一回来，什么都没有的时候，上面放一张画 */
 export function TimeCard({ time, none, pic }: { time: Summary; /** 今天什么都没做 */ none: boolean; pic?: string }) {
-  const { today, week } = time, cols = columnsOf(week, dayNo(Date.now()));
+  const { today, week } = time, even = evenOf(today), cols = columnsOf(week, dayNo(Date.now()));
   return (
     <section className="box mt" aria-label={t.title}>
       {pic ? <img className="mt-pic" src={pic} alt="" onError={(e) => { e.currentTarget.hidden = true; }} /> : null}
@@ -28,7 +28,7 @@ export function TimeCard({ time, none, pic }: { time: Summary; /** 今天什么�
           <h2 className="mt-now"><span>{common.day.today}</span> <Big>{t.today(today.all)}</Big></h2>
           {today.all > 0 ? <>
             <div className="mt-bar" aria-hidden="true">{KINDS.map((k) => (today[k] > 0 ? <i key={k} className={k} style={{ flexGrow: today[k] }} /> : null))}</div>
-            <ul className="mt-what">{KINDS.map((k) => <li key={k}><span><i className={`mt-dot ${k}`} aria-hidden="true" />{t.what[k]}</span><b>{words.spent(today[k])}</b></li>)}</ul>
+            <ul className="mt-what">{KINDS.map((k) => <li key={k}><span><i className={`mt-dot ${k}`} aria-hidden="true" />{t.what[k]}</span><b>{words.spent(even[k])}</b></li>)}</ul>
           </> : null}
         </>}
         {week.some((d) => d.all > 0) ? (

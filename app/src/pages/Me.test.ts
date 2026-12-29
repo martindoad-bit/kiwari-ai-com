@@ -4,13 +4,14 @@ import { createElement, type ReactNode } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Cloud } from '../cloud';
-import { cloud, common, progress as words, records, settings, towns } from '../copy';
+import { cloud, common, progress as words, records, sentences, settings, towns } from '../copy';
 import { install } from '../copy/install';
 import type { Way } from '../install';
 import { dayNo } from '../engine/day';
 import type { Base, MemBox, TimeBox } from '../store';
 import { emptyLearn } from '../store/shape';
 import type { Learn } from '../types';
+import { unitName } from './ca-kit';
 import Me from './Me';
 import Settings from './Settings';
 
@@ -115,6 +116,13 @@ describe('练到哪了', () => {
     expect(html).toContain(`<li class="today" aria-label="${words.time.day(3, 1080)}">`); expect(html).toContain(`<li class="past" aria-label="${words.time.day(2, 720)}">`); expect(html.match(/<li class="later"/g)).toHaveLength(3);
     expect(t).toContain(words.time.total(1800)); expect(t).toContain(towns.fresh(towns.houses.tram.name)); expect(html).not.toContain('btn primary'); expect(html).not.toContain('s-second-');
     expect(t).toContain(words.known(0, 2000) + `${names.learning} 2`); expect(t).toContain(words.known(1, 118)); expect(t).toContain(names.vocab + words.today.words(1, 1)); expect(t).toContain(words.today.clips(1));
+  });
+  it('试用的头一天：9 分钟，三样 1、不到 1、8；听后回答了三句，「今天练了什么」里有口语', () => {
+    const c = (day = D) => ({ from: 'drill' as const, at: NOW, step: 1, due: day + 3, tried: [{ day, ok: true, how: 'self' as const, kind: 'say' as const, pace: 'normal' as const }] });
+    set.spent = spent({ [D]: { hear: 46.623, say: 32.735, quiz: 465.451 } }); set.mem = { ...NEW, items: { 'w:a': item() } }; set.learn = { ...fresh(), cards: { 'm:4.2-10/4': c(), 'm:5.2-04/7': c(), 'm:4.2-06/2': c(), 'm:1.4-02/2': c(D - 1) } };
+    const t = text(draw(Me)); expect(t).toContain(`${common.day.today} 9分钟`); expect(t).toContain(`${words.time.what.hear}1 分钟${words.time.what.say}不到 1 分钟${words.time.what.quiz}8 分钟`); expect(t).toContain(`${names.speak}${sentences.daily.each(3)}${unitName('4.2')}、${unitName('5.2')}`);
+    // 换上这一版的当天：上午说过，那时候还不记开口的时间。不说今天没练
+    set.spent = spent({}); set.mem = NEW; const old = text(draw(Me)); expect(old).not.toContain(words.today.none); expect(old).toContain(names.speak + sentences.daily.each(3));
   });
   it('今天没练、以前练过：不放头一回那张画，这周照样看得见；这周也没有，七根柱子不出', () => {
     set.spent = spent({ [D - 1]: { hear: 720 } }); set.learn = { ...used(), clips: {} }; const html = draw(Me); expect(text(html)).toContain(words.today.none); expect(html).not.toContain('s-second-'); expect(text(html)).toContain(words.time.week);

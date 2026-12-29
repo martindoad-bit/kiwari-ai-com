@@ -6,7 +6,7 @@
 import { useMemo } from 'react';
 import { ChevronRight } from 'lucide-react';
 import { common, records } from '../copy';
-import { heardClips } from '../engine';
+import { dayNo, heardClips } from '../engine';
 import { FLAGS } from '../flags';
 import { useCanSave } from '../offline';
 import { useProgress } from '../progress';
@@ -18,7 +18,7 @@ import { halfOf } from './half';
 import { knownIn, wonIn } from './known-in';
 import { useAskNames } from './known-names';
 import { Learned, TodayDid } from './MeDone';
-import { isFirst } from './MeKit';
+import { isFirst, saidOn } from './MeKit';
 import { TimeCard, TotalCard } from './MeTime';
 import './Me.css';
 
@@ -30,13 +30,13 @@ const FEW = 2;
 
 /** 练到哪了：四块 */
 function Look() {
-  const p = useProgress();
+  const p = useProgress(), learn = useLearn(), said = saidOn(learn, dayNo(Date.now())), none = p.today.none && !said.length;
   return (
     <div className="me-look">
-      <TimeCard time={p.time} none={p.today.none} pic={isFirst(p) ? season() : undefined} />
+      <TimeCard time={p.time} none={none} pic={none && isFirst(p) ? season() : undefined} />
       <TotalCard total={p.time.total.all} town={p.town} />
       <Learned p={p} />
-      <TodayDid p={p} />
+      <TodayDid p={p} said={said} />
     </div>
   );
 }

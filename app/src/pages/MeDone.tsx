@@ -46,8 +46,8 @@ function useTopicNames(ids: string[]) {
   useEffect(() => { let on = true; if (any) getTopics().then((xs) => { if (on) set(new Map(xs.map((x) => [x.id, x.title]))); }, () => {}); return () => { on = false; }; }, [any]);
   return names;
 }
-export function TodayDid({ p }: { p: Progress }) {
-  const topics = useTopicNames(p.today.topics), rows = rowsOf(p.today, p.time.today, { clip: (id) => unitName(homeOf(id)), topic: (id) => topics.get(id) });
+export function TodayDid({ p, said }: { p: Progress; /** 今天开口说过的几句 */ said: string[] }) {
+  const topics = useTopicNames(p.today.topics), rows = rowsOf(p.today, said, p.time.today, { clip: (id) => unitName(homeOf(id)), unit: unitName, topic: (id) => topics.get(id) });
   return rows.length ? (
     <section>
       <h2 className="ca-h2">{words.today.title}</h2>

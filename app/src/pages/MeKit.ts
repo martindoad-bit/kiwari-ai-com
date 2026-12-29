@@ -1,12 +1,27 @@
 /** 「我的」最上面几块要的数和行，从 useProgress() 给的里头挑。只挑、只排，不定规矩：什么算练、怎么算掌握，看 src/time、src/memory */
-import { common, progress as words } from '../copy';
+import { unitOf } from '../content';
+import { common, progress as words, sentences } from '../copy';
 import { place } from '../copy/place';
 import type { Built, Progress, Today } from '../progress';
 import { BUILD } from '../progress';
-import type { Summary } from '../time';
+import type { Spent, Summary } from '../time';
+import type { Learn } from '../types';
 import { TOWNS, type House, type Town } from '../world/atlas';
 
 const { names } = common;
+
+/** 今天的时间分三样，照这个先后摆 */
+export const KINDS = ['hear', 'say', 'quiz'] as const;
+type Kind = (typeof KINDS)[number];
+/**
+ * 三样各写几秒：交给 words.spent 写成字，几个分钟数加起来正好是总数写的那个。各舍各的零头，三样会比总数少一两分钟；少几分钟，就从零头最大的补起，一样补一分钟。
+ * 练过、没补到、又不满一分钟的，原样给，写出来是「不到 1 分钟」；没练的是 0。
+ * 图鉴、首页也写其中一样的时间，这个该住在【练习时间】，先放这儿
+ */
+export function evenOf(s: Spent): Record<Kind, number> {
+  const min = (secs: number) => Math.floor(secs / 60), short = min(s.all) - KINDS.reduce((n, k) => n + min(s[k]), 0), up = [...KINDS].sort((a, b) => (s[b] % 60) - (s[a] % 60)).slice(0, Math.max(0, short)), of = (k: Kind) => (up.includes(k) ? (min(s[k]) + 1) * 60 : s[k]);
+  return { hear: of('hear'), say: of('say'), quiz: of('quiz') };
+}
 
 /** 一根柱子多高（0 到 1）：跟这周最多的那天比。最多的也不到十分钟，就跟十分钟比，练了一分钟不会顶满 */
 const LEAST = 600;
@@ -32,15 +47,23 @@ export function lotOf(t: Built): Lot | null {
 export interface Row { k: string; name: string; /** 右边 */ did: string; /** 名字下面的小字：哪几样 */ sub?: string }
 /** 名字下面写几样 */
 const FEW = 3;
-/** 今天练了什么，一样一行，是 0 的不出。对话写是哪几件事（结账、问路），不写短名：短名里带逗号，连起来分不开。名字由外面给，没读到的是空的 */
-export function rowsOf(t: Today, time: Summary['today'], nameOf: { clip(id: string): string | undefined; topic(id: string): string | undefined }): Row[] {
+/**
+ * 今天自己开口说过的几句，说出来没有都算，一句说几遍算一句：听后回答、「你可以说」里的练一练，记的是同一种，分不出是哪边的，所以那一行写「口语」。
+ * 换你说是三个里选（pick），在心里说的不记，都不在里面。这个该是【进度】的 Today 给，先放这儿
+ */
+export const saidOn = (learn: Pick<Learn, 'cards'>, day: number): string[] => Object.entries(learn.cards).filter(([, c]) => c.tried.some((x) => x.day === day && x.how === 'self' && x.kind === 'say')).map(([key]) => key.slice(2));
+/** 今天练了什么，一样一行，是 0 的不出。said：saidOn 给的。对话、口语写是哪几件事（结账、问路），不写短名：短名里带逗号，连起来分不开。名字由外面给，没读到的是空的 */
+export function rowsOf(t: Today, said: string[], time: Summary['today'], nameOf: { clip(id: string): string | undefined; unit(id: string): string | undefined; topic(id: string): string | undefined }): Row[] {
   const some = (ids: string[], f: (id: string) => string | undefined) => [...new Set(ids.map(f).filter((x): x is string => !!x))].slice(0, FEW).join('、'), w = words.today;
-  const rows: Row[] = [
+  const even = evenOf(time), rows: Row[] = [
     { k: 'words', name: names.vocab, did: w.words(t.words.fresh, t.words.again) },
     { k: 'lines', name: names.sentences, did: w.lines(t.lines.fresh, t.lines.again) },
     { k: 'clips', name: place.clips, did: t.clips.length ? w.clips(t.clips.length) : '', sub: some(t.clips, nameOf.clip) },
+    // 几个：跟上面句子那行一个写法。文案给了这一行自己的字，就换过来
+    { k: 'say', name: names.speak, did: said.length ? sentences.daily.each(said.length) : '', sub: some(said.map(unitOf), nameOf.unit) },
     { k: 'topics', name: names.topic, did: some(t.topics, nameOf.topic) },
   ].filter((r) => r.did);
-  // 练一练、听后回答、和文桑聊只记了时间，上面一行都没有：写练了多久，不能空着，也不能说今天没练
-  return rows.length ? rows : (['hear', 'say', 'quiz'] as const).filter((k) => time[k] > 0).map((k) => ({ k, name: words.time.what[k], did: words.spent(time[k]) }));
+  // 练一练只记了时间，上面一行都没有：写练了多久，不能空着，也不能说今天没练。跟读、和文桑聊、聊到一半的话题也只有时间：开过口，上面又没有口语的，补一行
+  const bare = (k: Kind) => !rows.length || (k === 'say' && !said.length && !t.topics.length);
+  return [...rows, ...KINDS.filter((k) => time[k] > 0 && bare(k)).map((k) => ({ k, name: words.time.what[k], did: words.spent(even[k]) }))];
 }
