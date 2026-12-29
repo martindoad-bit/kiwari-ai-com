@@ -1,0 +1,64 @@
+/* 页·单词。颜色、按钮、卡片都用 ui/base.css 的，这里只有它们没有的。答题的样子在 quiz/quiz.css；学新词那张卡、那四个选项照它的样子写，两处摆在一起看不出换了页 */
+.vc-page .ca-top{margin-bottom:14px}
+.vc-top{display:flex;align-items:center;gap:10px;margin-bottom:14px} .vc-top .ca-top{flex:1;min-width:0;margin:0}
+.vc-h2{margin:0 4px 9px;font-size:calc(17px*min(var(--fz),1.24));font-weight:700;line-height:1.4} .vc-h2.big{margin-top:24px;font-size:calc(19px*min(var(--fz),1.2))} .vc-h2 small{margin-left:10px;font-size:calc(14px*var(--fz));font-weight:400;color:var(--muted);white-space:nowrap}
+.vc-tag{flex:none;padding:1px 9px;border-radius:9px;background:var(--soft);color:var(--muted);font-style:normal;font-size:calc(14px*min(var(--fz),1.2));font-weight:700;line-height:1.6;white-space:nowrap} .vc-tag[data-state=mastered]{background:var(--light);color:var(--accent-press)} .vc-tag.book[data-state=learning]{background:var(--accent);color:var(--cream)}
+/* 一条：底是一共，浅绿是学过的，深绿是掌握了的 */
+.vc-bar{position:relative;display:block;height:8px;border-radius:4px;background:var(--line);overflow:hidden} .vc-bar i,.vc-bar b{position:absolute;inset:0 auto 0 0;background:#a9cb8c} .vc-bar b{background:var(--accent)}
+.vc-horn{flex:none;display:grid;place-items:center;width:44px;height:44px;border-radius:50%;color:var(--accent)} .on>.vc-horn,.vc-horn.on{background:var(--accent);color:var(--cream)}
+
+/* ---------- 单词 ---------- */
+/* 今天 */
+.vc-today{display:flex;flex-direction:column;gap:12px;padding:14px 16px 10px} .vc-now{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:12px;margin-left:-4px}
+.vc-now small{display:block;font-size:calc(14px*var(--fz));font-weight:700;line-height:1.4;color:var(--accent)} .vc-now h2{font-size:calc(21px*min(var(--fz),1.2));font-weight:700;line-height:1.35} .vc-now p{margin-top:2px;font-size:calc(15px*var(--fz));line-height:1.45;color:var(--muted)}
+.vc-none{text-align:center;font-size:calc(15px*var(--fz));line-height:1.45;color:var(--muted)} .vc-today>.vc-none{margin-top:2px}
+.vc-link,.vc-links button{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:44px;padding:0 12px;font-size:calc(15px*min(var(--fz),1.24));font-weight:700;color:var(--accent)} .vc-link{align-self:center;margin-top:-4px} .vc-today:not(:has(.vc-link)){padding-bottom:18px}
+/* 学到哪了 */
+.vc-far{margin-top:18px} .vc-far .li{border-top:1.5px dashed var(--dash)}
+.vc-sum{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:9px 10px;width:100%;padding:13px 14px 15px 16px;text-align:left} .vc-sum>svg{color:var(--muted)} .vc-sum .vc-bar{grid-column:1/-1;height:10px;border-radius:5px}
+.vc-nums{display:flex;flex-wrap:wrap;gap:3px 18px} .vc-nums>span{display:inline-flex;align-items:center;gap:7px;font-size:calc(15.5px*var(--fz));font-weight:700;line-height:1.45;white-space:nowrap} .vc-nums i{width:11px;height:11px;border-radius:3px;background:#a9cb8c} .vc-nums i[data-state=mastered]{background:var(--accent)}
+.vc-about{grid-column:1/-1;font-size:calc(15px*var(--fz));line-height:1.6;color:var(--muted);animation:fade .16s}
+/* 词书 */
+.vc-books+.vc-books{margin-top:18px} .vc-book{min-height:78px;padding:10px 14px 13px 16px} .vc-book small{display:block} .vc-book .vc-bar{margin-top:5px;height:6px} .vc-book.on{background:#fbefc9} .vc-book>svg{flex:none;color:var(--muted)} .vc-book .vc-line{font-weight:400}
+.vc-daily{display:flex;flex-direction:column;gap:14px;padding:4px 0 8px} .vc-daily .seg>button{padding:0 1px} .vc-daily p{text-align:center;font-size:calc(15px*var(--fz));line-height:1.5;color:var(--muted)}
+
+/* ---------- 一本 ---------- */
+.vc-head{display:flex;flex-direction:column;gap:10px;padding:14px 16px 18px} .vc-head .btn{margin-top:6px} .vc-line{display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:calc(16px*var(--fz));font-weight:700}
+.vc-tabs{margin:20px 0 4px} .vc-tabs .seg>button{min-height:50px} .vc-tabs small{display:block;font-size:14px;font-weight:400;line-height:1.25} .vc-set{margin-top:20px} .vc-set:last-child{margin-bottom:8px}
+.vc-li{display:flex;align-items:center;border-top:1.5px dashed var(--dash)} .vc-li:first-child{border-top:0} .vc-li.on{background:#fbefc9} .vc-li.off .grow{opacity:.5}
+.vc-lhorn{flex:none;display:grid;place-items:center;width:52px;min-height:58px} .vc-lhorn .vc-horn{width:38px;height:38px} .vc-li.on .vc-lhorn .vc-horn{background:var(--accent);color:var(--cream)}
+.vc-lopen{flex:1;min-width:0;display:flex;align-items:center;gap:8px;min-height:60px;padding:6px 10px 7px 0;text-align:left} .vc-lopen .grow{flex:1;min-width:0;overflow-wrap:anywhere} .vc-lopen .ja{font-size:calc(18px*min(var(--fz),1.24));line-height:1.5;font-weight:600} .vc-lopen .ja.rb{line-height:1.8} .vc-lopen small{display:block;font-size:calc(15px*var(--fz));line-height:1.45;color:var(--muted)} .vc-lopen>svg{flex:none;color:var(--muted)}
+.vc-sheet{display:flex;flex-direction:column;gap:16px;padding:2px 0 6px} .vc-sheet .box{box-shadow:none}
+.vc-clip{display:flex;align-items:center;gap:7px;width:100%;min-height:48px;padding:0 14px;border-top:1.5px dashed var(--dash);font-size:calc(15px*min(var(--fz),1.24));font-weight:700;color:var(--accent)} .vc-clip svg:last-child{margin-left:auto;color:var(--muted)}
+.vc-when{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;margin:0 4px;font-size:calc(15px*var(--fz))} .vc-when .btn{margin-left:auto}
+
+/* ---------- 一个词 ---------- */
+.vc-face{display:flex;flex-direction:column} .in>.vc-face{flex:1 0 auto;animation:fade .14s}
+.vc-word{position:relative;flex:1;display:flex;flex-direction:column;justify-content:center;align-items:flex-start;padding:16px 76px 16px 20px} .vc-word .ja{font-size:min(34px*min(var(--fz),1.2),9vw);line-height:1.35;font-weight:700;overflow-wrap:anywhere} .vc-word .read{font-size:calc(17px*var(--fz));line-height:1.5;color:var(--muted)} .vc-word .mean{margin-top:4px;font-size:calc(19px*var(--fz));line-height:1.45;font-weight:700}
+.vc-note{padding:10px 20px;border-top:1.5px dashed var(--dash);font-size:calc(15px*var(--fz));line-height:1.6;color:var(--muted)}
+.vc-word small,.vc-tx small,.vc-cue small{display:block;font-size:calc(14px*var(--fz));line-height:1.45;color:var(--muted)}
+.vc-word>.vc-horn{position:absolute;right:14px;top:50%;margin-top:-26px;width:52px;height:52px;background:var(--light)} .vc-word>.vc-horn.on{background:var(--accent)}
+.vc-row{display:flex;align-items:center;gap:4px;min-height:62px;padding:8px 14px 10px 10px;border-top:1.5px dashed var(--dash)} .vc-row[role=button]{cursor:pointer;-webkit-tap-highlight-color:transparent;touch-action:manipulation} .vc-row:not([role=button]){padding-left:20px} .vc-row:focus-visible{outline-offset:-3px} .vc-row.on{background:#fbefc9}
+.vc-tx{flex:1;min-width:0;overflow-wrap:anywhere} .vc-tx .ja{display:block;font-size:calc(18px*var(--fz));line-height:1.5;font-weight:600} .vc-tx .ja.rb{line-height:1.8} .vc-tx .zh{display:block;font-size:calc(15px*var(--fz));line-height:1.45;color:var(--muted)}
+.vc-mute{display:flex;align-items:flex-start;gap:9px;padding:9px 13px;border-radius:14px;background:var(--soft);font-size:calc(14px*var(--fz));line-height:1.55;text-align:left} .vc-mute svg{flex:none;margin-top:2px;color:var(--muted)}
+
+/* ---------- 学新词 ---------- */
+.vc-task{display:contents}
+.vc-foot{display:flex;flex-direction:column;gap:9px} .vc-foot .btn.big{min-height:56px;padding:0 10px;font-size:18px} .vc-foot .btn:focus:not(:focus-visible){outline:0} .vc-ask{text-align:center;font-size:calc(17px*min(var(--fz),1.2));font-weight:700;line-height:1.4}
+/* 先听：字盖着 */
+.vc-cue{flex:1 0 auto;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:16px 18px;text-align:center} .vc-cue.small{min-height:128px} .vc-cue .ja{font-size:min(36px*min(var(--fz),1.2),10vw);line-height:1.35;font-weight:700;overflow-wrap:anywhere} .vc-cue .read{margin-top:-10px;font-size:calc(18px*var(--fz));color:var(--muted)} .vc-cue .zh{font-size:calc(26px*min(var(--fz),1.2));line-height:1.45;font-weight:700}
+.vc-say{display:flex;align-items:center;gap:8px;min-width:210px;max-width:100%;min-height:64px;padding:6px 20px 6px 8px;border:2px solid var(--wood);border-radius:32px;background:var(--cream);box-shadow:var(--up)} .vc-say:active{transform:translateY(2.5px);box-shadow:var(--down)} .vc-say.on{border-color:var(--accent)}
+.vc-links{display:flex;flex-wrap:wrap;justify-content:center;gap:0 6px}
+/* 当场考一题 */
+.vc-q{margin:0 4px;font-size:calc(18px*min(var(--fz),1.24));font-weight:700;line-height:1.4} .vc-q small{display:block;font-size:calc(14px*var(--fz));font-weight:400;color:var(--muted)}
+.vc-opts{flex:none;display:flex;flex-direction:column;gap:11px} .vc-opt{width:100%;min-height:58px;padding:7px 16px;justify-content:space-between;text-align:left;font-size:calc(18px*min(var(--fz),1.24))} .vc-opt>span{min-width:0;overflow-wrap:anywhere}
+.vc-opt:disabled{background:var(--cream);border-color:var(--pen);color:var(--ink);box-shadow:var(--up)} .vc-opt[data-mark=rest]{opacity:.45} .vc-opt[data-mark=right]:disabled{background:var(--light);border-color:var(--accent);color:var(--accent-press)} .vc-opt[data-mark=wrong]:disabled{background:var(--warm-soft);border-color:var(--warm);color:var(--warm)}
+.vc-opt>svg{width:26px;height:26px;padding:4px;border-radius:8px;stroke-width:4;color:var(--cream);background:var(--accent)} .vc-opt[data-mark=wrong]>svg{background:var(--warm)}
+.vc-res{display:flex;flex-wrap:wrap;align-items:center;gap:0 10px;min-height:32px;margin:0 4px;font-size:calc(18px*min(var(--fz),1.24));font-weight:700;line-height:1.4;color:var(--accent-press)} .vc-res.no{color:var(--warm)} .vc-res span{color:var(--ink);font-weight:600} .vc-res i{display:grid;place-items:center;width:26px;height:26px;border-radius:8px;background:var(--accent);color:var(--cream)} .vc-res.no i{background:var(--warm)} .vc-res i svg{width:18px;height:18px;stroke-width:4}
+@media(hover:hover){.vc-lopen:hover,.vc-sum:hover{background:#fbefd2}}
+
+/* 窄的、矮的、字大的：先保住要点的。装不下的时候，对没对提到最上面，不用往下卷 */
+html[data-size='2'] .vc-res{order:-1}
+@media(max-width:359px){.vc-now .pix{width:68px;height:68px} .vc-lhorn{width:46px} .vc-lopen>svg{display:none} .vc-word{padding-inline:15px 68px} .vc-note{padding-inline:15px}}
+@media(max-height:740px){.vc-res{order:-1} .vc-cue{gap:9px;padding-block:12px} .vc-cue .pix{width:84px;height:84px} .vc-cue.small{min-height:92px} .vc-opts{gap:9px} .vc-opt{min-height:52px;padding-block:4px}}
+@media(max-height:600px){.vc-cue .pix{width:60px;height:60px} .vc-cue.small{min-height:80px;padding-block:6px} .vc-opts{gap:7px} .vc-opt{min-height:46px} .vc-say{min-height:54px}}
