@@ -8,7 +8,7 @@ import { agree, agreed, AiError, talkHint, talkNext, talkReview, whyOf, type Eg,
 import { cutAt, talks, type Talk as Session } from '../ai/box';
 import { voiceOf, type Ja as JaText } from '../ai/ja';
 import { clipIdea, freeIdea } from '../ai/note';
-import { Badge, Fixes, graveAt, soberAt, Line, Oops, Signed, useAboveKeys, useEar, useGrow, Waiting, WenFace, type Ear } from '../ai/parts';
+import { Badge, Fixes, graveAt, soberAt, Line, Oops, Settle, Signed, useAboveKeys, useEar, useGrow, Waiting, WenFace, type Ear } from '../ai/parts';
 import { roleOf, spanOf, youFirst } from '../ai/role';
 import { hush, readyToSay, say, stopAll, useCanSay, useSaying } from '../audio';
 import { ai, common, talk, voice as words } from '../copy';
@@ -20,7 +20,6 @@ import { Clauses, cx } from '../steps/practice';
 import { getLearn, useLearn } from '../store';
 import type { Clip } from '../types';
 import { Btn, Failed, IconBtn, Ja, Loading, Pix, Task, Zh } from '../ui';
-import { Settle } from '../ui/settle';
 import { useClip } from '../useContent';
 import { ScenePic } from '../world';
 import { homeOf as partOf } from '../world/cast';

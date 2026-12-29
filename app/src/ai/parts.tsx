@@ -1,7 +1,7 @@
 /** 文桑的界面零件：头像、小牌、发出去之前说清、在等、没答上来、AI 写的一句日文；麦克风那一头（useEar） */
 import { Fragment, useEffect, useRef, useState, useSyncExternalStore, type ReactNode, type RefObject } from 'react';
 import { Square, Volume2 } from 'lucide-react';
-import { earOf, hush, playOne, say, stopAll, useCanSay, useDictation, usePlaying, useSaying, whyFailed, type Dictation } from '../audio';
+import { earOf, hush, playOne, rateNow, say, stopAll, useCanSay, useDictation, usePlaying, useSaying, whyFailed, type Dictation } from '../audio';
 import { canHear, hear, useCloud, type Why } from '../cloud';
 import { ai, common, voice } from '../copy';
 import { sceneNoOf } from '../engine';
@@ -11,6 +11,7 @@ import { grave as sober } from '../world';
 import { Btn, Ja, toast, Zh } from '../ui';
 import { KeepTool } from '../pages/ca-kit';
 import type { NewNote } from '../notes';
+import type { Clip, Line as LineOf } from '../types';
 import type { AiError } from './client';
 import { agree } from './consent';
 import { pieces, voiceOf, type Ja as JaText } from './ja';
@@ -36,8 +37,9 @@ export function Say({ j, className }: { j: Pick<JaText, 'ja' | 'read'>; classNam
   if (!can) return null;
   return <button type="button" className={cx('wen-say', on && 'on', className)} aria-label={(on ? common.stopHear : common.hear)(j.ja)} onClick={() => (on ? hush() : say(voiceOf(j as JaText), j.ja))}><span>{on ? <Square size={14} fill="currentColor" /> : <Volume2 size={19} />}</span></button>;
 }
-/** 对话里原来的录音 */
-export function Rec({ recording, ja, rate = 1 }: { recording: string; ja: string; rate?: number }) {
+/** 对话里原来的录音，照他拨的快慢 */
+export function Rec({ line: { recording, ja, isMe }, clip }: { line: Pick<LineOf, 'recording' | 'ja' | 'isMe'>; clip: Pick<Clip, 'pace'> | null }) {
+  const rate = rateNow(clip, isMe);
   const key = `wen:${recording}`, on = usePlaying() === key;
   const hear = () => { if (on) { stopAll(); return; } hush(); void playOne(recording, { key, rate }).then((ok) => { const why = whyFailed(); if (!ok && why) toast(why); }); };
   return <button type="button" className={cx('wen-say', on && 'on')} aria-label={(on ? common.stopHear : common.hear)(ja)} onClick={(e) => { e.stopPropagation(); hear(); }}><span>{on ? <Square size={14} fill="currentColor" /> : <Volume2 size={19} />}</span></button>;
@@ -149,6 +151,9 @@ export function useEar(words: { denied: string; failed: string }, longest?: numb
     start: () => { why.current = null; try { localStorage.setItem(TOLD[via], '1'); } catch { /* 下次再写一遍 */ } dict.start(); },
   };
 }
+
+/** 按钮原地换了意思，0.4 秒内不接点按（裁决 40）。两页的麦克风键都要，从这里拿 */
+export { Settle } from '../ui/settle';
 
 /** 离开页面、关掉弹层：别念了 */
 export const useHush = () => useEffect(() => () => hush(), []);

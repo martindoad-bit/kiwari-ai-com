@@ -4,7 +4,7 @@ import { ChevronDown, Eye, EyeOff, Headphones, LoaderCircle, Mic, Play, RotateCc
 import { agreed, AiError, tellCheck, whyOf, type Feedback, type Fix } from '../ai';
 import { again, tells, type Told } from '../ai/box';
 import { clipIdea } from '../ai/note';
-import { Badge, Consent, Fixes, soberAt, Line, Oops, Signed, useEar, useGrow, Waiting, WenFace } from '../ai/parts';
+import { Badge, Consent, Fixes, soberAt, Line, Oops, Settle, Signed, useEar, useGrow, Waiting, WenFace } from '../ai/parts';
 import { hush, playOne, stopAll, usePlaying, useRecorder, whyFailed } from '../audio';
 import { ai, common, tell, voice } from '../copy';
 import { dayNo, said } from '../engine';
@@ -18,7 +18,6 @@ import WordSheet, { type WordAsk } from '../study/WordSheet';
 import type { Clip } from '../types';
 import { Btn, Failed, IconBtn, Loading, Sheet, Task, toast, Zh } from '../ui';
 import { Keep } from '../ui/Keep';
-import { Settle } from '../ui/settle';
 import { useClip, useRefs, useWords } from '../useContent';
 import './Tell.css';
 

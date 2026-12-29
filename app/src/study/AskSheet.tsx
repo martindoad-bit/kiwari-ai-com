@@ -6,7 +6,6 @@ import { asked, ROWS, type Row } from '../ai/box';
 import { bare, flat } from '../ai/ja';
 import { clipIdea, freeIdea } from '../ai/note';
 import { Badge, Consent, cx, soberAt, Line, Oops, Prose, Rec, Say, Signed, useAboveKeys, useHush, Waiting, WenFace } from '../ai/parts';
-import { rateNow } from '../audio';
 import { ai } from '../copy';
 import { addNote, dropNote, editNote, inBook } from '../engine';
 import { lineNote, ownNote, type NewNote } from '../notes';
@@ -78,7 +77,7 @@ export default function AskSheet({ about, note, preset, onClose }: AskSheetProps
         <p className="ask-head"><WenFace grave={soberAt(clip?.id)} bare /><b>{ai.name}</b><Badge /></p>
         <div className="ask-log" ref={box}>
           <div className="ask-of">
-            {l ? (l.recording ? <Rec recording={l.recording} ja={l.ja} rate={rateNow(clip!.track ? clip : null, l.isMe)} /> : <Say j={{ ja: l.ja }} />) : <Say j={{ ja: about.text ?? '' }} />}
+            {l ? (l.recording ? <Rec line={l} clip={clip!.track ? clip! : null} /> : <Say j={{ ja: l.ja }} />) : <Say j={{ ja: about.text ?? '' }} />}
             <div>{l && who(l) ? <small>{who(l)}</small> : null}{l ? <Tap line={l} still kana={false} onPick={() => {}} on={at >= 0 ? { s: at, e: at + word!.ja.length } : null} /> : <span lang="ja">{about.text}</span>}</div>
           </div>
           <div className="ask-turns" aria-live="polite">
