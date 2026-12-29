@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { common, due as dueCopy, quiz, sentences as words } from '../copy';
+import { common, due as dueCopy, quiz, review, sentences as words } from '../copy';
 import { next } from '../memory';
 import type { Grade, Mem, MemBox } from '../store';
 import type { Unit } from '../types';
@@ -11,6 +11,7 @@ import { learned, news, shelves, type Own, type Phrases } from '.';
 import { answered, extraFor, extraOf, FEW, finish, leave, open, questions, restOf, resume, scopeOf, unseen, type Group } from './group';
 import { Far, Today } from './Home';
 import { MOST } from '../progress';
+import { setQuiet } from '../quiz';
 import { countOf, queue } from './parts';
 import { clipOf } from './Set';
 
@@ -110,6 +111,10 @@ describe('今天那张卡', () => {
     const a = show(some, { fresh: 5, old: 7, over: 14 }); expect(a.main).toBe(words.review(7)); expect(a.green).toBe(1); const at = [words.review(7), dueCopy.later(14), words.learn(5)].map((x) => a.text.indexOf(x)); expect(at[0]).toBeGreaterThan(0); expect(at).toEqual([...at].sort((x, y) => x - y));
     const b = show(some, { over: 34, later: 1 }); expect(b.green).toBe(0); for (const x of [dueCopy.next(1), dueCopy.laterOnly(34), words.review(20)]) expect(b.text).toContain(x);
     const c = show(some, { fresh: 5, over: 14 }).text; expect(c).toContain(dueCopy.laterOnly(14)); expect(c).not.toContain(words.none);
+  });
+  it('开了「不方便出声」，紧挨着那个键说一句：开口说对才算已掌握；没开的、没有那个键的不说', () => {
+    expect(show(some, { fresh: 5, old: 7 }).text).not.toContain(words.quiet); setQuiet(true);
+    try { expect(show(some, { fresh: 5, old: 7 }).text).toContain(review.loud + words.quiet); expect(show(some, { later: 3 }).text).not.toContain(words.quiet); } finally { setQuiet(false); }
   });
   it('200 句都学过了，不再给「再学」', () => { const { text } = show(full, { extra: 0, old: 5 }); expect(text).toContain(words.all(200)); expect(text).toContain(words.review(5)); expect(text).not.toContain('再学'); });
   it('学到哪了：两个数都写，一开始就是 0', () => { const { them, me } = shelves(box(), all), text = renderToStaticMarkup(createElement(Far, { them, me })).replace(/<[^>]*>/g, ''); expect(text).toContain(words.known(0, 200)); expect(text).toContain(common.study.seen(0, 200)); });

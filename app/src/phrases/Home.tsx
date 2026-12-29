@@ -64,6 +64,7 @@ export function Today({ later, groups, at, fresh, old, over, half, extra, onLear
       {!learning && (extra || half) ? <Btn wide onClick={() => onLearn(true)}>{extra ? words.extra(extra) : study.more}</Btn> : null}
       {!old && !over && any && learning ? <p className="sen-none">{words.none}</p> : null}
       {main ? <QuietBtn on={quiet} turn={turn} /> : null}
+      {main && quiet ? <p className="sen-none"><Zh>{words.quiet}</Zh></p> : null}
     </div>
   );
 }

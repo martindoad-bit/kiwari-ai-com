@@ -9,7 +9,7 @@
 /* 今天 */
 .sen-today{display:flex;flex-direction:column;gap:12px;padding:14px 16px 10px} .sen-now{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:12px;margin-left:-4px}
 .sen-now small{display:block;font-size:calc(14px*var(--fz));font-weight:700;line-height:1.4;color:var(--accent)} .sen-now h2{font-size:calc(21px*min(var(--fz),1.2));font-weight:700;line-height:1.35} .sen-now p{margin-top:2px;font-size:calc(15px*var(--fz));line-height:1.45;color:var(--muted)}
-.sen-none{margin-top:2px;text-align:center;font-size:calc(15px*var(--fz));line-height:1.45;color:var(--muted)} .sen-today>.qz-link{align-self:center;margin-top:-4px} .sen-today:not(:has(>.qz-link)){padding-bottom:18px}
+.sen-none{margin-top:2px;text-align:center;font-size:calc(15px*var(--fz));line-height:1.45;color:var(--muted)} .sen-today>.qz-link{align-self:center;margin-top:-4px} .sen-today:not(:has(>.qz-link)),.sen-today:has(>.qz-link+.sen-none){padding-bottom:18px} .sen-today>.qz-link+.sen-none{margin-top:-14px;text-wrap:balance}
 /* 他自己的句子里出不了题的几句 */
 .sen-cant{margin:14px 6px 0;font-size:calc(14px*var(--fz));line-height:1.55;color:var(--muted)}
 /* 学到哪了 */
