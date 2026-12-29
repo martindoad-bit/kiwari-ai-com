@@ -6,33 +6,34 @@ import { DAY, Person } from './kit.mjs';
 /** 这几件事从哪儿走：便利店（1）、结账（1.1）。都照地址找，不照字找 */
 const PLACE = 'a[href$="/scene/1"]', UNIT = 'a[href$="/unit/1.1"]';
 /** 播放页底下的绿键；最后一种放法「换你说」；首页大卡 */
-const NEXT = '.pl-dock .pl-main', MORE = '.pl-dock .btn.primary', ROLE = '.pl-dock [role=radio]:last-of-type', GO = '[data-main]';
+const NEXT = '.pl-dock .pl-main', MORE = '.pl-dock .btn.primary', ROLE = '.pl-dock [role=radio]:last-of-type';
+/** 首页听对话的那张大卡。头一天上面另有一张「先听几句」，也是绿的，所以照它写的字认 */
+const GO = /^(开始听|继续听)/;
 /** 最多听这么多段：五句小结没出来就算了 */
 const CLIPS = 12;
 
 /**
- * 复习卡四种样子。真去攒，要攒好几天，还不一定碰得上，所以在学习记录里放好昨天没过的几条，再打开复习一张张走；屏幕是产品自己画的。
- * 词不会排在头两张，也不会超过三成，所以四条一起放。key、card、note 照学习记录的写法（src/types.ts 的 Card、Note）
+ * 复习的题几种样子。真去攒，要攒好几天，所以在记录里放好今天到日子的单词、句子，和几条他自己收来的，再打开复习一道道走；屏幕是产品自己画的。
+ * 记得牢的（s 大）和刚学的，问法不一样，两头都放。格式照 src/store/mem.ts、types.ts 的 Card
  */
-const KEPT = [
-  { key: 'q:1.1-Q1', card: { from: 'lost', src: '1.1-01/0' }, tried: { kind: 'hear', at: '1.1-01/0' } },
-  { key: 'm:5.1-01/8', card: { from: 'lost' }, tried: { kind: 'hear' } },
-  { key: 'm:2.2-02/1', card: { from: 'drill' }, tried: { kind: 'say' } },
-  { key: 'n:w:信号', card: { from: 'keep' }, note: { id: 'w:信号', kind: 'word', ja: '信号', read: 'しんごう', zh: '红绿灯', from: { clip: '4.1-02', line: 1, ja: '郵便局？えっと……あの信号を左に曲がって。', zh: '邮局？嗯……在那个红绿灯左转。', recording: '' } } },
-];
-/** 在页面读学习记录以前放进去，只放一回。给旧版看的那两份拿掉，不然会合回来 */
+const WORDS = ['袋', '箸', '温める', 'レシート', 'カード', '現金', '要る', '弁当'], LINES = ['1-04', '1-01', '2-07', '1-02', '1-03', '2-01'];
+const OWN = { 'q:1.1-Q1': { from: 'lost', src: '1.1-01/0' }, 'm:5.1-01/8': { from: 'lost' }, 'm:2.2-02/1': { from: 'drill' } };
+/** 在页面读学习记录以前放进去，只放一回 */
 const KEEP = `(() => {
   try { if (!location.protocol.startsWith('http') || sessionStorage.getItem('猜')) return; sessionStorage.setItem('猜', '1'); } catch { return; }
-  const l = JSON.parse(localStorage.getItem('kiwari.17') ?? '{}'), was = Date.now() - 86400000, d = new Date(was - 4 * 3600000), day = Math.round(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 86400000); l.cards = {}; l.book = [];
-  for (const { key, card, tried, note } of ${JSON.stringify(KEPT)}) { l.cards[key] = { at: was, step: 0, due: day + 1, tried: tried ? [{ day, ok: false, how: 'self', pace: 'normal', ...tried }] : [], ...card }; if (note) l.book.push({ at: was, again: 0, ...note }); }
+  const was = Date.now() - 86400000, d = new Date(Date.now() - 4 * 3600000), day = Math.round(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 86400000), items = {};
+  ${JSON.stringify([...WORDS.map((w) => `w:${w}`), ...LINES.map((l) => `s:${l}`)])}.forEach((id, i) => { const s = [1, 3, 10, 30][i % 4]; items[id] = { s, d: 5, due: day, last: day - s, from: day - 40, n: 4, tries: (i === ${WORDS.length} ? [3, 2, 1] : [1]).map((x) => ({ day: day - s * x, g: 3, k: '' })) }; });
+  localStorage.setItem('kiwari.mem', JSON.stringify({ v: 1, got: { items, set: { words: 10, lines: 5 } } }));
+  const l = JSON.parse(localStorage.getItem('kiwari.17') ?? '{}'); l.cards = {};
+  for (const [key, card] of Object.entries(${JSON.stringify(OWN)})) l.cards[key] = { at: was, step: 0, due: day, tried: [], ...card };
   localStorage.setItem('kiwari.17', JSON.stringify(l)); localStorage.removeItem('kiwari.16'); localStorage.removeItem('kiwari.15');
 })()`;
-/** 现在是第几张、哪一种。都照结构认：三句里选的有选项；自己说的有个圈；词的那张，句子里亮着一截；底下一排两个键、又都不是的，是自己说听没听懂 */
+/** 现在这道是哪一种。照结构认：有拼的块 ／ 有三个自己判的键或者开口的圈 ／ 有选项（听的带喇叭，看的不带） */
 const cardNow = () => {
-  const all = [...document.querySelectorAll('.rg-path i')], at = all.findIndex((x) => x.matches('.here')), has = (sel) => !!document.querySelector(sel);
-  return { at, open: has('#rg-foot [data-main]'), kind: has('.rg .wk-opt') ? 'pick' : has('.rg-turn') ? 'say' : has('.rg-hl') ? 'word' : has('#rg-foot .pair') && !has('.wk-me') ? 'ear' : '' };
+  const has = (sel) => !!document.querySelector(sel);
+  return { card: has('.qz-card'), done: has('.qz-answer') || has('.qz-ask p.ok, .qz-ask p.no'), kind: has('.qz-pool') ? 'build' : has('.qz-turn') || has('.qz-three') ? 'say' : has('.qz-opt') ? (has('.qz-hear') ? 'ear' : 'read') : '' };
 };
-const CARD = { pick: '复习卡：听了，选意思', ear: '复习卡：听了，自己说懂没懂', say: '复习卡：看中文，自己说', word: '复习卡：一个词' };
+const CARD = { ear: '复习：听了，选一个', read: '复习：看着字，选一个', build: '复习：把一句话拼出来', say: '复习：看中文，自己说' };
 
 const ASK = { 键: '这个键点了会怎样', 题: '这道题在问什么', 选项: '这行字什么意思', 字: '这行字什么意思' };
 const esc = (s) => s.replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`), cell = (s) => s.replaceAll('|', '／'), two = (n) => String(n).padStart(2, '0');
@@ -74,7 +75,7 @@ export async function guess({ browser, url, server, out }) {
 
   // 听：头一题答对，下一题答错，再答到五句
   await step('一段放完问一句', async () => {
-    await at(''); if (!await press(GO, '首页的大卡')) return '首页没有大卡'; const got = new Set();
+    await at(''); if (!await me.tap(GO)) return '首页没有大卡'; const got = new Set();
     for (let n = 0; n < CLIPS; n++) {
       if (await reach(['ask'], 90) !== 'ask') { if (!await press(NEXT, '往下走')) return '等了九十秒没有题'; continue; }
       if (!got.has('ask')) { got.add('ask'); await me.wait(0.6); await take('放完一段，问的那道题'); }
@@ -97,15 +98,24 @@ export async function guess({ browser, url, server, out }) {
   await step('第二天的首页', async () => { await me.leave('睡觉'); await me.open({ later: DAY, word: '第二天' }); await me.wait(1.5); await take('首页，学过以后，第二天'); });
   await step('换你说，盖住', async () => { if (!knows) return '头一天没选对，第二天盖不住'; const no = await role(); if (no) return no; if (await reach(['cover'], 40) !== 'cover') return '没等到盖住的那一句'; await me.wait(0.8); await take('换你说，以前选对过，盖住了'); return ''; });
   await step('复习卡', async () => {
-    await at('#/review/go', { first: KEEP }); const got = new Set();
-    for (const end = Date.now() + 120000; Date.now() < end && got.size < 4;) {
-      const c = await me.page.evaluate(cardNow); if (c.at < 0) break;
-      if (!c.open && CARD[c.kind] && !got.has(c.kind)) { got.add(c.kind); await me.wait(0.8); await take(CARD[c.kind]); continue; }
-      // 过到下一张：有选项的选一个，别的按底下靠右的键
-      if (await me.quiz()) await me.answer('懂'); else await press('#rg-foot .btn:last-child', '底下的键');
+    await at('#/review', { first: KEEP }); await take('复习页，有要复习的', { long: true });
+    if (!await me.tap(/^开始复习$/)) return '没找到开始复习'; await me.wait(2);
+    const got = new Set();
+    for (const end = Date.now() + 240000; Date.now() < end;) {
+      const c = await me.page.evaluate(cardNow); if (!c.card) break;
+      if (c.done) {
+        if (!got.has('揭晓')) { got.add('揭晓'); await me.wait(0.6); await take('复习：答完揭晓'); }
+        await press('[data-main]', '继续'); await me.wait(1); continue;
+      }
+      if (CARD[c.kind] && !got.has(c.kind)) { got.add(c.kind); await me.wait(0.8); await take(CARD[c.kind]); }
+      // 过到下一道：能选的故意选错（揭晓才停得住），拼的点不知道，说的看答案、判说出来了
+      if (await me.quiz()) await me.answer('错');
+      else if (c.kind === 'build') await me.tap('不知道');
+      else if (!await me.tap(/^说出来了/, { quiet: true })) await press('[data-main]', '绿键');
       await me.wait(1.2);
     }
-    const no = Object.keys(CARD).filter((k) => !got.has(k)); return no.length ? `没碰上：${no.map((k) => CARD[k].slice(4)).join('、')}` : '';
+    if ((await me.page.evaluate(cardNow)).card === false) await take('复习：一组做完');
+    const no = Object.keys(CARD).filter((k) => !got.has(k)); return no.length ? `没碰上：${no.map((k) => CARD[k].slice(3)).join('、')}` : '';
   });
   await me.finish(); await draw.close();
 
@@ -126,6 +136,6 @@ const rowsIn = (screens) => { const met = new Map(); return screens.flatMap(({ n
 const sheet = (screens) => { const rows = rowsIn(screens); return ['# 猜', '', '只看图，不许看代码、说明、设计，也不许开「猜的人别看」那个文件夹。每一样三秒，说你第一眼的意思；说不准就写「不确定」。', '', '左半张是手机上的样子，先看它；右半张标了号，红的能点，蓝的是字。「3-2」是 3 号键上的第 2 行字。', '',
   ...screens.flatMap(({ no, down }) => [`## 第 ${no} 屏${down ? '（上一屏往下翻，只列新露出来的）' : ''}`, '', `![第 ${no} 屏](${two(no)}.png)`, '', '| 号 | 图上写的 | 问 | 你猜 |', '|---|---|---|---|', ...rows.filter((r) => r.screen === no).map((r) => `| ${r.no} | ${r.t} | ${r.skip ? '—' : r.ask} | ${r.skip} |`), ''])].join('\n'); };
 /** 对答案的人用 */
-const key = (screens, miss) => ['# 对照（猜的人别看）', '', '复习卡那几屏，是在学习记录里放好了几条再打开的，不是一天天攒出来的；别的都是照着按出来的。', '', ...(miss.length ? ['没截到、要留神的：', ...miss.map((x) => `- ${x}`), ''] : []),
+const key = (screens, miss) => ['# 对照（猜的人别看）', '', '复习那几屏，是在记录里放好了几条到日子的再打开的，不是一天天攒出来的；别的都是照着按出来的。', '', ...(miss.length ? ['没截到、要留神的：', ...miss.map((x) => `- ${x}`), ''] : []),
   ...screens.flatMap(({ no, title, items }) => [`- 第 ${no} 屏：${title}${items.some((x) => x.icon) ? `。图标：${items.filter((x) => x.icon).map((x) => `${x.no} ${x.say}`).join('，')}` : ''}`]), '',
   '| 第几屏 | 号 | 他猜的 | 其实是 | 归 |', '|---|---|---|---|---|', ''].join('\n');

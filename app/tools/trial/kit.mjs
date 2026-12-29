@@ -7,7 +7,7 @@ import { fileURLToPath } from 'node:url';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url)), APP = path.resolve(HERE, '../..');
 export const ROOT = path.resolve(APP, '..');
-const EYES = fs.readFileSync(path.join(HERE, 'eyes.js'), 'utf8'), sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const QUIZ = JSON.parse(fs.readFileSync(path.join(HERE, '../grade/quiz.json'), 'utf8')), EYES = fs.readFileSync(path.join(HERE, 'eyes.js'), 'utf8'), sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 export const MIN = 60, HOUR = 3600, DAY = 86400;
 
 /* ---------- 浏览器从哪来 ---------- */
@@ -27,7 +27,7 @@ export async function serve(dir) {
   const homes = [dir, ROOT, path.join(APP, 'site')], state = { down: false };
   if (!homes.some((h) => fs.existsSync(path.join(h, 'audio')))) console.log('！没找到录音（audio/）：下面看到的「没放出来」是这个原因，不是产品的毛病');
   if (!fs.existsSync(path.join(dir, 'sw.js'))) console.log('！这个目录里没有 sw.js：没网的时候关掉再开，一定是空白，不是产品的毛病。要试这个，得用正式出的包');
-  const find = (p) => { const rel = p === '/' ? 'index.html' : p.slice(1), own = path.join(dir, rel), borrow = /^\/(audio|art|content)\//.test(p); return (borrow ? homes.map((h) => path.join(h, rel)) : [own]).find((f) => fs.existsSync(f) && fs.statSync(f).isFile()); };
+  const find = (p) => { const at = state.dir ?? dir, rel = p === '/' ? 'index.html' : p.slice(1), own = path.join(at, rel), borrow = /^\/(audio|art|content)\//.test(p); return (borrow ? [at, ...homes.slice(1)].map((h) => path.join(h, rel)) : [own]).find((f) => fs.existsSync(f) && fs.statSync(f).isFile()); };
   const server = http.createServer((req, res) => {
     if (state.down) { req.socket.destroy(); return; }
     let p; try { p = decodeURIComponent(new URL(req.url, 'http://x').pathname); } catch { p = '/..'; }
@@ -59,7 +59,7 @@ export class Person {
     this.log = []; this.errors = new Map(); this.claims = new Map(); this.shots = 0; this.taps = 0; this.lost = 0; this.inClip = 0; this.inPage = 0; this.answers = [];
     /** 他的钟比真的快几秒 */
     this.shift = 0; this.t0 = 0; this.last = null; this.wait1 = null; this.clip = ''; this.still = 0; this.quietAt = 0; this.net = true;
-    this.lines = new Map(); this.tracks = new Map(); this.asks = new Map(); this.trail = Promise.resolve();
+    this.lines = new Map(); this.tracks = new Map(); this.asks = new Map(); this.facts = new Map(); this.heard = ''; this.tally = []; this.again = false; this.trail = Promise.resolve();
   }
   now() { return Math.round((Date.now() - this.t0) / 1000); }
   put(text, at = this.now()) { const row = `${String(at).padStart(4)}秒  ${text}`; this.log.push({ row, at: this.epoch * 1e6 + at }); }
@@ -70,13 +70,22 @@ export class Person {
   async start() {
     this.epoch = 0;
     this.ctx = await this.browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: this.sharp, isMobile: true, hasTouch: true, locale: 'zh-CN', timezoneId: 'Asia/Tokyo' });
+    // 起点那十句打在程序里，网页上读不到：从源码里拿，不然听懂了的人没法答
+    for (const q of QUIZ) this.lines.set(q.hear.recording, { ja: q.hear.ja, zh: q.hear.zh, q: [], right: q.opts.find((o) => o.right)?.zh });
     // 页面自己读到的内容，顺手记下来：老实答题的人靠它知道刚才那句录音在说什么
     this.ctx.on('response', (r) => { if (/\/content\/[^/]+\.json/.test(r.url()) && r.ok()) void r.json().then((x) => this.learnFrom(x), () => {}); });
   }
   learnFrom(x) {
     if (!x || typeof x !== 'object') return;
+    this.gather(x);
     for (const a of x.asks ?? []) { this.asks.set(a.id, a.intent); for (const v of a.variants ?? []) if (v.recording) this.lines.set(v.recording, { ja: v.ja, zh: v.zh, q: [a.id], yes: v.yes, reply: v.reply?.ja }); for (const r of [...a.replies ?? [], ...(a.variants ?? []).map((v) => v.reply)]) if (r?.recording && !this.lines.has(r.recording)) this.lines.set(r.recording, { ja: r.ja, zh: r.zh, q: [] }); }
-    for (const c of x.clips ?? (x.lines ? [x] : [])) { for (const l of c.lines ?? []) if (l.recording) { const old = this.lines.get(l.recording); this.lines.set(l.recording, { ja: l.ja, zh: l.zh, ...old, q: [...new Set([...(old?.q ?? []), ...[l.q ?? []].flat()])], me: l.isMe }); } if (c.track) this.tracks.set(c.track.path, c); }
+    for (const c of x.clips ?? (Array.isArray(x.lines) ? [x] : [])) { if (!Array.isArray(c.lines ?? [])) continue; for (const l of c.lines ?? []) if (l.recording) { const old = this.lines.get(l.recording); this.lines.set(l.recording, { ja: l.ja, zh: l.zh, ...old, q: [...new Set([...(old?.q ?? []), ...[l.q ?? []].flat()])], me: l.isMe }); } if (c.track) this.tracks.set(c.track.path, c); }
+  }
+  /** 内容里凡是「一句日文配一句中文」的都记下：单词、句子那些题靠它答 */
+  gather(x) {
+    if (!x || typeof x !== 'object') return;
+    if (typeof x.ja === 'string' && typeof x.zh === 'string') this.facts.set(`${x.ja}/${x.zh}`, { ja: x.ja, zh: x.zh, kana: x.kana ?? '', recording: x.recording ?? '' });
+    for (const v of Object.values(x)) this.gather(v);
   }
   /** 打开。later：离上回关掉过了多久（秒）；word：时间线上写什么；at：直接打开哪一页（'#/review'）；first：页面读记录以前先跑的一段（猜一遍用） */
   async open({ later = 0, word, at = '', first } = {}) {
@@ -96,15 +105,49 @@ export class Person {
   }
   /** 走了：回桌面、关掉。跟真的一样，先离开这一页，再关 */
   async leave(why = '走了，关掉') {
-    await this.shot('走的时候'); this.kept = await this.record(); this.put(`按：${why}`); this.watching = false; await this.loop;
+    await this.shot('走的时候'); this.kept = await this.record(); this.keptMem = await this.mem(); this.put(`按：${why}`); this.watching = false; await this.loop;
     await this.page.goto('about:blank').catch(() => {}); await this.page.close().catch(() => {}); this.page = null;
   }
   async online(on) { this.net = on; if (this.server) this.server.state.down = !on; await this.ctx.setOffline(!on); this.put(on ? '——网回来了——' : '——没网了——'); }
   async finish() {
-    if (this.page) { await this.wait(1); await this.shot('最后'); this.kept = await this.record() ?? this.kept; this.watching = false; await this.loop; }
+    if (this.page) { await this.wait(1); await this.shot('最后'); this.kept = await this.record() ?? this.kept; this.keptMem = await this.mem() ?? this.keptMem; this.watching = false; await this.loop; }
     await this.ctx?.close().catch(() => {}); if (this.server) this.server.state.down = false;
   }
   fault(x) { const k = this.net || !/^读不到/.test(x) ? x : '没网的时候有东西读不到。这是当然的，要看的是屏幕上说清楚了没有'; if (!this.errors.has(k)) this.put(`！${k}`); this.errors.set(k, (this.errors.get(k) ?? 0) + 1); }
+
+  /** 屏幕上的题面和刚放的那句，对上内容里哪一条；选项里跟那一条对得上的就是它。只有一个对得上才算 */
+  face() { return same(this.last?.lines.filter((l) => !l.btn).map((l) => l.t).join('') ?? ''); }
+  known(opts = []) {
+    const face = this.face(), shown = opts.map(same), lines = new Set(this.last?.lines.filter((l) => !l.btn).map((l) => same(l.t)));
+    return [...this.facts.values()].filter((e) => (e.recording && e.recording === this.heard) || [e.zh, e.ja, e.kana].map(same).some((t) => t && !shown.includes(t) && (lines.has(t) || (t.length > 1 && face.includes(t)))));
+  }
+  byFact(opts, stem) {
+    const xs = opts.map(same), known = this.known(opts), hit = new Set(), heard = known.filter((e) => e.recording && e.recording === this.heard);
+    // 听着的题，认刚放的那一句；看着的题，认屏幕上写着的
+    for (const e of heard.length ? heard : known) xs.forEach((o, i) => { if ([e.zh, e.ja, e.kana].some((t) => same(t) === o)) hit.add(i); });
+    // 挖空的：哪一块填进去，跟内容里那一句一样
+    const gap = (this.last?.lines.map((l) => l.t).join('\n') ?? '').split('\n').find((t) => t.includes('＿＿'));
+    if (gap) for (const e of this.facts.values()) xs.forEach((o, i) => { const full = gap.replace('＿＿', opts[i]).replace(/\s/g, ''); if (same(full) === same(e.ja) || same(full) === same(e.kana)) hit.add(i); });
+    return hit.size === 1 ? [...hit][0] : -1;
+  }
+  /** 眼前的拼句题：{ tiles 下面那几块 }。没有是 null */
+  build() { return this.eyes('build'); }
+  /** 拼：'懂' 照内容里那一句拼；拼不出、'乱'：前两三块随便放上去。拼完按对答案 */
+  async assemble(how) {
+    const b = await this.build(); if (!b) return false;
+    let order = null;
+    if (how === '懂') for (const e of this.known()) {
+      const tiles = b.tiles.map(same), go = (left, used) => { if (!left) return used; for (let i = 0; i < tiles.length; i++) if (tiles[i] && !used.includes(i) && left.startsWith(tiles[i])) { const r = go(left.slice(tiles[i].length), [...used, i]); if (r) return r; } return null; };
+      order = go(same(e.ja), []); if (order?.length > 1) break; order = null;
+    }
+    this.think(`拼句：${b.tiles.join('／')}。${order ? '会拼' : '拼不出，随便放两块'}`);
+    for (const i of order ?? [0, 1]) await this.tap({ sel: `.qz-pool .qz-tile:nth-child(${i + 1})`, say: b.tiles[i] });
+    await this.wait(0.5); await this.tap(/^对答案$/) || await this.tap('不知道'); await this.wait(0.8); return true;
+  }
+  text() { return this.eyes('text'); }
+  store() { return this.eyes('store'); }
+  /** 单词、句子的记录：自己一个键，外面包着一层 */
+  async mem() { return (await this.store())?.['kiwari.mem']?.got; }
 
   /* ----- 看 ----- */
   async eyes(name, arg) { for (let i = 0; i < 3 && this.page; i++) { try { return await this.page.evaluate(([n, a]) => window.__eyes?.[n](a) ?? null, [name, arg]); } catch { await sleep(150); } } return null; }
@@ -128,20 +171,22 @@ export class Person {
     const fresh = add.filter((l) => !/^第 \d+ 句|^(听|收藏)：/.test(l.t) && (!this.met.has(l.t) || !l.btn || (l.green && !l.icon) || claimIn(l))); for (const l of s.lines) this.met.add(l.t);
     const left = gone.filter((l) => !l.btn), few = [...new Set(left.map(show))];
     if (moved) this.put(`${s.hash}  屏幕上：${uniq(s.lines.filter((l) => !/^第 \d+ 句|^(听|收藏)：/.test(l.t)))}`, at); else if (fresh.length) this.put(`＋${uniq(fresh)}`, at); else if (few.length) this.put(`－${few.slice(0, 3).join('｜')}${few.length > 3 ? `……${few.length} 样` : ''}`, at);
+    // 判对判错那一行：答对的一秒多就翻过去了，只能在这里当场记
+    for (const l of add) if (!l.btn && /^(没答对|答对了(，还不熟)?)$/.test(l.t)) this.tally.push({ where: s.hash, again: !!this.again, ok: l.t !== '没答对' });
     const said = add.filter(claimIn); if (said.length) await this.weigh([...new Set(said.map((l) => l.t))], at, s);
     if (moved && old) await this.shot(s.hash.replace(/^#\//, '') || '首页');
     if (this.big && moved) for (const x of await this.eyes('tight') ?? []) this.put(`挤：${x}`, at);
   }
   /** 产品下了判断、劝了他：到这时他做过什么 */
   async weigh(said, at, s) {
-    const r = summary(await this.record()), listening = s.hash.startsWith('#/play') && this.clip, none = listening && !this.inClip && !r.answers.length, did = (n) => (n ? `按过 ${n} 下` : '一下都没碰');
+    const r = summary(await this.record(), await this.mem()), listening = s.hash.startsWith('#/play') && this.clip, none = listening && !this.inClip && !r.answers.length, did = (n) => (n ? `按过 ${n} 下` : '一下都没碰');
     this.put(`☞ 它说「${said.map((x) => cut(x, 30)).join('」「')}」。到这时：听过 ${r.heard.length} 段，按过没听懂 ${this.lost} 次，答过 ${r.answers.length} 题${r.answers.length ? `（对 ${r.answers.filter((a) => a.ok).length}）` : ''}；${listening ? `这一段（${this.clip}）里${did(this.inClip)}` : `这一页上${did(this.inPage)}`}`, at);
     for (const x of said) { const c = this.claims.get(x) ?? { n: 0, none: 0 }; c.n++; if (none) c.none++; this.claims.set(x, c); if (c.n <= 2) await this.shot(`它说${x}`); }
   }
   /** 听见什么。整段的一段记一次，单句的一句记一次 */
   hear(x) {
     const had = this.sound; if (!x) { if (had && !this.quietAt) this.quietAt = Date.now(); if (had && Date.now() - this.quietAt > 2500) { this.put('♪ 停了', Math.round((this.quietAt - this.t0) / 1000)); this.sound = null; } return; }
-    this.quietAt = 0; const c = this.tracks.get(x.url), slow = x.rate < 0.85 ? '，慢放' : '';
+    this.quietAt = 0; this.heard = x.url; const c = this.tracks.get(x.url), slow = x.rate < 0.85 ? '，慢放' : '';
     this.ear = c ? { ...c.lines[Math.max(0, c.track.starts.findLastIndex((t) => t <= x.at + 0.05))] } : this.lines.get(x.url); if (c) this.ear = { ...this.lines.get(this.ear.recording), ...this.ear, q: [this.ear.q ?? []].flat() };
     // 同一段里往回跳了：把刚才的一句又放了一遍
     const k = `${x.url}${slow}`, back = had === k && c && x.at < this.pos - 1; this.pos = x.at; if (back) this.put(`♪ 倒回第 ${c.track.starts.findLastIndex((t) => t <= x.at + 0.05) + 1} 句`); if (had === k) return; this.sound = k;
@@ -182,7 +227,9 @@ export class Person {
     const xs = opts.map(same), only = (f) => { const hit = xs.flatMap((o, i) => (f(o) ? [i] : [])); return hit.length === 1 ? hit[0] : -1; };
     // 给中文、选日语的（换你说、不出声）：哪一句的中文正写在屏幕上
     if (opts.length > 2 && opts.every((o) => /[\u3040-\u30ff]/.test(o))) { const seen = same(this.last?.lines.filter((l) => !l.btn).map((l) => l.t).join('') ?? ''), i = only((o) => [...this.lines.values()].some((l) => l.zh && same(l.ja) === o && same(l.zh).length > 1 && seen.includes(same(l.zh)))); if (i >= 0) return i; }
+    const f = this.byFact(opts, stem); if (f >= 0) return f;
     const x = this.ear; if (!x) return -1;
+    if (x.right) return only((o) => o === same(x.right));
     const intents = (x.q ?? []).map((q) => this.asks.get(q)).filter(Boolean).map(same), no = (s) => /不|没/.test(s), core = (s) => s.replace(/^(问你你?|告诉你)/, '');
     // 「你想要一个袋子，怎么回答？」：答「はい」等于「要」还是「不要」，跟他想的对一对。两个选项里有一个是はい，就是这种
     const yes = (o) => /はい|うん/.test(o); if (stem && x.yes && opts.length === 2 && opts.filter(yes).length === 1) return opts.findIndex((o) => yes(o) === (no(x.yes) === no(stem)));
@@ -193,19 +240,19 @@ export class Person {
 }
 
 /* ---------- 学习记录 ---------- */
-export function summary(r) {
-  const cards = Object.entries(r?.cards ?? {});
-  return { heard: Object.entries(r?.clips ?? {}).filter(([, c]) => c.heard > 0).map(([id, c]) => (c.heard > 1 ? `${id}×${c.heard}` : id)), cards: cards.filter(([, c]) => !c.off).map(([k, c]) => `${k}（${{ lost: '没听懂', drill: '练过', keep: '收藏' }[c.from] ?? c.from}，第 ${c.step} 关）`), answers: cards.flatMap(([k, c]) => (c.tried ?? []).map((t) => ({ k, ok: t.ok, how: t.how, kind: t.kind, at: t.at, day: t.day }))), known: Object.keys(r?.blooms ?? {}), stays: Object.entries(r?.stays ?? {}).map(([k, s]) => `${k} 停在 ${s.clip} 第 ${s.line + 1} 句`), level: { easy: '简单', hard: '稍难' }[r?.level] ?? '没拨过' };
+export function summary(r, mem) {
+  const cards = Object.entries(r?.cards ?? {}), items = Object.entries(mem?.items ?? {}), tried = items.flatMap(([k, m]) => (m.tries ?? []).map((t) => ({ k, ok: t.g > 1, kind: t.k, day: t.day })));
+  return { heard: Object.entries(r?.clips ?? {}).filter(([, c]) => c.heard > 0).map(([id, c]) => (c.heard > 1 ? `${id}×${c.heard}` : id)), cards: cards.filter(([, c]) => !c.off).map(([k, c]) => `${k}（${{ lost: '没听懂', drill: '练过', keep: '收藏' }[c.from] ?? c.from}，第 ${c.step} 关）`), answers: [...cards.flatMap(([k, c]) => (c.tried ?? []).map((t) => ({ k, ok: t.ok, how: t.how, kind: t.kind, at: t.at, day: t.day }))), ...tried], learnt: items.length, known: Object.keys(r?.blooms ?? {}), stays: Object.entries(r?.stays ?? {}).map(([k, s]) => `${k} 停在 ${s.clip} 第 ${s.line + 1} 句`), level: { easy: '简单', hard: '稍难' }[r?.level] ?? '没拨过' };
 }
 /** 连着按同一个键、什么也没变的，合成一行 */
 const folded = (rows) => { const out = []; for (const r of rows) { const t = r.replace(/^ *\d+秒 +/, ''), was = out.at(-1); if (was && was.t === t && t.startsWith('按：')) was.n++; else out.push({ r, t, n: 1 }); } return out.map((x) => (x.n > 1 ? `${x.r} ×${x.n}` : x.r)); };
 export function report(p, who) {
-  const r = summary(p.kept), some = (xs, n = 12) => (xs.length ? `${xs.slice(0, n).join('、')}${xs.length > n ? `……共 ${xs.length}` : ''}` : '没有'), ok = r.answers.filter((a) => a.ok).length;
+  const r = summary(p.kept, p.keptMem), some = (xs, n = 12) => (xs.length ? `${xs.slice(0, n).join('、')}${xs.length > n ? `……共 ${xs.length}` : ''}` : '没有'), ok = r.answers.filter((a) => a.ok).length;
   return [
     `# ${p.name}：${who}`, '', '记号：＋多出来的字　－没了的字　【】能按的　♪ 听见的　☞ 产品下了判断、劝了他，旁边是到这时他做过什么　！报错', '',
     ...folded(p.log.map((x, i) => ({ ...x, i })).sort((a, b) => a.at - b.at || a.i - b.i).map((x) => x.row)), '',
     '## 它替他下过的判断', ...(p.claims.size ? [...p.claims].map(([x, c]) => `- 「${cut(x, 40)}」${c.n} 次${c.none ? `，其中 ${c.none} 次：这一段他一下都没碰，一题都没答过` : ''}`) : ['- 没有']), '',
-    '## 走的时候存下的学习记录', ...(p.kept ? [`- 听过 ${r.heard.length} 段：${some(r.heard)}`, `- 复习里 ${r.cards.length} 张：${some(r.cards, 8)}`, `- 答过 ${r.answers.length} 次，对 ${ok}：${some(r.answers.map((a) => `${a.k}${a.kind ? `·${a.kind}` : ''} ${a.ok ? '对' : '没对'}`), 16)}`, `- 已掌握：${some(r.known)}；停在：${some(r.stays, 4)}；难度：${r.level}`] : ['- 读不到']), `- 他一共按了 ${p.taps} 下，其中「没听懂」${p.lost} 下；答题 ${p.answers.length} 道（${some([...new Set(p.answers.map((a) => a.how))].map((h) => `${h} ${p.answers.filter((a) => a.how === h).length}`))}）`, '',
+    '## 走的时候存下的学习记录', ...(p.kept ? [`- 听过 ${r.heard.length} 段：${some(r.heard)}`, `- 单词、句子记着 ${r.learnt} 样`, `- 复习里 ${r.cards.length} 张：${some(r.cards, 8)}`, `- 答过 ${r.answers.length} 次，对 ${ok}：${some(r.answers.map((a) => `${a.k}${a.kind ? `·${a.kind}` : ''} ${a.ok ? '对' : '没对'}`), 16)}`, `- 已掌握：${some(r.known)}；停在：${some(r.stays, 4)}；难度：${r.level}`] : ['- 读不到']), `- 他一共按了 ${p.taps} 下，其中「没听懂」${p.lost} 下；答题 ${p.answers.length} 道（${some([...new Set(p.answers.map((a) => a.how))].map((h) => `${h} ${p.answers.filter((a) => a.how === h).length}`))}）`, '',
     '## 报错', ...(p.errors.size ? [...p.errors].map(([x, n]) => `- ${x}${n > 1 ? ` ×${n}` : ''}`) : ['- 没有']), '',
   ].join('\n');
 }

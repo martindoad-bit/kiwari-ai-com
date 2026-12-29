@@ -118,5 +118,11 @@
     for (const k of Object.keys(localStorage)) { const m = /^kiwari\.(\d+)$/.exec(k); if (!m || Number(m[1]) <= n) continue; try { const x = JSON.parse(localStorage.getItem(k)); if (x && x.clips) { best = x; n = Number(m[1]); } } catch { /* 不是这一份 */ } }
     return best && { clips: best.clips, cards: best.cards ?? {}, blooms: best.blooms ?? {}, stays: best.stays ?? {}, level: best.prefs?.level, size: best.prefs?.size };
   };
-  window.__eyes = { look, find, quiz, stage, list, down, tight, record };
+  /** 拼句题下面那几块（还没放上去的也在里头） */
+  const build = () => { const all = [...document.querySelectorAll('.qz-pool .qz-tile')].filter(seen); return all.length ? { tiles: all.map(textOf) } : null; };
+  /** 整页的字（屏幕外面的也算），对账用 */
+  const text = () => (document.body?.innerText ?? '').replace(/\n{2,}/g, '\n');
+  /** 这个浏览器里存着的全部记录 */
+  const store = () => Object.fromEntries(Object.keys(localStorage).filter((k) => k.startsWith('kiwari')).map((k) => { const v = localStorage.getItem(k); try { return [k, JSON.parse(v)]; } catch { return [k, v]; } }));
+  window.__eyes = { look, find, quiz, stage, list, down, tight, record, build, text, store };
 })();
