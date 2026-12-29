@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from 'react';
+import { goesTo } from './moved';
 
 const get = () => location.hash.replace(/^#/, '') || '/';
 /** 现在在哪一页。画面里用 usePath；这个给晚一点才回来的事用：读完了，看人还在不在 */
@@ -30,8 +31,8 @@ export const go = (path: string) => {
 export const replace = (path: string) => { history.replaceState(bare(), '', '#' + path); dispatchEvent(new HashChangeEvent('hashchange')); };
 /** 返回上一页；直接打开的页面没有上一页，就去 fallback */
 export const back = (fallback = '/') => { if (depth() > 0) history.back(); else replace(fallback); };
-/** 去上面一层：上一页正好是它就返回（滚到原来的地方），不是就换成它 */
-export const up = (path: string) => { if (cameFrom()?.split('?')[0] === path) history.back(); else replace(path); };
+/** 去上面一层：上一页正好是它就返回（滚到原来的地方），不是就换成它。上一页是旧地址、现在就在它那儿的，也算：不然换过去了，再按一次返回还是这一页 */
+export const up = (path: string) => { const from = cameFrom(), was = from && (goesTo(from) ?? from); if (was?.split('?')[0] === path) history.back(); else replace(path); };
 /** 上一页是哪；直接打开的是 null */
 export const cameFrom = () => (depth() > 0 ? mark().from ?? null : null);
 

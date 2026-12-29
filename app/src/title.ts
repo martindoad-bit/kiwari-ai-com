@@ -1,27 +1,30 @@
-/** 浏览器标签页上写什么：跟着页面变，返回记录里也认得出来。文字在 copy/title.ts */
-import { common, title } from './copy';
-import { getCourse, getTopics } from './course';
+/** 浏览器标签页上写什么：跟着页面变，返回记录里也认得出来。哪个地址是哪一页听 moved.ts 的 pageOf；文字在 copy/ */
+import { common, grade, sentences, title, vocab } from './copy';
+import { getTopics } from './course';
 import { headOf } from './engine';
-import { FLAGS } from './flags';
+import { pageOf, type PageName } from './moved';
+import { getLines } from './phrases';
 import { here } from './router';
+import { getVocab } from './vocab';
 import { nameOf, signOf, whereOf } from './world/names';
 
 const { names } = common;
-const PAGES: Record<string, string> = { review: names.review, me: names.me, atlas: names.atlas, known: names.known, downloads: names.download, records: names.heard, settings: names.settings, basics: names.basics, speak: names.speak };
-/** 带开关（flags.ts）的页：关了网址进不去，标题也不写它的名字 */
-const shut = (page: string) => (page === 'atlas' && !FLAGS.atlas) || ((page === 'basics' || page === 'speak') && !FLAGS.basics);
+/** 名字定死的几页。图鉴只写「图鉴」：在页里左右滑到别的街，地址不变，写了街名会不对 */
+const NAMES: Partial<Record<PageName, string>> = {
+  play: names.listen, review: names.review, reviewGo: names.review, me: names.me, atlas: names.atlas, known: names.known, downloads: names.download, records: names.heard, settings: names.settings,
+  words: names.vocab, wordsLearn: vocab.run.learn, wordsGo: vocab.run.review, lines: names.sentences, linesLearn: sentences.run.learn, linesGo: sentences.run.review,
+  speak: names.speak, reply: names.reply, topic: names.topic, start: grade.start.title,
+};
 /** 后面跟着哪件事的几页 */
-const TOOLS: Record<string, string> = { ask: names.phrases, say: names.mine, drill: names.drill, try: names.drill, tell: names.retell, talk: names.talkWen };
-/** 课程和口语里头的几页 */
-const INNER: Record<string, string> = { 'basics/go': names.wordReview, 'speak/reply': names.reply, 'speak/swap': names.swap, 'speak/three': names.three };
-/** 哪一节、哪张词汇表、哪个话题：名字在课程的内容里，读的就是那一页自己也要读的那一份 */
+const TOOLS: Partial<Record<PageName, string>> = { ask: names.phrases, say: names.mine, drill: names.drill, try: names.drill, bank: names.drill, tell: names.retell, talk: names.talkWen };
+/** 哪本词书、哪一组句子、哪个话题：名字在内容里，读的就是那一页自己也要读的那一份 */
 const SHELVES = {
-  lesson: { name: names.basics, get: async () => (await getCourse()).head.lessons.map((x) => [x.id, x.title] as const) },
-  words: { name: names.wordList, get: async () => (await getCourse()).head.sets.map((x) => [x.id, x.name] as const) },
-  topic: { name: names.three, get: async () => (await getTopics()).map((x) => [x.id, x.title] as const) },
+  wordsBook: { name: names.vocab, get: async () => (await getVocab()).books.map((x) => [x.id, x.name] as const) },
+  linesGroup: { name: names.sentences, get: async () => (await getLines()).groups.map((x) => [x.id, x.name] as const) },
+  topic: { name: names.topic, get: async () => (await getTopics()).map((x) => [x.id, x.title] as const) },
 };
 const read = new Map<string, ReadonlyMap<string, string>>();
-/** 读过的，当场写全：「课程：打招呼，道别，道谢」。头一回还没读到，先写「课程」，读到了、人还在这一页，自己补上；没网的，网回来了再读一次。没有这一节的不写 */
+/** 读过的，当场写全：「句子：收银台」。头一回还没读到，先写「句子」，读到了、人还在这一页，自己补上；没网的，网回来了再读一次。没有这一组的不写 */
 function shelved(kind: keyof typeof SHELVES, id: string, path: string): string | undefined {
   const { name, get } = SHELVES[kind], has = read.get(kind);
   if (has) { const it = has.get(id); return it && title.of(name, it); }
@@ -29,19 +32,17 @@ function shelved(kind: keyof typeof SHELVES, id: string, path: string): string |
   get().then((xs) => { read.set(kind, new Map(xs)); write(); }, () => addEventListener('online', write, { once: true }));
   return name;
 }
-function inner(page: string, id: string, part: string, query: string, path: string): string | undefined {
-  const topic = page === 'speak' && id === 'three' && new URLSearchParams(query).get('t');
-  return page === 'basics' && part && (id === 'lesson' || id === 'words') ? shelved(id, part, path) : topic ? shelved('topic', topic, path) : INNER[`${page}/${id}`];
+function nameIn(path: string): string | undefined {
+  const x = pageOf(path); if (x.to !== undefined) return undefined;
+  const { page, id = '' } = x, query = new URLSearchParams(path.split('?')[1] ?? ''), topic = query.get('t');
+  if (page === 'search') return query.get('q') || names.search;
+  if (page === 'wordsBook' || page === 'linesGroup') return shelved(page, id, path);
+  if (page === 'topic' && topic) return shelved(page, topic, path);
+  // 听力题：一个地方有好几段长对话，只写地方分不出来。写短名：标题常常就是答案，短名不会
+  if (page === 'detail') { const s = headOf(id)?.s; return s && title.of(names.detail, s); }
+  if (!id) return NAMES[page];
+  const at = page === 'unit' ? nameOf(id) : page === 'scene' ? signOf(Number(id)) : whereOf(id), tool = TOOLS[page];
+  return at && tool ? title.of(tool, at) : at;
 }
-
-export function titleOf(path: string): string {
-  const [where, query] = path.split('?'), [page = '', id = '', part = ''] = where.split('/').filter(Boolean);
-  const at = (page === 'unit' ? nameOf(id) : page === 'scene' ? signOf(Number(id)) : id ? whereOf(id) : '') || undefined;
-  const name = page === 'search' ? new URLSearchParams(query ?? '').get('q') || names.search
-    : page === 'unit' && part === 'bank' ? at && title.of(names.drill, at)
-    : page === 'play' ? at ?? (id ? undefined : names.listen)
-    // 听力题：一个地方有好几段长对话，只写地方分不出来。写短名：标题常常就是答案，短名不会
-    : page === 'detail' ? headOf(id)?.s && title.of(names.detail, headOf(id)!.s!)
-    : TOOLS[page] ? at && title.of(TOOLS[page], at) : shut(page) ? undefined : id && (page === 'basics' || page === 'speak') ? inner(page, id, part, query ?? '', path) : PAGES[page] ?? (page === 'unit' || page === 'scene' ? at : undefined);
-  return name ? title.page(name) : title.home;
-}
+/** 换了地方的、打不开的，写 App 的名字 */
+export function titleOf(path: string): string { const name = nameIn(path); return name ? title.page(name) : title.home; }
