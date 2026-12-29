@@ -67,14 +67,17 @@ describe('学到一半', () => {
 });
 
 describe('今天那张卡', () => {
-  const no = () => {}, show = (b: MemBox, p: Partial<Parameters<typeof Today>[0]>) => { const html = renderToStaticMarkup(createElement(Today, { rows: books(b, all, stateOf), fresh: 0, old: 0, half: null, extra: 10, later: Infinity, onLearn: no, onReview: no, ...p })); return { text: html.replace(/<[^>]*>/g, ''), green: (html.match(/btn primary/g) ?? []).length }; };
+  const no = () => {}, show = (b: MemBox, p: Partial<Parameters<typeof Today>[0]>) => { const html = renderToStaticMarkup(createElement(Today, { rows: books(b, all, stateOf), fresh: 0, old: 0, half: null, extra: 10, soon: Infinity, later: 0, onLearn: no, onReview: no, ...p })); return { text: html.replace(/<[^>]*>/g, ''), green: (html.match(/btn primary/g) ?? []).length }; };
   const some = boxOf(Object.fromEntries(ids.slice(0, 40).map((id) => [keyOf(id), mem()]))), full = boxOf(Object.fromEntries(ids.map((id) => [keyOf(id), mem()])));
   it('第一天：从哪本学起、学几个，不提复习', () => { const { text, green } = show(boxOf(), { fresh: 10 }); expect(text).toContain(all.books[0].name); expect(text).toContain(words.learn(10)); expect(text).not.toContain('复习'); expect(green).toBe(1); });
   it('绿的只有一个：有新词是学新词，新词学完了是复习；都做完了没有绿的，写着哪天再来，还想学也有得点', () => {
     const a = show(some, { fresh: 10, old: 7 }); expect([a.green, a.text.includes(words.learn(10)), a.text.includes(words.review(7))]).toEqual([1, true, true]);
     const b = show(some, { old: 7 }); expect(b.green).toBe(1); for (const x of [words.enough, words.review(7), words.extra(10)]) expect(b.text).toContain(x);
-    const c = show(some, { later: 3 }); expect(c.green).toBe(0); for (const x of [words.entry(0, 0), words.extra(10), dueCopy.next(3)]) expect(c.text).toContain(x);
+    const c = show(some, { soon: 3 }); expect(c.green).toBe(0); for (const x of [words.entry(0, 0), words.extra(10), dueCopy.next(3)]) expect(c.text).toContain(x);
     expect(show(some, { fresh: 10 }).text).toContain(words.none);
+  });
+  it('到日子的太多，排到后面几天的写出来：做之前、做完了都写，不写「没有要复习的」「下次复习」', () => {
+    for (const p of [{ fresh: 10, old: 100 }, { fresh: 10 }, { old: 100 }, { soon: 1 }]) { const { text } = show(some, { ...p, later: 186 }); expect(text).toContain(dueCopy.later(186)); expect(text).not.toContain(words.none); expect(text).not.toContain(dueCopy.next(1)); }
   });
   it('学到一半的是「继续学」；只剩几道没考、今天没有新词了，也接得上，不写「还有 0 个」', () => {
     expect(show(some, { fresh: 10, half: 7 }).text).toContain(words.done.part(7)); const x = show(some, { half: 0 }).text; expect(x).toContain(words.done.more); expect(x).not.toMatch(/还有 0/);
