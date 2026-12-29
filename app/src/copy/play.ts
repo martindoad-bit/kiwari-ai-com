@@ -46,7 +46,7 @@ export const play = {
   end: {
     again: '再来一遍', mine: names.role, listen: '听一遍', next: '下一段',
     /** 一段放完，请他换一档难度：没听懂、答错了 ／ 连着答对了。平常那两个键写 grade.hard、grade.easy，是他自己说的 */
-    easy: '简单点', hard: '难一点',
+    easy: '降低难度', hard: '提高难度',
     /** 长对话放完，有题的才出：去做那三道题（/detail/5.L1）。不点也照样往下放 */
     detail: `做${names.detail}`,
     /** 这件事都放完了：绿的是练一练，旁边是同一个地方的下一件 */

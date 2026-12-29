@@ -38,7 +38,7 @@ export const review = {
   next: '继续',
   compare: names.record,
   /** 电车上：说的卡照走，在心里说 */
-  quiet: '不方便出声', loud: '能出声了',
+  quiet: '不方便出声', loud: '恢复出声',
   /** 在心里说（代替「轮到你」） */
   think: '在心里说',
   toClip: '查看原对话',

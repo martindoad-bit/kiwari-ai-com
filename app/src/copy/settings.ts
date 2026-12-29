@@ -2,6 +2,7 @@
 /** 设置（/settings） */
 import type { BadBackup } from '../store';
 import { common } from './common';
+import { due } from './due';
 
 const { names } = common;
 
@@ -36,15 +37,15 @@ export const settings = {
   backupErrors,
   /**
    * 【提示】哪些合、哪些换，照 store 的 restoreBackup 写：它把整份记录换掉，另存的几样（takeRest：单词、句子、练习时间、图鉴的星）合起来。
-   * 没听懂、没说出来的句子要单独写出来：它们在换掉的那份里，光说「句子的进度不会丢」，他会以为复习页「你的句子」也不动。
+   * 复习页「你的句子」要单独写出来，写它的名字：它在换掉的那份里，光说「句子的进度不会丢」，他会以为它也不动；写「没听懂的句子」，猜的人看了两遍，说「同样是句子」。
    * 登录着的（现在没开）不是这样：一同步，换掉的又从云上合回来。开的时候要另写一句
    */
   restoring: {
     title: '恢复备份',
     /** day：「今天」「昨天」「12 月 3 日」 */
-    about: (day: string | null) => `${day ? `这份是${/^\d/.test(day) ? ' ' : ''}${day}存的。` : ''}${names.vocab}和${names.sentences}的进度、${names.time}、${names.atlas}不会丢，会跟备份里的合在一起。对话的进度、${names.records}、${names.lost}和${names.unsaid}的句子、${names.keep}、设置会换成备份里的，换了找不回来。想留一份，先备份现在的。`,
+    about: (day: string | null) => `${day ? `这份是${/^\d/.test(day) ? ' ' : ''}${day}存的。` : ''}${names.vocab}和${names.sentences}的进度、${names.time}、${names.atlas}不会丢，会跟备份里的合在一起。对话的进度、${names.records}、${names.keep}、设置，还有${names.review}页的「${due.own.title}」，会换成备份里的，换了找不回来。想留着现在的，先点「取消」，再点「备份」。`,
     /** 只比会换掉的：听过几段、收藏几条，有一样少就出 */
-    fewer: `备份里的${names.records}或${names.keep}比现在少。`,
+    fewer: `备份里的${names.records}或${names.keep}比现在少，恢复以后会少掉一些。`,
     ok: '恢复', no: '取消', done: '恢复完成',
   },
 
