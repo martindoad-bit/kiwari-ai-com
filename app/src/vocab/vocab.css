@@ -2,9 +2,6 @@
 .vc-page .ca-top{margin-bottom:14px}
 .vc-top{display:flex;align-items:center;gap:10px;margin-bottom:14px} .vc-top .ca-top{flex:1;min-width:0;margin:0}
 .vc-h2{margin:0 4px 9px;font-size:calc(17px*min(var(--fz),1.24));font-weight:700;line-height:1.4} .vc-h2.big{margin-top:24px;font-size:calc(19px*min(var(--fz),1.2))} .vc-h2 small{margin-left:10px;font-size:calc(14px*var(--fz));font-weight:400;color:var(--muted);white-space:nowrap}
-.vc-tag{flex:none;padding:1px 9px;border-radius:9px;background:var(--soft);color:var(--muted);font-style:normal;font-size:calc(14px*min(var(--fz),1.2));font-weight:700;line-height:1.6;white-space:nowrap} .vc-tag[data-state=mastered]{background:var(--light);color:var(--accent-press)} .vc-tag.book[data-state=learning]{background:var(--accent);color:var(--cream)}
-/* 一条：底是一共，浅绿是学过的，深绿是掌握了的 */
-.vc-bar{position:relative;display:block;height:8px;border-radius:4px;background:var(--line);overflow:hidden} .vc-bar i,.vc-bar b{position:absolute;inset:0 auto 0 0;background:#a9cb8c} .vc-bar b{background:var(--accent)}
 .vc-horn{flex:none;display:grid;place-items:center;width:44px;height:44px;border-radius:50%;color:var(--accent)} .on>.vc-horn,.vc-horn.on{background:var(--accent);color:var(--cream)}
 
 /* ---------- 单词 ---------- */
@@ -12,14 +9,14 @@
 .vc-today{display:flex;flex-direction:column;gap:12px;padding:14px 16px 10px} .vc-now{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:12px;margin-left:-4px}
 .vc-now small{display:block;font-size:calc(14px*var(--fz));font-weight:700;line-height:1.4;color:var(--accent)} .vc-now h2{font-size:calc(21px*min(var(--fz),1.2));font-weight:700;line-height:1.35} .vc-now p{margin-top:2px;font-size:calc(15px*var(--fz));line-height:1.45;color:var(--muted)}
 .vc-none{text-align:center;font-size:calc(15px*var(--fz));line-height:1.45;color:var(--muted)} .vc-today>.vc-none{margin-top:2px}
-.vc-link,.vc-links button{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:44px;padding:0 12px;font-size:calc(15px*min(var(--fz),1.24));font-weight:700;color:var(--accent)} .vc-link{align-self:center;margin-top:-4px} .vc-today:not(:has(.vc-link)){padding-bottom:18px}
+.vc-today>.qz-link{align-self:center;margin-top:-4px} .vc-today:not(:has(.qz-link)){padding-bottom:18px}
 /* 学到哪了 */
 .vc-far{margin-top:18px} .vc-far .li{border-top:1.5px dashed var(--dash)}
-.vc-sum{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:9px 10px;width:100%;padding:13px 14px 15px 16px;text-align:left} .vc-sum>svg{color:var(--muted)} .vc-sum .vc-bar{grid-column:1/-1;height:10px;border-radius:5px}
+.vc-sum{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:9px 10px;width:100%;padding:13px 14px 15px 16px;text-align:left} .vc-sum>svg{color:var(--muted)} .vc-sum .qz-bar{grid-column:1/-1;height:10px;border-radius:5px}
 .vc-nums{display:flex;flex-wrap:wrap;gap:3px 18px} .vc-nums>span{display:inline-flex;align-items:center;gap:7px;font-size:calc(15.5px*var(--fz));font-weight:700;line-height:1.45;white-space:nowrap} .vc-nums i{width:11px;height:11px;border-radius:3px;background:#a9cb8c} .vc-nums i[data-state=mastered]{background:var(--accent)}
 .vc-about{grid-column:1/-1;font-size:calc(15px*var(--fz));line-height:1.6;color:var(--muted);animation:fade .16s}
 /* 词书 */
-.vc-books+.vc-books{margin-top:18px} .vc-book{min-height:78px;padding:10px 14px 13px 16px} .vc-book small{display:block} .vc-book .vc-bar{margin-top:5px;height:6px} .vc-book.on{background:#fbefc9} .vc-book>svg{flex:none;color:var(--muted)} .vc-book .vc-line{font-weight:400}
+.vc-books h3{margin:0 4px 8px;font-size:calc(15px*var(--fz));font-weight:700;line-height:1.4;color:var(--muted)} .vc-books+.vc-books{margin-top:22px} .vc-book{min-height:78px;padding:10px 14px 13px 16px} .vc-book small{display:block} .vc-book .qz-bar{margin-top:5px;height:6px} .vc-book.on{background:#fbefc9} .vc-book>svg{flex:none;color:var(--muted)} .vc-book .vc-line{font-weight:400}
 .vc-daily{display:flex;flex-direction:column;gap:14px;padding:4px 0 8px} .vc-daily .seg>button{padding:0 1px} .vc-daily p{text-align:center;font-size:calc(15px*var(--fz));line-height:1.5;color:var(--muted)}
 
 /* ---------- 一本 ---------- */
@@ -40,7 +37,6 @@
 .vc-word>.vc-horn{position:absolute;right:14px;top:50%;margin-top:-26px;width:52px;height:52px;background:var(--light)} .vc-word>.vc-horn.on{background:var(--accent)}
 .vc-row{display:flex;align-items:center;gap:4px;min-height:62px;padding:8px 14px 10px 10px;border-top:1.5px dashed var(--dash)} .vc-row[role=button]{cursor:pointer;-webkit-tap-highlight-color:transparent;touch-action:manipulation} .vc-row:not([role=button]){padding-left:20px} .vc-row:focus-visible{outline-offset:-3px} .vc-row.on{background:#fbefc9}
 .vc-tx{flex:1;min-width:0;overflow-wrap:anywhere} .vc-tx .ja{display:block;font-size:calc(18px*var(--fz));line-height:1.5;font-weight:600} .vc-tx .ja.rb{line-height:1.8} .vc-tx .zh{display:block;font-size:calc(15px*var(--fz));line-height:1.45;color:var(--muted)}
-.vc-mute{display:flex;align-items:flex-start;gap:9px;padding:9px 13px;border-radius:14px;background:var(--soft);font-size:calc(14px*var(--fz));line-height:1.55;text-align:left} .vc-mute svg{flex:none;margin-top:2px;color:var(--muted)}
 
 /* ---------- 学新词 ---------- */
 .vc-task{display:contents}

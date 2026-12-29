@@ -5,11 +5,12 @@
  * 今天的学够了再进来（?more=1），是他自己要再学一份。随时能走，回来接着（group.tsx）；叉、「结束练习」，从哪来回哪去。
  */
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Check, Eye, Volume2, VolumeX, X } from 'lucide-react';
+import { Check, Eye, Volume2, X } from 'lucide-react';
 import { preload } from '../audio';
 import { common, play, quiz, review, vocab as words } from '../copy';
 import { Empty } from '../pages/ca-kit';
-import { Run } from '../quiz';
+import { daysOf, mark } from '../memory';
+import { backOf, isQuiet, Mute, QuietBtn, Run, today, useQuiet, useSound, type Sound } from '../quiz';
 import { back, usePath } from '../router';
 import { PaceBtn, Wave } from '../steps/Bits';
 import { getMem, useLearn, useMem } from '../store';
@@ -18,8 +19,8 @@ import { Btn, Ja, Pix, Task, Zh, type Along } from '../ui';
 import { useKeys } from '../ui/keys';
 import { useSettle } from '../ui/settle';
 import { again, keyOf, learned, type Q, type Saying, type Vocab, type Word } from '.';
-import { answered, check, extraOf, forget, leave, nextWord, open, questions, restOf, resume, unseen, type Group } from './group';
-import { backOf, cx, daysOf, isQuiet, mark, Mute, today, useQuiet, useSound, useVocab, wake, WordFace, type Sound } from './parts';
+import { allAsked, answered, check, extraOf, forget, leave, nextWord, open, questions, restOf, resume, unseen, type Group } from './group';
+import { cx, useVocab, wake, WordFace } from './parts';
 
 const close = () => back('/words');
 /** 选的那一下，看得见对错再翻过来；认识的，翻过来停这么久自己往下走，碰一下就停住（跟【答题】一样） */
@@ -57,7 +58,7 @@ function Walk({ all }: { all: Vocab }) {
     const left = Math.max(0, Math.min(g.goal - learned(mem, today()), unseen(mem, all, today()).length));
     return <Run key={g.seed} title={words.run.learn} qs={qs} kana={kana} left={left} onClose={close} onMore={unseen(mem, all, today()).length ? start : undefined}
       gap={(q, x) => daysOf(q.id, x)} again={(q) => again(q, all, `${g.seed}/${q.k}`, { can }) ?? q}
-      onGrade={(q, x) => { mark(q.id, x, q.k); const y = answered({ ...now.current!, quiz: true }, q); put(y, y.asked.length >= g.ids.length && !questions(y, all, { can }).length); }} />;
+      onGrade={(q, x) => { mark(q.id, x, q.k); const y = answered({ ...now.current!, quiz: true }, q); put(y, allAsked(y, qs)); }} />;
   }
   const tell = (yes: boolean) => { const x = now.current!, had = x.ids.includes(w!.id); if (yes) put({ ...x, seen: x.seen + 1 }); else if (!had) put({ ...x, ids: [...x.ids, w!.id], seen: x.seen + 1 }); };
   const go = () => { const x = nextWord(now.current!, getMem(), all, today()); if (!x && now.current!.ids.length) put({ ...now.current!, quiz: true }); setW(x); };
@@ -74,7 +75,7 @@ function Card({ told, w, all, seed, sound, quiet, onQuiet, sub, along, onTell, o
   const [at, setAt] = useState<'ask' | 'check' | 'know' | 'miss' | 'new'>('ask'), [shown, setShown] = useState(false), [q, setQ] = useState<Q | null>(null), [picked, setPicked] = useState<number | null>(null), [stay, setStay] = useState(false), [failed, setFailed] = useState(false), [days, setDays] = useState(0);
   const can = sound.can(w), mute = can === false || failed, silent = mute || quiet, bare = shown || silent, open = at === 'know' || at === 'miss' || at === 'new', settle = useSettle(at);
   if (can === false) told.current ??= w.id;
-  const hear = (auto?: boolean) => { void sound.play('w', w, auto).then((ok) => setFailed(!ok)); };
+  const hear = (auto?: boolean) => { void sound.play('w', w, { auto }).then((x) => setFailed(x === 'failed')); };
   useEffect(() => { if (can && !isQuiet()) hear(true); }, [can]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { document.querySelector('.taskbody')?.scrollTo(0, 0); }, [at]);
 
@@ -104,7 +105,7 @@ function Card({ told, w, all, seed, sound, quiet, onQuiet, sub, along, onTell, o
   });
 
   const horn = can ? <button type="button" className={cx('vc-say', sound.on('w') && 'on')} aria-label={common.replay} onClick={() => hear()}><span className="vc-horn" aria-hidden="true"><Volume2 size={26} /></span><Wave ja={w.ja} on={sound.on('w')} /></button> : null;
-  const foot = at === 'ask' ? <>{silent ? null : <p className="vc-ask"><Zh>{words.card.ask}</Zh></p>}<div className="pair"><Btn big onClick={strange}>{review.strange}</Btn><Btn big onClick={know}>{review.know}</Btn></div></>
+  const foot = at === 'ask' ? <><p className="vc-ask"><Zh>{silent ? words.card.askSeen : words.card.ask}</Zh></p><div className="pair"><Btn big onClick={strange}>{review.strange}</Btn><Btn big onClick={know}>{review.know}</Btn></div></>
     : at === 'check' ? <Btn big wide disabled={picked !== null} onClick={() => choose(-1)}>{quiz.unknown}</Btn>
     : at === 'know' && !paid ? <div className="pair"><Btn big onClick={strange}>{review.not.word}</Btn><Btn big kind="primary" data-main onClick={next}>{words.card.next}</Btn></div>
     : <Btn big wide kind="primary" data-main onClick={next}>{words.card.next}</Btn>;
@@ -117,7 +118,7 @@ function Card({ told, w, all, seed, sound, quiet, onQuiet, sub, along, onTell, o
           {horn}
           {can && sound.phone(w) ? <small>{common.sound.phone}</small> : null}
           {failed && can ? <Mute>{common.sound.failed}</Mute> : can === false && told.current === w.id ? <Mute>{common.sound.none}</Mute> : null}
-          {can || quiet ? <div className="vc-links">{bare ? null : <button type="button" onClick={() => setShown(true)}><Eye size={18} aria-hidden="true" />{words.card.show}</button>}<button type="button" onClick={() => { onQuiet(); if (quiet) hear(); }}>{quiet ? <Volume2 size={18} aria-hidden="true" /> : <VolumeX size={18} aria-hidden="true" />}{quiet ? review.loud : review.quiet}</button></div> : null}
+          {can || quiet ? <div className="vc-links">{bare ? null : <button type="button" className="qz-link" onClick={() => setShown(true)}><Eye size={18} aria-hidden="true" />{words.card.show}</button>}<QuietBtn on={quiet} turn={() => { onQuiet(); if (quiet) hear(true); }} /></div> : null}
         </div> : null}
         {at === 'check' && q ? <>
           <div className="box vc-cue small">{q.hear ? horn : q.zh ? <p className="zh"><Zh>{q.zh}</Zh></p> : null}</div>

@@ -49,6 +49,8 @@ const nameOf = (q: Asked) => `${q.id}/${q.k}`;
 /** 要考的，考过的不再来 */
 export const questions = (g: Group, all: Vocab, o: Omit<Ask, 'way'>): Q[] => lesson(g.ids, all, g.seed, o).filter((q) => !g.asked.includes(nameOf(q)));
 export const answered = (g: Group, q: Asked): Group => (g.asked.includes(nameOf(q)) ? g : { ...g, asked: [...g.asked, nameOf(q)] });
+/** 开考时定下的那几道都考过了。中途点了「不方便出声」，能问的会变，所以照当时的数，不重算 */
+export const allAsked = (g: Group, qs: Asked[]): boolean => qs.every((q) => g.asked.includes(nameOf(q)));
 /** 说「认识」的当场考一题：听音选意思，出不了声的换别的问法 */
 export const check = (w: Word, all: Vocab, box: MemBox, seed: string, o: Omit<Ask, 'way'>): Q | null => ask(w.id, all, box, seed, { ...o, way: 'ear' });
 /** 今天还有几个新词：看过、还没考的，不再算在里头 */

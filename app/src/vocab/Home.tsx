@@ -4,11 +4,12 @@
  * 往下：学到哪了（点开写着怎么算掌握）、每天学几个、十八本词书。返回：从哪来回哪去，直接打开的回首页。
  */
 import { useEffect, useMemo, useState } from 'react';
-import { ChevronRight, Info, Volume2, VolumeX } from 'lucide-react';
+import { ChevronRight, Info } from 'lucide-react';
 import { preload } from '../audio';
-import { due as dueCopy, progress, review, vocab as words } from '../copy';
+import { due as dueCopy, progress, vocab as words } from '../copy';
 import { due, stateOf } from '../memory';
 import { Top, useKeepScroll } from '../pages/ca-kit';
+import { Bar, QuietBtn, SetTag, useDay, useQuiet } from '../quiz';
 import { go } from '../router';
 import { updateMem, useMem, type MemBox } from '../store';
 import { Btn, Link, Pix, Seg, Sheet, Zh } from '../ui';
@@ -16,7 +17,7 @@ import { useKeys } from '../ui/keys';
 import { useSettle } from '../ui/settle';
 import { books, dues, news, type BookRow, type Vocab } from '.';
 import { extraOf, restOf, resume, unseen } from './group';
-import { Bar, BookTag, cx, useDay, useQuiet, useVocab, wake } from './parts';
+import { cx, useVocab, wake } from './parts';
 
 export function Words() {
   const { all, wait } = useVocab();
@@ -36,7 +37,7 @@ function Page({ all }: { all: Vocab }) {
     <Today later={later} rows={rows} fresh={news(b, all, day).length} old={dues(b, all, day, due).length} half={half && restOf(half, b, all, day)} extra={Math.min(extraOf(b), total - seen)} onLearn={learn} onReview={() => { wake(next); go('/words/go'); }} />
     <div className="box vc-far"><Far seen={seen} mastered={sum((r) => r.mastered)} all={total} />{total > seen ? <button type="button" className="li" onClick={() => setDaily(true)}><span className="grow"><b>{words.daily.title}</b></span><span className="n">{words.daily.each(b.set.words)}</span><ChevronRight size={20} aria-hidden="true" /></button> : null}</div>
     <h2 className="vc-h2 big">{words.books.title}</h2>
-    {[core, rest].map((xs, i) => (xs.length ? <div key={i} className="box vc-books">{xs.map((r) => <BookLi key={r.id} r={r} />)}</div> : null))}
+    {([[words.books.core, core], [words.books.rest, rest]] as const).map(([name, xs]) => (xs.length ? <section key={name} className="vc-books"><h3>{name}</h3><div className="box">{xs.map((r) => <BookLi key={r.id} r={r} />)}</div></section> : null))}
     {daily ? <Daily b={b} left={total - seen} onClose={() => setDaily(false)} /> : null}
   </>;
 }
@@ -55,7 +56,7 @@ export function Today({ later, rows, fresh, old, half, extra, onLearn, onReview 
       {old ? <Btn big={!learning} wide kind={learning ? 'secondary' : 'primary'} data-main={!learning || undefined} onClick={onReview}>{words.review(old)}</Btn> : null}
       {!learning && extra ? <Btn wide onClick={() => onLearn(true)}>{words.extra(extra)}</Btn> : null}
       {!old && any && learning ? <p className="vc-none">{words.none}</p> : null}
-      {main ? <button type="button" className="vc-link" aria-pressed={quiet} onClick={turn}>{quiet ? <Volume2 size={18} aria-hidden="true" /> : <VolumeX size={18} aria-hidden="true" />}{quiet ? review.loud : review.quiet}</button> : null}
+      {main ? <QuietBtn on={quiet} turn={turn} /> : null}
     </div>
   );
 }
@@ -74,7 +75,7 @@ export function Far({ seen, mastered, all }: { seen: number; mastered: number; a
 
 const BookLi = ({ r }: { r: BookRow }) => (
   <Link className={cx('li vc-book', r.on && 'on')} to={`/words/book/${r.id}`}>
-    <span className="grow"><span className="vc-line"><span><b><Zh>{r.name}</Zh></b><small>{words.books.seen(r.seen, r.all)}</small></span><BookTag r={r} /></span><Bar seen={r.seen} mastered={r.mastered} all={r.all} /></span><ChevronRight size={20} aria-hidden="true" />
+    <span className="grow"><span className="vc-line"><span><b><Zh>{r.name}</Zh></b><small>{words.books.seen(r.seen, r.all)}</small></span><SetTag on={r.on} done={r.done} /></span><Bar seen={r.seen} mastered={r.mastered} all={r.all} /></span><ChevronRight size={20} aria-hidden="true" />
   </Link>
 );
 

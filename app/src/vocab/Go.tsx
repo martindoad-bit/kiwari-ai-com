@@ -3,15 +3,15 @@
 import { useEffect, useState } from 'react';
 import { canSay } from '../audio';
 import { due as dueWords, vocab as words } from '../copy';
-import { due } from '../memory';
+import { daysOf, due, mark } from '../memory';
 import { Empty } from '../pages/ca-kit';
-import { GROUP, Run } from '../quiz';
+import { GROUP, isQuiet, Run, today } from '../quiz';
 import { back } from '../router';
 import { getMem, useLearn, useMem } from '../store';
 import { useSpend } from '../time';
 import { Loading, Task } from '../ui';
 import { again, ask, dues, type Q, type Saying, type Vocab } from '.';
-import { daysOf, isQuiet, mark, today, useVocab } from './parts';
+import { useVocab } from './parts';
 
 const close = () => back('/words');
 export function WordsGo() {

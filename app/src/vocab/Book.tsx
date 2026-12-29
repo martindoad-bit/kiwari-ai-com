@@ -9,6 +9,7 @@ import { common, due, review, vocab as words } from '../copy';
 import { stateOf } from '../memory';
 import { Empty, Top, useKeepScroll, useKept } from '../pages/ca-kit';
 import { playClip } from '../play/open';
+import { backOf, Bar, SetTag, StateTag, useDay, useSound, type Sound } from '../quiz';
 import { back, go } from '../router';
 import { PaceBtn } from '../steps/Bits';
 import { updateMem, useMem, type Mem } from '../store';
@@ -16,7 +17,7 @@ import { Btn, Ja, Seg, Sheet, Zh } from '../ui';
 import { useSettle } from '../ui/settle';
 import { books, keyOf, news, setsOf, type State, type Vocab, type Word } from '.';
 import { extraOf } from './group';
-import { backOf, Bar, BookTag, cx, StateTag, useDay, useSound, useVocab, wake, WordFace, type Sound } from './parts';
+import { cx, useVocab, wake, WordFace } from './parts';
 
 export function WordsBook({ id }: { id: string }) {
   const { all, wait } = useVocab(), book = all?.books.find((b) => b.id === id);
@@ -46,7 +47,7 @@ function Page({ id, all }: { id: string; all: Vocab }) {
   const shown = sets.map((s) => ({ ...s, seen: s.words.filter((x) => x.state !== 'new').length, all: s.words.length, words: s.words.filter((x) => only === 'all' || x.state === only) })).filter((s) => s.words.length);
   return <>
     <div className="box vc-head" {...settle}>
-      <div className="vc-line"><span>{words.books.seen(r.seen, r.all)}</span><BookTag r={r} /></div>
+      <div className="vc-line"><span>{words.books.seen(r.seen, r.all)}</span><SetTag on={r.on} done={r.done} /></div>
       <Bar seen={r.seen} mastered={r.mastered} all={r.all} />
       {r.done ? null : !r.on ? <Btn big wide kind="primary" data-main onClick={() => updateMem((x) => ({ ...x, set: { ...x.set, book: id } }))}>{words.books.use}</Btn>
         : fresh ? <Btn big wide kind="primary" data-main onClick={() => learn(false)}>{words.learn(fresh)}</Btn> : <Btn big wide onClick={() => learn(true)}>{words.extra(extra)}</Btn>}

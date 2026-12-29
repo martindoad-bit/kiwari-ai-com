@@ -6,7 +6,7 @@ import { due as dueCopy, vocab as words } from '../copy';
 import { next, stateOf } from '../memory';
 import type { Grade, MemBox } from '../store';
 import { books, keyOf, learned } from '.';
-import { answered, check, extraOf, FEW, forget, leave, LONG, nextWord, open, questions, restOf, resume, unseen, type Group } from './group';
+import { allAsked, answered, check, extraOf, FEW, forget, leave, LONG, nextWord, open, questions, restOf, resume, unseen, type Group } from './group';
 import { Far, Today } from './Home';
 import { all, boxOf, ids, mem } from './vocab.fixture';
 
@@ -52,6 +52,10 @@ describe('学到一半', () => {
     leave(g); const back = resume(b, all, DAY)!; expect(back).toEqual(g); expect(g.ids).not.toContain(nextWord(back, b, all, DAY)!.id);
     g = { ...look(g, b), quiz: true }; const qs = questions(g, all, { can }), done = mark(b, g.ids[0], 3); g = answered(answered(g, qs.find((q) => q.id === keyOf(g.ids[0]))!), qs.find((q) => q.id === keyOf(g.ids[0]))!); leave(g);
     expect(questions(resume(done, all, DAY)!, all, { can })).toHaveLength(14);
+  });
+  it('考到一半点了「不方便出声」，或者又能出声了：开考时定下的几道答完就算完，不留尾巴', () => {
+    const b = boxOf(), g0 = look(start(b), b), qs = questions(g0, all, { can: () => false }); expect(qs).toHaveLength(10); let g: Group = { ...g0, quiz: true };
+    for (const q of qs) { expect(allAsked(g, qs)).toBe(false); g = answered(g, q); } expect(allAsked(g, qs)).toBe(true); expect(questions(g, all, { can })).toHaveLength(5);
   });
   it('过了夜、清空过记录、别处学过了、存坏了，都当没有；一个都没攒下的不记', () => {
     const b = boxOf(), g = { ...look(start(b), b), quiz: true as const }, q = questions(g, all, { can })[0], id = q.id.slice(2); leave(answered(g, q));
