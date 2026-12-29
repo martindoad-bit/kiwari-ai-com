@@ -20,8 +20,6 @@ import { isMade, unitAt } from './list';
 import { Drop } from './Menu';
 import './Dial.css';
 
-/** 「这里没有难度 1 的对话，放的是难度 3」。文案那边加好了还没合过来，合了就直接叫 grade.instead */
-const { instead = (_want: number, got: number) => grade.name(got) } = grade as { instead?: (want: number, got: number) => string };
 /** 「接下来听难度 3 的对话」留这么久（毫秒），够看完、够点「撤销」 */
 const STAY = 6000;
 
@@ -58,7 +56,7 @@ export function useDial(v: DeckView): Dialing | null {
 }
 
 /** 「这里没有难度 1 的对话，放的是难度 3」。一行放不下，在逗号后面折，不折在「难度」和数字中间 */
-const Fell = ({ now, to }: { now: Now; to: Step }) => <>{(instead(now.want, to).match(/[^，]+，?/g) ?? []).map((x, i) => <span key={i} className="gd-bit"><Zh>{x}</Zh></span>)}</>;
+const Fell = ({ now, to }: { now: Now; to: Step }) => <>{(grade.instead(now.want, to).match(/[^，]+，?/g) ?? []).map((x, i) => <span key={i} className="gd-bit"><Zh>{x}</Zh></span>)}</>;
 
 /** 顶上的「难度 2」 */
 export const DialKey = ({ d, onOpen }: { d: Dialing; onOpen(): void }) => (d.fixed
