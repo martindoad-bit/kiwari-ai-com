@@ -1,4 +1,4 @@
-/** 找起点（/start）：答完不漏答案；中途跳过不往高里猜；屏幕上写的数都是真的。这里没有浏览器，页面画成一串字来看 */
+/** 找起点（/start）：答完不漏答案；屏幕上写的数都是真的。这里没有浏览器，页面画成一串字来看 */
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { expect, it } from 'vitest';
@@ -7,16 +7,12 @@ import { EG, nextStart, startAt, STEPS, type Answer, type Step } from '.';
 import { skipLine } from './About';
 import { Hear, MOST } from './Hear';
 import { Land } from './Land';
-import { cutAt, marksOf } from './pages';
+import { marksOf } from './pages';
 
 /** 照着一串对错答下去（o 对，x 错） */
 const walk = (how: string, seed = 0): Answer[] => [...how].reduce<Answer[]>((xs, c) => { const n = nextStart(xs, seed); return 'q' in n ? [...xs, { id: n.q.id, ok: c === 'o' }] : xs; }, []);
 const no = () => {}, words = (html: string) => html.replace(/<rt[^>]*>.*?<\/rt>/g, '').replace(/<[^>]*>|\u200b/g, '');
 
-it('中途跳过：不到三句，照原来的；三句以上照答的，可是不从没答对过的那么难的开始', () => {
-  for (const was of STEPS) for (const how of ['', 'o', 'x', 'oo', 'xx']) expect(cutAt(walk(how), was)).toBe(was);
-  expect(['xxx', 'ooo', 'oox', 'oxo', 'ooxo'].map((x) => cutAt(walk(x), 2))).toEqual([1, 4, 3, 2, 3]);
-});
 it('口语没定过的跟着低一档，最低 1；定过的不碰', () => {
   expect(STEPS.map((s) => marksOf(s, true).sayGrade)).toEqual([1, 1, 2, 3, 4]); expect(marksOf(4, false)).toEqual({ grade: 4 });
 });
@@ -40,7 +36,7 @@ it('问的时候只有场合和四个选项加「不知道」：不出原文、�
 it('最后一屏：从难度几开始、这一档怎么说、五档都能换，不报答对了几句', () => {
   for (const at of STEPS) {
     const html = renderToStaticMarkup(createElement(Land, { at, kana: true, onPick: no, onDone: no, onClose: no })), text = words(html);
-    for (const x of [grade.start.end(at), grade.steps[at], EG[at].ja, EG[at].zh, grade.start.note]) expect(text).toContain(x);
+    for (const x of [grade.start.end(at), grade.start.done, grade.steps[at], EG[at].ja, EG[at].zh, grade.start.note]) expect(text).toContain(x);
     expect(html.match(/role="radio"/g)).toHaveLength(5); expect(html.match(/aria-checked="true"[^>]*aria-label="([^"]+)"/)![1]).toBe(grade.name(at)); expect(text).not.toMatch(/答对|共 \d/); expect(html).not.toContain(common.names.known);
   }
 });

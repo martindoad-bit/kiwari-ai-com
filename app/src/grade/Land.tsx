@@ -23,7 +23,7 @@ function Sample({ step, kana }: { step: Step; kana: boolean }) {
 
 export function Land({ at, kana, onPick, onDone, onClose }: { at: Step; /** 汉字上标不标读音 */ kana: boolean; onPick(step: Step): void; onDone(): void; onClose(): void }) {
   return (
-    <Task title={grade.title.hear} onClose={onClose} foot={<Settle><Btn big wide kind="primary" data-main onClick={onDone}>{words.go}</Btn></Settle>}>
+    <Task title={grade.title.hear} onClose={onClose} foot={<Settle><Btn big wide kind="primary" data-main onClick={onDone}>{words.done}</Btn></Settle>}>
       <div className="gs gs-land" {...useSettle()}>
         <Pix name="map" size={120} />
         <h1 aria-live="polite">{words.end(at)}</h1>

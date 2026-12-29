@@ -3,7 +3,7 @@
 .gs h1{font-size:calc(26px*min(var(--fz),1.2));font-weight:700;line-height:1.35}
 
 /* ---------- 第一屏 ---------- */
-.gs-about{align-items:center;justify-content:center;text-align:center} .gs-about h1{margin-top:18px} .gs-about p{max-width:20em;margin-top:10px;font-size:calc(17px*var(--fz));line-height:1.65}
+.gs-about{align-items:center;justify-content:center;text-align:center} .gs-about h1{margin-top:18px} .gs-about p{max-width:20em;margin-top:10px;font-size:calc(17px*var(--fz));line-height:1.65;text-wrap:balance}
 .btn.gs-pass{min-height:52px;font-size:17px} .gs-pass small{display:block;margin-top:1px;font-size:calc(14px*min(var(--fz),1.16));font-weight:400;line-height:1.4;color:var(--muted)}
 
 /* ---------- 一句一题 ---------- */
