@@ -2,7 +2,7 @@
 /**
  * 学新词 /words/learn。先放声音，认不认识他说；不认识的揭开看，攒够五个就考（三种问法各一回，走【答题】），考完接着看下五个。
  * 说「认识」的当场考一题，对了就不占今天的份额，没对的跟不认识的一起学。
- * 今天的学够了再进来（?more=1），是他自己要再学一份。随时能走，回来接着（group.tsx）；叉、「结束练习」，从哪来回哪去。
+ * 今天的学够了再进来（?more=1），是他自己加学的，不算今天的份额；没学完的下次接着那几个。随时能走，回来接着（group.tsx）；叉、「结束练习」，从哪来回哪去。
  */
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Check, Eye, Volume2, X } from 'lucide-react';
@@ -18,8 +18,8 @@ import { useSpend } from '../time';
 import { Btn, Ja, Pix, Task, Zh, type Along } from '../ui';
 import { useKeys } from '../ui/keys';
 import { useSettle } from '../ui/settle';
-import { again, keyOf, learned, type Q, type Saying, type Vocab, type Word } from '.';
-import { allAsked, answered, check, extraOf, forget, leave, nextWord, open, questions, restOf, resume, unseen, type Group } from './group';
+import { again, keyOf, type Q, type Saying, type Vocab, type Word } from '.';
+import { allAsked, answered, check, extraFor, finish, leave, nextWord, open, questions, restOf, resume, unseen, type Group } from './group';
 import { cx, useVocab, wake, WordFace } from './parts';
 
 const close = () => back('/words');
@@ -33,11 +33,11 @@ export function WordsLearn() {
 
 function Walk({ all }: { all: Vocab }) {
   const more = new URLSearchParams(usePath().split('?')[1] ?? '').get('more') === '1', mem = useMem(), { kana } = useLearn().prefs, sound = useSound(), [quiet, turnQuiet] = useQuiet();
-  const [g, setG] = useState(() => { const b = getMem(), day = today(); return resume(b, all, day) ?? open(b, all, day, more ? learned(b, day) + extraOf(b) : b.set.words); });
+  const [g, setG] = useState(() => { const b = getMem(), day = today(); return resume(b, all, day) ?? open(b, all, day, more ? extraFor(b, all, day).goal : b.set.words); });
   /** 手上这张。定下来就不换：答了它，记录会变，不能从手底下抽走 */
   const [w, setW] = useState(() => g && nextWord(g, getMem(), all, today()));
   /** 走到哪了，现在的：离开的那一下（Run 收尾才记的最后一题）也要认得 */
-  const now = useRef(g), put = (x: Group | null, done?: boolean) => { now.current = x; setG(x); if (x && !done) leave(x); else forget(); }, can = (p: Saying) => !quiet && !!sound.can(p);
+  const now = useRef(g), put = (x: Group | null, done?: boolean) => { now.current = x; setG(x); if (x) (done ? finish : leave)(x); }, can = (p: Saying) => !quiet && !!sound.can(p);
   useSpend(g ? 'quiz' : null);
 
   /** 「没有日语语音，去设置里加」这么长的说明，只在头一个放不出来的词上说 */
@@ -53,25 +53,25 @@ function Walk({ all }: { all: Vocab }) {
   useEffect(() => { if (qs && !qs.length) start(); }, [qs]); // eslint-disable-line react-hooks/exhaustive-deps
 
   if (!g || (!w && !on)) return <Task title={words.run.learn} onClose={close}><Empty to="/words" label={common.back} onGo={close} title>{words.all(Object.keys(all.words).length)}</Empty></Task>;
+  /** 做完那页写「今天还剩几个」：加学的不写，接不接着学随他 */
+  const rest = restOf(g.goal, mem, all, today());
   if (on) {
     if (!qs?.length) return <Task title={words.run.learn} onClose={close}>{null}</Task>;
-    const left = Math.max(0, Math.min(g.goal - learned(mem, today()), unseen(mem, all, today()).length));
-    return <Run key={g.seed} title={words.run.learn} qs={qs} kana={kana} left={left} onClose={close} onMore={unseen(mem, all, today()).length ? start : undefined}
+    return <Run key={g.seed} title={words.run.learn} qs={qs} kana={kana} left={rest.more ? 0 : rest.n} onClose={close} onMore={unseen(mem, all, today()).length ? start : undefined}
       gap={(q, x) => daysOf(q.id, x)} again={(q) => again(q, all, `${g.seed}/${q.k}`, { can }) ?? q}
       onGrade={(q, x) => { mark(q.id, x, q.k); const y = answered({ ...now.current!, quiz: true }, q); put(y, allAsked(y, qs)); }} />;
   }
   const tell = (yes: boolean) => { const x = now.current!, had = x.ids.includes(w!.id); if (yes) put({ ...x, seen: x.seen + 1 }); else if (!had) put({ ...x, ids: [...x.ids, w!.id], seen: x.seen + 1 }); };
   const go = () => { const x = nextWord(now.current!, getMem(), all, today()); if (!x && now.current!.ids.length) put({ ...now.current!, quiz: true }); setW(x); };
-  /** 手上这张，说了不认识也还算在「还有几个」里，翻过去才减 */
-  const said = g.ids.includes(w!.id), n = restOf(g, mem, all, today()) + (said ? 1 : 0), at = g.ids.length + (said ? 0 : 1);
-  return <Card key={w!.id} told={told} w={w!} all={all} seed={g.seed} sound={sound} quiet={quiet} onQuiet={turnQuiet} sub={words.done.part(n)} along={{ at, of: g.want }} onTell={tell} onNext={go} />;
+  const at = g.ids.length + (g.ids.includes(w!.id) ? 0 : 1);
+  return <Card key={w!.id} told={told} w={w!} all={all} seed={g.seed} sound={sound} quiet={quiet} onQuiet={turnQuiet} sub={rest.n ? (rest.more ? quiz.left : words.done.part)(rest.n) : undefined} along={{ at, of: g.want }} onTell={tell} onNext={go} />;
 }
 
 /**
  * 一个词：先听（字盖着）→ 认识：考一题 → 对了、没对；不认识：直接揭开。
  * 放不出声音的、不方便出声的，字先亮着，中文还盖着。
  */
-function Card({ told, w, all, seed, sound, quiet, onQuiet, sub, along, onTell, onNext }: { told: { current: string | null }; w: Word; all: Vocab; seed: string; sound: Sound; quiet: boolean; onQuiet(): void; sub: string; along: Along; /** 认识（考过了）；不认识、考了没对 */ onTell(yes: boolean): void; onNext(): void }) {
+function Card({ told, w, all, seed, sound, quiet, onQuiet, sub, along, onTell, onNext }: { told: { current: string | null }; w: Word; all: Vocab; seed: string; sound: Sound; quiet: boolean; onQuiet(): void; sub?: string; along: Along; /** 认识（考过了）；不认识、考了没对 */ onTell(yes: boolean): void; onNext(): void }) {
   const [at, setAt] = useState<'ask' | 'check' | 'know' | 'miss' | 'new'>('ask'), [shown, setShown] = useState(false), [q, setQ] = useState<Q | null>(null), [picked, setPicked] = useState<number | null>(null), [stay, setStay] = useState(false), [failed, setFailed] = useState(false), [days, setDays] = useState(0);
   const can = sound.can(w), mute = can === false || failed, silent = mute || quiet, bare = shown || silent, open = at === 'know' || at === 'miss' || at === 'new', settle = useSettle(at);
   if (can === false) told.current ??= w.id;
@@ -94,7 +94,7 @@ function Card({ told, w, all, seed, sound, quiet, onQuiet, sub, along, onTell, o
   const choose = (i: number) => {
     if (!q || picked !== null || i >= q.opts.length) return;
     const ok = !!q.opts[i]?.right; setPicked(i); sound.stop();
-    if (ok) { owed.current = q.k; setDays(daysOf(q.id, 4)); } else { mark(q.id, 1, q.k); onTell(false); }
+    if (ok) { owed.current = q.k; setDays(daysOf(q.id, 4)); } else { setDays(daysOf(q.id, 1)); mark(q.id, 1, q.k); onTell(false); }
     setTimeout(() => { if (ok) setAt('know'); else teach('miss'); }, ok ? FLASH : i < 0 ? 0 : MISS);
   };
   const going = useRef(next); going.current = next;
@@ -130,7 +130,7 @@ function Card({ told, w, all, seed, sound, quiet, onQuiet, sub, along, onTell, o
         </> : null}
         {open ? <>
           <WordFace w={w} sound={sound} />
-          {at === 'new' ? null : <p className={cx('vc-res', at === 'miss' && 'no')} role="status"><i aria-hidden="true">{at === 'know' ? <Check /> : <X />}</i><b>{at === 'know' ? play.quiz.right : play.quiz.wrong}</b>{at === 'know' ? <span>{backOf(days)}</span> : null}</p>}
+          {at === 'new' ? null : <p className={cx('vc-res', at === 'miss' && 'no')} role="status"><i aria-hidden="true">{at === 'know' ? <Check /> : <X />}</i><b>{at === 'know' ? play.quiz.right : play.quiz.wrong}</b><span>{backOf(days)}</span></p>}
         </> : null}
       </Task>
     </div>

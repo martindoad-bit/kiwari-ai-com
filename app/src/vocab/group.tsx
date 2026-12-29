@@ -53,8 +53,13 @@ export const answered = (g: Group, q: Asked): Group => (g.asked.includes(nameOf(
 export const allAsked = (g: Group, qs: Asked[]): boolean => qs.every((q) => g.asked.includes(nameOf(q)));
 /** 说「认识」的当场考一题：听音选意思，出不了声的换别的问法 */
 export const check = (w: Word, all: Vocab, box: MemBox, seed: string, o: Omit<Ask, 'way'>): Q | null => ask(w.id, all, box, seed, { ...o, way: 'ear' });
-/** 今天还有几个新词：看过、还没考的，不再算在里头 */
-export const restOf = (g: Group, box: MemBox, all: Vocab, day: number): number => Math.max(0, Math.min(g.goal - learned(box, day), unseen(box, all, day).length) - g.ids.filter((id) => !box.items[keyOf(id)]).length);
+/**
+ * 还有几个没学。考过一回才算学过，看过、还没考的还在里头：首页、单词页、学新词，三处一个数。
+ * more：今天的份额学完了，这几个是他自己加学的。加学的不算今天的，不写「今天还有几个新词」
+ */
+export function restOf(goal: number, box: MemBox, all: Vocab, day: number): { n: number; more: boolean } {
+  const fresh = news(box, all, day).length; return fresh ? { n: fresh, more: false } : { n: Math.max(0, Math.min(goal - learned(box, day), unseen(box, all, day).length)), more: true };
+}
 
 /* ---------- 学到一半 ---------- */
 /** 只是翻到哪了，不是学习记录：没了，也只是没考的几个词再看一遍。所以自己一个键，不进备份 */
@@ -62,13 +67,18 @@ const KEY = 'kiwari.words.on';
 const isList = (x: unknown): x is string[] => Array.isArray(x) && x.every((y) => typeof y === 'string');
 const isN = (x: unknown): x is number => Number.isInteger(x) && (x as number) >= 0;
 const fine = (x: unknown): x is Group => { const g = x as Group | null; return !!g && typeof g === 'object' && [g.day, g.goal, g.want, g.seen].every(isN) && isList(g.ids) && isList(g.asked) && typeof g.seed === 'string' && (g.quiz === undefined || g.quiz === true); };
-export const forget = (): void => { try { localStorage.removeItem(KEY); } catch { /* 存不了的，本来就没有 */ } };
-/** 每走一步记一次。一个都没攒下的不用记：重新开始也一样 */
-export const leave = (g: Group): void => { try { if (g.ids.length) localStorage.setItem(KEY, JSON.stringify(g)); else localStorage.removeItem(KEY); } catch { /* 存不进去，下次从头看 */ } };
-/** 上次停在哪。过了夜、都考完了、记录清空过、在别处学过了的，不算 */
+const read = (day: number): Group | null => { try { const g: unknown = JSON.parse(localStorage.getItem(KEY) ?? 'null'); return fine(g) && g.day === day ? g : null; } catch { return null; } };
+/** 每走一步记一次。一个都没攒下的也记：加学到第几个（goal），隔着一组也接得上 */
+export const leave = (g: Group): void => { try { localStorage.setItem(KEY, JSON.stringify(g)); } catch { /* 存不进去，下次从头看 */ } };
+/** 这一组考完了：只留下学到第几个算够 */
+export const finish = (g: Group): void => leave({ ...g, ids: [], asked: [], seen: 0, quiz: undefined });
+/** 上次停在哪，手上攒着词的。过了夜、都考完了、记录清空过、在别处学过了的，不算 */
 export function resume(box: MemBox, all: Vocab, day: number): Group | null {
-  let g: unknown; try { g = JSON.parse(localStorage.getItem(KEY) ?? 'null'); } catch { return null; }
-  if (!fine(g) || g.day !== day || !g.ids.length) return null;
+  const g = read(day); if (!g?.ids.length) return null;
   const at = (id: string) => box.items[keyOf(id)], asked = new Set(g.asked.map((x) => x.slice(0, x.lastIndexOf('/'))));
   return g.ids.every((id) => Object.hasOwn(all.words, id) && (at(id) ? at(id).from === day : !asked.has(keyOf(id)))) ? g : null;
+}
+/** 今天的学完了，还想学：上回加学的没学完，是剩下的几个；不然是新的一份。goal 是学到第几个 */
+export function extraFor(box: MemBox, all: Vocab, day: number): { goal: number; n: number } {
+  const was = read(day)?.goal ?? 0, did = learned(box, day), goal = was > did && was > box.set.words ? was : did + extraOf(box); return { goal, n: Math.min(goal - did, unseen(box, all, day).length) };
 }

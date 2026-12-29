@@ -16,7 +16,7 @@ import { updateMem, useMem, type Mem } from '../store';
 import { Btn, Ja, Seg, Sheet, Zh } from '../ui';
 import { useSettle } from '../ui/settle';
 import { books, keyOf, news, setsOf, type State, type Vocab, type Word } from '.';
-import { extraOf } from './group';
+import { extraFor } from './group';
 import { cx, useVocab, wake, WordFace } from './parts';
 
 export function WordsBook({ id }: { id: string }) {
@@ -36,7 +36,7 @@ function Page({ id, all }: { id: string; all: Vocab }) {
   useKeepScroll();
   const b = useMem(), day = useDay(), sound = useSound(), [only, setOnly] = useKept<Only>('vcOnly', 'all'), [open, setOpen] = useState<Word | null>(null);
   const r = books(b, all, stateOf).find((x) => x.id === id)!, sets = useMemo(() => setsOf(b, all, id, stateOf), [b, all, id]), fresh = news(b, all, day).length, settle = useSettle(`${r.on}/${fresh}`);
-  const learn = (more: boolean) => { wake(sets.flatMap((s) => s.words.map((x) => x.word)).slice(0, 20)); go(more ? '/words/learn?more=1' : '/words/learn'); }, left = r.all - r.seen, extra = Math.min(extraOf(b), left);
+  const learn = (more: boolean) => { wake(sets.flatMap((s) => s.words.map((x) => x.word)).slice(0, 20)); go(more ? '/words/learn?more=1' : '/words/learn'); }, extra = extraFor(b, all, day).n;
   /** 点进来先画头一组，马上看得见；别的接着画。返回回来的一次画全，好卷到原来的地方 */
   const [full, setFull] = useKept('vcFull', false); useEffect(() => { if (!full) startTransition(() => setFull(true)); }, []); // eslint-disable-line react-hooks/exhaustive-deps
   /** 一行上点了什么。一直是同一个：放一个词的时候，别的一百多行不用重画 */
