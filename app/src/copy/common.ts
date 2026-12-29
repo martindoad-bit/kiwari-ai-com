@@ -7,7 +7,7 @@ const names = {
   /** 「我的」里的一行，点了是那张地图；那一页的标题也是它。下面不带小字 */
   atlas: '图鉴',
   keep: '收藏', kept: '已收藏',
-  start: '开始听', resume: '继续听', mix: '随机播放', heard: '收听记录', known: '已掌握', half: '未听完', /** 一件事的三堆对话。全 App 一个开关，拨在哪就放哪一堆。第三堆放的都是一分多钟的长对话，没有长对话的事不出 */ easy: '简单', hard: '稍难', long: '长对话',
+  start: '开始听', resume: '继续听', mix: '随机播放', heard: '收听记录', known: '已掌握', half: '未听完',
   listen: '听', echo: '跟读', role: '换你说', stopEach: '逐句暂停', loop: '单段循环', timer: '定时关闭', retell: '复述',
   slow: '慢', normal: '原速', fast: '快',
   lost: '没听懂', got: '听懂了', unsaid: '没说出来', saidIt: '说出来了',
@@ -91,6 +91,18 @@ export const common = {
   /** 对话里自己那一方 */
   you: '你',
   lineNo: (n: number) => `第 ${n} 句`,
+
+  /** 学单词、学句子共用的。vocab 里原来的那几个（books.seen、on、done，done.more，card.next、show，daily.days）现在指这里，两页都换过来就删 */
+  study: {
+    /** 学过几个，学习中的和已掌握的都算 */
+    seen: (seen: number, all: number) => `已学 ${seen} / ${all}`,
+    /** 一本词书、一个场合的小签：新的从这里出 ／ 没学过的都不剩了 */
+    on: '正在学', done: '已学完',
+    /** 按钮：上次学到一半 ／ 看完一个，翻到后面那个 ／ 声音先放，字还盖着 */
+    more: '继续学', next: '下一个', show: '显示日文',
+    /** 每天学几个，选着的那个数下面一句。d：没学过的个数除以每天几个，往上取整 */
+    days: (d: number) => `每天都学的话，大约 ${d} 天学完`,
+  },
 
   kana: '显示假名',
   /** 「看意思」的图标取第一个字 */

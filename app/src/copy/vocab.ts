@@ -8,7 +8,7 @@ import { common } from './common';
 import { play } from './play';
 import { progress } from './progress';
 
-const { names } = common;
+const { names, study } = common;
 
 export const vocab = {
   /** 页面最上面的标题 */
@@ -37,7 +37,7 @@ export const vocab = {
     title: '每天学新词',
     each: (n: number) => `${n} 个`,
     /** 选着的那个数下面一句。d：没学过的个数除以每天几个，往上取整 */
-    days: (d: number) => `每天都学的话，大约 ${d} 天学完`,
+    days: study.days,
   },
 
   /** 词书：小标题，下面一行一本 */
@@ -46,9 +46,9 @@ export const vocab = {
     /** 分两块，各一个小标题：最常用的 500 个，五本 ／ 其余十三本 */
     core: '核心词汇', rest: '扩展词汇',
     /** 书名下面一行。seen：学过几个（学习中的和已掌握的都算） */
-    seen: (seen: number, all: number) => `已学 ${seen} / ${all}`,
+    seen: study.seen,
     /** 书名右边的小签：新词从这本里出 ／ 一个没学的都不剩了 */
-    on: '正在学', done: '已学完',
+    on: study.on, done: study.done,
     /** 点开一本，底下的按钮：以后的新词从这本里出 */
     use: '学这本',
     /** 点开一本，单词列表上面那条分段。label 是读屏 */
@@ -64,17 +64,17 @@ export const vocab = {
     /** 【学习】没有声音的（放不出、不方便出声），字一开始就亮着：代替 ask */
     askSeen: '认识这个词吗？',
     /** 光听认不出来，先把字亮出来看看。中文还盖着 */
-    show: '显示日文',
+    show: study.show,
     /** 【学习】点了「认识」，马上考一题听意思，写在题目上面 */
     check: '选对了，就算认识',
     /** 【学习】揭开以后，例句上面的小标题 */
     ex: '例句',
-    next: '下一个',
+    next: study.next,
   },
   /** 【学习】三种问法的题目。gap 是没有汉字的词用的：一句例句，空着一处 */
   ask: { ear: '这个词是什么意思？', zh: play.turn.pick, read: '这个词怎么读？', gap: '空格里填哪个词？' },
   /** 学完一组的标题。今天的都学完了，用 enough。下面一句 part，n 是今天还有几个没学 */
-  done: { title: '这组新词学完了', part: (n: number) => `今天还有 ${n} 个新词`, more: '继续学' },
+  done: { title: '这组新词学完了', part: (n: number) => `今天还有 ${n} 个新词`, more: study.more },
 
   /** 【提示】没网，单词还没下载到手机里 */
   off: '没网，单词打不开，连上再学',

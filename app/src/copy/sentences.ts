@@ -20,11 +20,15 @@ export const sentences = {
   /* ---------- 页面 /lines ---------- */
   /** 标题下面：「已掌握 31 / 200」。每一组名字右边也用它 */
   known: progress.known,
-  /** 分两栏：对方说的、你说的。about 是栏名下面一行，写学到什么样算会 */
+  /** 二十一个场合上面的小标题：没听清、收银台、点菜…… */
+  sets: '按场合学',
+  /** 分两栏：对方说的、你说的。about 是栏名下面一行，学新句子的卡上也有：学到什么样。写明是目标，不然像在说他已经会了 */
   sides: {
-    them: { name: names.phrases, about: '听一遍，就知道是什么意思' },
-    me: { name: names.mine, about: '看着中文，能用日语说出来' },
+    them: { name: names.phrases, about: '目标：听一遍就懂' },
+    me: { name: names.mine, about: '目标：看着中文，能说出日语' },
   },
+  /** 【提示】他自己收来的句子里，有几句配不出错的选项，考不了（phrases/own.ts 的 cant）。没有的不出 */
+  cant: (n: number) => `你的句子里有 ${n} 个出不了选择题，复习时不会问。在「${names.review}」页还能听`,
   /** 绿的按钮：今天还有新的 ／ 旁边的：到日子的 */
   learn: (n: number) => `学 ${n} 个新句子`, review: (n: number) => `复习 ${n} 个句子`,
   /** 今天的新句子学够了，代替 learn ／ 还想学，再来一份 */

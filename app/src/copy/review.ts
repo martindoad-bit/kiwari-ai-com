@@ -9,7 +9,6 @@ export const review = {
 
   /* ---------- 复习页 ---------- */
   start: names.startReview,
-  hands: names.hands,
   /** 最上面那张卡说今天的事，和本子收起来的那一行（docs/裁决.md 110）。都归功能：标题、按钮。只报今天这一组几句，别的数不报 */
   today: {
     /** 标题：今天有要复习的。n：这一组几句，最多 8。下面是绿的 start */
@@ -62,13 +61,10 @@ export const review = {
   tags: { ear: names.lost, wrong: '没答对', say: names.unsaid, word: '不认识' },
   /** 那天后来又对了：照最后一回写 */
   mended: { ear: names.got, wrong: '答对了', say: names.saidIt, word: '认识了' },
-  /** 右上角的眼睛：日文盖上、露出来（读屏）；词的卡，声音还没放完就想看字 */
-  eye: '显示文字',
   /** 自己加的，没说在哪儿听的 */
   mine: '手动添加',
 
   /* ---------- 一组 ---------- */
-  notClear: names.lost,
   know: '认识', strange: '不认识',
   /** 点了「听懂了」「认识」，揭开才发现不是那回事：左边那个按钮 */
   not: { ear: `其实${names.lost}`, word: '其实不认识' },
