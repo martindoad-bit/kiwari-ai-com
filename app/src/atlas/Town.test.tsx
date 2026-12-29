@@ -176,8 +176,8 @@ describe('卡', () => {
   it('盖好的：名字和画里的样子。正在盖的：名字、还差多久、怎么盖、哪些时间算。空地：不说以后是什么', async () => {
     const app = await start(), up = cardOf(app, snow, 'hotel', 100), next = cardOf(app, snow, 'cafe', 100), lot = cardOf(app, snow, 'cable', 100), wait = cardOf(app, fuji, 'onsen', 100);
     expect(up).toContain(`>${name('hotel')}</h2>`); expect(plain(up)).toContain(towns.houses.hotel.scene); expect(up).not.toContain('at-next');
-    expect(next).toContain(`>${name('cafe')}</h2>`); for (const x of [towns.next(1200), towns.how, ...Object.values(progress.time.what), progress.spent(4000)]) expect(plain(next)).toContain(x);
-    expect(plain(next)).not.toContain(towns.houses.cafe.scene);
+    expect(next).toContain(`>${name('cafe')}</h2>`); for (const x of [towns.soon(1200), towns.how, ...Object.values(progress.time.what), progress.spent(4000)]) expect(plain(next)).toContain(x);
+    expect(plain(next)).not.toContain(towns.houses.cafe.scene); expect(plain(next)).not.toContain(towns.next(1200));
     expect(lot).toContain(`>${towns.lot}</h2>`); expect(plain(lot)).toContain(towns.hint.snow); expect(plain(lot)).toContain(towns.how); expect(plain(lot)).not.toContain(name('cable')); expect(lot).not.toContain(picUrl('m-cable'));
     expect(wait).toContain(`>${towns.lot}</h2>`); expect(plain(wait)).toContain(towns.later); expect(plain(wait)).not.toContain(towns.how); expect(plain(wait)).not.toContain(name('onsen'));
   });

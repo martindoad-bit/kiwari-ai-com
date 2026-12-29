@@ -105,7 +105,7 @@ export function TownCard({ town, id, built, time, onClose }: { town: Town; id: s
     <Sheet title={done || next ? name : towns.lot} onClose={onClose}>
       <div className="at-card">
         <Plot town={town} house={house}>{done ? <img src={picUrl(house.pic)} alt="" draggable={false} onError={gone} /> : next ? <Going house={house} part={partOf(built)} /> : null}</Plot>
-        <p className={cx('at-say', next && 'at-level')}><Zh>{done ? scene : next ? towns.next(next.secs) : towns.hint[town.id]}</Zh></p>
+        <p className={cx('at-say', next && 'at-level')}><Zh>{done ? scene : next ? towns.soon(next.secs) : towns.hint[town.id]}</Zh></p>
         {done ? null : <div className="at-next">
           <p><Zh>{isGoing(town, built) ? towns.how : towns.later}</Zh></p>
           {next ? <dl className="at-spent">{(['hear', 'say', 'quiz'] as const).map((w) => <div key={w}><dt>{what[w]}</dt><dd>{progress.spent(time.total[w])}</dd></div>)}</dl> : null}
