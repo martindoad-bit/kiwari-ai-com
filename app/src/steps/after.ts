@@ -6,6 +6,7 @@
  * 对话里的句子跟练习的不一样：一句里常常带着别的事（「お会計378円です。お支払い方法は？」），也常常不是哪种说法一字不差的。所以宁可少出：
  *   - 这一句里提到了、说得上的那几问，不当错的；剩下的凑不齐两个，就不问这一句。
  *   - 听不出是在问这件事的（「はい、どうぞ」），不问。
+ *   - 场合里已经写破的（「要一个袋子」），不问，换这一段里别的句子（told.ts）。只有这一句的，这一段就不问。
  */
 import { EASY, PHRASES } from '../data/easy';
 import { dayNo } from '../engine/day';
@@ -15,6 +16,7 @@ import { ALONE, HARD, LOOSE, TWICE } from './clash';
 import { alikeWay, kindsLeft, optionsFor, type Quiz } from './kinds';
 import type { Mate } from './mates';
 import { bare, shuffle } from './options';
+import { guessed, saidIn } from './told';
 import { also, apart, choicesFor, PALS } from './walk';
 
 export interface After {
@@ -121,7 +123,10 @@ export function lineQuiz(learn: Learn, unit: Unit, l: Line, ask: string, at: str
   // 不是一字不差的，照整问来：跟这一问的哪一种说法说得通的，都不当错的
   const ways = v >= 0 ? [v] : a.variants.flatMap((x, i) => (x.off ? [] : [i])); if (!ways.length) return null;
   const skip = (b: { id: string; intent: string }) => { const own = unit.asks.find((x) => x.id === b.id); return ways.some((i) => (own ? also(unit, { ask: a.id, v: i }, own) : apart({ ask: a.id, v: i }, b.id))) || !!NOT[at]?.includes(b.id) || (!PALS[a.id]?.includes(b.id) && touches(l, a, own ?? b)); };
-  const opts = choicesFor(unit, { ask: a.id, v: ways[0] }, seed, mates, skip); return opts.length < 3 ? null : { kind: 'intent', opts, say: a.variants[v]?.reply ?? null };
+  // 错的先挑沾边的。场合写着这一问的，挑场合也写着的另一问，不听还是分不出；没有这样的一问，就不问。没写着的，挑这一段里别的句子在问的；要从别的事里补，挨着的两件先（9.1 喝什么、9.2 点菜）
+  const clip = at.split('/')[0], said = saidIn(clip), told = said.includes(a.id), here = told ? said : unit.clips.find((c) => c.id === clip)?.lines.flatMap((x) => (x.isMe ? [] : x.q ?? [])) ?? [];
+  const no = (id: string) => parseInt(id.split('.')[1]), next = mates.flatMap((m) => (Math.abs(no(m.id) - no(unit.id)) < 2 ? [m.id] : []));
+  const opts = choicesFor(unit, { ask: a.id, v: ways[0] }, seed, mates, skip, [...here, ...next]); return opts.length < 3 || (told && !opts.some((o) => o.of && said.includes(o.of))) ? null : { kind: 'intent', opts, say: a.variants[v]?.reply ?? null };
 }
 
 /* ---------- 别的说法 ---------- */
@@ -145,9 +150,9 @@ function otherOf(l: Line, a: Ask): After['other'] {
 export function afterOf(learn: Learn, clip: Clip, unit: Unit, seed: string, mates: Mate[], last?: string): After | null {
   if (clip.parts) return null;
   const all = clip.lines.flatMap((l, line) => { const ask = askable(unit, l, `${clip.id}/${line}`); return ask ? [{ l, line, ask }] : []; });
-  // 还没答对过的先；都答对过的，最久没答的先
-  const by = (id: string) => { const xs = picked(learn, id); return [Number(id === last), Number(xs.some((t) => t.ok)), xs.at(-1)?.day ?? 0]; };
-  const order = shuffle(all, seed).map((x) => ({ ...x, n: by(x.ask.id) })).sort((x, y) => x.n[0] - y.n[0] || x.n[1] - y.n[1] || x.n[2] - y.n[2]);
+  // 还没答对过的先，里头看场合就猜得到的放后面；都答对过的，最久没答的先
+  const by = (id: string) => { const xs = picked(learn, id), ok = xs.some((t) => t.ok); return [Number(id === last), Number(ok), Number(!ok && guessed(clip.id, id)), xs.at(-1)?.day ?? 0]; };
+  const order = shuffle(all, seed).map((x) => ({ ...x, n: by(x.ask.id) })).sort((x, y) => x.n[0] - y.n[0] || x.n[1] - y.n[1] || x.n[2] - y.n[2] || x.n[3] - y.n[3]);
   for (const { l, line, ask } of order) { const quiz = lineQuiz(learn, unit, l, ask.id, `${clip.id}/${line}`, seed, mates); if (quiz) { const other = otherOf(l, ask); return { line, ask: ask.id, quiz, ...(other ? { other } : {}) }; } }
   return null;
 }

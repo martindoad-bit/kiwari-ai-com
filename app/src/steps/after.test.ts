@@ -43,11 +43,12 @@ describe('真的每一段', () => {
   it('别的说法：同一问的，有录音，跟刚才那句不一样，数字不会变', () => {
     let n = 0; const num = (s: string) => s.normalize('NFKC').match(/\d+/g) ?? [];
     for (const { u, c, r } of got) if (r.other) { n++; const p = u.asks.find((x) => x.id === r.ask)!.variants[r.other.v], ja = c.lines[r.line].ja; expect([p.ja, p.recording]).toEqual([r.other.ja, r.other.recording]); expect(!!p.recording && !p.off).toBe(true); expect(bare(ja)).not.toContain(bare(p.ja)); if (num(ja).length && num(p.ja).length && !/119|110/.test(ja + p.ja)) expect(num(p.ja), `${ja} → ${p.ja}`).toEqual(num(ja)); }
-    expect(n / got.length).toBeGreaterThan(0.12);
+    expect(n / got.length).toBeGreaterThan(0.11);
   });
-  it('多少段问得了：容易的六成以上，难的五成八以上', () => {
+  // 原来是六成二、五成八。场合里写破了的不问了（told.ts），少了一百九十来段
+  it('多少段问得了：容易的五成以上，难的四成七以上', () => {
     const ids = new Set(got.map((x) => x.c.id)), rate = (easy: boolean) => { const xs = clips.filter(({ c }) => c.lv < 3 === easy); return xs.filter(({ c }) => ids.has(c.id)).length / xs.length; };
-    expect(rate(true)).toBeGreaterThan(0.62); expect(rate(false)).toBeGreaterThan(0.58);
+    expect(rate(true)).toBeGreaterThan(0.5); expect(rate(false)).toBeGreaterThan(0.47);
   });
   it('同一个 seed 同一道题；正解三个位置都有', () => {
     const c = clip('1.1-03'); expect(ask(NEW, '1.1', c)).toEqual(ask(NEW, '1.1', c)); 

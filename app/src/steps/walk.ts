@@ -103,8 +103,8 @@ const looks = (intent: string): string => (asking(intent) ? 'ask' : /^(?:告诉|
  * 2026-12 跟左边这一问的每种说法、对话里的每一句念过，两个都对的没写（「5番でお待ちください」不借「让你等叫号」）。没写的就不借。内容改了要回来看。
  */
 export const PALS: Record<string, string[]> = Object.fromEntries(`
-  1.1-Q5 1.4-Q5 1.5-Q2 ｜ 1.1-Q6 1.4-Q5 1.5-Q2 ｜ 1.4-Q2 1.1-Q1 1.1-Q3 1.1-Q4 1.6-Q4 ｜ 1.4-Q5 1.1-Q5 1.5-Q2 ｜ 1.5-Q1 1.4-Q3 1.8-Q4 ｜ 1.5-Q2 1.1-Q5 1.1-Q6 1.8-Q3 ｜ 1.5-Q3 1.1-Q3 1.1-Q4 1.2-Q1 ｜ 1.5-Q4 1.1-Q3 1.1-Q4 1.6-Q4
-  1.6-Q5 1.4-Q1 1.7-Q3 1.7-Q4 ｜ 1.7-Q4 1.4-Q1 1.4-Q3 1.6-Q5 ｜ 1.8-Q1 1.4-Q1 1.6-Q5 1.7-Q3 ｜ 1.8-Q3 1.4-Q5 1.5-Q2
+  1.1-Q5 1.4-Q5 ｜ 1.1-Q6 1.4-Q5 ｜ 1.4-Q2 1.1-Q1 1.1-Q3 1.1-Q4 1.6-Q4 ｜ 1.4-Q5 1.1-Q5 1.5-Q2 ｜ 1.5-Q1 1.4-Q3 ｜ 1.5-Q2 1.1-Q5 1.1-Q6 1.8-Q3 ｜ 1.5-Q3 1.1-Q3 1.1-Q4 1.2-Q1 ｜ 1.5-Q4 1.1-Q3 1.1-Q4 1.6-Q4
+  1.6-Q5 1.4-Q1 1.7-Q3 1.7-Q4 ｜ 1.7-Q4 1.4-Q1 1.4-Q3 1.6-Q5 ｜ 1.8-Q1 1.4-Q1 1.6-Q5 1.7-Q3 ｜ 1.8-Q3 1.4-Q5
   2.1-Q5 2.3-Q3 2.6-Q5 2.7-Q3 ｜ 2.2-Q5 2.5-Q4 2.7-Q2 ｜ 2.3-Q2 2.1-Q1 2.4-Q1 2.8-Q1 ｜ 2.3-Q4 2.4-Q5 2.6-Q5 2.8-Q2 ｜ 2.4-Q5 2.3-Q4 2.3-Q5 2.6-Q5 ｜ 2.5-Q4 2.2-Q5 ｜ 2.6-Q5 2.3-Q4 2.4-Q5 2.8-Q2 ｜ 2.7-Q2 2.2-Q5 ｜ 2.7-Q3 2.3-Q4 2.6-Q5 2.8-Q2 ｜ 2.8-Q2 2.3-Q4 2.3-Q5 2.6-Q5
   3.1-Q2 3.4-Q3 3.5-Q3 3.8-Q1 ｜ 3.4-Q4 3.1-Q1 3.7-Q1 3.8-Q3 ｜ 3.8-Q1 3.4-Q3 3.5-Q1 3.6-Q3
   4.1-Q1 4.2-Q3 4.8-Q5 4.9-Q3 ｜ 4.1-Q3 4.2-Q3 4.9-Q2 4.9-Q3 ｜ 4.1-Q5 4.3-Q4 4.7-Q4 4.8-Q3 ｜ 4.7-Q5 4.2-Q3 4.8-Q5 4.9-Q3 ｜ 4.8-Q5 4.1-Q3 4.2-Q2 4.2-Q3 ｜ 4.9-Q1 4.7-Q2 4.7-Q4 4.8-Q3
@@ -133,15 +133,16 @@ export function also(unit: Unit, t: Turn, b: Ask): boolean {
  * 正解是这一问，错的两个是同一件事里别的问：都是在问的先挑。不够两个的，拿同一个地方别的事里的补（more）。
  * 只有一问的（没听清怎么说），每句的正解都一样，等于没考：改成选这一句的意思，错的用编辑补的几句（unit.extra）。
  */
-export function choicesFor(unit: Unit, t: Turn, seed: string, more: { id: string; intent: string }[] = [], /** 另外还不能拿来当错的（after.ts：这一句里也说到了那件事） */ skip: (b: { id: string; intent: string }) => boolean = () => false): Choice[] {
+export function choicesFor(unit: Unit, t: Turn, seed: string, more: { id: string; intent: string }[] = [], /** 另外还不能拿来当错的（after.ts：这一句里也说到了那件事） */ skip: (b: { id: string; intent: string }) => boolean = () => false, /** 错的先从这几问里挑，至少有一个（after.ts：跟这一段沾边的） */ near: readonly string[] = []): Choice[] {
   const ask = unit.asks.find((a) => a.id === t.ask)!, me = ask.variants[t.v];
   if (unit.asks.length < 2) {
     const wrong: string[] = []; for (const zh of shuffle([...ask.variants.flatMap((v) => (v.off ? [] : [v.zh])), ...unit.extra ?? []], seed)) if (wrong.length < 2 && ![me.zh, ...wrong].some((x) => alike(x, zh))) wrong.push(zh);
     return shuffle([{ text: me.zh, right: true }, ...wrong.map((text) => ({ text, right: false }))], seed);
   }
-  const like = (xs: { id: string; intent: string }[]) => shuffle(xs, seed).sort((a, b) => Number(asking(a.intent) !== asking(ask.intent)) - Number(asking(b.intent) !== asking(ask.intent)));
+  const like = (xs: { id: string; intent: string }[]) => shuffle(xs, seed).sort((a, b) => Number(asking(a.intent) !== asking(ask.intent)) - Number(asking(b.intent) !== asking(ask.intent)) || Number(near.includes(b.id)) - Number(near.includes(a.id)));
   const own = like(unit.asks.filter((a) => a !== ask && !also(unit, t, a) && !skip(a))), far = like(more.filter((a) => !unit.asks.some((x) => x.id === a.id) && !apart(t, a.id) && !skip(a))), wrong: { id: string; intent: string }[] = [];
-  for (const { id, intent } of [...own, ...far]) if (wrong.length < 2 && ![ask, ...wrong].some((x) => alike(askName(x.intent), askName(intent)))) wrong.push({ id, intent });
+  const close = own.find((a) => near.includes(a.id) && !alike(askName(a.intent), askName(ask.intent)));
+  for (const { id, intent } of [...(close ? [close] : []), ...own, ...far]) if (wrong.length < 2 && ![ask, ...wrong].some((x) => alike(askName(x.intent), askName(intent)))) wrong.push({ id, intent });
   // 对的那个跟另外两个开头都不一样（只有它是「告诉你」），不听也选得出：后一个错的换成开头一样的。同一件事里有就拿它；没有，再看 PALS 里念过的
   const pal = (x: { id: string }) => !!PALS[ask.id]?.includes(x.id), same = (x: { intent: string }) => looks(x.intent) === looks(ask.intent);
   if (wrong.length > 1 && !wrong.some(same)) {
