@@ -87,8 +87,8 @@ describe('今天那张卡', () => {
   });
   it('排到后面几天的，几句照实写；今天的做完了，还想做也有得点，不是绿的', () => {
     const a = show(some, { fresh: 5, old: 7, over: 14 }); expect(a.text).toContain(dueCopy.later(14)); expect(a.green).toBe(1);
-    const b = show(some, { over: 34, later: 1 }); expect(b.green).toBe(0); for (const x of [dueCopy.next(1), dueCopy.later(34), words.review(20)]) expect(b.text).toContain(x);
-    const c = show(some, { fresh: 5, over: 14 }).text; expect(c).toContain(dueCopy.later(14)); expect(c).not.toContain(words.none);
+    const b = show(some, { over: 34, later: 1 }); expect(b.green).toBe(0); for (const x of [dueCopy.next(1), dueCopy.laterOnly(34), words.review(20)]) expect(b.text).toContain(x);
+    const c = show(some, { fresh: 5, over: 14 }).text; expect(c).toContain(dueCopy.laterOnly(14)); expect(c).not.toContain(words.none);
   });
   it('200 句都学过了，不再给「再学」', () => { const { text } = show(full, { extra: 0, old: 5 }); expect(text).toContain(words.all(200)); expect(text).toContain(words.review(5)); expect(text).not.toContain('再学'); });
   it('学到哪了：两个数都写，一开始就是 0', () => { const { them, me } = shelves(box(), all), text = renderToStaticMarkup(createElement(Far, { them, me })).replace(/<[^>]*>/g, ''); expect(text).toContain(words.known(0, 200)); expect(text).toContain(common.study.seen(0, 200)); });

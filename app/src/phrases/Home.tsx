@@ -52,11 +52,11 @@ export function Today({ later, groups, at, fresh, old, over, half, extra, onLear
     <div className="box sen-today" {...settle}>
       <div className="sen-now"><Pix name={learning ? 'wen-listen' : 'wen-done'} size={88} /><div>
         {learning && at ? <><small>{study.on}</small><h2><Zh>{at.name}</Zh></h2><p>{half ? quiz.over.left(half) : study.seen(seenOf(at), at.all)}</p></>
-          : <><h2><Zh>{any && groups.every((g) => seenOf(g) === g.all) ? words.all(groups.reduce((n, g) => n + g.all, 0)) : old ? words.enough : words.entry(0, 0)}</Zh></h2>{!old && later !== null ? <p>{dueCopy.next(later)}</p> : null}{!old && over ? <p><Zh>{dueCopy.later(over)}</Zh></p> : null}</>}
+          : <><h2><Zh>{any && groups.every((g) => seenOf(g) === g.all) ? words.all(groups.reduce((n, g) => n + g.all, 0)) : old ? words.enough : words.entry(0, 0)}</Zh></h2>{!old && later !== null ? <p>{dueCopy.next(later)}</p> : null}{!old && over ? <p><Zh>{dueCopy.laterOnly(over)}</Zh></p> : null}</>}
       </div></div>
       {learning ? <Btn big wide kind="primary" data-main onClick={() => onLearn()}>{half !== null ? study.more : words.learn(fresh)}</Btn> : null}
       {old ? <Btn big={!learning} wide kind={learning ? 'secondary' : 'primary'} data-main={!learning || undefined} onClick={() => onReview()}>{words.review(old)}</Btn> : null}
-      {over && (old || learning) ? <p className="sen-none"><Zh>{dueCopy.later(over)}</Zh></p> : null}
+      {over && (old || learning) ? <p className="sen-none"><Zh>{(old ? dueCopy.later : dueCopy.laterOnly)(over)}</Zh></p> : null}
       {!learning && !old && over ? <Btn wide onClick={() => onReview(true)}>{words.review(Math.min(over, GROUP))}</Btn> : null}
       {!learning && extra ? <Btn wide onClick={() => onLearn(true)}>{words.extra(extra)}</Btn> : null}
       {!old && !over && any && learning ? <p className="sen-none">{words.none}</p> : null}
