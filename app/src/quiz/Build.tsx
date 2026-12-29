@@ -9,7 +9,7 @@ import { quiz as words } from '../copy';
 
 export function Build(p: FormProps & { told: Told; /** 本来是要说的，改成了拼：点了变回去 */ onLoud?(): void }) {
   const { q, sound, kana, nth, more, sealed, onNext, onLoud } = p, [tiles] = useState(() => scramble(q)), [put, setPut] = useState<number[]>([]), [gave, setGave] = useState(false);
-  const r = useResult(p), cue = useCue(q, sound, r.clock), { res } = r, fit = useFit(!!res);
+  const r = useResult(p), cue = useCue(p, r), { res } = r, fit = useFit(!!res, cue.mute);
   const full = exact(tiles, q) ? put.length === tiles.length : put.length > 1;
   const add = (i: number) => { if (res || i >= tiles.length || put.includes(i)) return; r.clock.lap(); setPut([...put, i]); };
   const drop = (i: number) => { if (res) return; r.clock.lap(); setPut(put.filter((x) => x !== i)); };

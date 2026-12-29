@@ -4,22 +4,21 @@
  * 停在哪都算数：答一道记一道。中途退出、切出去、整页没了，手上那道答过的也记得上。
  */
 import { useEffect, useRef, useState } from 'react';
+import { Volume2, VolumeX } from 'lucide-react';
 import { preload, readyToSay } from '../audio';
-import { Task } from '../ui';
+import { IconBtn, Task } from '../ui';
 import { Build } from './Build';
-import { deal, hush, left as leftOf, returns, step } from './line';
+import { deal, hush, left as leftOf, past, returns, step } from './line';
 import { shape } from './judge';
 import { Over } from './Over';
 import { FOOT, type Told } from './parts';
 import { Pick } from './Pick';
+import { useQuiet } from './quiet';
 import { Say } from './Say';
 import { useSound } from './sound';
 import { GROUP, type Grade, type Q, type RunProps } from './types';
 import { quiz as words } from '../copy';
 import './quiz.css';
-
-/** 不方便出声：这回打开 App 期间都算，关了就忘 */
-let hushed = false;
 
 /** 换下一组：叫了 onMore，等上面换一份 qs 来（换 key 的，整个重来，也行） */
 export function Run(p: RunProps) {
@@ -32,7 +31,7 @@ export function Run(p: RunProps) {
 interface Mark { q: Q; g: Grade; days: number; sent: boolean }
 
 function Walk({ title, qs, again, gap, onGrade, onMore, left, kana = true, onClose, busy }: RunProps & { busy: boolean }) {
-  const [quiet, setQuiet] = useState(hushed), [round, setRound] = useState(() => deal(qs, quiet)), sound = useSound(), mark = useRef<Mark | null>(null), [sealed, setSealed] = useState(false), told = useRef<Told>({ by: null }).current;
+  const [quiet, turnQuiet] = useQuiet(), [round, setRound] = useState(() => deal(qs, quiet)), sound = useSound(), mark = useRef<Mark | null>(null), [sealed, setSealed] = useState(false), told = useRef<Told>({ by: null }).current;
   const slot = round.line[0], q = slot && shape(slot.q, quiet), rest = leftOf(round), save = useRef(onGrade); save.current = onGrade;
   const send = () => { const m = mark.current; if (m && !m.sent) { m.sent = true; save.current(m.q, m.g); } };
 
@@ -56,17 +55,19 @@ function Walk({ title, qs, again, gap, onGrade, onMore, left, kana = true, onClo
     return days;
   };
   const next = () => { const m = mark.current; if (!m) return; send(); mark.current = null; setSealed(false); sound.stop(); setRound(step(round, m.g, m.days, again, quiet)); };
-  const turn = (on: boolean) => { hushed = on; setQuiet(on); if (on) setRound(hush(round)); };
+  /** 「不方便出声」点一下换过来。点上了，要开口说、又改不成拼句的几道拿掉 */
+  const turn = () => { if (!quiet) setRound(hush(round)); turnQuiet(); };
 
-  const same = slot && { q: q!, sound, kana, nth: slot.nth, more: returns(slot), sealed, onGrade: grade, onNext: next }, key = slot && `${slot.no}/${slot.nth}`;
+  const same = slot && { q: q!, sound, kana, quiet, nth: slot.nth, more: returns(slot), sealed, onGrade: grade, onNext: next }, key = slot && `${slot.no}/${slot.nth}`;
   return (
-    <Task title={title} sub={slot ? words.left(rest) : undefined} along={slot ? { at: round.count - rest + 1, of: round.count, label: words.left(rest) } : undefined} onClose={() => { send(); onClose(); }} foot={FOOT}>
+    <Task title={title} sub={slot ? words.left(rest) : undefined} along={slot ? { at: past(round) + 1, of: round.count, label: words.left(rest) } : undefined} onClose={() => { send(); onClose(); }} foot={FOOT}
+      right={slot ? <IconBtn up label={quiet ? words.loud : words.quiet} onClick={turn}>{quiet ? <VolumeX size={20} /> : <Volume2 size={20} />}</IconBtn> : undefined}>
       {/* iPhone 只让点过一次的页面自己开口念：有要靠手机念的，点哪一下都先叫醒它 */}
       <div className="qz" onClickCapture={() => { if (qs.some((x) => !(x.hear ?? x.right).recording)) readyToSay(); }}>
-        {!same ? <Over log={round.log} left={left ?? Math.max(0, qs.length - GROUP)} sound={sound} kana={kana} busy={busy} onMore={onMore} onLeave={onClose} />
+        {!same ? <Over quiet={quiet} log={round.log} left={left ?? Math.max(0, qs.length - GROUP)} sound={sound} kana={kana} busy={busy} onMore={onMore} onLeave={onClose} />
           : same.q.form === 'pick' ? <Pick key={key} {...same} told={told} />
-          : same.q.form === 'build' ? <Build key={key} {...same} told={told} onLoud={slot.q.form === 'say' ? () => turn(false) : undefined} />
-          : <Say key={key} {...same} gap={(g) => gap(same.q, g)} onQuiet={() => turn(true)} />}
+          : same.q.form === 'build' ? <Build key={key} {...same} told={told} onLoud={slot.q.form === 'say' ? turn : undefined} />
+          : <Say key={key} {...same} gap={(g) => gap(same.q, g)} onQuiet={turn} />}
       </div>
     </Task>
   );

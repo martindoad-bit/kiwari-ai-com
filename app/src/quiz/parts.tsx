@@ -17,6 +17,8 @@ export const cx = (...a: (string | false | null | undefined)[]) => a.filter(Bool
 /** 每种题都拿到这些 */
 export interface FormProps {
   q: Q; sound: Sound; kana: boolean;
+  /** 不方便出声：什么都不自己响，点喇叭才响 */
+  quiet: boolean;
   /** 第几回问。第二回起不再打分，也没有「蒙的」 */
   nth: number;
   /** 这回再答错，这一组里还会不会再问 */
@@ -49,9 +51,9 @@ export interface Told { by: string | null }
 
 /**
  * 题面的声音：一出来就放，放完了才开始数他想了几秒。
- * mute：放不出来。none 没有录音、手机也不会念；failed 这一回没读到，还能再点
+ * mute：听不到，题面摆出假名。none 没有录音、手机也不会念；failed 这一回没读到，还能再点；quiet 不方便出声，点喇叭照样响
  */
-export function useCue(q: Q, sound: Sound, clock: ReturnType<typeof stopwatch>) {
+export function useCue({ q, sound, quiet }: FormProps, { clock, res }: ReturnType<typeof useResult>) {
   const p = q.hear, can = p ? sound.can(p) : true, [failed, setFailed] = useState(false), slowed = useRef(false);
   const hear = async (slow = false) => {
     if (!p) return;
@@ -59,8 +61,8 @@ export function useCue(q: Q, sound: Sound, clock: ReturnType<typeof stopwatch>) 
     const x = await sound.play('q', p, slow); if (x === 'failed' || x === 'done') setFailed(x === 'failed');
     if (x !== 'blocked' && !document.hidden) clock.go();
   };
-  useEffect(() => { if (!p || can === false) clock.go(); else if (can) void hear(); }, [can]); // eslint-disable-line react-hooks/exhaustive-deps
-  return { mute: can === false ? 'none' as const : failed ? 'failed' as const : null, slowed, hear };
+  useEffect(() => { if (res) return; if (!p || can === false || quiet) clock.go(); else if (can) void hear(); }, [can, quiet]); // eslint-disable-line react-hooks/exhaustive-deps
+  return { mute: can === false ? 'none' as const : failed ? 'failed' as const : p && quiet ? 'quiet' as const : null, slowed, hear };
 }
 type Cue = ReturnType<typeof useCue>;
 
@@ -76,7 +78,7 @@ export function Face({ q, cue, sound, kana, nth, told, children }: { q: Q; cue: 
         <button type="button" className="qz-slow" onClick={() => void cue.hear(true)}><Turtle size={20} aria-hidden="true" />{words.slow}</button>
       </div> : null}
       {hear && !cue.mute && sound.phone(hear) ? <small className="qz-small">{common.sound.phone}</small> : null}
-      {hear && cue.mute ? <><p className={cx('qz-big', long(hear.kana) && 'long')} lang="ja">{hear.kana}</p><small className="qz-small">{words.read}</small></> : null}
+      {hear && cue.mute ? <><p className={cx('qz-big', long(hear.kana) && 'long')} lang="ja">{hear.kana}</p>{cue.mute === 'quiet' ? null : <small className="qz-small">{words.read}</small>}</> : null}
       {text ? <p className={cx('qz-big', long(text.ja) && 'long')}><Text p={text} kana={kana} /></p> : null}
       {zh ? <p className={cx('qz-zh', !!(text || hear) && 'hint')}><Zh>{zh}</Zh></p> : null}
       {children}
@@ -126,8 +128,8 @@ const LEAST = 1200, MOST = 6000;
 const wait = (ms: number) => new Promise<void>((ok) => { setTimeout(ok, ms); });
 
 export interface Result { ok: boolean; g: Grade; days: number }
-/** 选的、拼的共用：对没对 → 记几分 → 放一遍 → 对了自己往下走，错了等他。答对的时候碰一下屏幕，就停下来等他 */
-export function useResult({ q, sound, nth, onGrade, onNext }: FormProps) {
+/** 选的、拼的共用：对没对 → 记几分 → 放一遍（不方便出声的不放）→ 对了自己往下走，错了等他。答对的时候碰一下屏幕，就停下来等他 */
+export function useResult({ q, sound, quiet, nth, onGrade, onNext }: FormProps) {
   const [clock] = useState(() => stopwatch(() => performance.now())), [res, set] = useState<Result | null>(null), [stay, setStay] = useState(false), heard = useRef<Promise<unknown>>(Promise.resolve()), next = useRef(onNext); next.current = onNext;
   const going = !!res?.ok && !stay;
   // 切到别的 App、锁屏的那一会儿不算他在想
@@ -136,7 +138,7 @@ export function useResult({ q, sound, nth, onGrade, onNext }: FormProps) {
     if (res) return;
     const g = judge(ok, clock.secs(), slowed);
     set({ ok, g, days: onGrade(g) });
-    if (sound.can(q.right)) heard.current = sound.play('r', q.right);
+    if (!quiet && sound.can(q.right)) heard.current = sound.play('r', q.right);
   };
   /** 「蒙的」：改成模糊，停下来让他看 */
   const guess = () => { if (res) { set({ ...res, g: 2, days: onGrade(2) }); setStay(true); } };
@@ -170,10 +172,10 @@ export const After = ({ guess, onNext }: { guess: (() => void) | null; onNext():
  * snug 问的时候就装不下。1：图不出，短的选项排成两列，四个都看得见；2：还不行（四个选项都是整句），题面和选项的字小一号，最小也不小于平常的。
  * tight 揭晓以后装不下：答对的先不出例句（马上就走了），答错的收起不相干的选项
  */
-export function useFit(told: boolean) {
+export function useFit(told: boolean, /** 题面多出假名了（放不出声音、不方便出声），重新量 */ mute: unknown) {
   const ref = useRef<HTMLDivElement>(null), [snug, setSnug] = useState(0), [tight, setTight] = useState(false);
   const over = () => { const b = ref.current?.closest('.taskbody'); return !!b && b.scrollHeight > b.clientHeight + 1; };
-  useLayoutEffect(() => { if (!told && snug < 2 && over()) setSnug(snug + 1); }, [snug]); // eslint-disable-line react-hooks/exhaustive-deps
+  useLayoutEffect(() => { if (!told && snug < 2 && over()) setSnug(snug + 1); }, [snug, mute]); // eslint-disable-line react-hooks/exhaustive-deps
   useLayoutEffect(() => { if (told && over()) setTight(true); }, [told]);
   return { ref, snug, tight };
 }

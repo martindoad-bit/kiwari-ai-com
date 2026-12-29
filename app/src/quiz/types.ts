@@ -42,6 +42,7 @@ export const BLANK = '＿＿';
 /** 一组几题 */
 export const GROUP = 20;
 
+/** 「不方便出声」不用传：全 App 就一份，在 ./quiet.ts，页面上点的、答题里点的是同一个 */
 export interface RunProps {
   title: string;
   /** 这一组。开始以后不再看它：答着答着，上面重算出来的不管。多于 GROUP 的不出 */

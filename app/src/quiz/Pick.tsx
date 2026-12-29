@@ -7,7 +7,7 @@ import { After, Answer, cx, Face, Foot, long, useCard, useCue, useFit, useResult
 import { quiz as words } from '../copy';
 
 export function Pick(p: FormProps & { told: Told }) {
-  const { q, sound, kana, nth, more, sealed, onNext } = p, opts = q.opts!, r = useResult(p), cue = useCue(q, sound, r.clock), { res } = r, [at, setAt] = useState<number | null>(null), fit = useFit(!!res);
+  const { q, sound, kana, nth, more, sealed, onNext } = p, opts = q.opts!, r = useResult(p), cue = useCue(p, r), { res } = r, [at, setAt] = useState<number | null>(null), fit = useFit(!!res, cue.mute);
   /** -1：不知道 */
   const choose = (i: number) => { if (res || i >= opts.length) return; setAt(i); r.tell(!!opts[i]?.right, cue.slowed.current); };
   const guess = r.canGuess && !sealed ? r.guess : null, on = `${!!res}/${!!guess}`, card = useCard(r, fit, on);

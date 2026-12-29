@@ -17,8 +17,10 @@ export function deal(qs: Q[], quiet: boolean): Round {
   const line = qs.slice(0, GROUP).flatMap((q, no): Slot[] => (shape(q, quiet) ? [{ no, nth: 1, q }] : []));
   return { line, count: line.length, log: [] };
 }
-/** 还剩几样。错了的还要再来，不减 */
-export const left = (r: Round): number => new Set(r.line.map((s) => s.no)).size;
+/** 还剩几个：一个词、一句话算一个，跟做完那页（tally）一个数法。学新的时候一个词问三样，三样都答完了才减；错了的还要再来，不减 */
+export const left = (r: Round): number => new Set(r.line.map((s) => s.q.id)).size;
+/** 走完了几成，照题算：同一个词答完一样，那条线也往前走一点 */
+export const past = (r: Round): number => r.count - new Set(r.line.map((s) => s.no)).size;
 /** 答错了，这一组里还会不会再问 */
 export const returns = (s: Slot): boolean => s.nth < TIMES;
 

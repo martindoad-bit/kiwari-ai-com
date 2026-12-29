@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { APART, deal, hush, left, returns, step, tally, TIMES, type Round } from './line';
+import { APART, deal, hush, left, past, returns, step, tally, TIMES, type Round } from './line';
 import { GROUP, type Grade, type Q } from './types';
 
 const q = (id: string, k = 'ear', o: Partial<Q> = {}): Q => ({ id, k, form: 'pick', ask: '', right: { ja: id, zh: '', kana: '' }, opts: [{ zh: 'x' }, { zh: 'y', right: true }], ...o });
@@ -34,4 +34,12 @@ it('做完怎么数：同一个词一组里问了几样，单子上只算一个�
   const l = (no: number, id: string, g: Grade, days: number) => ({ no, q: q(id, `k${no}`), g, days });
   expect(tally([l(0, 'w:a', 3, 3), l(1, 'w:b', 2, 2), l(2, 'w:a', 1, 9), l(3, 'w:b', 3, 9)]).map((x) => [x.no, x.q.id, x.g, x.days])).toEqual([[0, 'w:a', 1, 3], [1, 'w:b', 2, 2]]);
   expect(tally([])).toEqual([]);
+});
+
+it('学新的，一个词问三样：还剩几个数的是词，三样都答完才减，跟做完那页对得上；那条线照题走', () => {
+  let r = deal(['ear', 'zh', 'read'].flatMap((k) => [q('w:a', k), q('w:b', k)]), false); const seen: number[][] = [];
+  while (r.line.length) { seen.push([left(r), past(r)]); r = go(r, 3); }
+  expect(seen).toEqual([[2, 0], [2, 1], [2, 2], [2, 3], [2, 4], [1, 5]]); expect(tally(r.log)).toHaveLength(2); expect([left(r), past(r)]).toEqual([0, 6]);
+  // 复习的，一个词一道，两样是一个数
+  expect([left(deal(many(20), false)), left(go(deal(many(20), false), 1)), left(go(deal(many(20), false), 3))]).toEqual([20, 20, 19]);
 });
