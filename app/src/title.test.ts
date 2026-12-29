@@ -10,7 +10,7 @@ import { titleOf } from './title';
 import type { Vocab } from './vocab';
 
 /** 开关自己拨，不看 flags.ts 现在写的是开是关：哪天关掉一个，这里不拦 */
-const ON = { atlas: true, basics: true, words: true, lines: true, towns: true, start: true };
+const ON = { atlas: true, words: true, lines: true, towns: true, start: true };
 const set = vi.hoisted(() => ({ on: {} as Record<string, boolean>, down: false }));
 vi.mock('./flags', () => ({ FLAGS: new Proxy({}, { get: (_, k: string) => set.on[k] }) }));
 /** 内容用真的那几份；down：没网，读不到 */
@@ -39,7 +39,7 @@ it('标签页的名字跟着页面变', () => {
   expect(titleOf('/')).toBe(title.home);
 });
 it('开关关了的、换了地方的旧地址：不在这儿，标题写 App 的名字；别的页照旧', () => {
-  for (const [flag, paths] of Object.entries({ atlas: ['/atlas'], basics: ['/speak', '/speak/reply', '/speak/topic?t=dinner'], words: ['/words', '/words/learn', '/words/book/c1'], lines: ['/lines', '/lines/2'], start: ['/start'], towns: ['/atlas?town=snow'] })) {
+  for (const [flag, paths] of Object.entries({ atlas: ['/atlas'], words: ['/words', '/words/learn', '/words/book/c1'], lines: ['/lines', '/lines/2'], start: ['/start'], towns: ['/atlas?town=snow'] })) {
     set.on = { ...ON, [flag]: false };
     for (const p of paths) expect(titleOf(p), p).toBe(title.home);
     expect(titleOf('/me')).toBe(title.page(names.me)); expect(titleOf('/detail/5.L1')).not.toBe(title.home);

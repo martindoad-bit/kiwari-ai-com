@@ -6,7 +6,7 @@ import type { Phrases } from './phrases';
 import type { Vocab } from './vocab';
 
 /** 开关自己拨，不看 flags.ts 现在写的是开是关：哪天关掉一个，这里不拦 */
-const ON = { atlas: true, basics: true, words: true, lines: true, towns: true, start: true };
+const ON = { atlas: true, words: true, lines: true, towns: true, start: true };
 const set = vi.hoisted(() => ({ on: {} as Record<string, boolean> }));
 vi.mock('./flags', () => ({ FLAGS: new Proxy({}, { get: (_, k: string) => set.on[k] }) }));
 beforeEach(() => { set.on = { ...ON }; });
@@ -66,9 +66,9 @@ it('开关关了的，回到原来放入口的那一页；旧地址也跟着，�
   shut('words', home('/words', '/words/learn', '/words/learn?more=1', '/words/go', '/words/book/c1', '/basics', '/basics/go', '/basics/words/1-2'));
   shut('lines', home('/lines', '/lines/learn', '/lines/learn?from=2&more=1', '/lines/go', '/lines/2'));
   shut('start', home('/start'));
-  shut('basics', { ...home('/speak', '/speak/reply', '/speak/topic', '/speak/topic?t=dinner', '/speak/swap', '/speak/three?t=dinner') });
   expect(goesTo('/basics'), '课程换成的单词，听 words 的').toBe('/words');
   shut('towns', { '/atlas?town=snow': '/atlas', '/atlas?town=fuji': '/atlas' });
   shut('atlas', { '/atlas': '/me', '/atlas?town=snow': '/me', '/atlas?town=fuji': '/me' });
   set.on = { ...ON, atlas: false, towns: false }; expect(goesTo('/atlas?town=snow')).toBe('/me');
+  set.on = {}; for (const p of NOW.filter((x) => x.startsWith('/speak'))) expect(goesTo(p), `口语不设开关 ${p}`).toBeNull();
 });

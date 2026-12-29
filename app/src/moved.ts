@@ -82,7 +82,7 @@ export function goesTo(path: string): string | null {
 function shut(path: string): string | null {
   const page = cut(path)[0];
   if (page === 'atlas') return !FLAGS.atlas ? '/me' : !FLAGS.towns && path.includes('?') ? '/atlas' : null;
-  const on: Record<string, boolean> = { words: FLAGS.words, lines: FLAGS.lines, start: FLAGS.start, speak: FLAGS.basics };
+  const on: Record<string, boolean> = { words: FLAGS.words, lines: FLAGS.lines, start: FLAGS.start };
   return on[page] === false ? '/' : null;
 }
 
