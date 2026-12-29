@@ -38,8 +38,8 @@ it('广播、机器的那五句：都是只听的事里的原话，来自五件�
 });
 
 /* ---------- 找起点 ---------- */
-it('题：每档四道，一道四个选项，只有一个对，不重样，长短差不多；对的那个四个位置都有', () => {
-  const qs = startAt(); expect(count(qs.map((q) => q.step))).toEqual([4, 4, 4, 4, 4]);
+it('题：每档四道，2 档多三道头一句的；一道四个选项，只有一个对，不重样，长短差不多；对的那个四个位置都有', () => {
+  const qs = startAt(); expect(count(qs.map((q) => q.step))).toEqual([4, 7, 4, 4, 4]);
   expect(new Set(qs.map((q) => q.id)).size).toBe(qs.length); expect(new Set(qs.map((q) => q.id.split('.')[0])).size).toBeGreaterThanOrEqual(8);
   for (const q of qs) {
     expect(q.opts.length, q.id).toBe(4); expect(q.opts.filter((o) => o.right).length, q.id).toBe(1); expect(new Set(q.opts.map((o) => o.zh)).size, q.id).toBe(4);
@@ -48,6 +48,12 @@ it('题：每档四道，一道四个选项，只有一个对，不重样，长�
     const n = q.opts.map((o) => o.zh.length), ok = q.opts.find((o) => o.right)!.zh.length, ng = q.opts.filter((o) => !o.right).map((o) => o.zh.length); expect(Math.max(...n) - Math.min(...n), q.id).toBeLessThanOrEqual(7); expect(ok - Math.max(...ng), q.id).toBeLessThanOrEqual(3); expect(Math.min(...ng) - ok, q.id).toBeLessThanOrEqual(3);
   }
   for (const s of STEPS) expect(new Set(qs.filter((q) => q.step === s).map((q) => q.opts.findIndex((o) => o.right))).size, `${s} 档`).toBeGreaterThanOrEqual(3);
+});
+it('头一句：只从便利店、餐馆的几道里挑，都是 2 档，短，问的是一件事；换个 seed 就换一句，后面的不受限', () => {
+  const firsts = startAt().filter((q) => q.first), heard = new Set<string>(); expect(firsts.length).toBeGreaterThanOrEqual(3);
+  for (const q of firsts) { expect(q.step, q.id).toBe(2); expect(q.id, q.id).toMatch(/^[12]\./); expect(q.hear.kana.length, q.id).toBeLessThanOrEqual(20); expect(q.hear.ja.split('。').filter(Boolean), q.id).toHaveLength(1); }
+  for (let seed = 0; seed < 60; seed++) { const x = nextStart([], seed); if (!('q' in x)) throw new Error('没有头一句'); expect(x.q.first).toBe(true); heard.add(x.q.id); }
+  expect(heard.size).toBe(firsts.length);
 });
 /** 照 can 答到底：can 说这一档的题他对不对 */
 const walk = (can: (s: Step) => boolean, seed = 0) => { const as: Answer[] = [], path: Step[] = []; for (;;) { const x = nextStart(as, seed); if ('at' in x) return { at: x.at, path, as }; path.push(x.q.step); as.push({ id: x.q.id, ok: can(x.q.step) }); if (as.length > 20) throw new Error('停不下来'); } };

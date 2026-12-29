@@ -105,7 +105,7 @@ export function said(G) {
   const five = (o) => Object.entries(o).map(([k, at]) => ({ step: Number(k), at, ...take(at, Number(k)) })), eg = five(S.eg), air = five(S.air);
   for (const { at } of air) if (G.U[at.split('-')[0]].type !== '只听') bad.push(`${at} 不是广播、机器说的`);
   // 对的那个放在第几个：四个位置轮着来，同一档的四道不重样
-  const n = {}, quiz = S.start.map((q) => { const i = n[q.step] = (n[q.step] ?? -1) + 1, opts = q.ng.map((zh) => ({ zh })); opts.splice((i * 3 + q.step) % 4, 0, { zh: q.ok, right: true }); return { id: q.at, step: q.step, where: q.where, hear: take(q.at, q.step), opts }; });
+  const n = {}, quiz = S.start.map((q) => { const i = n[q.step] = (n[q.step] ?? -1) + 1, opts = q.ng.map((zh) => ({ zh })); opts.splice((i * 3 + q.step) % 4, 0, { zh: q.ok, right: true }); return { id: q.at, step: q.step, ...(q.first ? { first: true } : {}), where: q.where, hear: take(q.at, q.step), opts }; });
   return { eg, air, quiz, bad };
 }
 

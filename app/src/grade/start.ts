@@ -1,14 +1,16 @@
 /**
  * 找起点：听一句，四选一「他在说什么」，八到十句，落在一档。纯函数，测试在 index.test.ts。
  * 从 2 档起，对了往上一档，错了往下一档。最后不看停在哪（碰巧蒙对一句就差一档），看答的这几句合起来最像哪一档的人。
- * 题是人写的：tools/grade/start.json。每档四道，跨不同的地方。
+ * 头一句只从标了 first 的几道里挑：便利店、吃饭这种谁都碰到过的事，短，关键词清楚。开头就听懵的人，后面也没心思答了。
+ * 为什么是 2 档起，不是 1 档：五种水平的人照同一个模型算，2 档起平均 8.5 句、差 0.31 档，1 档起 8.7 句、差 0.34 档。
+ * 题是人写的：tools/grade/start.json。每档四道，2 档多三道头一句的，跨不同的地方。
  */
 import quiz from '../../tools/grade/quiz.json';
 import type { Step } from './index';
 
 export interface Saying { ja: string; zh: string; kana: string; ruby?: string; recording: string }
 /** 一道题。字段的名字跟答题（src/quiz/）的 Q 一样，少 k、form、ask、right，由页面补上 */
-export interface Start { /** 哪一句：'2.1-18/0' */ id: string; step: Step; /** 放之前先给他看的场合 */ where: string; hear: Saying; opts: { zh: string; right?: true }[] }
+export interface Start { /** 哪一句：'2.1-18/0' */ id: string; step: Step; /** 能当头一句 */ first?: true; /** 放之前先给他看的场合 */ where: string; hear: Saying; opts: { zh: string; right?: true }[] }
 /** 答过的一道。点「没听懂」算错 */
 export interface Answer { id: string; ok: boolean }
 
@@ -47,8 +49,10 @@ export const startAt = (): Start[] => ALL;
 /** 接着问哪一道，或者够了、落在哪一档。answers 是到现在答的，照先后。seed 换一个，同一档里先出的题就不一样（他隔些日子再找一次） */
 export function nextStart(answers: Answer[], seed = 0): { q: Start } | { at: Step } {
   if (enough(answers)) return { at: landing(answers) };
-  const last = known(answers).at(-1), want = last ? Math.min(5, Math.max(1, last.s + (last.ok ? 1 : -1))) : FROM, used = new Set(answers.map((a) => a.id));
+  const pick = (xs: Start[]) => ({ q: xs[Math.abs(Math.trunc(seed)) % xs.length] }), last = known(answers).at(-1);
+  if (!last) return pick(ALL.filter((q) => q.first));
+  const want = Math.min(5, Math.max(1, last.s + (last.ok ? 1 : -1))), used = new Set(answers.map((a) => a.id));
   // 这一档的题出完了，拿最近的一档，先往容易的找
   const near = [0, -1, 1, -2, 2, -3, 3, -4, 4].map((d) => ALL.filter((q) => q.step === want + d && !used.has(q.id))).find((xs) => xs.length);
-  return near ? { q: near[Math.abs(Math.trunc(seed)) % near.length] } : { at: landing(answers) };
+  return near ? pick(near) : { at: landing(answers) };
 }
