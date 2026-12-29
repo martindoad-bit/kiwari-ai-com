@@ -1,0 +1,56 @@
+/** 今天要复习的怎么数、怎么混、怎么排成一组：数的跟做的是同一批；停在哪都算数；没网的不当成没有 */
+import { existsSync, readFileSync } from 'node:fs';
+import { expect, it, vi } from 'vitest';
+import { dayNo } from '../engine/day';
+import { next } from '../memory';
+import { getOwn, type Phrases } from '../phrases';
+import { GROUP } from '../quiz';
+import { lost, reviewed } from '../review';
+import type { Grade, Mem, MemBox } from '../store';
+import { emptyLearn } from '../store/shape';
+import type { Clip, Learn, Unit } from '../types';
+import type { Vocab } from '../vocab';
+import { againOf, countOf, mixed, roundOf, type Stock } from './ReviewStock';
+
+vi.setConfig({ testTimeout: 60000 });
+const J = <T>(f: string): T => { const p = `../content/${f}.json`; if (!existsSync(p)) throw new Error(f); return JSON.parse(readFileSync(p, 'utf8')); };
+const read = { unit: async (u: string) => J<Unit>(u), clip: async (id: string) => J<Unit>(id.split('-')[0]).clips.find((c) => c.id === id) as Clip ?? null, words: async () => J<never>('words'), vocab: async () => vocab };
+const vocab = J<Vocab>('vocab'), base = J<Phrases>('phrases'), ORDER = vocab.books.flatMap((b) => b.sets.flatMap((s) => s.words)), LINES = base.groups.flatMap((g) => g.lines);
+const NOW = Date.UTC(2026, 11, 1, 3), D = dayNo(NOW), DAY = 86400000, can = () => true;
+const mem = (x: Partial<Mem> = {}): Mem => ({ s: 3, d: 5, due: D, last: D - 3, from: D - 9, n: 1, tries: [{ day: D - 3, g: 3, k: 'ear' }], ...x });
+const box = (words: number, lines: number): MemBox => ({ items: Object.fromEntries([...ORDER.slice(0, words).map((id) => [`w:${id}`, mem()]), ...LINES.slice(0, lines).map((id) => [id, mem()])]), set: { words: 10, lines: 5 } });
+/** 听对话的时候按了几句没听懂，九天前 */
+const heard = (n: number, at = NOW - 9 * DAY): Learn => { let l = emptyLearn(), i = 0; for (const c of J<Unit>('1.1').clips) for (const [k, x] of c.lines.entries()) if (!x.isMe && i < n) { l = lost(l, c.id, k, at, { ja: x.ja, ...(x.q ? { q: x.q } : {}) }); i++; } return l; };
+const stock = async (l: Learn, m: MemBox, day = D): Promise<Stock> => ({ vocab, lines: { ...base, own: await getOwn(l, m, day, base, read) } });
+const deal = (l: Learn, m: MemBox) => ({ learn: l, mem: m, day: D, seed: 'x', can });
+
+it('两样匀着混：各自的先后不动，多的那样多出几个，前二十个里两样都有', () => {
+  const a = Array.from({ length: 40 }, (_, i) => `w${i}`), b = Array.from({ length: 10 }, (_, i) => `s${i}`), m = mixed(a, b); expect(m.filter((x) => x[0] === 'w')).toEqual(a); expect(m.filter((x) => x[0] === 's')).toEqual(b);
+  expect(m.slice(0, 20).filter((x) => x[0] === 's')).toHaveLength(4); expect(mixed(a, [])).toEqual(a); expect(mixed([], b)).toEqual(b);
+});
+it('一组二十个，三样都有；写的是几个，做的就是几个；再来一组，做到没有为止', async () => {
+  let l = heard(3), m = box(41, 6); const n = countOf(await stock(l, m), l, m, D); expect(n).toEqual({ words: 41, lines: 9 }); expect(countOf(null, l, m, D)).toEqual(n);
+  const seen: string[] = []; let left = 50;
+  for (let i = 0; i < 9 && left; i++) {
+    const s = await stock(l, m), r = roundOf(s, deal(l, m)); expect(r.qs.length).toBe(Math.min(GROUP, left)); expect(r.left).toBe(left - r.qs.length); if (!i) expect(new Set(r.qs.map((q) => q.id[0]))).toEqual(new Set(['w', 's', 'l'])); left = r.left;
+    // 一半答错：错的明天再来，今天不再算
+    r.qs.forEach((q, k) => { const g: Grade = k % 2 ? 1 : 3; seen.push(q.id); m = { ...m, items: { ...m.items, [q.id]: next(m.items[q.id], g, D, q.k) } }; l = reviewed(l, q, g, NOW); const x = againOf(s, q, { seed: 'y', can }); expect(x.id).toBe(q.id); expect(x.right.ja.length).toBeGreaterThan(0); });
+  }
+  expect(left).toBe(0); expect(new Set(seen).size).toBe(50); expect(countOf(await stock(l, m), l, m, D)).toEqual({ words: 0, lines: 0 });
+});
+it('做到一半关掉：剩下的还在，做过的不再来', async () => {
+  const l = heard(0); let m = box(25, 0); const r = roundOf(await stock(l, m), deal(l, m)); for (const q of r.qs.slice(0, 7)) m = { ...m, items: { ...m.items, [q.id]: next(m.items[q.id], 3, D, q.k) } };
+  expect(countOf(await stock(l, m), l, m, D)).toEqual({ words: 18, lines: 0 }); const did = new Set(r.qs.slice(0, 7).map((q) => q.id)); expect(roundOf(await stock(l, m), deal(l, m)).qs.some((q) => did.has(q.id))).toBe(false);
+});
+it('只有句子的、只有单词的，都排得出；一个都没有的，是空的', async () => {
+  const l = heard(3); expect(roundOf(await stock(l, box(0, 0)), deal(l, box(0, 0)))).toMatchObject({ left: 0, qs: [{}, {}, {}] }); expect(roundOf(await stock(emptyLearn(), box(3, 0)), deal(emptyLearn(), box(3, 0))).qs).toHaveLength(3);
+  expect(roundOf(await stock(emptyLearn(), box(0, 0)), deal(emptyLearn(), box(0, 0)))).toEqual({ qs: [], left: 0 });
+});
+it('没网：读到哪样做哪样，没读到的算在「今天还剩」里，不当成没有', async () => {
+  const l = heard(3), m = box(4, 5), s = await stock(l, m); expect(roundOf({ vocab, lines: null }, deal(l, m))).toMatchObject({ left: 8 }); expect(roundOf({ vocab: null, lines: s.lines }, deal(l, m))).toMatchObject({ left: 4 }); expect(roundOf({ vocab: null, lines: null }, deal(l, m))).toEqual({ qs: [], left: 12 });
+  const away: Stock = { vocab, lines: { ...base, own: { lines: {}, due: [], cant: [], away: s.lines!.own.due } } }; expect(countOf(away, l, m, D)).toEqual({ words: 4, lines: 8 }); expect(roundOf(away, deal(l, m)).left).toBe(3);
+});
+it('手机放不出声的，没有录音的词不考听音', async () => {
+  const mute = Object.values(vocab.words).filter((w) => !w.recording).slice(0, 12), m: MemBox = { ...box(0, 0), items: Object.fromEntries(mute.map((w) => [`w:${w.id}`, mem({ tries: [] })])) }, l = emptyLearn(); if (!mute.length) return;
+  expect(roundOf(await stock(l, m), { ...deal(l, m), can: (p) => !!p.recording }).qs.some((q) => q.k === 'ear')).toBe(false); expect(roundOf(await stock(l, m), deal(l, m)).qs.every((q) => q.k === 'ear')).toBe(true);
+});

@@ -7,7 +7,8 @@ import { rateNow } from '../audio';
 import { dayNo } from '../engine';
 import { common, records } from '../copy';
 import { voiceAt, type Voice } from '../review/show';
-import { useLearn } from '../store';
+import { stateOf } from '../memory';
+import { useLearn, useMem } from '../store';
 import { Ja, Link, Loading, Zh } from '../ui';
 import { pathOf, ScenePic, signOf } from '../world';
 import { Blossom } from '../world/Blossom';
@@ -21,7 +22,9 @@ const words = records.known;
 /** 先给几句 */
 const FEW = 5;
 export default function Known() {
-  const learn = useLearn(), places = useMemo(() => knownIn(learn), [learn]), won = useMemo(() => wonIn(learn), [learn]), names = useAskNames();
+  const learn = useLearn(), mem = useMem(), places = useMemo(() => knownIn(learn), [learn]), names = useAskNames();
+  // 复习里还在学的那几句不算：答对了一回，过几天还要再来（记忆曲线的 stateOf），它还在复习页的单子上
+  const won = useMemo(() => wonIn(learn).filter((x) => stateOf(mem.items[`l:${x.at}`]) !== 'learning'), [learn, mem]);
   useKeepScroll();
   return (
     <main className="page kn">

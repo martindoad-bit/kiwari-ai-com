@@ -2,7 +2,7 @@
  * 加一条、改一条。三种人都走得通：
  *   知道日文的：写上，别的程序自己查——是词还是句子，词典里怎么说，对话里有没有一模一样的一句（有就带上录音）。查不到意思，问文桑。
  *   只会中文的：写中文，问文桑怎么说，收藏哪句，哪句就进复习。文桑没答上来、没网、现在不想问的，中文先收藏着，日文以后点开再补（ReviewOwn.ts 的 isBare）。
- *   这一条怎么练，他自己拨：没听懂（先听）／ 没说出来（看中文说）／ 不认识（词）。程序先替他选好（ReviewOwn.ts）
+ *   是句子还是词，程序先替他选好，他能拨（ReviewOwn.ts）。日文、中文都有的句子才会来复习（phrases/own.ts），键才写「加入复习」；词、没写中文的，只是收着，写「收藏」
  */
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { ChevronRight } from 'lucide-react';
@@ -27,12 +27,12 @@ async function find(ja: string): Promise<Found | null> {
 }
 /** 存下来 */
 const put = (f: (l: Learn) => Learn) => { const was = getLearn(); update(f); if (getLearn() !== was) keep(); };
-const WAYS = (['ear', 'say', 'word'] as const).map((v) => ({ v, name: words.tags[v] }));
+const KINDS = (['line', 'word'] as const).map((v) => ({ v, name: words.tabs[v] }));
 
 export default function ReviewAdd({ ja: first = '', note, onClose, onOpen }: { ja?: string; /** 改哪一条 */ note?: Note; onClose(): void; /** 已经有了，或者改完换了一条：打开那一条 */ onOpen?(key: string): void }) {
   /** 补日文的：点开的这条只有中文 */
   const bare = !!note && isBare(note), [gone, setGone] = useState(false);
-  const [ja, setJa] = useState(bare ? '' : note?.ja ?? first), [zh, setZh] = useState(note?.zh ?? ''), [found, setFound] = useState<{ /** 查完的是哪一句。查不到也写 */ q: string; x: Found | null } | null>(null), [want, setWant] = useState<Way | null>(note ? wayOf(note) : null), [told, setTold] = useState<{ q: string; zh: string } | null>(null);
+  const [ja, setJa] = useState(bare ? '' : note?.ja ?? first), [zh, setZh] = useState(note?.zh ?? ''), [found, setFound] = useState<{ /** 查完的是哪一句。查不到也写 */ q: string; x: Found | null } | null>(null), [want, setWant] = useState<Way | null>(note && !bare ? wayOf(note) : null), [told, setTold] = useState<{ q: string; zh: string } | null>(null);
   const box = useRef<HTMLDivElement>(null), wrote = useRef(!!note), text = ja.trim(), mean = zh.trim(), done = found?.q === text, x = done ? found.x : null, way = want ?? guessWay(text, x?.hit), byAi = told?.q === text && told.zh === mean;
   useAboveKeys(box, '.scrim');
   useEffect(() => { if (!note) box.current?.querySelector<HTMLTextAreaElement>(first ? '#rv-zh' : 'textarea')?.focus(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
@@ -62,12 +62,11 @@ export default function ReviewAdd({ ja: first = '', note, onClose, onOpen }: { j
         </form>
         {text ? <>
           {done && !mean ? <AskZh key={text} ja={text} onGot={(s) => { wrote.current = !!note; setTold({ q: text, zh: s }); setZh(s); }} /> : null}
-          {/* 读屏念分段条自己的名字，小标题不再念一遍 */}
-          <div className="rv-way"><b aria-hidden="true">{words.way}</b><Seg<Way> label={words.way} value={way} options={WAYS} onPick={setWant} /></div>
+          <Seg<'line' | 'word'> label={words.tabs.label} value={way === 'word' ? 'word' : 'line'} options={KINDS} onPick={(v) => setWant(v === 'word' ? 'word' : note && !bare && wayOf(note) === 'say' ? 'say' : 'ear')} />
         </> : mean && (!note || bare) ? <HowToSay text={mean} /> : null}
         {/* 只写了中文的，键不是绿的：先问文桑。文桑答了，收藏的是他给的哪一句，这个键和下面那句就不出了（Review.css 的 rv-later） */}
         {bare ? <div className="rv-pair"><Btn onClick={drop}>{gone ? words.keepAgain : words.drop}</Btn><Btn type="submit" form="rv-form" kind="primary" disabled={!text && (!mean || mean === note.zh)}>{words.saveEdit}</Btn></div>
-          : !text && mean && !note ? <div className="rv-later"><Btn wide aria-describedby="rv-bare" onClick={later}>{words.save}</Btn><p id="rv-bare"><Zh>{words.bare.about}</Zh></p></div> : <Btn type="submit" form="rv-form" kind="primary" wide disabled={!text}>{note ? words.saveEdit : words.join}</Btn>}
+          : !text && mean && !note ? <div className="rv-later"><Btn wide aria-describedby="rv-bare" onClick={later}>{words.save}</Btn><p id="rv-bare"><Zh>{words.bare.about}</Zh></p></div> : <Btn type="submit" form="rv-form" kind="primary" wide disabled={!text}>{note ? words.saveEdit : way === 'word' || !mean ? words.save : words.join}</Btn>}
       </div>
     </Sheet>
   );

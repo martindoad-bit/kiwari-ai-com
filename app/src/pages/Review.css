@@ -1,44 +1,51 @@
 /* 复习页 */
-.rv-top{display:flex;align-items:center;gap:10px;min-height:48px;margin-bottom:14px} .rv-top h1{flex:1;font-size:calc(22px*min(var(--fz),1.16));line-height:1.3;font-weight:700}
-.rv-start{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:12px 14px;padding:14px 16px 18px 12px} .rv-start>div{display:flex;flex-direction:column;gap:14px}
-.rv-start .btn{padding:0 8px;white-space:nowrap} @media(max-width:374px){.rv-start{padding-inline:8px 14px;column-gap:10px} .rv-start>.pix{width:80px;height:80px}}
-/* 词还没数出来：字不露，地方占着 */
-.rv-today.wait{visibility:hidden} .rv-today h2{font-size:calc(20px*min(var(--fz),1.24));font-weight:700;line-height:1.35} .rv-today p{margin-top:2px;font-size:calc(15px*var(--fz));line-height:1.45;color:var(--muted)}
-/* 词汇复习：名字在左，几个在右；字大了、屏幕窄，几个换到名字下面 */
-.box.rv-vocab{margin-top:14px;min-height:62px;border:2px solid var(--wood)} .rv-vocab>.grow{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:0 12px} .rv-vocab b{white-space:nowrap} .rv-vocab small{font-size:calc(14.5px*var(--fz));line-height:1.45;color:var(--muted)} .rv-vocab>svg{flex:none;color:var(--muted)} .rv-says small{flex-basis:100%} .rv-vocab+.rv-none{padding-top:clamp(12px,5dvh,50px)}
-/* 今天的还没做：没过来的几句收成这一行 */
-.rv-fold{margin-top:18px} .rv-fold button{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;min-height:54px;padding:8px 16px;text-align:left;font-size:calc(17px*var(--fz));font-weight:700;line-height:1.4} .rv-fold svg{flex:none;color:var(--muted);transition:transform .16s} .rv-fold [aria-expanded=true] svg{transform:rotate(180deg)}
-.rv-name{margin:26px 6px 0;font-size:calc(19px*min(var(--fz),1.24));font-weight:700;line-height:1.4}
-.rv-tabs{margin:22px 0 4px} .rv-name+.rv-tabs{margin-top:10px}
+.rv-top{display:flex;align-items:center;min-height:48px;margin-bottom:14px} .rv-top h1{font-size:calc(22px*min(var(--fz),1.16));line-height:1.3;font-weight:700}
+/* 今天的事 */
+.rv-start{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:14px 12px;padding:14px 16px 20px 12px} .rv-start>.btn{grid-column:1/-1;margin-left:4px;width:calc(100% - 4px)} .rv-start:not(:has(.btn)){padding-bottom:14px}
+.rv-today h2{font-size:calc(21px*min(var(--fz),1.2));font-weight:700;line-height:1.35} .rv-today p{margin-top:3px;font-size:calc(15.5px*var(--fz));line-height:1.45;color:var(--muted)}
+/* 「286 个单词、」不拆开 */
+.rv-one{white-space:nowrap}
+/* 还没数准：字不露，地方占着 */
+.rv-today.wait{visibility:hidden}
+@media(max-width:374px){.rv-start{padding-inline:8px 14px;column-gap:10px} .rv-start>.pix{width:72px;height:72px}}
+/* 为什么做：掌握了几个 */
+.rv-goal{display:flex;flex-direction:column;gap:13px;margin-top:18px;padding:14px 16px 13px} .rv-goal>div{display:flex;flex-wrap:wrap;align-items:center;gap:2px 14px;font-size:calc(15px*var(--fz));line-height:1.45} .rv-goal b{font-size:calc(16.5px*var(--fz));font-weight:700}
+.rv-goal div>span:not(.rv-bar){display:inline-flex;align-items:center;gap:6px;white-space:nowrap} .rv-goal div>span>i{flex:none;width:11px;height:11px;border-radius:3px;background:#a9cb8c} .rv-goal i.known{background:var(--accent)}
+.rv-bar{position:relative;flex:1 0 100%;height:9px;margin-top:4px;border-radius:5px;background:var(--line);overflow:hidden} .rv-goal .rv-bar>i{position:absolute;inset:0 auto 0 0;width:0;height:auto;min-width:4px;border-radius:0}
+.rv-goal p{font-size:calc(15px*var(--fz));line-height:1.6;color:var(--muted)}
+/* 他自己收来的 */
+.rv-own{margin-top:28px} .rv-head{display:flex;align-items:center;justify-content:space-between;gap:12px} .rv-head>div{min-width:0} .rv-head p{margin:1px 6px 0;font-size:calc(14.5px*var(--fz));line-height:1.45;color:var(--muted)} .rv-head .btn{flex:none;gap:4px;padding:0 12px;font-size:calc(15px*min(var(--fz),1.16));white-space:nowrap}
+.rv-name{margin:0 6px;font-size:calc(19px*min(var(--fz),1.24));font-weight:700;line-height:1.4} section>.rv-name{margin-top:28px}
+.rv-empty{display:flex;flex-direction:column;gap:14px;margin-top:12px;padding:16px 16px 18px} .rv-empty p{font-size:calc(16px*var(--fz));line-height:1.55}
+@media(max-width:374px){.rv-head{flex-wrap:wrap}}
 /* 一件事一块，名字点了收起、打开 */
 .rv-heap{margin-top:10px} .rv-heap.on+.rv-heap:not(.on){margin-top:18px} .rv-heap h3 button{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;min-height:44px;padding:4px 6px;text-align:left;font-size:calc(16px*var(--fz));font-weight:700;line-height:1.4;color:var(--muted)} .rv-heap h3 svg{flex:none;transition:transform .16s} .rv-heap.on h3 svg{transform:rotate(180deg)}
 .rv-heap:not(.on)+.rv-heap:not(.on){margin-top:0;border-top:1.5px dashed var(--dash)}
-/* 一条：左边喇叭，中间日文、中文，说法的右边是它的套路 */
+/* 一条：左边喇叭，中间日文、中文，右边哪天再来 */
 .rv-row{display:flex;align-items:center;border-top:1.5px dashed var(--dash)} .rv-row:first-child{border-top:0}
 .rv-horn{flex:none;display:grid;place-items:center;width:52px;height:58px;color:var(--accent)} .rv-horn span{display:grid;place-items:center;width:38px;height:38px;border-radius:50%} .rv-row.on .rv-horn span{background:var(--accent);color:#fff}
 .rv-open{flex:1;min-width:0;display:flex;align-items:center;gap:12px;min-height:58px;padding:6px 14px 6px 2px;text-align:left} .rv-open .bt-wave,.rv-open .grow{flex:1;min-width:0} .rv-open i{flex:none;max-width:42%;padding:2px 8px;border-radius:8px;background:var(--soft);font-style:normal;font-size:calc(14px*var(--fz));line-height:1.4;color:var(--muted)} .rv-text .ja{font-size:calc(17px*var(--fz));font-weight:600;line-height:1.5} .rv-text .ja.rb{line-height:1.85} .rv-text small{display:block;font-size:calc(14.5px*var(--fz));line-height:1.45;color:var(--muted)} .rv-open b{font-size:calc(16.5px*var(--fz));font-weight:700;line-height:1.4} 
-/* 书签：自己收藏的 */
-.rv-kept{flex:none;color:var(--accent)} .rv-open .ca-lost{margin-left:0} .ca-lost.ok{background:var(--light);color:var(--accent)} .ca-lost.bare{background:var(--soft);color:var(--muted)} .rv-where{font-weight:400} .rv-from{margin:0 2px;font-size:calc(15px*var(--fz));line-height:1.5} .rv-from b{margin-right:10px}
+/* 小签：没听懂、听懂了、未填日文 */
+.rv-open .ca-lost{margin-left:0} .rv-text small .cn+.ca-lost,.rv-text small .rv-where+.ca-lost,.rv-open b .ca-lost{margin-left:8px} .rv-text .cn+.rv-where{margin-left:8px} .ca-lost.ok{background:var(--light);color:var(--accent)} .ca-lost.bare{background:var(--soft);color:var(--muted)} .rv-from{margin:0 2px;font-size:calc(15px*var(--fz));line-height:1.5} .rv-from b{margin-right:10px}
+/* 哪天再来 */
+.rv-day{flex:none;font-style:normal;font-size:calc(14px*min(var(--fz),1.2));line-height:1.4;color:var(--muted);white-space:nowrap} .rv-day[data-now]{color:var(--accent);font-weight:700}
 /* 自己加的，没有声音的：喇叭那里放一本小册子 */
 .rv-row>.rv-horn:is(span):empty{background:url(/art/i-notebook.webp) 50%/30px no-repeat}
 .rv-row.off{opacity:.5} .rv-row>.pix{margin:0 8px 0 10px}
 .rv-more{display:block;width:100%;min-height:48px;border-top:1.5px dashed var(--dash);font-size:15px;font-weight:700;color:var(--accent)}
-.rv-empty{margin:-4px 0;color:var(--muted)}
-.rv-none{display:grid;justify-items:center;gap:18px;padding:clamp(24px,9dvh,90px) 0 20px} .rv-none .btn{min-width:200px} .rv-last{display:grid;justify-items:center;gap:14px;margin-top:14px} .rv-last>div{display:flex;align-items:center;gap:12px;max-width:min(100%,360px)} .rv-last p{min-width:0;font-size:calc(17px*var(--fz));line-height:1.45} .rv-last small{display:block;font-size:calc(14.5px*var(--fz));color:var(--muted)}
-/* 矮的屏幕：小人收小一点，按钮不滚动就看得见，不被底下的播放条盖住 */
-@media(max-height:640px){.rv-none{gap:10px;padding-top:0} .rv-none>.pix{width:88px;height:88px} .rv-empty{margin:0}}
-@media(hover:hover){.rv-open:hover,.rv-more:hover,.rv-fold button:hover{background:#fbefd2}}
+@media(hover:hover){.rv-open:hover,.rv-more:hover{background:#fbefd2}}
 /* 点开的一条 */
+.rv-link{display:inline-flex;align-items:center;align-self:flex-start;gap:5px;min-height:44px;margin:-6px 0;padding:0 4px;font-size:15px;font-weight:700;color:var(--accent)}
+.rv-word{position:relative;padding:14px 18px 15px;border:2px solid var(--wood);border-radius:18px;background:var(--card)} .rv-word .ja{font-size:calc(26px*min(var(--fz),1.2));line-height:1.35;font-weight:700} .rv-word .read{font-size:calc(16px*var(--fz));color:var(--muted)} .rv-word .mean{margin-top:4px;font-size:calc(18px*var(--fz));font-weight:700} .rv-word .of{margin-top:8px;padding:7px 11px;border-radius:10px;background:var(--soft);font-size:calc(15px*var(--fz));line-height:1.5} .rv-word .of b{margin-right:8px} .rv-word .of .cn{color:var(--muted)} .rv-word .why{margin-top:4px;font-size:calc(15px*var(--fz));line-height:1.6;color:var(--muted)} .rv-word .iconbtn{position:absolute;right:8px;top:8px;color:var(--accent)}
 .rv-pair{display:flex;gap:10px} .rv-pair .btn{flex:1 1 0;padding:0 6px;white-space:nowrap}
-.rv-item{display:flex;flex-direction:column;gap:14px;padding:2px 0 6px} .rv-item .rg-word{box-shadow:none} .rv-item .box{box-shadow:none}
+.rv-item{display:flex;flex-direction:column;gap:14px;padding:2px 0 6px} .rv-item .box{box-shadow:none}
 .rv-item label{display:block;margin:0 2px 6px;font-size:calc(15px*var(--fz));font-weight:700} .rv-item textarea,.rv-add textarea{display:block;width:100%;min-height:50px;padding:11px 13px;border:1.6px solid var(--pen);border-radius:13px;background:#fffdf4;color:inherit;font:inherit;font-size:calc(17px*min(var(--fz),1.16));line-height:1.5;resize:none}
 .rv-item textarea:focus,.rv-add textarea:focus{outline:2px solid var(--accent);outline-offset:0} .rv-ask{padding:10px 14px;border-radius:14px;background:var(--soft);font-size:calc(15px*var(--fz));line-height:1.6;white-space:pre-wrap;overflow-wrap:anywhere} .rv-ask i{display:block;font-style:normal;font-size:calc(14px*var(--fz));color:var(--muted)}
-.rv-add{display:flex;flex-direction:column;gap:16px;padding:4px 0 6px} .rv-add :is(label,.rv-way)>b{display:block;margin:0 2px 6px;font-size:calc(15px*var(--fz));font-weight:700} .rv-add textarea.big{font-size:calc(21px*min(var(--fz),1.16));font-weight:600}
-@media(min-width:781px){.rv-start{padding:20px 26px 24px 20px} .rv-start>div{max-width:360px}}
+.rv-add{display:flex;flex-direction:column;gap:16px;padding:4px 0 6px} .rv-add label>b{display:block;margin:0 2px 6px;font-size:calc(15px*var(--fz));font-weight:700} .rv-add textarea.big{font-size:calc(21px*min(var(--fz),1.16));font-weight:600}
 .rv-add form{display:flex;flex-direction:column;gap:16px} .rv-add small{display:block;margin:6px 2px 0} .rv-add :is(.box,.hw){box-shadow:none} .rv-add .box.li{border:2px solid var(--wood)} .rv-add .li b{font-size:calc(17px*var(--fz))} .rv-add .li>svg{flex:none;color:var(--muted)}
 /* 只写了中文的先收藏着：文桑答了，要收藏的是他给的哪一句，这个键就不出 */
 .rv-later p{margin:8px 2px 0;font-size:calc(14.5px*var(--fz));line-height:1.5;color:var(--muted);text-align:center} .rv-add:has(.hw li) .rv-later{display:none}
 /* 弹层里没有搜索框：名字贴在「手动添加」那一条下面 */
 .rv-add .hw-head{top:46px}
 /* 没有录音、手机念的一句 */
-.rv-said .rv-row{padding-right:14px} .rv-said .rv-text{padding:9px 0 10px} .rv-said .rv-text:first-child{padding-left:16px} .rv-said small{font-size:calc(14px*var(--fz));font-weight:700;color:var(--accent)} .rv-said small.zh{font-size:calc(15px*var(--fz));font-weight:400;color:var(--muted)} .rv-mute{padding:0 16px 12px;font-size:calc(14.5px*var(--fz));line-height:1.55;color:var(--muted)} .rv-item>.rg-link{align-self:flex-start;margin:-6px 0}
+.rv-said .rv-row{padding-right:14px} .rv-said .rv-text{padding:9px 0 10px} .rv-said .rv-text:first-child{padding-left:16px} .rv-said small{font-size:calc(14px*var(--fz));font-weight:700;color:var(--accent)} .rv-said small.zh{font-size:calc(15px*var(--fz));font-weight:400;color:var(--muted)} .rv-mute{padding:0 16px 12px;font-size:calc(14.5px*var(--fz));line-height:1.55;color:var(--muted)}

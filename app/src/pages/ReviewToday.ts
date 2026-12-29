@@ -1,19 +1,29 @@
-/** 复习页最上面那张卡写什么：今天几句 ／ 做完了 ／ 下次哪天。句子、词、课程里的整句分开排、分开练，可「今天的复习完成了」「下次复习」说的是三样，得都看过才能写。纯函数，测试在 ReviewToday.test.ts */
-import { review as words } from '../copy';
-import type { Today } from '../review';
+/** 复习页最上面那张卡写什么：今天几个 ／ 做完了 ／ 今天没有 ／ 头一天。纯函数，测试在 ReviewToday.test.ts */
+import { due as words, review } from '../copy';
+import { ownCount } from '../phrases';
+import { GROUP } from '../quiz';
+import type { MemBox } from '../store';
+import type { Learn } from '../types';
+import type { Count } from './ReviewStock';
 
-/** 卡下面的两行（词、整句）：left 今天还剩几个；next 过几天又有，没有就不写。null 是还不知道：课程在读，或者没网读不到 */
-export type Rest = { left: number; next?: number } | null;
-/** 两行合起来：有一行还有，就是还有，用不着等另一行；都没有的，过几天又有写早的那天 */
-export function both(a: Rest, b: Rest): Rest {
-  const left = (a?.left ?? 0) + (b?.left ?? 0); if (left) return { left }; if (!a || !b) return null;
-  const days = [a.next, b.next].filter((d) => d !== undefined); return days.length ? { left, next: Math.min(...days) } : { left };
+/** 他自己收来的，往后看几天：以前排得最远的是六十天 */
+const FAR = 60;
+/**
+ * 往后最早哪天又有，离今天几天；没有是 null。
+ * 他自己收来的要问 ownCount，光看记录不够：今天刚收的，明天才头一回来，记录里还没有它；取消收藏了的，记录里还有它，可是不来了
+ */
+export function nextIn(learn: Pick<Learn, 'cards' | 'book'>, mem: MemBox, day: number): number | null {
+  const soon = Object.entries(mem.items).reduce((n, [id, m]) => (!m.off && /^[ws]:/.test(id) && m.due > day ? Math.min(n, m.due - day) : n), Infinity);
+  for (let d = 1; d < soon && d <= FAR; d++) if (ownCount(learn, mem, day + d)) return d;
+  return soon < Infinity ? soon : null;
 }
-/** 那段对话不算在「几句」里，另写一行是哪段；只剩它的时候，它就是标题。下面两行还有，或者不知道有没有，只说这一组的事：怎么都是真的 */
-export function cardOf({ state, lines, next }: Pick<Today, 'state' | 'lines' | 'next'>, talk: string | null, rest: Rest): { title: string | null; small: string | null } {
-  const t = words.today, also = talk ? `${words.tabs.talk}：${talk}` : words.tabs.talk; if (state === 'due') return lines ? { title: t.due(lines), small: talk && also } : { title: also, small: null };
-  const clear = rest?.left === 0, days = [next, clear ? rest.next : undefined].filter((d) => d !== undefined), when = days.length ? (clear ? t.next : t.nextLines)(Math.min(...days)) : null;
-  return state === 'done' ? { title: clear ? t.done : t.lines, small: when } : { title: when, small: null };
+
+export interface Top { state: 'due' | 'done' | 'none' | 'empty'; title: string; /** 大字下面，一行一句 */ small: string[] }
+/** mins 大约几分钟；did 今天复习过；next 往后最早哪天；any 学过东西 */
+export function topOf({ words: w, lines, mins, did, next, any }: Count & { mins: number; did: boolean; next: number | null; any: boolean }): Top {
+  const n = w + lines, later = next === null ? [] : [words.next(next)];
+  // 多的，说清一组几个：几百个也是一组一组来，做几组他定
+  if (n) return { state: 'due', title: words.title(w, lines), small: [words.about(mins), ...(n > GROUP ? [review.vocab.due(GROUP)] : [])] };
+  if (did) return { state: 'done', title: review.today.done, small: later };
+  return any || later.length ? { state: 'none', title: words.none, small: later } : { state: 'empty', title: words.empty, small: [] };
 }
-/** 过几天又有：left(d) 是 d 天后有几个，一天一天往后看，最多看到第 far 天 */
-export function soonest(left: (d: number) => number, far: number): number | undefined { for (let d = 1; d <= far; d++) if (left(d) > 0) return d; return undefined; }
