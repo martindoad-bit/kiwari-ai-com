@@ -143,7 +143,7 @@
    "name": "画",
    "group": "素材",
    "layer": 1,
-   "paths": "^tools/(make-art|make-faces|make-atlas|art-stand|icons|brand)|^src/data/(icons|pictures)|^src/world/(art|faces|cast|things|town|atlas|world)\\.ts|^src/review/pics|^\\.\\./art/"
+   "paths": "^tools/(make-art|make-faces|make-atlas|art-stand|icons|brand)|^src/data/(icons|pictures)|^src/world/(art|faces|cast|things|town|atlas|world)\\.ts|^\\.\\./art/"
   },
   {
    "name": "学习记录",
@@ -251,12 +251,6 @@
    "paths": "^src/atlas/"
   },
   {
-   "name": "页·基础",
-   "group": "界面",
-   "layer": 6,
-   "paths": "^src/basics/"
-  },
-  {
    "name": "页·首页",
    "group": "界面",
    "layer": 6,
@@ -293,7 +287,6 @@
   "levels",
   "src/ai",
   "src/atlas",
-  "src/basics",
   "src/audio",
   "src/copy",
   "src/data",
@@ -309,7 +302,7 @@
   "tools"
  ],
  "debt": {
-  "wrongWay": 101,
+  "wrongWay": 99,
   "writes": 42,
   "说明": "只许变少。少了就把数改小；想改大，先问用户。116→102 是把三个文件的归属写对了（装页面的包归外壳、搜索的声音归查词搜索），不是还了账；102→104 是检查变严了（认双引号和 import()），不是新伸的手"
  },

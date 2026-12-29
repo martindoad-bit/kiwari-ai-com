@@ -5,7 +5,7 @@
 export const FLAGS = {
   /** 图鉴（/atlas）：独立导航入口。关了：入口不出，网址也进不去；已经得过的星留着 */
   atlas: true,
-  /** 基础（/basics）和开口（/speak）。关了：入口不出，网址进不去；学过的记录（kiwari.base）留着 */
+  /** 口语（/speak）。名字是老的：V18 里它跟课程（/basics，V19 拿掉了）一个开关。关了：入口不出，网址进不去 */
   basics: true,
   /** 单词（/words）。关了：入口不出，网址进不去；记的（kiwari.mem）留着。下面几个一样 */
   words: true,
