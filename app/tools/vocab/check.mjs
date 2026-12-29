@@ -16,10 +16,12 @@ const KNOWN = {
 /** 谁都会的，和单看一个想不出用处的。不排在一本的头十个里：打开第一个就是「是、不是」，会问「这有什么用」（用户 2026-12-29） */
 const LATER = new Set('はい いえ いいえ うん ううん はーい ああ ええ いや うーん わあ うわ あら へえ まあ これ それ あれ どれ ここ そこ あそこ どこ この その あの どの どう 何 する ある いる できる なる やる いい だめ 私 人 中国 日本 今 もう まだ でも だから こと もの ところ とき こんにちは こんばんは おはようございます おはよう ありがとうございます ありがとうございました ありがとう すみません お願いします 大丈夫 そうです そうですか'.split(' '));
 const ROW = 'うわいえおっ くかきけこい すさしせそ つたちてとっ ぬなにねのん むまみめもん るらりれろっ ぐがぎげごい ぶばびべぼん'.split(' ');
+/** 句子里写成数字的：300円 里有「百」，3000円 里有「千」 */
+const DIGIT = { 百: /[1-9]\d\d(?!\d)/, 千: /[1-9]\d{3}(?!\d)/ };
 /** 句子里有没有这个词：写法、变了词尾的写法。kana 是句子的读音 */
 export function hasWord(ja, id) {
   const f = formOf(id), s = hira(ja), h = hira(f);
-  if (s.includes(h)) return true;
+  if (s.includes(h) || DIGIT[f]?.test(ja)) return true;
   if (f === 'する') return /[しす]/.test(ja); if (f === '来る') return /来/.test(ja);
   const tail = h.at(-1), stem = h.slice(0, -1);
   if (tail === 'い') return stem.length > 0 && new RegExp(`${stem}(く|か|け|さ|そ|$)`).test(s);
