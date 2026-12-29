@@ -1,16 +1,15 @@
 /** 设置里「登录和同步」一块。没有云（开关关着、没部署）整块不出。没登录：填邮箱，收验证码；登录了：上次同步、现在同步、退出、删掉云上的 */
 import { useEffect, useId, useRef, useState, type FormEvent } from 'react';
 import { RefreshCw } from 'lucide-react';
-import { forget, login, logout, poke, useCloud, verify, type Cloud, type Why } from '../cloud';
+import { forget, login, logout, syncNow, useCloud, verify, type Cloud, type Why } from '../cloud';
 import { cloud as t } from '../copy';
 import { dayNo } from '../engine';
 import { Btn, Sheet, toast, Zh } from '../ui';
 import { dayLabel } from './day';
 
-/** 为什么不行，写哪一句。没列的（没网、太久没回、那边没弄好）都是 net */
-const WRONG: Partial<Record<Why, keyof typeof t.wrong>> = { mail: 'email', code: 'code', late: 'code', often: 'many', full: 'many' };
-/** 哪天文案给某一种单写了一句（键就是 Why 的名字），直接用它 */
-const wrongOf = (why: Why): string => (t.wrong as Partial<Record<string, string>>)[why] ?? t.wrong[WRONG[why] ?? 'net'];
+/** 为什么不行，写哪一句。没列的都是没连上：没网、太久没回 */
+const WRONG: Partial<Record<Why, keyof typeof t.wrong>> = { mail: 'email', closed: 'closed', code: 'code', late: 'code', often: 'many', full: 'full', busy: 'broken', broken: 'broken' };
+const wrongOf = (why: Why): string => t.wrong[WRONG[why] ?? 'net'];
 /** 发过一回，等这么久才能再发 */
 const AGAIN = 60;
 
@@ -40,18 +39,16 @@ function Login({ email: had }: { email: string | null }) {
 }
 
 function On({ state, email, at }: Cloud) {
-  const [asked, setAsked] = useState(false), [ask, setAsk] = useState<'leave' | 'drop' | null>(null), [busy, setBusy] = useState(false), [wrong, setWrong] = useState('');
+  const [ask, setAsk] = useState<'leave' | 'drop' | null>(null), [busy, setBusy] = useState(false), [wrong, setWrong] = useState('');
   useTick(30_000, true);
-  // 点了「现在同步」，过几秒才真的开始（云的 poke）：这几秒也写着正在同步。一直没开始的，放回来
-  useEffect(() => { if (!asked) return; if (state === 'busy') { setAsked(false); return; } const x = setTimeout(() => setAsked(false), 8000); return () => clearTimeout(x); }, [asked, state]);
-  const going = asked || state === 'busy', now = Date.now(), ago = at === null ? 0 : (now - at) / 60_000;
+  const going = state === 'busy', now = Date.now(), ago = at === null ? 0 : (now - at) / 60_000;
   const line = going ? t.going : state === 'waiting' ? t.off : at === null ? '' : t.last(ago < 1440 ? t.ago(ago) : dayLabel(dayNo(at), dayNo(now)));
   const shut = () => { setAsk(null); setWrong(''); };
   const drop = async () => { setBusy(true); setWrong(''); const r = await forget(); setBusy(false); if (r.ok) { shut(); toast(t.drop.done); } else setWrong(wrongOf(r.why)); };
   return (
     <>
       <div className="li st-cloud"><b>{t.title}</b><p>{t.on(email ?? '')}</p>{line ? <p role="status"><Zh>{line}</Zh></p> : null}
-        <Btn small disabled={going} onClick={() => { setAsked(true); poke(); }}><RefreshCw size={18} />{t.sync}</Btn></div>
+        <Btn small disabled={going} onClick={() => void syncNow()}><RefreshCw size={18} />{t.sync}</Btn></div>
       <button type="button" className="li" onClick={() => setAsk('leave')}><b className="grow">{t.leave.title}</b></button>
       <button type="button" className="li st-warm" onClick={() => setAsk('drop')}><b className="grow">{t.drop.title}</b></button>
       {ask === 'leave' ? <Sheet title={t.leave.title} onClose={shut}><div className="st-sheet"><p><Zh>{t.leave.about}</Zh></p><div className="pair"><Btn onClick={shut}>{t.leave.no}</Btn><Btn onClick={() => { shut(); void logout(); }}>{t.leave.ok}</Btn></div></div></Sheet> : null}

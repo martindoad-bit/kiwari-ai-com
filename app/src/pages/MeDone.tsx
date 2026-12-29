@@ -30,7 +30,7 @@ export function Learned({ p }: { p: Progress }) {
   return (
     <section>
       <div className="md-top"><h2 className="ca-h2">{words.title}</h2><IconBtn label={names.known} aria-expanded={open} onClick={() => set(!open)}><CircleHelp size={20} /></IconBtn></div>
-      {open ? <p className="md-help"><Zh>{words.about}</Zh></p> : null}
+      {open ? <div className="md-help"><p><Zh>{words.about}</Zh></p><p><Zh>{words.things.how}</Zh></p></div> : null}
       <div className="box">
         {FLAGS.words ? <Got to="/words" name={names.vocab} bar={p.words} /> : null}
         {FLAGS.lines ? <Got to="/lines" name={names.sentences} bar={p.lines} /> : null}

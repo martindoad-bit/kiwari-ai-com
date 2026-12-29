@@ -1,5 +1,5 @@
 /** 图鉴入口归外壳。「我的」上面四块是练到哪了，下面是添加到主屏幕、个人记录、设备支持的下载和设置。 */
-import { existsSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { createElement, type ReactNode } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -93,6 +93,11 @@ it('设置：什么都没有，备份按不了，也不出「清除」；只有�
   for (const base of [{ ...NONE, words: { 袋: { sift: { yes: true, day: 1 } } } }, { ...NONE, says: { '1-03/2': { step: 0, due: 1, tried: [] } } }, { ...NONE, lessons: { '1-01': 1 } }, { ...NONE, topics: { food: 1 } }]) expect(look(fresh(), base), JSON.stringify(base)).toEqual({ save: true, clear: true });
   for (const id of ['w:会社', 's:1-03', 'l:1.1-01/2']) expect(look(fresh(), NONE, { ...NEW, items: { [id]: item() } }), id).toEqual({ save: true, clear: true });
   expect(look(fresh(), NONE, NEW, spent({ [D - 9]: { hear: 30 } }))).toEqual({ save: true, clear: true });
+});
+
+it('清除时按键名删口语停在半路的那几句：那边换了键名，这里要跟着换', () => {
+  const read = (f: string) => readFileSync(new URL(f, import.meta.url), 'utf8'), key = /const KEY = '([^']+)'/.exec(read('./SpeakHalf.ts'))?.[1];
+  expect(key).toBeTruthy(); expect(read('./Settings.tsx')).toContain(`removeItem('${key}')`);
 });
 
 describe('练到哪了', () => {
