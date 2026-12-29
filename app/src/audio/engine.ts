@@ -5,6 +5,7 @@
  */
 import { common } from '../copy';
 import { asking, sounded, unheard } from '../quiet';
+import { heard, stir } from '../time';
 
 export const BLOCKED = common.sound.blocked;
 export const BROKEN = common.sound.cut;
@@ -38,6 +39,8 @@ let url = '';
 let serial = 0;
 /** 还没跳到位的目标秒数 */
 let seeking: number | null = null, tries = 0;
+/** 练习时间报到录音的第几秒了。null：这一条还没走起来 */
+let told: number | null = null;
 let raf = 0, edgeTimer = 0, patience = 0, quick = 0;
 
 /** 对话、句子的录音。留空用的无声、自己录的不算 */
@@ -64,8 +67,9 @@ function audio(): HTMLAudioElement {
 
 /** 放下当前这一个，返回它 */
 function release(): Job | null {
+  report();
   const old = job;
-  job = null; serial++; seeking = null;
+  job = null; serial++; seeking = null; told = null;
   cancelAnimationFrame(raf); clearTimeout(edgeTimer); clearTimeout(patience); clearTimeout(quick);
   unheard();
   return old;
@@ -89,10 +93,20 @@ function settle() {
   if (seeking === null || !el || el.readyState < 1) return;
   const gap = el.currentTime - seeking;
   // 有的服务器不支持从中间读，跳不过去；试几次就算了，按实际位置放
-  if ((gap > -0.04 && gap < 1) || tries > 4) seeking = null;
+  if (gap > -0.04 && gap < 1) { told = seeking; seeking = null; } else if (tries > 4) { told = el.currentTime; seeking = null; }
   else if (!el.seeking) { tries++; el.currentTime = seeking; }
 }
-function tick() { if (job && seeking === null && el) job.tick?.(el.currentTime); }
+/**
+ * 又走了一截，报给练习时间（time/index.ts）：真的过去了几秒，是录音走的 ÷ 倍速。每走一点报一次，放完、停下、换快慢之前把零头也报上。
+ * 播放页的对话算听；别的录音、放他自己录的，只说有动静。留空用的无声不报：跟读空着的那几秒，deck 自己说
+ */
+function report() {
+  if (!job || !el || seeking !== null) return;
+  const t = el.currentTime, secs = (t - (told ?? t)) / (el.playbackRate || 1); told = t;
+  if (!(secs > 0)) return;
+  if (!REAL.test(url)) { if (!job.stays) stir(); } else if (job.stays) heard(secs); else stir(secs);
+}
+function tick() { report(); if (job && seeking === null && el) job.tick?.(el.currentTime); }
 function frame() { tick(); if (job) raf = requestAnimationFrame(frame); }
 /** 后台没有动画帧，timeupdate 又只有每秒四次，所以对着下一个时间点再定一个时 */
 function arm() {
@@ -170,7 +184,7 @@ export function stopOthers() { if (job && !job.stays) stopAll(); }
 export function setRate(me: Job, rate: number) {
   if (job !== me || !el) return;
   if (el.defaultPlaybackRate !== rate) el.defaultPlaybackRate = rate;
-  if (el.playbackRate !== rate) { el.playbackRate = rate; arm(); }
+  if (el.playbackRate !== rate) { report(); el.playbackRate = rate; arm(); }
 }
 /** 录音要被删掉时（自己的录音），别再留着它的地址 */
 export function forget(src: string) { if (url === src) url = ''; }

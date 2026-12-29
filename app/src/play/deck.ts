@@ -20,12 +20,12 @@ import { isStored } from '../offline';
 import { later, soon } from '../quiet';
 import { spoken } from '../steps/ear';
 import { getLearn, keep, setPrefs, sub as watchLearn, update } from '../store';
-import type { Clip, Pile, Prefs } from '../types';
-import { PILES } from './level';
-import { baseOf, filling, isMade, nextAt, placeOf, queueOf, stayKey, switched, turns, unitAt, type Source } from './list';
+import { stir } from '../time';
+import type { Clip, Prefs } from '../types';
+import { asStep, stepOf, type Dial } from './level';
+import { baseOf, filling, isMade, isStray, nextAt, placeOf, queueOf, stayKey, switched, turns, unitAt, type Source } from './list';
 import { missed } from './missed';
-import { fixSaved, type Saved } from './queue';
-import { isGuest } from './resume';
+import { readSaved, type Saved } from './queue';
 import { after, enter, follow, goesOn, PLAIN, playOf, restOf, straight, type Act, type Ctx, type Cur } from './steps';
 import { nextStored } from './stored';
 import { whereOf } from './title';
@@ -89,12 +89,12 @@ export interface DeckView {
   skipped: { what: 'line' | 'clip' | 'stored' } | null;
   /** 一段放完，正在问第几句（asker 给的）。这时候 ended、told 一直是 true；playing 且 phase 是 rest，就是在倒数 */
   asking: number | null;
-  /** 等过了他没答：答案摆出来，再留几秒就接下一段。只在 asking 有的时候才会是 true */
-  gave: boolean;
-  /** 记下「停在哪」的那一段，是开关拨在哪的时候放起来的。跟现在的开关不一样，就是他后来自己拨过了。null 不知道 */
-  dial: Pile | null;
+  /** 问了他没答，倒数到最后几秒：马上接下一段了，不给答案。只在 asking 有、正倒数的时候才会是 true；碰一下屏幕就收回去 */
+  leaving: boolean;
+  /** 记下「停在哪」的那一段，是拨在几档的时候放起来的。跟现在拨的不一样，就是他后来自己拨过了。null 不知道。放出来的都是 1 到 5；还认老的三堆，是等页·首页的测试换完，换完只剩 Step */
+  dial: Dial | null;
 }
-const CLIP = { clip: null, bad: null, line: 0, round: 1, phase: 'idle', waiting: false, hush: 0, solo: null, ended: false, picked: null, touched: false, told: false, furthest: 0, error: null, offline: false, weak: false, model: false, misses: 0, clean: true, asking: null, gave: false } as const;
+const CLIP = { clip: null, bad: null, line: 0, round: 1, phase: 'idle', waiting: false, hush: 0, solo: null, ended: false, picked: null, touched: false, told: false, furthest: 0, error: null, offline: false, weak: false, model: false, misses: 0, clean: true, asking: null, leaving: false } as const;
 const FRESH: DeckView = { src: null, ids: [], at: 0, ...CLIP, playing: false, loading: false, timer: null, fill: false, before: null, visit: 0, hop: 0, skipped: null, dial: null };
 
 /* ---------- 无声 ---------- */
@@ -111,9 +111,9 @@ function silence(secs: number): string {
 
 /* ---------- 存着的 ---------- */
 const KEY = 'kiwari.queue';
-/** dial 是播放自己多记的（DeckView 里的），以前存的没有 */
-type Kept = Saved & { dial?: Pile };
-const read = (): Kept | null => { try { const raw = JSON.parse(localStorage.getItem(KEY) ?? 'null') as { dial?: unknown } | null, x = fixSaved(raw), dial = PILES.find((p) => p === raw?.dial); return x && { ...x, ...(dial ? { dial } : {}) }; } catch { return null; } };
+/** dial 是播放自己多记的（DeckView 里的），以前存的没有；旧版存的是老的三堆，换成档 */
+type Kept = Saved & { dial?: Dial };
+const read = (): Kept | null => { try { const raw = JSON.parse(localStorage.getItem(KEY) ?? 'null') as { dial?: unknown } | null, x = readSaved(raw), dial = asStep(raw?.dial); return x && { ...x, ...(dial ? { dial } : {}) }; } catch { return null; } };
 /** 一处能放的几段。拼起来的只有它自己 */
 const idsOf = (src: Source | null, id: string) => (!src || src.by === 'made' ? [id] : queueOf(src));
 
@@ -127,10 +127,10 @@ const PART = 0.3, HALF = 20;
 const BACK = 1;
 /** 循环这段：放完隔几秒再来 */
 const LAP = 1.4;
-/** 听一件事，一段放完留几秒：再来一遍、换你说、下一段。有「这段常用的」那张卡的，多留一会儿，看得完；长对话后面还能去做题，跟问一句不答的一样留十五秒。碰一下屏幕就不走了 */
+/** 听一件事，一段放完留几秒：再来一遍、换你说、下一段。有「这段常用的」那张卡的，多留一会儿，看得完；长对话后面还能去做题，留十五秒。碰一下屏幕就不走了 */
 const LINGER = 6, READ = 12, FAR = 15;
-/** 一段放完问一句：先停一下，再放那一句；放完等他这么多秒，不答就给答案，再留这么多秒，接下一段 */
-const PAUSE = 0.6, WAIT = 10, GIVE = 5;
+/** 一段放完问一句：先停一下，再放那一句；放完一共等他这么多秒，不答就接下一段，不给答案（裁决 131）。想八秒还没选，多半是不打算答了（裁决 126 的八秒）；最后这么多秒，让他看得出要走了 */
+const PAUSE = 0.6, WAIT = 12, GOING = 4;
 /** 场合至少看这么多秒：他自己点的下一段 ／ 留过那几秒、自己接下去的 */
 const GLANCE = 1, LOOK = 2;
 /** 耳机上的「上一首」：这一段放过这么多秒，回这段开头；不到，去上一段 */
@@ -200,8 +200,8 @@ class Deck {
   subscribe = (f: () => void) => { this.subs.add(f); return () => { this.subs.delete(f); }; };
   private set(v: Partial<DeckView>) {
     const old = this.view; this.view = { ...old, ...v };
-    // 题收掉了，摆出来的答案也一起收
-    if (this.view.asking === null && this.view.gave) this.view.gave = false;
+    // 不在倒数了（选了、碰了、收了题、再放一遍），「要走了」也收回去
+    if (this.view.leaving && (this.view.asking === null || !this.view.playing || this.view.phase !== 'rest')) this.view.leaving = false;
     if (v.line !== undefined || v.at !== undefined || v.ids || v.ended !== undefined || v.before !== undefined) { if (this.view.touched) this.view.furthest = Math.max(this.view.furthest, this.view.line); this.save(); }
     this.subs.forEach((f) => f());
   }
@@ -220,7 +220,7 @@ class Deck {
     if (x) {
       const spot = (s: NonNullable<Saved['before']>): Before => { const ids = idsOf(s.src, s.id); return { src: s.src, ids, at: Math.max(0, ids.indexOf(s.id)), line: s.line, ...(s.end ? { end: true } : {}), ...(s.live ? { live: true } : {}) }; };
       const { line } = x, me = this.serial, ids = idsOf(x.src, x.id), at = Math.max(0, ids.indexOf(x.id));
-      this.view = { ...FRESH, src: x.src, ids, at, line, before: x.before ? spot(x.before) : null, fill: filling(x.src, ids, at, this.isPast), dial: x.dial ?? getLearn().prefs.level };
+      this.view = { ...FRESH, src: x.src, ids, at, line, before: x.before ? spot(x.before) : null, fill: filling(x.src, ids, at, this.isPast), dial: x.dial ?? stepOf(getLearn().prefs) };
       // 放法不跨天：昨天换成跟读、换你说的，今天还是从听开始
       if (dayNo(x.t) !== dayNo(Date.now())) setPrefs({ way: PLAIN });
       // 上次是被手机关掉的，没来得及记：从这里补上
@@ -283,13 +283,13 @@ class Deck {
   private more() { return this.view.ids.length > 1 && turns(this.view.src); }
   /** 放完了，这个地方又没有别的事（邮局、药店）：接下去还是它自己，那就停下，不从头转圈 */
   private alone() { const { src, ids, at } = this.view, x = this.ahead(); return x.done && unitAt(x.src, x.ids, x.to) === unitAt(src, ids, at); }
-  /** 这张单子里，接下来是第几段；done 这一堆一段不剩了，to 是下一件的（list.ts 的 nextAt） */
+  /** 这张单子里，接下来是第几段；done 这一档一段不剩了，to 是下一件的（list.ts 的 nextAt） */
   private step() { const { src, ids, at, fill } = this.view; return nextAt(src, ids, at, this.isPast, fill); }
-  /** 接下来放哪张单子的第几段。开关拨到另一堆去了的，从那一堆里放起（list.ts 的 switched） */
+  /** 接下来放哪张单子的第几段。开关拨到另一档去了的，从那一档里放起（list.ts 的 switched） */
   ahead = (): { src: Source | null; ids: string[]; to: number; done: boolean } => {
-    const { src, ids, at, dial } = this.view, { level } = getLearn().prefs, x = switched(src, ids, at, level, this.isPast);
-    // 拨着稍难听完一段长的（resume.ts 的 isGuest），稍难的又都听过了：这件事就算放完，不把听过的从头再放。他刚拨过来的不算，那是他要的
-    if (x) return x.src.by === 'unit' && isGuest(ids[at], level, dial) && this.isPast(x.ids[x.to]) ? { ...x, ...nextAt(x.src, x.ids, x.to, this.isPast, true) } : { ...x, done: false };
+    const { src, ids, at, dial } = this.view, level = stepOf(getLearn().prefs), x = switched(src, ids, at, level, this.isPast);
+    // 听完的是别的档的一段（单子上点的、旧版停下的：list.ts 的 isStray），拨着的这一档又都听过了：这件事就算放完，不把听过的从头再放。他刚拨过来的不算，那是他要的
+    if (x) return x.src.by === 'unit' && isStray(unitAt(src, ids, at), ids[at], level, dial) && this.isPast(x.ids[x.to]) ? { ...x, ...nextAt(x.src, x.ids, x.to, this.isPast, true) } : { ...x, done: false };
     const here = { src, ids, ...this.step() }; if (!here.done || src?.by !== 'unit' || src.level === level) return here;
     // 这件事没有他拨的那一档，放的是退到的几段，也放完了：下一件照开关来，不照原来那张单子
     const to = { by: 'unit', unit: unitAt(src, ids, at), level } as const, all = queueOf(to); return { src: to, ids: all, ...nextAt(to, all, all.indexOf(ids[at]), this.isPast, true) };
@@ -297,7 +297,7 @@ class Deck {
   /** 播放列表里摆哪张单子。at 是 -1：正放着的这段不在里面 */
   list = (): { src: Source | null; ids: string[]; at: number } => { const { src, ids, at } = this.view, x = this.ahead(); return x.ids === ids ? { src, ids, at } : { src: x.src, ids: x.ids, at: x.ids.indexOf(ids[at]) }; };
   private isPast = (id: string) => this.ran.has(id) || !!getLearn().clips[id]?.heard;
-  /** 哪件事、哪个地方，不管哪一堆 */
+  /** 哪件事、哪个地方，不管哪一档 */
   private whose(src: Source | null, ids: string[], i: number) { const k = stayKey(src, ids, i); return k && baseOf(k); }
   /** 换成另一张单子。声音还没换，goto 才换 */
   private adopt({ src, ids, to }: { src: Source | null; ids: string[]; to: number }) { const { src: was, ids: old } = this.view; if (ids === old) return; this.book = { src: was, ids: old }; this.view = { ...this.view, src, ids, at: to, fill: false }; }
@@ -323,7 +323,7 @@ class Deck {
     if (hit) { begin(hit); return; }
     const wait = () => this.load(id).then((c) => { if (me !== this.serial) return; if (c) { this.gone = 0; begin(c); } else if (o.between && n > 1 && ++this.gone < Math.min(n, 5)) this.goto(at + 1, o); else this.fail('missing'); }, () => { if (me !== this.serial) return; if (this.wants && (o.between || (this.flows() && !navigator.onLine))) this.stall(at, first); else this.fail('failed'); });
     // 自己接着放时，内容还在读也别没了声音
-    if (o.between) this.quiet(2, () => {}, false);
+    if (o.between) this.quiet(2, () => {}, { show: false });
     void wait();
   }
   private fail(bad: 'failed' | 'missing') { this.drop(); this.set({ bad, playing: false, loading: false }); this.clock(false); }
@@ -377,8 +377,10 @@ class Deck {
     if (a.do === 'wait') { this.drop(); this.then = a.then; this.set({ playing: false, loading: false, waiting: true, phase: a.as, line: a.line, round: 1, touched: true, ended: false, hush: 0, model: false }); this.clock(false); return; }
     this.then = a.then;
     this.set({ playing: true, loading: false, waiting: false, phase: a.as, line: a.line, touched: true, ended: false, hush: a.secs });
+    // 空着给他说的那几秒，两头各说一声：开口的页挂着，这一截算开口（time/index.ts）
+    const mine = a.as === 'echo'; if (mine) stir();
     // 放完时再看接着做什么：留空的时候换了放法，这里已经换掉了
-    this.quiet(a.secs, () => { if (this.late()) this.doze(); else if (this.then) this.run(this.then, true); });
+    this.quiet(a.secs, () => { if (mine) stir(); if (this.late()) this.doze(); else if (this.then) this.run(this.then, true); });
   }
   /** 从整段录音里放，还是一句一个录音 */
   private byWhole(clip: Clip) { return !!clip.track && (!!this.view.solo || straight(this.ctx(clip), clip) || this.byTrack === clip.id); }
@@ -529,15 +531,11 @@ class Deck {
     this.set({ playing: true, loading: false, waiting: false, phase: 'gap', ended: true, picked: null, line: i, hush: PAUSE, asking: i });
     this.quiet(PAUSE, () => { if (this.late()) { this.set({ timer: null }); this.rest(this.view.clip!.lines.length); } else this.single(i); });
   }
-  /** 那一句放完了：等他答，不答就给答案，再留几秒往下。碰过屏幕的、后面不自己接的，停着等 */
+  /** 那一句放完了：等他答。不答就接下一段，不给答案，什么都不记（裁决 131）；定时到了的，停下。碰过屏幕的、后面不自己接的，停着等 */
   private wait() {
     crowdOff(); if (this.calm || !this.flowing()) { this.park(); return; }
-    this.count(WAIT, () => { this.set({ gave: true }); this.count(GIVE, () => this.on(LOOK)); });
-  }
-  /** 倒数，走完做 then。定时到了的，停下 */
-  private count(secs: number, then: () => void) {
-    this.set({ solo: null, playing: true, loading: false, phase: 'rest', hush: secs });
-    this.quiet(secs, () => { if (this.late() || !this.flowing()) { if (this.late()) this.set({ timer: null }); this.rest(this.view.clip!.lines.length); } else then(); });
+    this.set({ solo: null, playing: true, loading: false, phase: 'rest', hush: WAIT });
+    this.quiet(WAIT, () => { if (this.late() || !this.flowing()) { if (this.late()) this.set({ timer: null }); this.rest(this.view.clip!.lines.length); } else this.on(LOOK); }, { tick: (t) => { if (t >= WAIT - GOING && !this.view.leaving) this.set({ leaving: true }); } });
   }
   /** 停声音、停倒数，题还在 */
   private park() { this.drop(); crowdOff(); this.held = null; this.set({ solo: null, playing: false, loading: false, phase: 'idle', hush: 0, error: null }); this.clock(false); }
@@ -550,10 +548,10 @@ class Deck {
   private shut() { const { solo, playing, clip } = this.view; if (solo && playing) this.set({ asking: null }); else this.rest(clip!.lines.length); }
   /** 锁屏、去了别的页：不问了。没碰过的马上接下一段；他已经选了的，等页面叫 answered 再接 */
   private offstage() { const { chose } = this; if (this.view.playing && !this.calm && this.flowing()) { this.on(LOOK); return; } this.shut(); this.chose = chose; }
-  /** 问的那一句再放一遍，放完重新倒数（碰过屏幕的不倒数）。摆出来的答案收回去 */
-  replayAsked = () => { const { asking } = this.view; if (asking === null) return; this.awake(); this.set({ gave: false }); this.single(asking); };
+  /** 问的那一句再放一遍，放完重新倒数（碰过屏幕的不倒数） */
+  replayAsked = () => { const { asking } = this.view; if (asking === null) return; this.awake(); this.single(asking); };
   /** 他选了一个：停声音、停倒数，等页面叫 answered。这中间页面可以自己放一句别的说法 */
-  holdAsk = () => { if (this.view.asking === null) return; this.calm = true; this.set({ gave: false }); this.park(); this.chose = true; };
+  holdAsk = () => { if (this.view.asking === null) return; this.calm = true; this.park(); this.chose = true; };
   /** 答完了。flow：过几秒自己接下一段；不然停着等他点。题已经收掉了的（他点了下一段），什么都不做 */
   answered = (flow: boolean) => {
     if (this.view.asking === null && !this.chose) return;
@@ -561,12 +559,12 @@ class Deck {
   };
   private late() { return typeof this.view.timer === 'number' && Date.now() >= this.view.timer; }
 
-  /** 放一段无声，放完做 then */
-  private quiet(secs: number, then: () => void, show = true) {
+  /** 放一段无声，放完做 then。tick 走到第几秒了 */
+  private quiet(secs: number, then: () => void, { show = true, tick }: { show?: boolean; tick?(t: number): void } = {}) {
     this.drop();
     const mine = (f: () => void) => () => { if (this.job === me) { this.job = null; f(); } };
     const stop = mine(() => { if (show) this.set({ playing: false, loading: false }); else this.set({ playing: false }); this.clock(false); });
-    const me: Job = { stays: true, ended: mine(then), failed: (why) => mine(why === UNLOADED ? then : () => { this.set({ playing: false, loading: false }); this.clock(false); })(), stopped: stop };
+    const me: Job = { stays: true, tick: (t) => { if (this.job === me) tick?.(t); }, ended: mine(then), failed: (why) => mine(why === UNLOADED ? then : () => { this.set({ playing: false, loading: false }); this.clock(false); })(), stopped: stop };
     this.job = me; this.clock(true);
     start(me, silence(secs), 0, 1);
   }
@@ -706,7 +704,7 @@ class Deck {
   unhold = () => {
     if (this.holds) this.holds--; const k = this.kept; if (this.holds || !k) return;
     this.kept = null; if (this.view.playing || this.view.clip?.id !== k.id) return;
-    if (this.view.asking !== null) { if (!this.view.gave) this.replayAsked(); } else if (k.solo) this.only(k.line, k.solo); else this.playFrom(k.line);
+    if (this.view.asking !== null) this.replayAsked(); else if (k.solo) this.only(k.line, k.solo); else this.playFrom(k.line);
   };
   /** 怎么放、多快变了：马上生效，正在放的那句不断 */
   private apply(old: Prefs) {
@@ -739,7 +737,7 @@ class Deck {
   /** 停在哪，跟着这件事走：首页、地图、搜索，从哪进来都是同一个位置。点出去听的不算。start 刚换到这一段：记一笔开关在哪 */
   private pin(start = false) {
     const { src, ids, at, clip, line, before, ended } = this.view, k = stayKey(src, ids, at); if (!k || !clip || before || ended || clip.id === this.peek || ids[at] !== clip.id) return;
-    this.peek = null; if (start) this.set({ dial: getLearn().prefs.level });
+    this.peek = null; if (start) this.set({ dial: stepOf(getLearn().prefs) });
     this.stay(k, clip.id, line, Date.now()); if (baseOf(k) === this.own) update((l) => visit(l, placeOf(k)));
   }
   /** 放完一段：停在下一段的开头。这件事全放完了，就不记了，下次从头 */

@@ -1,5 +1,6 @@
 /** 手机自带的日语声音。不一定有，没有就返回 false / null，界面上别显示。说的话变成字在 dictate.ts */
 import { useEffect, useState, useSyncExternalStore } from 'react';
+import { heard, stir } from '../time';
 import { stopAll, stopMic } from './engine';
 import { rateNow } from './pace';
 
@@ -17,6 +18,14 @@ export function useCanSay(): boolean {
   useEffect(() => { const s = synth(); if (!s) return; const f = () => set(!!jaVoice()); f(); s.addEventListener?.('voiceschanged', f); return () => s.removeEventListener?.('voiceschanged', f); }, []);
   return ok;
 }
+/**
+ * 念了几秒，报给练习时间（time/index.ts）：手机念的没有进度，开始说一声，念完、被打断了，把念的几秒报给 to。返回的函数在停下时叫，叫几次都只报一次。
+ * ok 是念完了：有的浏览器不说「开始念了」，念完的就从叫它念的时候算；没念出来的不报。锁了屏、念完了没人说一声的，最多照字数算，不多报
+ */
+function spent(u: SpeechSynthesisUtterance, to: (secs: number) => void): (ok: boolean) => void {
+  const asked = Date.now(); let from = 0, on = true; u.onstart = () => { from ||= Date.now(); }; stir();
+  return (ok) => { if (!on) return; on = false; const a = from || (ok ? asked : 0); if (a) to(Math.min((Date.now() - a) / 1000, (0.5 + u.text.length * 0.25) / u.rate)); };
+}
 /** 正在念的这一句。留着它：不留的话，有的浏览器念完了不说一声 */
 let now: SpeechSynthesisUtterance | null = null, saying: string | null = null;
 const watch = new Set<() => void>(), tell = (s: string | null) => { if (saying === s) return; saying = s; watch.forEach((f) => f()); };
@@ -28,9 +37,9 @@ export function say(text: string, key = text, rate = 0.9 * rateNow()): Promise<b
   const s = synth(), v = jaVoice(); if (!s || !v) return Promise.resolve(false);
   stopMic(); stopAll(); s.cancel();
   return new Promise((done) => {
-    const u = new SpeechSynthesisUtterance(text), over = (ok: boolean) => { const mine = now === u; if (mine) { now = null; tell(null); } done(ok && mine); }; u.lang = 'ja-JP'; u.voice = v; u.rate = rate;
+    const u = new SpeechSynthesisUtterance(text), over = (ok: boolean) => { ended(ok); const mine = now === u; if (mine) { now = null; tell(null); } done(ok && mine); }; u.lang = 'ja-JP'; u.voice = v; u.rate = rate;
     u.onend = () => over(true); u.onerror = () => over(false);
-    now = u; tell(key);
+    now = u; tell(key); const ended = spent(u, stir);
     s.speak(u);
   });
 }
@@ -39,12 +48,12 @@ export function readOut(text: string, rate: number, done: () => void): (() => vo
   const s = synth(), v = jaVoice(); if (!s || !v) return null;
   s.cancel();
   const u = new SpeechSynthesisUtterance(text); u.lang = 'ja-JP'; u.voice = v; u.rate = Math.min(2, Math.max(0.5, 0.9 * rate));
-  let on = true;
-  const end = () => { if (!on) return; on = false; clearTimeout(late); if (now === u) now = null; done(); };
+  let on = true; const ended = spent(u, heard);
+  const end = (ok: boolean) => { if (!on) return; on = false; ended(ok); clearTimeout(late); if (now === u) now = null; done(); };
   // 有的浏览器念完了不说一声：怎么也该念完了，就当念完
-  const late = setTimeout(end, 4000 + (text.length * 400) / rate);
-  u.onend = u.onerror = end; now = u; tell(null); s.speak(u);
-  return () => { if (!on) return; on = false; clearTimeout(late); if (now === u) now = null; s.cancel(); };
+  const late = setTimeout(() => end(true), 4000 + (text.length * 400) / rate);
+  u.onend = () => end(true); u.onerror = () => end(false); now = u; tell(null); s.speak(u);
+  return () => { if (!on) return; on = false; ended(false); clearTimeout(late); if (now === u) now = null; s.cancel(); };
 }
 /** 别念了。离开页面、开始录音之前叫一次 */
 export function hush() { now = null; tell(null); synth()?.cancel(); }
