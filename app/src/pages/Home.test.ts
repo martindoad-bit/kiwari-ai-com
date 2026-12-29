@@ -4,7 +4,7 @@ import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { SCENES, UNITS } from '../content';
-import { common, grade, home, progress as words, sentences, vocab } from '../copy';
+import { common, grade, home, play, progress as words, sentences, vocab } from '../copy';
 import { headOf } from '../engine';
 import { DAY, dayNo } from '../engine/day';
 import { gradeOf } from '../grade';
@@ -21,7 +21,7 @@ import { thing } from '../world/things';
 import { spotName } from '../world/Town';
 import Home from './Home';
 import { ALL, canPlay, cardOf, GROUPS, leftOf, lineOf, linesDue, rowOf, sayOf, startOf, stepIs, stripOf, TEMPLE } from './HomeCard';
-import { beginOf } from './place-kit';
+import { beginOf, farOf, tilesOf } from './place-kit';
 
 /** 测试里拨的：谁的记录、有没有网、在放什么、开关 */
 const set = vi.hoisted(() => ({ learn: null as unknown, mem: null as unknown, time: null as unknown, online: true, deck: null as unknown, flags: {} as Record<string, boolean> }));
@@ -40,6 +40,8 @@ const make = (o: Partial<Learn>): Learn => ({ ...emptyLearn(), ...o }), went = [
 const stay = (clip: string, line = 1, at = T) => ({ clip, line, at }), s = (id: string) => headOf(id)!.s;
 const FRESH = make({}), HALF = make({ recent: went, stays: { '1.1': stay(two[2]) }, clips: heard(two.slice(0, 2)) }), DONE = make({ recent: went, clips: heard(two) });
 const DRILLED = make({ ...DONE, cards: { 'q:1.1-Q1': { from: 'did', at: T, due: 0, tried: [{ day: 0, ok: true, how: 'pick', pace: 'normal' }] } } as unknown as Learn['cards'] });
+/** 结账听完、练完，别的事也都听过一段了 */
+const ALLDONE = make({ ...DRILLED, clips: heard([...two, ...ALL.map((u) => stepClips(u, 2)[0])]) });
 const mixed = queueOf({ by: 'mix', scene: 2, level: 2 })[3], MIX = make({ recent: [{ scene: 2, unit: null }], stays: { s2: stay(mixed) } });
 /** 只点进去、没听：定食屋去过，听过的还是便利店那件 */
 const LOOKED = make({ ...HALF, recent: [{ scene: 2, unit: '2.1' }, ...went] });
@@ -70,7 +72,8 @@ describe('大卡：听哪件事', () => {
     expect(see(FRESH)).toEqual(['1.1', 'start', home.first]);
     expect(see(HALF)).toEqual(['1.1', 'resume', s(two[2])]); expect(s(two[2])).toBeTruthy();
     expect(see(DONE)).toEqual(['1.1', 'drill', undefined]);
-    expect(see(DRILLED)).toEqual(['1.1', 'again', undefined]); expect(cardOf(DRILLED, none)?.clip).toBe(two[0]);
+    // 听完、练完了：下一件。都听过了，才是再听一遍
+    expect(see(DRILLED)).toEqual(['1.2', 'start', s(stepClips('1.2', 2)[0])]); expect(see(ALLDONE)).toEqual(['1.1', 'again', undefined]); expect(cardOf(ALLDONE, none)?.clip).toBe(two[0]);
     expect(see(MIX)).toEqual(['s2', 'resume', s(mixed)]);
     expect(see(LOOKED)).toEqual(['1.1', 'resume', s(two[2])]);
     // 一段都没听过，只点进去看了看：还是头一次的样子
@@ -79,7 +82,7 @@ describe('大卡：听哪件事', () => {
     const l = make({ recent: went, clips: heard(two.slice(0, 1)) }); expect(see(l)).toEqual(['1.1', 'resume', s(firstOf(l, two)!)]); expect(firstOf(l, two)).toBe(two[1]);
   });
   it('接哪一处、键上写什么、放几档，都是 resumeAt 说的', () => {
-    for (const l of [HALF, DONE, DRILLED, MIX, LOOKED, graded(3, HALF)]) { const c = cardOf(l, none)!, r = resumeAt(l, null)!; expect([c.k, c.way, c.own]).toEqual([r.k, r.way, true]); if (r.clip) expect(c.clip).toBe(r.clip); }
+    for (const l of [HALF, DONE, ALLDONE, MIX, LOOKED, graded(3, HALF)]) { const c = cardOf(l, none)!, r = resumeAt(l, null)!; expect([c.k, c.way, c.own]).toEqual([r.k, r.way, true]); if (r.clip) expect(c.clip).toBe(r.clip); }
     // 拨到 3 档的，没在那一档停过：从那一档头一段没听过的起
     const c = cardOf(graded(3, HALF), { ...none, dial: 2 })!; expect(c.clip).toBe(three[0]); expect(stepIs(c)).toBe(3);
   });
@@ -91,6 +94,31 @@ describe('大卡：听哪件事', () => {
     for (const g of [1, 2, 3, 4, 5] as const) { const c = cardOf(graded(g, FRESH), none)!, b = beginOf(graded(g, FRESH), ALL, null)!; expect([c.k, c.clip, c.first]).toEqual([b.unit, b.clip, true]); expect(stepClips(c.k, g)).toContain(c.clip); }
     expect(ALL[0]).toBe('1.1'); expect(new Set(ALL).size).toBe(ALL.length); expect(ALL.some((u) => UNITS[u].scene === TEMPLE || !UNITS[u].clips.length)).toBe(false);
   });
+  describe('一件听完、练完了：推下一件（裁决 134）', () => {
+    const over = (g: 1 | 2 | 3 | 4 | 5, k: string, more: string[] = []): Learn => { const xs = stepClips(k, g); return graded(g, make({ recent: [{ scene: UNITS[k].scene, unit: k }], clips: heard([...xs, ...more.map((u) => stepClips(u, g)[0])]), cards: { [`q:${k}-Q1`]: { from: 'did', at: T, due: 0, tried: [{ day: 0, ok: true, how: 'pick', pace: 'normal' }] } } as unknown as Learn['cards'] })); };
+    const shop = tilesOf(1).filter((u) => UNITS[u].clips.length), clinic = tilesOf(5).filter((u) => UNITS[u].clips.length);
+    it('先同一个地方里没听过的、够得着的；那里都听过了，才去别处', () => {
+      expect(cardOf(over(2, '1.1'), none)).toEqual({ k: '1.2', way: 'start', clip: stepClips('1.2', 2)[0], here: false, next: true });
+      const l = over(2, '1.1', shop.slice(1)), c = cardOf(l, none)!; expect(UNITS[c.k].scene).toBe(2); expect(c.next).toBe(true);
+      // 从中间学起的，前面没听过的也算，跟地方页「先学这个」一样
+      expect(cardOf(over(2, shop[2]), none)?.k).toBe(shop[0]);
+    });
+    it('同一个地方只剩够不着的：先去别处找够得着的，都没有了再回来推它', () => {
+      const near = clinic.filter((u) => !farOf(u, 1)), far = clinic.filter((u) => farOf(u, 1)); expect(near.length && far.length).toBeTruthy();
+      const l = over(1, near[0], near.slice(1)), c = cardOf(l, none)!; expect(UNITS[c.k].scene).not.toBe(5); expect(farOf(c.k, 1)).toBeNull();
+      expect(cardOf(over(1, near[0], [...near.slice(1), ...ALL.filter((u) => !farOf(u, 1))]), none)?.k).toBe(far[0]);
+    });
+    it('有停在半路的，接着它，不写「下一个」', () => { const c = cardOf({ ...over(2, '1.1'), stays: { '1.3': stay(stepClips('1.3', 2)[1]) } }, none)!; expect([c.k, c.way, c.next]).toEqual(['1.3', 'resume', undefined]); });
+    it('他回去再听、停在半路，还是接着他听的；正放着的不换', () => {
+      expect(cardOf({ ...over(2, '1.1'), stays: { '1.1': stay(two[1]) } }, none)).toMatchObject({ k: '1.1', way: 'resume', own: true });
+      const src = { by: 'unit', unit: '1.1', level: 2 } as const; expect(cardOf(over(2, '1.1'), { ...none, src, ids: queueOf(src), playing: true })).toMatchObject({ k: '1.1', here: true });
+    });
+    it('没网：只推放得出来的；一件都没有，还是再听一遍', () => { const l = over(2, '1.1'), far = stepClips('2.1', 2)[0]; expect(cardOf(l, none, new Set([far]))).toMatchObject({ k: '2.1', clip: far, next: true }); expect(cardOf(l, none, new Set())).toMatchObject({ k: '1.1', way: 'again' }); });
+    it('页面上：名字上面写着是下一个；听过的人，「先听几句」不会又占回大卡', () => {
+      set.learn = DRILLED; const x = card(); expect(x.indexOf(play.end.thing)).toBeGreaterThan(0); expect(x.indexOf(play.end.thing)).toBeLessThan(x.indexOf(nameOf('1.2'))); expect(x).toContain(`>${names.start}</span>`); expect(x).toContain('href="#/start"'); expect(x).not.toContain(`>${grade.start.go}</span>`);
+      for (const l of [HALF, DONE, ALLDONE, graded(2, FRESH)]) { set.learn = l; expect(card()).not.toContain(play.end.thing); }
+    });
+  });
   it('正放着的就是它：继续听，点了回播放页；放着别的、停着、从播放页点出去听的，都不算', () => {
     const src = { by: 'unit', unit: '1.1', level: 2 } as const, ids = queueOf(src), v = { ...none, src, ids, at: 1, playing: true };
     for (const l of [HALF, DONE, DRILLED]) expect(cardOf(l, v)).toEqual({ k: '1.1', way: 'resume', clip: ids[1], here: true, own: true });
@@ -98,7 +126,7 @@ describe('大卡：听哪件事', () => {
   });
   it('页面上：名字、键、难度对得上；正在放的时候也在', () => {
     const src = { by: 'unit', unit: '1.1', level: 2 } as const;
-    for (const [l, name, go] of [[graded(2, FRESH), nameOf('1.1'), names.start], [HALF, nameOf('1.1'), names.resume], [DONE, nameOf('1.1'), names.drill], [DRILLED, nameOf('1.1'), common.replay], [MIX, mixOf(2), names.resume]] as const) {
+    for (const [l, name, go] of [[graded(2, FRESH), nameOf('1.1'), names.start], [HALF, nameOf('1.1'), names.resume], [DONE, nameOf('1.1'), names.drill], [DRILLED, nameOf('1.2'), names.start], [ALLDONE, nameOf('1.1'), common.replay], [MIX, mixOf(2), names.resume]] as const) {
       set.learn = l; const x = card(), c = cardOf(l, none)!; expect(html().match(/data-main/g)).toHaveLength(1); expect(x).toContain(name); expect(x).toContain(`>${go}</span>`); expect(x.includes('<i>')).toBe(!!c.clip); if (c.clip) expect(x).toContain(`<i>${grade.name(gradeOf(c.clip))}</i>`);
     }
     set.learn = HALF; set.deck = { ...none, src, ids: queueOf(src), at: 2, playing: true }; expect(html()).toContain('data-main');

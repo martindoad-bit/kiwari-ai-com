@@ -1,12 +1,12 @@
 /**
  * 首页，从上到下：练了多久（点了去「我的」）；一张大卡，只答「现在点哪里」；单词、句子、口语，写着今天还有几个；底下是方图，按生活分六组，寺子屋单独一条。不问问题，不替他挑别的。
- * 大卡接着他上次听的（HomeCard.ts 的 cardOf）。头一天、一件都没听过、没定过难度的，是「先听几句」（startOf），底下一行照样能直接去听。
+ * 大卡接着他上次听的，那一件听完、练完了就是下一件（HomeCard.ts 的 cardOf）。头一天、一件都没听过、没定过难度的，是「先听几句」（startOf），底下一行照样能直接去听。
  * 这一页要的数全从手机里的记录算，不等词库、句库、网：一打开就是全的，没有「加载中」。
  * 开关（flags.ts）：time 上面那条，start「先听几句」，words、lines、basics 三个入口。关了哪个，别的照常。
  */
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { ChevronRight } from 'lucide-react';
-import { common, grade, home, progress as words, sentences, vocab } from '../copy';
+import { common, grade, home, play, progress as words, sentences, vocab } from '../copy';
 import { UNITS } from '../content';
 import { dayNo } from '../engine/day';
 import { FLAGS } from '../flags';
@@ -34,7 +34,7 @@ export default function Home() {
   const learn = useLearn(), mem = useMem(), day = dayNo(Date.now()), dues = useMemo(() => linesDue(learn, mem, day), [learn, mem, day]), p = useProgress({ lines: dues }), v = useDeck(), online = useOnline(), saved = useSavedScenes(), have = useSavedClips(), lit = online ? null : saved, blooms = useMemo(() => bloomsOf(learn), [learn]);
   // 放着的时候 v 一直在变：只看用得到的几样，不每次从头挑
   const { src, ids, at, playing, before, dial } = v, card = useMemo(() => cardOf(learn, { src, ids, at, playing, before, dial }, online ? null : have), [learn, src, ids, at, playing, before, dial, online, have]), left = leftOf(p, mem.set);
-  const start = FLAGS.start ? startOf(learn, { online, heard: !!card?.own, before: p.time.total.all > p.time.today.all }) : null;
+  const start = FLAGS.start ? startOf(learn, { online, heard: !!card && !card.first, before: p.time.total.all > p.time.today.all }) : null;
   const canWords = useOpens(getVocab, online, FLAGS.words), canLines = useOpens(getLines, online, FLAGS.lines);
   const ways = [
     ...(FLAGS.words ? [<Way key="words" to="/words" icon="wen-read" name={common.names.vocab} line={vocab.entry(left.words.fresh, left.words.due)} off={!canWords} />] : []),
@@ -124,12 +124,13 @@ const First = () => <span className="hm-in">
   <span className="hm-top"><Pix name="huahua-listen" size={92} /><span><strong><Zh>{grade.start.title}</Zh></strong><small><Zh>{grade.start.about}</Zh></small></span></span>
   <span className="btn primary wide">{grade.start.go}</span>
 </span>;
-/** 画、名字、几档、一行小字、绿的键 */
+/** 画、名字、几档、一行小字、绿的键。上一件听完、练完了，新的一件名字上面写「下一个：」，跟播放页放完一件是同一个说法 */
 function Talk({ card }: { card: Card }) {
   const { k, way } = card, unit = UNITS[k], line = lineOf(card), step = stepIs(card);
   return <>
     <ScenePic key={k} scene={unit?.scene ?? Number(k.slice(1))} unit={unit?.id} />
     <span className="hm-in">
+      {card.next ? <small className="hm-next">{play.end.thing}</small> : null}
       <span className="hm-name"><strong><Zh>{titleOf(k)}</Zh></strong>{step ? <i>{grade.name(step)}</i> : null}</span>
       {line ? <small><Zh>{line}</Zh></small> : null}<span className="btn primary wide">{GO[way]}</span>
     </span>

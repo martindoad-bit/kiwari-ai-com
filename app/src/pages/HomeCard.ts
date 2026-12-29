@@ -6,11 +6,12 @@ import { gradeOf } from '../grade';
 import { due } from '../memory';
 import { ownCount } from '../phrases';
 import type { DeckView } from '../play/deck';
-import { baseOf, firstOf, resumeAt, stayKey, stepClips, type Last, type Way } from '../play/list';
+import { stepOf } from '../play/level';
+import { baseOf, firstOf, resumeAt, stayKey, stayOf, stepClips, type Last, type Way } from '../play/list';
 import type { Progress } from '../progress';
 import type { MemBox } from '../store';
 import type { Learn } from '../types';
-import { beginOf, playable, tilesOf } from './place-kit';
+import { beginOf, heardIn, playable, tilesOf, type Begin } from './place-kit';
 
 /** 方图：六组，一组三个，照生活分。寺子屋（0）不在组里，在最下面单独一条 */
 export const GROUPS: { id: keyof typeof home.groups; places: number[] }[] = [
@@ -24,20 +25,32 @@ export const ALL = GROUPS.flatMap((g) => g.places).flatMap(tilesOf).filter((u) =
 /* ---------- 大卡：听哪件事 ---------- */
 /**
  * k 哪件事（'1.1'）或者哪个地方随机播放（'s1'）；way 键上写什么；clip 点了会放哪一段，练一练没有；here 现在放着的就是它。
- * own 是他自己停下的那一处，点了走 resumeLast；没有 own 是挑给他的，走 playUnit。first 一件都没听过
+ * own 是他自己停下的那一处，点了走 resumeLast；没有 own 是挑给他的，走 playUnit。first 一件都没听过；next 上一件听完、练完了，这是新的一件
  */
-export interface Card { k: string; way: 'start' | Way; clip?: string; here: boolean; own?: true; first?: true }
+export interface Card { k: string; way: 'start' | Way; clip?: string; here: boolean; own?: true; first?: true; next?: true }
 /** 停在哪不写的，点下去放的是头一段没听过的；再听一遍，从头一段起 */
 const clipOf = (learn: Learn, { k, way, step, clip }: Last): string | undefined => (way === 'drill' ? undefined : clip ?? (way === 'again' ? stepClips(k, step)[0] : firstOf(learn, stepClips(k, step))));
 /**
+ * 这一件（k）听完、练完了，接下来推哪件：还没听过的，和停在半路的。先同一个地方的，再别处；同一个地方只剩他够不着的（far），先去别处找够得着的，都没有再回来推它。
+ * 挑的规矩是 beginOf 的（裁决 134），先后跟地方页「先学这个」一样。都听过了，null
+ */
+function nextOf(learn: Learn, k: string, have: ReadonlySet<string> | null): Begin | null {
+  const step = stepOf(learn.prefs), left = (us: string[]) => us.filter((u) => u !== k && UNITS[u].clips.length && (!heardIn(learn, u) || !!stayOf(learn, u, step)));
+  const near = tilesOf(UNITS[k].scene), a = beginOf(learn, left(near), have), fits = (b: Begin | null) => !!b && (!b.far || b.way === 'resume'); if (fits(a)) return a;
+  const b = beginOf(learn, left(ALL.filter((u) => !near.includes(u))), have); return fits(b) ? b : a ?? b;
+}
+const picked = (b: Begin | null, more: Pick<Card, 'first' | 'next'>): Card | null => (b?.clip && b.way !== 'drill' ? { k: b.unit, way: b.way, clip: b.clip, here: false, ...more } : null);
+/**
  * 听过的，接着他停下的那一处：接哪一段、键上写什么，跟点下去放的是同一处算的（play/list.ts 的 resumeAt）。正放着的就是它，键是「继续听」：点了回播放页，不打断。
+ * 那一处听完、练完了，推下一件（nextOf）；都听过了，才是「再听一遍」。平常想再听，去它自己那页。
  * 一件都没听过的，照裁决 134 挑（place-kit.ts 的 beginOf，跟地方页是同一条）。have：没网的时候，存着的几段，有网是 null。没网、停下的那件又放不出来，也从放得出来的里面挑；一件都放不出，null
  */
 export function cardOf(learn: Learn, v: Pick<DeckView, 'src' | 'ids' | 'at' | 'playing' | 'before' | 'dial'>, have: ReadonlySet<string> | null = null): Card | null {
   const last = resumeAt(learn, v.dial), now = last && v.playing && !v.before ? stayKey(v.src, v.ids, v.at) : null;
   if (last && now && baseOf(now) === last.k) return { k: last.k, way: 'resume', clip: v.ids[v.at], here: true, own: true };
+  if (last?.way === 'again') { const b = nextOf(learn, last.k, have), c = picked(b, b?.way === 'start' ? { next: true } : {}); if (c) return c; }
   if (last && (!have || canPlay(last.k, have, learn))) return { k: last.k, way: last.way, clip: clipOf(learn, last), here: false, own: true };
-  const b = beginOf(learn, ALL, have); return b?.clip && b.way !== 'drill' ? { k: b.unit, way: b.way, clip: b.clip, here: false, ...(last ? {} : { first: true as const }) } : null;
+  return picked(beginOf(learn, ALL, have), last ? {} : { first: true });
 }
 /** 名字底下那行小字：头一回写那个键怎么用；别的写点了会听到哪一段。没有就不留空行 */
 export const lineOf = ({ way, clip, first }: Card): string | undefined => (first ? home.first : clip && way !== 'again' ? headOf(clip)?.s : undefined);
