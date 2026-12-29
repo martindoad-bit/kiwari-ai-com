@@ -1,6 +1,11 @@
+import { createElement } from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
+import { quiz as words } from '../copy';
 import { APART, deal, fixed, hush, left, past, returns, step, tally, TIMES, type Log, type Round } from './line';
 import { shape } from './judge';
+import { Over } from './Over';
+import type { Sound } from './sound';
 import { GROUP, type Grade, type Q } from './types';
 
 const q = (id: string, k = 'ear', o: Partial<Q> = {}): Q => ({ id, k, form: 'pick', ask: '', right: { ja: id, zh: '', kana: '' }, opts: [{ zh: 'x' }, { zh: 'y', right: true }], ...o });
@@ -49,6 +54,20 @@ it('做完怎么数：同一个词一组里问了几样，单子上只算一个�
   // 后面点了「蒙对的」：后天。都对的照旧
   expect(seen(l(0, 'w:a', 3, 3), l(1, 'w:b', 3, 3), l(2, 'w:a', 2, 2), l(3, 'w:b', 3, 3))).toEqual([[0, 'w:a', 2, 2], [1, 'w:b', 3, 3]]);
   expect(tally([])).toEqual([]);
+});
+
+it('开始之前就错过一回的（说「认识」、当场考没对）：三样都答对了，也列进「需要再练」，明天来，总数不变', () => {
+  const l = (no: number, id: string, g: Grade, days: number) => ({ no, q: q(id, `k${no}`), g, days }), log = [l(0, 'w:a', 3, 1), l(1, 'w:b', 3, 3), l(2, 'w:a', 3, 1), l(3, 'w:b', 3, 3)], seen = (...m: string[]) => tally(log, m).map((x) => [x.q.id, x.g, x.days]);
+  expect(seen('w:a')).toEqual([['w:a', 1, 1], ['w:b', 3, 3]]); expect(seen()).toEqual([['w:a', 3, 1], ['w:b', 3, 3]]);
+  // 不在这一组里的不列，也不多数一个；账本身不改
+  expect(seen('w:c')).toEqual(seen()); expect(log.map((x) => x.g)).toEqual([3, 3, 3, 3]);
+});
+
+it('做完那页写的：考错过一回的列在「需要再练」，上面不写「都答对了」', () => {
+  const log = ['箸', '袋', '箸', '袋'].map((ja, no) => ({ no, q: q(`w:${ja}`, `k${no}`), g: 3 as Grade, days: ja === '箸' ? 1 : 3 })).map((l) => ({ ...l, q: { ...l.q, right: { ja: l.q.id.slice(2), zh: '', kana: '' } } }));
+  const page = (missed?: string[]) => renderToStaticMarkup(createElement(Over, { log, missed, left: 0, sound: {} as Sound, kana: true, quiet: true, busy: false, onLeave: () => {} })).replace(/<wbr\/?>/g, '');
+  const x = page(['w:箸']); expect(x).toContain(words.over.title(1, 2)); expect(x).toContain(words.over.wrong); expect(x).toContain('箸'); expect(x).toContain(words.day(1)); expect(x).not.toContain('袋');
+  expect(page()).toContain(words.over.title(2, 2)); expect(page()).not.toContain(words.over.wrong);
 });
 
 it('学新的，一个词问三样：还剩几个数的是词，三样都答完才减，跟做完那页对得上；那条线照题走', () => {

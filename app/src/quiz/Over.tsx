@@ -19,8 +19,8 @@ function Item({ l, sound, kana, quiet }: { l: Log; sound: Sound; kana: boolean; 
   );
 }
 /** 还有剩的，绿的是「再来一组」；没有了，绿的是「结束练习」。两个键不换位置 */
-export function Over({ log, left, sound, kana, quiet, busy, onMore, onLeave }: { log: Log[]; left: number; sound: Sound; kana: boolean; /** 不方便出声：点开一行不自己响 */ quiet: boolean; /** 下一组还没来 */ busy: boolean; onMore?(): void; onLeave(): void }) {
-  const all = tally(log), wrong = all.filter((l) => l.g === 1), shaky = all.filter((l) => l.g === 2), on = !!onMore && left > 0;
+export function Over({ log, missed, left, sound, kana, quiet, busy, onMore, onLeave }: { log: Log[]; /** 这一组开始之前就错过一回的 */ missed?: readonly string[]; left: number; sound: Sound; kana: boolean; /** 不方便出声：点开一行不自己响 */ quiet: boolean; /** 下一组还没来 */ busy: boolean; onMore?(): void; onLeave(): void }) {
+  const all = tally(log, missed), wrong = all.filter((l) => l.g === 1), shaky = all.filter((l) => l.g === 2), on = !!onMore && left > 0;
   const piles = [{ name: words.over.wrong, xs: wrong }, { name: words.over.shaky, xs: shaky }].filter((x) => x.xs.length);
   return (
     <div className="qz-card qz-over" {...useSettle()}>

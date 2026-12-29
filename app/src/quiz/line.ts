@@ -51,9 +51,10 @@ export function hush(r: Round, keep = false): Round {
 /**
  * 做完怎么数：一样东西算一个。学新的时候，一组里同一个词要问好几样，单子上只出一次：最差的那回说了算，哪天再来拿最早的。
  * 跟记下来的对得上：头一回学的那天，几样里最差的一回算数（裁决 138，src/memory/index.ts）
+ * missed：这一组开始之前，今天已经错过一回的（types.ts 的 RunProps）。后面都答对了，也算没答对
  */
-export function tally(log: Log[]): Log[] {
+export function tally(log: Log[], missed: readonly string[] = []): Log[] {
   const by = new Map<string, Log>();
   for (const l of log) { const was = by.get(l.q.id); by.set(l.q.id, was ? { ...was, g: Math.min(was.g, l.g) as Grade, days: Math.min(was.days, l.days) } : l); }
-  return [...by.values()];
+  return [...by.values()].map((l) => (missed.includes(l.q.id) ? { ...l, g: 1 } : l));
 }

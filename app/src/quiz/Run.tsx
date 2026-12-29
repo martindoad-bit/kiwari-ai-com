@@ -30,7 +30,7 @@ export function Run(p: RunProps) {
 /** 手上这道答成了几分。sent：记下来了，不能再改 */
 interface Mark { q: Q; g: Grade; days: number; sent: boolean }
 
-function Walk({ title, qs, again, gap, onGrade, onMore, left, kana = true, onClose, busy }: RunProps & { busy: boolean }) {
+function Walk({ title, qs, again, gap, onGrade, onMore, left, missed, kana = true, onClose, busy }: RunProps & { busy: boolean }) {
   const [quiet, turnQuiet] = useQuiet(), [round, setRound] = useState(() => deal(qs, quiet)), sound = useSound(), mark = useRef<Mark | null>(null), [sealed, setSealed] = useState(false), told = useRef<Told>({ by: null }).current;
   /** 答案已经出来了的这道：再点「不方便出声」也不换样子，不然是看着答案再答一遍 */
   const [held, setHeld] = useState<Q | null>(null), slot = round.line[0], q = slot && (held ?? shape(slot.q, quiet)), rest = leftOf(round), save = useRef(onGrade); save.current = onGrade;
@@ -66,7 +66,7 @@ function Walk({ title, qs, again, gap, onGrade, onMore, left, kana = true, onClo
       right={slot ? <IconBtn up label={quiet ? words.loud : words.quiet} onClick={turn}>{quiet ? <VolumeX size={20} /> : <Volume2 size={20} />}</IconBtn> : undefined}>
       {/* iPhone 只让点过一次的页面自己开口念：有要靠手机念的，点哪一下都先叫醒它 */}
       <div className="qz" onClickCapture={() => { if (qs.some((x) => !(x.hear ?? x.right).recording)) readyToSay(); }}>
-        {!same ? <Over quiet={quiet} log={round.log} left={left ?? Math.max(0, qs.length - GROUP)} sound={sound} kana={kana} busy={busy} onMore={onMore} onLeave={onClose} />
+        {!same ? <Over quiet={quiet} log={round.log} missed={missed} left={left ?? Math.max(0, qs.length - GROUP)} sound={sound} kana={kana} busy={busy} onMore={onMore} onLeave={onClose} />
           : same.q.form === 'pick' ? <Pick key={key} {...same} told={told} onLoud={loud} />
           : same.q.form === 'build' ? <Build key={key} {...same} told={told} onLoud={loud} />
           : <Say key={key} {...same} gap={(g) => gap(same.q, g)} onQuiet={turn} onOpen={() => setHeld(same.q)} />}
