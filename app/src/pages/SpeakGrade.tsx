@@ -33,7 +33,7 @@ export function GradeShift({ step }: { step: Step }) {
   const move = (by: 1 | -1) => { const next = shift(step, by); setTo(next); dial(next); };
   return (
     <section className={cx('box sk-shift', to && 'moved')} aria-label={grade.title.say} {...settle}>
-      <p role="status"><small><Zh>{grade.title.say}</Zh></small><b>{to ? <><s>{grade.name(step)}</s>{grade.name(now)}</> : grade.name(now)}</b><span><Zh>{grade.steps[now]}</Zh></span></p>
+      <p role="status"><small><Zh>{grade.title.say}</Zh></small><b>{to ? grade.moved(to) : grade.name(step)}</b><span><Zh>{grade.steps[now]}</Zh></span></p>
       {to ? <Btn small onClick={() => { setTo(null); dial(had); }}>{review.undo}</Btn>
         : <div>{step > 1 ? <Btn small onClick={() => move(-1)}>{grade.hard}</Btn> : null}{step < 5 ? <Btn small onClick={() => move(1)}>{grade.easy}</Btn> : null}</div>}
     </section>

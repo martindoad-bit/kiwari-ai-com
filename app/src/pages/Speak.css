@@ -17,7 +17,7 @@
 @media(max-height:700px){.sk-first{gap:11px} .sk-first>.sk-dial{display:contents} .sk-first>.btn{order:1} .sk-first .sk-like{order:2;margin-top:3px}}
 
 /* 一轮做完：太难、太简单 */
-.sk-shift{display:flex;align-items:center;gap:10px 12px;flex-wrap:wrap;padding:11px 14px 13px;overflow:visible} .sk-shift>p{flex:1 1 9.5em;min-width:0} .sk-shift small{display:block;font-size:calc(14px*var(--fz));line-height:1.4;color:var(--muted)} .sk-shift b{font-size:calc(18px*var(--fz));font-weight:700} .sk-shift s{margin-right:9px;font-weight:500;color:var(--muted)} .sk-shift p>span{display:block;font-size:calc(14.5px*var(--fz));line-height:1.45;color:var(--muted)}
+.sk-shift{display:flex;align-items:center;gap:10px 12px;flex-wrap:wrap;padding:11px 14px 13px;overflow:visible} .sk-shift>p{flex:1 1 9.5em;min-width:0} .sk-shift small{display:block;font-size:calc(14px*var(--fz));line-height:1.4;color:var(--muted)} .sk-shift b{font-size:calc(18px*var(--fz));font-weight:700} .sk-shift p>span{display:block;font-size:calc(14.5px*var(--fz));line-height:1.45;color:var(--muted)}
 .sk-shift>div{flex:none;display:flex;gap:8px} .sk-shift.moved{background:var(--light)}
 
 /* ---------- 对方说一句，他答一句 ---------- */
@@ -26,7 +26,7 @@
 .sk .wk-them .wk-tx>.sk-by{margin:0}
 /* 这里没有收藏键，右边不用空着：不然问号自己掉一行 */
 .sk .wk-them{padding-right:14px}
-.sk>.wk-in>.wk-more{scroll-margin:4px} .sk .wk-turn{scroll-margin:12px}
+.sk>.wk-in>.wk-more{scroll-margin:4px} .sk .qz-link{align-self:flex-end;font-size:calc(16px*var(--fz))} .sk .wk-turn{scroll-margin:12px}
 .sk-foot{display:flex;flex-direction:column;gap:11px}
 .sk-block{display:flex;flex-direction:column;gap:8px;scroll-margin:10px} .sk-h{margin:3px 4px 0;font-size:calc(15px*var(--fz));font-weight:700;line-height:1.4;color:var(--muted)}
 .sk .sk-block>.wk-me{margin-top:0} .sk>.wk-in>.sk-block:has(>.wk-me)>.sk-h{align-self:flex-end}
@@ -47,7 +47,7 @@
 /* ---------- 一问一答 ---------- */
 /* 对方的头像在左边 */
 .sk-face{display:flex;align-items:flex-start;gap:9px} .sk-face>.pix{margin-top:3px} .sk-face .wk-them{flex:0 1 auto;min-width:0;margin-top:0} .sk-face .wk-them::before{left:-9px;top:20px;transform:rotate(-45deg)}
-@media(max-width:374px){.sk-face{gap:8px} .sk-face>.pix{width:42px;height:42px}}
+@media(max-width:374px){.sk-face{gap:8px} .sk-face>.pix{width:42px;height:42px} .sk .sk-face .wk-them{padding-right:8px} .sk-face .wk-horn{width:36px} html[data-size='2'] .sk-face .wk-tx .ja{font-size:calc(16.5px*var(--fz))}}
 /* 前面聊过的 */
 .sk-past{display:flex;flex-direction:column;gap:6px;font-size:calc(15px*var(--fz));opacity:.82} .sk-past p{align-self:flex-start;max-width:86%;padding:4px 12px 6px;border:1.5px solid var(--edge);border-radius:14px 14px 14px 5px;background:#fffdf4;overflow-wrap:anywhere} .sk-past p.me{align-self:flex-end;border-color:var(--me-edge);border-radius:14px 14px 5px 14px;background:var(--me-soft)}
 /* 他能说的几句：点哪句，就用哪句 */

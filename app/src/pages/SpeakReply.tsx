@@ -9,6 +9,7 @@ import { common, quiz, reply, review, speak } from '../copy';
 import { dayNo } from '../engine/day';
 import type { Step } from '../grade';
 import { deck } from '../play/deck';
+import { QuietBtn, useQuiet } from '../quiz';
 import { askKey, lost as remember } from '../review';
 import { missedBefore, placeOf } from '../review/cards';
 import { back } from '../router';
@@ -27,8 +28,7 @@ import { plain } from '../world/cast';
 import { GradeShift } from './SpeakGrade';
 import { keepRound, roundLeft, type Round } from './SpeakHalf';
 import { fromOf, lookSecs, speakerOf, type Turn } from './SpeakKit';
-import { useQuiet } from './SpeakQuiet';
-import { AskFoot, Block, MyTurn, QuietBtn, RecordRow, Said, Them, useExchange } from './SpeakTurn';
+import { AskFoot, Block, MyTurn, RecordRow, Said, Them, useExchange } from './SpeakTurn';
 
 const { names } = common, title = names.reply;
 const close = () => back('/speak');
@@ -53,7 +53,7 @@ export default function Replies() {
 }
 
 function Walk({ from, onAgain }: { from: Round; onAgain(): void }) {
-  const [r, setR] = useState(from), quiet = useQuiet(), t = r.list[r.at] as Turn | undefined;
+  const [r, setR] = useState(from), [quiet] = useQuiet(), t = r.list[r.at] as Turn | undefined;
   useSpend(quiet ? 'quiz' : 'say');
   // 对话还放着的，停下：声音底下没法开口
   useEffect(() => { deck.pause(); }, []);
@@ -85,7 +85,7 @@ function Walk({ from, onAgain }: { from: Round; onAgain(): void }) {
 }
 
 function One({ t, onLost, onDone }: { t: Turn; onLost(): void; onDone(ok: boolean | null): void }) {
-  const { them, p, more, unit } = t, quiet = useQuiet(), x = useExchange({ them, p, look: lookSecs(t.scene), secs: secsFor(p), onLost }), { ear, open } = x, sober = plain(unit);
+  const { them, p, more, unit } = t, [quiet, turn] = useQuiet(), x = useExchange({ them, p, look: lookSecs(t.scene), secs: secsFor(p), onLost }), { ear, open } = x, sober = plain(unit);
   const judge = (ok: boolean | null) => { ear.stop(); onDone(ok); };
   useKeys({ ' ': open ? () => void ear.play('me', p) : x.again, 0: !open && !x.told && x.lost, 9: !open && !x.hinted && x.hint, 1: open && !quiet && (() => judge(false)), 2: open && !quiet && (() => judge(true)), Enter: !open && x.model });
   return (
@@ -97,7 +97,7 @@ function One({ t, onLost, onDone }: { t: Turn; onLost(): void; onDone(ok: boolea
           <Block title={speak.sample} first><Said p={p} on={ear.on('me')} can={ear.can(p)} onPlay={() => void ear.play('me', p)} /></Block>
           {more.length ? <Block title={names.other}>{more.map((y, i) => <Said key={i} p={y} on={ear.on(`more${i}`)} can={ear.can(y)} onPlay={() => void ear.play(`more${i}`, y)} />)}</Block> : null}
           <RecordRow ear={ear} k="me" p={p} />
-        </> : <><MyTurn x={x} hint={t.hint} small={reply.hinted} sober={sober} /><QuietBtn /></>}
+        </> : <><MyTurn x={x} hint={t.hint} small={reply.hinted} sober={sober} /><QuietBtn on={quiet} turn={turn} /></>}
       </div>
       <Foot>{!open ? <AskFoot x={x} /> : quiet ? <Btn wide kind="primary" data-main onClick={() => judge(null)}>{review.next}</Btn>
         : <><p className="sk-judge"><Zh>{speak.judge}</Zh></p><div className="pair"><Btn onClick={() => judge(false)}>{names.unsaid}</Btn><Btn onClick={() => judge(true)}>{names.saidIt}</Btn></div></>}</Foot>

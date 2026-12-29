@@ -1,7 +1,7 @@
 /**
  * 聊一个话题 /speak/topic：选一个 → 对方问一句、他答一句，几句看话题；示范里绿的词点了换成自己的，别的说法也能挑来用 → 最后把刚才几句连起来说两遍，第二遍的时间短一点（4/3/2 练法：同一段话，一遍比一遍短，说着说着就顺了）。
  * 不听他说了什么，也不判。聊到一半走了，回来从那一个问题接着；换过的词一直记着，下回还是他自己的说法。
- * 不方便出声的，在心里说：不出录音，也不算说过。
+ * 不方便出声的，在心里说：什么都不自己响，不出录音，也不算说过。
  */
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Check, ChevronRight, Lightbulb, Mic, Volume2 } from 'lucide-react';
@@ -10,6 +10,7 @@ import { getTopics, type Saying, type Topic } from '../course';
 import { common, practice, quiz, reply, review, speak, talk, title as titles, topic as words } from '../copy';
 import { dayNo } from '../engine/day';
 import { deck } from '../play/deck';
+import { isQuiet, QuietBtn, useQuiet } from '../quiz';
 import { saidTopic } from '../review/words';
 import { back, go, up, usePath } from '../router';
 import { PaceBtn } from '../steps/Bits';
@@ -25,9 +26,8 @@ import { Settle } from '../ui/settle';
 import { Missing } from './ca-kit';
 import { keepTopic, topicsLeft, type Talked } from './SpeakHalf';
 import { clock, cutAt, dayOf, mineOf, nextTopic, secsOf, spoke, swapIn, wholeOf, type Pick1, type Picks } from './SpeakKit';
-import { useQuiet } from './SpeakQuiet';
 import Compare from './SpeakRecord';
-import { AskFoot, Block, MyTurn, QuietBtn, RecordRow, see, Them, useExchange, useVoice } from './SpeakTurn';
+import { AskFoot, Block, MyTurn, RecordRow, see, Them, useExchange, useVoice } from './SpeakTurn';
 
 const { names } = common, HOME = '/speak/topic';
 const today = () => dayNo(Date.now());
@@ -69,7 +69,7 @@ function Choose({ xs, close }: { xs: Topic[]; close(): void }) {
 
 /* ---------- 聊 ---------- */
 function Talk({ t, close }: { t: Topic; close(): void }) {
-  const n = t.turns.length, quiet = useQuiet(), [box, setBox] = useState<Talked>(() => { const x = topicsLeft()[t.id]; return x ? { ...x, at: Math.min(n, x.at) } : { at: 0, picks: {}, day: today() }; }), { at, picks } = box;
+  const n = t.turns.length, [quiet] = useQuiet(), [box, setBox] = useState<Talked>(() => { const x = topicsLeft()[t.id]; return x ? { ...x, at: Math.min(n, x.at) } : { at: 0, picks: {}, day: today() }; }), { at, picks } = box;
   useSpend(quiet ? 'quiz' : 'say');
   // 对话还放着的，停下：声音底下没法开口
   useEffect(() => { deck.pause(); }, []);
@@ -95,7 +95,7 @@ function Past({ them, me }: { them: Saying; me: Saying }) {
 
 /** 对方问一句，他答一句。答完了挑一个自己的说法，再到下一个问题 */
 function Ask({ t, i, picks, onPick, onNext }: { t: Topic; i: number; picks: Picks; onPick(p: Pick1): void; onNext(): void }) {
-  const { them, tip, me, alt } = t.turns[i], pick = picks[i] ?? {}, mine = mineOf(t, i, pick), more = i + 1 < t.turns.length, box = useRef<HTMLDivElement>(null);
+  const { them, tip, me, alt } = t.turns[i], pick = picks[i] ?? {}, mine = mineOf(t, i, pick), [quiet, turn] = useQuiet(), more = i + 1 < t.turns.length, box = useRef<HTMLDivElement>(null);
   // 多给一口气：说的是自己的事，要先想想是哪样
   const x = useExchange({ them, p: mine, k: pick.alt === undefined ? 'me' : `alt${pick.alt}`, look: 0.6, secs: secsFor(mine) + 1.5 }), { ear, open } = x, { play } = useVoice(), s = swapIn(t, i), base = pick.swap === undefined ? me : mineOf(t, i, { swap: pick.swap });
   // 前面聊过的在上头，眼前这一句露全
@@ -110,11 +110,11 @@ function Ask({ t, i, picks, onPick, onNext }: { t: Topic; i: number; picks: Pick
         {x.mute ? <Mute /> : null}
         {open ? <>
           <Block title={speak.sample} first><div className="box" role="radiogroup" aria-label={speak.sample}>
-            <Line p={base} cut={s ? cutAt(me, s.from) : null} to={pick.swap === undefined ? undefined : s?.to[pick.swap]} opts={s?.to} on={ear.on('me')} can={ear.can(base)} chosen={pick.alt === undefined} onPlay={() => choose({ swap: pick.swap }, 'me')} onSwap={(k) => choose(k === null ? {} : { swap: k }, 'me')} />
+            <Line p={base} cut={s ? cutAt(me, s.from) : null} to={pick.swap === undefined ? undefined : s?.to[pick.swap]} opts={s?.to} on={ear.on('me')} can={ear.can(base)} chosen={pick.alt === undefined} onPlay={() => choose({ swap: pick.swap }, 'me')} onSwap={(k) => { const to = k === null ? {} : { swap: k }; if (quiet) onPick(to); else choose(to, 'me'); }} />
           </div>{s ? <p className="sk-tip"><Zh>{words.swap}</Zh></p> : null}</Block>
           {alt.length ? <Block title={names.other}><div className="box" role="radiogroup" aria-label={names.other}>{alt.map((p, k) => <Line key={k} p={p} on={ear.on(`alt${k}`)} can={ear.can(p)} chosen={pick.alt === k} onPlay={() => choose({ ...pick, alt: k }, `alt${k}`)} />)}</div></Block> : null}
           <RecordRow ear={ear} k={pick.alt === undefined ? 'me' : `alt${pick.alt}`} p={mine} />
-        </> : <><MyTurn x={x} hint={tip} /><QuietBtn /></>}
+        </> : <><MyTurn x={x} hint={tip} /><QuietBtn on={quiet} turn={turn} /></>}
       </div>
       <Foot>{open ? <Btn wide kind="primary" data-main onClick={() => { ear.stop(); onNext(); }}>{more ? words.next : words.whole.title}</Btn> : <AskFoot x={x} />}</Foot>
     </div>
@@ -152,7 +152,7 @@ const Mean = ({ p, to, can }: { p: Saying; to?: Saying; can: boolean }) => <p cl
  * 时间到了不催，也不停：条走满了停在那儿，等他点「说完了」。
  */
 function Whole({ t, picks, onSaid, close }: { t: Topic; picks: Picks; onSaid(loud: boolean): void; close(): void }) {
-  const { ear, play } = useVoice(), rec = useRecorder(60), quiet = useQuiet(), [step, setStep] = useState<'ready' | 'go' | 'told' | 'end'>('ready'), [pass, setPass] = useState(1), [peek, setPeek] = useState<ReadonlySet<number>>(new Set()), [all, setAll] = useState(false);
+  const { ear, play } = useVoice(), rec = useRecorder(60), [quiet, flip] = useQuiet(), [step, setStep] = useState<'ready' | 'go' | 'told' | 'end'>('ready'), [pass, setPass] = useState(1), [peek, setPeek] = useState<ReadonlySet<number>>(new Set()), [all, setAll] = useState(false);
   const lines = useMemo(() => wholeOf(t, picks), [t, picks]), secs = secsOf(t.whole, pass), from = useRef(0), turn = useRef(0), was = useRef(rec.state), top = useRef<HTMLDivElement>(null), can = lines.every((x) => ear.can(x.p));
   useEffect(() => () => { turn.current++; ear.stop(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { top.current?.closest('.taskbody')?.scrollTo({ top: 0 }); }, [step]);
@@ -166,7 +166,7 @@ function Whole({ t, picks, onSaid, close }: { t: Topic; picks: Picks; onSaid(lou
   const start = () => { turn.current++; setAll(false); ear.stop(); from.current = Date.now(); setStep('go'); };
   const finish = (taped = false) => {
     onSaid(!quiet && (taped || spoke((Date.now() - from.current) / 1000, secs)));
-    setStep('told'); if (can) void playAll();
+    setStep('told'); if (can && !isQuiet()) void playAll();
   };
   const said = () => { if (rec.state === 'recording') rec.stop(); else finish(); };
   // 录音真的开了才开始走；停了（他点的，或者录满了），就是说完了
@@ -178,21 +178,21 @@ function Whole({ t, picks, onSaid, close }: { t: Topic; picks: Picks; onSaid(lou
   return (
     <div className="wk say sk" ref={top}>
       {step === 'told' ? <>
-        <Block title={speak.three.sample}><div className="box">{lines.map(({ p, to }, i) => <button key={i} type="button" className={cx('sk-line', ear.on(`w${i}`) && 'on')} disabled={!ear.can(p)} onClick={() => one(`w${i}`, p)}><span className="wk-horn" aria-hidden="true">{ear.can(p) ? <Volume2 size={22} /> : null}</span><div><p className="sk-ja"><Mark p={p} /></p><Mean p={p} to={to} can={ear.can(p)} /></div></button>)}</div></Block>
+        <Block title={words.sample}><div className="box">{lines.map(({ p, to }, i) => <button key={i} type="button" className={cx('sk-line', ear.on(`w${i}`) && 'on')} disabled={!ear.can(p)} onClick={() => one(`w${i}`, p)}><span className="wk-horn" aria-hidden="true">{ear.can(p) ? <Volume2 size={22} /> : null}</span><div><p className="sk-ja"><Mark p={p} /></p><Mean p={p} to={to} can={ear.can(p)} /></div></button>)}</div></Block>
         {tapeable ? <Tape rec={rec} model={can ? playAll : undefined} on={all} /> : null}
       </> : <>
         <div className="sk-title"><h1 className="bt-h1">{words.whole.title}</h1><p><Zh>{words.whole.about}</Zh></p></div>
         <div className={cx('wk-turn sk-cues', step === 'go' && 'me')}>
           <header><Pix name="huahua-speak" size={54} /><span className="sk-bar" aria-hidden="true">{step === 'go' ? <i key={pass} style={{ '--ms': `${secs * 1000}ms` } as object} /> : null}</span><time>{clock(secs)}</time></header>
           <ol>{t.turns.map((x, i) => { const mine = mineOf(t, i, picks[i]), open = peek.has(i); return (
-            <li key={i}><div><b><Zh>{x.tip}</Zh></b><IconBtn label={`${reply.model}：${x.tip}`} aria-pressed={open} onClick={() => { setPeek(new Set(peek).add(i)); if (ear.can(mine)) one(`p${i}`, mine); }}>{open && ear.can(mine) ? <Volume2 size={22} /> : <Lightbulb size={22} />}</IconBtn></div>{open ? <p className={cx('sk-peek', ear.on(`p${i}`) && 'on')} ref={(el) => el?.scrollIntoView({ block: 'nearest' })}><Mark p={mine} /></p> : null}</li>
+            <li key={i}><div><b><Zh>{x.tip}</Zh></b><IconBtn label={`${quiet && !open ? quiz.answer : reply.model}：${x.tip}`} aria-pressed={open} onClick={() => { setPeek(new Set(peek).add(i)); if (ear.can(mine) && (open || !quiet)) one(`p${i}`, mine); }}>{open && ear.can(mine) ? <Volume2 size={22} /> : <Lightbulb size={22} />}</IconBtn></div>{open ? <p className={cx('sk-peek', ear.on(`p${i}`) && 'on')} ref={(el) => el?.scrollIntoView({ block: 'nearest' })}><Mark p={mine} /></p> : null}</li>
           ); })}</ol>
         </div>
-        {step === 'ready' ? <QuietBtn onChange={() => rec.clear()} /> : null}
+        {step === 'ready' ? <QuietBtn on={quiet} turn={() => { rec.clear(); flip(); }} /> : null}
         {rec.error && tapeable ? <p className="sk-mute" role="status"><Zh>{rec.error}</Zh></p> : null}
       </>}
       <Foot><Settle on={`${step}/${pass}`}>{step === 'ready' ? <div className={tapeable ? 'pair' : undefined}>{tapeable ? <Btn wide disabled={rec.state === 'asking'} onClick={rec.start}><Mic size={20} aria-hidden="true" />{speak.record.start}</Btn> : null}<Btn wide kind="primary" data-main onClick={start}>{talk.start}</Btn></div>
-        : step === 'go' ? <Btn wide kind="primary" data-main onClick={said}>{quiet ? reply.model : talk.micOff}</Btn>
+        : step === 'go' ? <Btn wide kind="primary" data-main onClick={said}>{quiet ? quiz.answer : talk.micOff}</Btn>
         : <div className="pair"><Btn kind={first ? 'secondary' : 'primary'} data-main={!first || undefined} onClick={() => { turn.current++; ear.stop(); rec.stop(); setStep('end'); }}>{practice.done}</Btn><Btn kind={first ? 'primary' : 'secondary'} data-main={first || undefined} onClick={again}>{words.whole.again}</Btn></div>}</Settle></Foot>
     </div>
   );
@@ -210,7 +210,7 @@ function Over({ t, on, can, onPlay, close }: { t: Topic; on: boolean; can: boole
     <div className="wk-over wk-end">
       <div className="wk-rest bread" aria-hidden="true" />
       <h1>{words.done}</h1>
-      {t.back ? <section><h2>{speak.three.back.sample}</h2><div className="box"><button type="button" className={cx('sk-line', on && 'on')} disabled={!can} onClick={onPlay}><span className="wk-horn" aria-hidden="true">{can ? <Volume2 size={22} /> : null}</span><div><p className="sk-ja"><Mark p={t.back} /></p><Mean p={t.back} can={can} /></div></button></div></section> : null}
+      {t.back ? <section><h2>{words.back.sample}</h2><div className="box"><button type="button" className={cx('sk-line', on && 'on')} disabled={!can} onClick={onPlay}><span className="wk-horn" aria-hidden="true">{can ? <Volume2 size={22} /> : null}</span><div><p className="sk-ja"><Mark p={t.back} /></p><Mean p={t.back} can={can} /></div></button></div></section> : null}
       <Foot><Settle><Btn wide kind="primary" data-main onClick={close}>{words.other}</Btn></Settle></Foot>
     </div>
   );

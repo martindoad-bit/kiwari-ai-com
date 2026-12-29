@@ -13,7 +13,7 @@ import { heardClips } from '../engine';
 import { dayNo } from '../engine/day';
 import { homeOf } from '../play/list';
 import { calm } from '../quiet';
-import { go, replace, usePath } from '../router';
+import { go } from '../router';
 import { stepFor, unitsFor } from '../steps/reply';
 import { getLearn, useLearn } from '../store';
 import { getBase } from '../store/base';
@@ -29,11 +29,7 @@ import './Speak.css';
 const { levels } = speak;
 /** 一段都没听过的，和文桑聊便利店结账 */
 const STORE = '1.1';
-/** 拿掉了的两样，存过书签的去哪：「看中文说」并进了听后回答，回这一页自己挑；「连说三句」换成了聊一个话题 */
-const GONE: Record<string, (query: string) => string> = { swap: () => '/speak', three: (q) => `/speak/topic${q && `?${q}`}` };
-
 export default function Speak({ part }: { /** 地址里 /speak/ 后面那一截；不写是口语首页 */ part?: string }) {
-  const query = usePath().split('?')[1] ?? '', to = part && Object.hasOwn(GONE, part) ? GONE[part](query) : null; useEffect(() => { if (to) replace(to); }, [to]); if (to) return null;
   return part === undefined ? <Home /> : part === 'reply' ? <Replies /> : part === 'topic' ? <TopicPage /> : <Missing />;
 }
 

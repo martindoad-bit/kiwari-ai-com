@@ -1,12 +1,13 @@
 /**
  * 对方说一句，他答一句。听后回答、聊一个话题的一问一答都是它：先看场合 → 对方开口 → 轮到他，圈慢慢满，满了停在那儿等他，不催 → 他点「说完了」，放示范。
  * 答不上来的两条路：没听懂对方的，点「没听懂」，字和中文出来，慢放一遍；想不出怎么说的，先给中文提示，还是他说，再不行才听示范。
- * 不方便出声的，在心里说。放不出声音的，把字写出来，照样轮到他。不听他说了什么，也不替他判。
+ * 不方便出声的，在心里说：什么都不自己响，对方那句直接写成字，点喇叭才放。放不出声音的，也把字写出来，照样轮到他。不听他说了什么，也不替他判。
  */
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
-import { MessageCircle, Mic, Volume2, VolumeX } from 'lucide-react';
+import { MessageCircle, Mic, Volume2 } from 'lucide-react';
 import { BLOCKED, canSay, rateNow, say, useRecorder, whyFailed } from '../audio';
-import { common, practice, reply, review, speak, talk } from '../copy';
+import { common, practice, quiz, reply, review, speak, talk } from '../copy';
+import { isQuiet, useQuiet } from '../quiz';
 import { Wave } from '../steps/Bits';
 import { spoken, useEar, type Ear } from '../steps/ear';
 import { cx } from '../steps/practice';
@@ -14,7 +15,6 @@ import { Mine, Text } from '../steps/Trip';
 import type { Phrase } from '../types';
 import { Btn, Pix, toast, Zh } from '../ui';
 import { useSettle } from '../ui/settle';
-import { setQuiet, useQuiet } from './SpeakQuiet';
 import Compare from './SpeakRecord';
 
 const { names } = common;
@@ -45,38 +45,41 @@ export interface Exchange {
   /** 对方那句的字出来了 */ told: boolean; /** 中文提示出来了 */ hinted: boolean;
   /** 对方那句放不出声 */ mute: boolean;
   /** 圈第几回从头走，走几秒 */ round: number; secs: number;
-  ear: Ear; ask(slow?: boolean): void; lost(): void; hint(): void; model(): void; /** 再听一遍对方的，按现在在哪一步来 */ again(): void;
+  ear: Ear; ask(): void; lost(): void; hint(): void; model(): void; /** 再听一遍对方的，按现在在哪一步来 */ again(): void;
   /** 底下几个键的 0.4 秒 */ settle: ReturnType<typeof useSettle>;
 }
 /** look：对方开口之前，先给几秒看场合。secs：给他说的工夫。k：示范那句放的时候叫什么。onLost：头一回点「没听懂」 */
 export function useExchange({ them, p, k = 'me', look, secs, onLost }: { them: Phrase; p: Phrase; k?: string; look: number; secs: number; onLost?(): void }): Exchange {
-  const { ear, play } = useVoice(), [phase, setPhase] = useState<Phase>('look'), [round, setRound] = useState(0), [told, setTold] = useState(false), [mute, setMute] = useState(false), [hinted, setHinted] = useState(false), alive = useRef(true), turn = useRef(0);
+  const { ear, play } = useVoice(), [phase, setPhase] = useState<Phase>('look'), [round, setRound] = useState(0), [told, setTold] = useState(isQuiet), [mute, setMute] = useState(false), [hinted, setHinted] = useState(false), alive = useRef(true), turn = useRef(0), slow = useRef(false), [quiet] = useQuiet();
   const open = phase === 'model', due = phase === 'due', settle = useSettle(`${open}/${told}/${hinted}`), start = () => { setPhase('me'); setRound((n) => n + 1); };
   /** 放对方那句，放完轮到他。只认最后点的那一下 */
-  const ask = (slow?: boolean) => {
+  const ask = () => {
     const n = ++turn.current; setPhase('them');
-    void play('them', them, slow).then((x) => { if (!alive.current || n !== turn.current || x === 'stay') return; setMute(x === 'mute'); if (x === 'mute') setTold(true); start(); });
+    void play('them', them, slow.current).then((x) => { if (!alive.current || n !== turn.current || x === 'stay') return; setMute(x === 'mute'); if (x === 'mute') setTold(true); start(); });
   };
-  // 还在看场合，他就点了别的（先听了、先要提示、直接听示范）：不再自己放
-  useEffect(() => { alive.current = true; const t = setTimeout(() => { if (!turn.current) ask(); }, look * 1000); return () => { alive.current = false; clearTimeout(t); ear.stop(); }; }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  // 还在看场合，他就点了别的（先听了、先要提示、直接听示范）：不再自己放。不方便出声的，字早就在那儿了，直接轮到他
+  useEffect(() => { alive.current = true; const t = setTimeout(() => { if (!turn.current) { if (isQuiet()) start(); else ask(); } }, look * 1000); return () => { alive.current = false; clearTimeout(t); ear.stop(); }; }, []); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { if (phase !== 'me') return; const t = setTimeout(() => setPhase('due'), secs * 1000); return () => clearTimeout(t); }, [phase, round]); // eslint-disable-line react-hooks/exhaustive-deps
-  const model = () => { if (open) return; turn.current++; setPhase('model'); void play(k, p); };
+  // 说到一半点了不方便出声：正在响的停了，对方那句换成字，往下走。又能出声了，不替他重放
+  useEffect(() => { if (!quiet || open) return; setTold(true); if (phase === 'them') { turn.current++; start(); } }, [quiet]); // eslint-disable-line react-hooks/exhaustive-deps
+  const model = () => { if (open) return; turn.current++; setPhase('model'); if (!isQuiet()) void play(k, p); };
   return {
     phase, open, mine: phase === 'me' || due, told, hinted, mute, round, secs, ear, ask, model, settle,
-    lost: () => { if (open || told) return; setTold(true); onLost?.(); ask(true); },
+    lost: () => { if (open || told) return; setTold(true); onLost?.(); slow.current = true; ask(); },
     hint: () => { if (open || hinted) return; setHinted(true); if (due) start(); },
-    again: () => { if (open) void play('them', them); else ask(told); },
+    again: () => { if (open) void play('them', them); else ask(); },
   };
 }
 
 /** 对方的一句：没露出来的是声波。who：是谁在说 */
 export function Them({ x, them, who }: { x: Exchange; them: Phrase; who?: string }) {
-  const show = x.open || x.told, on = x.ear.on('them');
+  // 字在那儿、又没有声音可放的，不摆喇叭
+  const show = x.open || x.told, on = x.ear.on('them'), mute = x.mute || (show && !x.ear.can(them));
   return (
     <div className={cx('wk-them', on && 'on')}>
-      <button type="button" className={cx('wk-say', x.mute && 'mute')} aria-label={x.mute ? undefined : common.replay} onClick={x.again}>
-        {x.mute ? null : <span className="wk-horn" aria-hidden="true"><Volume2 size={24} /></span>}
-        <span className="wk-tx">{who ? <small className="sk-who">{who}</small> : null}{show ? <Text p={them} /> : <Wave ja={them.ja} on={on} />}{!x.mute && !them.recording && x.ear.can(them) ? <small className="sk-by">{common.sound.phone}</small> : null}</span>
+      <button type="button" className={cx('wk-say', mute && 'mute')} aria-label={mute ? undefined : common.replay} onClick={x.again}>
+        {mute ? null : <span className="wk-horn" aria-hidden="true"><Volume2 size={24} /></span>}
+        <span className="wk-tx">{who ? <small className="sk-who">{who}</small> : null}{show ? <Text p={them} /> : <Wave ja={them.ja} on={on} />}{!mute && !them.recording && x.ear.can(them) ? <small className="sk-by">{common.sound.phone}</small> : null}</span>
       </button>
     </div>
   );
@@ -84,7 +87,7 @@ export function Them({ x, them, who }: { x: Exchange; them: Phrase; who?: string
 
 /** 轮到他的那张卡。提示点了才出：small 是提示上面那行小字，不写就还是「轮到你」 */
 export function MyTurn({ x, hint, small, sober }: { x: Exchange; hint: string; small?: string; /** 看病、出事的不放玩偶 */ sober?: boolean }) {
-  const quiet = useQuiet(), box = useRef<HTMLDivElement>(null), you = quiet ? review.think : practice.you;
+  const [quiet] = useQuiet(), box = useRef<HTMLDivElement>(null), you = quiet ? review.think : practice.you;
   // 字大、屏幕小的时候这张卡会落在外面：轮到他了，卷过来
   useLayoutEffect(() => { if (x.mine || x.hinted) see(box.current); }, [x.mine, x.hinted]);
   return (
@@ -98,19 +101,13 @@ export function MyTurn({ x, hint, small, sober }: { x: Exchange; hint: string; s
 /** 卷到看得见。手机设了少动的，不滑，直接到 */
 export const see = (el: HTMLElement | null, block: ScrollLogicalPosition = 'nearest') => el?.scrollIntoView({ block, behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth' });
 
-/** 不方便出声：点一次，这回打开 App 期间都算 */
-export function QuietBtn({ onChange }: { onChange?(): void }) {
-  const quiet = useQuiet();
-  return <button type="button" className="wk-more" aria-pressed={quiet} onClick={() => { onChange?.(); setQuiet(!quiet); }}>{quiet ? <Volume2 size={18} aria-hidden="true" /> : <VolumeX size={18} aria-hidden="true" />}{quiet ? review.loud : review.quiet}</button>;
-}
-
-/** 说之前底下的键。上面一排是帮忙的，用过一样少一样；下面绿的：说完了，听示范 */
+/** 说之前底下的键。上面一排是帮忙的，用过一样少一样；下面绿的：说完了，听示范。不方便出声的不会响，写「看答案」 */
 export function AskFoot({ x }: { x: Exchange }) {
-  const quiet = useQuiet(), both = !x.told && !x.hinted;
+  const [quiet] = useQuiet(), both = !x.told && !x.hinted;
   return (
     <div className="sk-foot">
       {x.told && x.hinted ? null : <div className={both ? 'pair' : undefined}>{x.told ? null : <Btn wide onClick={x.lost}>{names.lost}</Btn>}{x.hinted ? null : <Btn wide onClick={x.hint}>{reply.hint}</Btn>}</div>}
-      <Btn wide kind={x.mine ? 'primary' : 'secondary'} data-main onClick={x.model}>{quiet || x.hinted ? reply.model : talk.micOff}</Btn>
+      <Btn wide kind={x.mine ? 'primary' : 'secondary'} data-main onClick={x.model}>{quiet ? quiz.answer : x.hinted ? reply.model : talk.micOff}</Btn>
     </div>
   );
 }
@@ -128,7 +125,7 @@ export function Block({ title, first, children }: { title: string; first?: boole
 
 /** 录音对比，收成一行，点开才出。录不了音的、不方便出声的，不出 */
 export function RecordRow({ ear, k, p }: { ear: Ear; /** 示范那句放的时候叫什么 */ k: string; p: Phrase }) {
-  const rec = useRecorder(), quiet = useQuiet(), [open, setOpen] = useState(false); if (!rec.supported || quiet) return null;
+  const rec = useRecorder(), [quiet] = useQuiet(), [open, setOpen] = useState(false); if (!rec.supported || quiet) return null;
   return open ? <div ref={(el) => el?.scrollIntoView({ block: 'nearest' })}><Compare rec={rec} model={ear.can(p) ? () => ear.play(k, p) : undefined} on={ear.on(k)} onClose={() => { rec.stop(); setOpen(false); }} /></div>
     : <button type="button" className="wk-more" onClick={() => { ear.stop(); setOpen(true); }}><Mic size={18} aria-hidden="true" />{speak.record.title}</button>;
 }
