@@ -1,7 +1,7 @@
 /**
  * 假想的人天天来：每天学 10 个、20 个新词，学满 2000 个为止，到日子的当天全复习完。看每天要复习几个、几分钟，多久掌握多少。
  * 看表：SIM=1 npx vitest run --reporter=verbose src/memory/sim
- * 答对率是定死的，每一次都一样，学的那天也算。答错的这一组里再来，直到对，所以几分钟是照「几个 ÷ 答对率」算的，一道 5 秒。
+ * 答对率是定死的，每一次都一样，学的那天也算。学的那天一个词问三样，最差的一回算数（裁决 138），三样各答各的。答错的这一组里再来，直到对，所以几分钟是照「几个 ÷ 答对率」算的，一道 5 秒。
  */
 import { expect, it } from 'vitest';
 import type { MemBox } from '../store';
@@ -12,11 +12,11 @@ const START = 20800, ALL = 2000, SECS = 5;
 const dice = (a: number) => () => { a = (a + 0x6d2b79f5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
 /** 那天复习几个、掌握着几个、掌握过几个（后来又答错的也算） */
 interface Day { olds: number; now: number; ever: number }
-function live(news: number, right: number, days: number): Day[] {
-  const rand = dice(news * 1000 + right * 100), box: MemBox = { items: {}, set: { words: news, lines: 0 } }, ever = new Set<string>(), out: Day[] = []; let made = 0;
+function live(news: number, right: number, days: number, /** 学的那天问几样。1 就是裁决 138 以前：只认头一样 */ ways = 3, seed = 0): Day[] {
+  const rand = dice(news * 1000 + right * 100 + seed), box: MemBox = { items: {}, set: { words: news, lines: 0 } }, ever = new Set<string>(), out: Day[] = []; let made = 0;
   for (let i = 0; i < days; i++) {
     const day = START + i, olds = due(box, 'w:', day), fresh = Array.from({ length: Math.min(news, ALL - made) }, () => `w:${made++}`);
-    for (const id of [...olds, ...fresh]) { const m = next(box.items[id], rand() < right ? 3 : 1, day, 'ear'); box.items[id] = m; if (stateOf(m) === 'mastered') ever.add(id); }
+    for (const id of [...olds, ...fresh, ...Array.from({ length: ways - 1 }, () => fresh).flat()]) { const m = next(box.items[id], rand() < right ? 3 : 1, day, 'ear'); box.items[id] = m; if (stateOf(m) === 'mastered') ever.add(id); }
     out.push({ olds: olds.length, now: count(box, 'w:').mastered, ever: ever.size });
   }
   return out;
@@ -32,8 +32,15 @@ it.runIf(process.env.SIM)('看表：前 200 天，和一直到第 600 天', () =
     return { 每天新的: news, 答对率: right, 平均几个: Math.round(avg), 几分钟: mins(avg, right), 最多几个: top, 最多几分钟: mins(top, right), 第30天: around(30), 第100天: around(100), 第190天: around(190), 第200天掌握: days[199].now, 掌握500: when(days, (d) => d.now >= 500), 掌握1800: when(days, (d) => d.now >= 1800), 同时最多掌握: Math.max(...days.map((d) => d.now)), 都掌握过一回: when(days, (d) => d.ever >= ALL) };
   })));
 }, 120000);
+/** 每天十个新词，头两周（第 2 到第 14 天，第 1 天没有旧的）平均每天复习几个。五十个人平均 */
+const early = (right: number, ways: number) => mean(Array.from({ length: 50 }, (_, i) => mean(live(10, right, 14, ways, i * 7919).slice(1).map((d) => d.olds))));
+it.runIf(process.env.SIM)('看表：裁决 138，头两周每天多复习几个', () => {
+  console.table([0.8, 0.85, 0.9, 0.95].map((right) => { const [was, now] = [1, 3].map((ways) => early(right, ways)); return { 答对率: right, 以前: Number(was.toFixed(1)), 现在: Number(now.toFixed(1)), 多几个: Number((now - was).toFixed(1)) }; }));
+  console.table([0.85, 0.9].map((right) => { const day = (ways: number) => Array.from({ length: 14 }, (_, d) => mean(Array.from({ length: 50 }, (_, i) => live(10, right, 14, ways, i * 7919)[d].olds)).toFixed(1)).join(' '); return { 答对率: right, 以前: day(1), 现在: day(3) }; }));
+}, 60000);
+// 二十个新词、对八成五的，最多那天 15.3 分钟；裁决 138 以前是 12.7
 it('每天要复习的做得完，两三个月掌握五百个', () => {
   const easy = live(10, 0.9, 200), hard = live(20, 0.85, 110), olds = (xs: Day[]) => xs.map((d) => d.olds);
-  expect(mean(olds(easy))).toBeGreaterThan(30); expect(mean(olds(easy))).toBeLessThan(50); expect(mins(Math.max(...olds(easy)), 0.9)).toBeLessThan(8); expect(mins(Math.max(...olds(hard)), 0.85)).toBeLessThan(15);
+  expect(mean(olds(easy))).toBeGreaterThan(30); expect(mean(olds(easy))).toBeLessThan(50); expect(mins(Math.max(...olds(easy)), 0.9)).toBeLessThan(8); expect(mins(Math.max(...olds(hard)), 0.85)).toBeLessThan(16);
   expect(when(easy, (d) => d.now >= 500)).toBeGreaterThan(60); expect(when(easy, (d) => d.now >= 500)).toBeLessThan(90); expect(when(hard, (d) => d.now >= 500)).toBeLessThan(60);
 }, 30000);

@@ -22,6 +22,15 @@ it('记下来马上存，跟 next 算的一样；别的词、每天几个不动'
 it('同一天再答：不改，也不写', async () => {
   const a = await open(); a.mark('w:会社', 1, 'ear'); const was = a.getMem(), n = wrote.length; vi.setSystemTime(T + 3600000); a.mark('w:会社', 3, 'zh'); expect(a.getMem()).toBe(was); expect(wrote).toHaveLength(n);
 });
+it('头一回学的那天，后面一样错了：改成明天，马上存；再答对，不写', async () => {
+  const a = await open(); a.mark('w:会社', 3, 'ear'); expect(a.daysOf('w:会社', 3)).toBe(3); expect(a.daysOf('w:会社', 1)).toBe(1); a.mark('w:会社', 1, 'zh'); const bad = next(next(undefined, 3, D, 'ear'), 1, D, 'zh'); expect(stored()).toEqual({ 'w:会社': bad }); expect(bad.due).toBe(D + 1);
+  const n = wrote.length; expect(a.daysOf('w:会社', 3)).toBe(1); a.mark('w:会社', 3, 'read'); expect(wrote).toHaveLength(n); expect(stored()).toEqual({ 'w:会社': bad });
+  // 第二天复习，又只认头一回
+  vi.setSystemTime(T + DAY); a.mark('w:会社', 3, 'read'); const was = a.getMem(); a.mark('w:会社', 1, 'ear'); expect(a.getMem()).toBe(was);
+});
+it('一样没存进去、又错了一样，别的标签页先写过：存上的时候重做一遍，还是照错的', async () => {
+  const a = await open(), b = await open(); full = true; a.mark('w:会社', 3, 'ear'); a.mark('w:会社', 1, 'zh'); full = false; b.mark('w:会社', 2, 'read'); a.mark('w:駅', 3, 'ear'); const m = stored()['w:会社']; expect([m.due, m.tries.map((t: { g: number }) => t.g)]).toEqual([D + 1, [2, 1]]);
+});
 it('几天后再来：只算不写，跟记了以后真来的那天一样', async () => {
   const a = await open(); expect([1, 2, 3, 4].map((g) => a.daysOf('w:会社', g as 1))).toEqual([1, 2, 3, 8]); expect(wrote).toEqual([]);
   a.mark('w:会社', 3, 'ear'); vi.setSystemTime(T + 5 * DAY); const days = a.daysOf('w:会社', 3); expect(days).toBe(gap(a.getMem().items['w:会社'], 3, D + 5)); a.mark('w:会社', 3, 'zh'); expect(a.getMem().items['w:会社'].due).toBe(D + 5 + days); expect(a.daysOf('w:会社', 1)).toBe(days);

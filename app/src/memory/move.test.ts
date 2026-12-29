@@ -20,6 +20,9 @@ describe('一个词', () => {
   it('答过的几次照日子重放：听和说合在一条上，同一天的只认听的', () => {
     expect(one({ ear: lane(3, D + 11, [D - 20, true], [D - 17, true], [D - 10, true]), say: lane(1, D, [D - 13, false], [D - 10, false]) })).toEqual(seed([{ day: D - 20, ok: true }, { day: D - 17, ok: true }, { day: D - 13, ok: false }, { day: D - 10, ok: true }]));
   });
+  it('学的那天听对了、说没说出来，或者当天又说「不认识」：还是照听的，搬过来的日子不跟着裁决 138 变', () => {
+    const want = seed([{ day: D - 5, ok: true }]); expect(want!.due).toBe(D - 2); expect(one({ ear: lane(1, D, [D - 5, true]), say: lane(0, D, [D - 5, false]) })).toEqual(want); expect(one({ ear: lane(1, D, [D - 5, true]), sift: { yes: false, day: D - 5 } })).toEqual(want);
+  });
   it('三个日子都答对的：隔得比以前还久，不是明天就来', () => {
     const m = one({ ear: lane(3, D + 20, [D - 11, true], [D - 8, true], [D - 1, true]) })!; expect(m.n).toBe(3); expect(m.from).toBe(D - 11); expect(m.due - D).toBeGreaterThan(20); expect(stateOf(m)).toBe('mastered');
   });

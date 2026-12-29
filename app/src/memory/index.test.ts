@@ -1,7 +1,7 @@
 /** 哪天再来：跟 ts-fsrs 直接算的一天不差；一天只认头一回；记录坏了、手机时间不对，照样算得出来 */
 import { createEmptyCard, fsrs, type Card } from 'ts-fsrs';
 import { describe, expect, it } from 'vitest';
-import { fixMem, type Grade, type Mem, type MemBox } from '../store';
+import { fixMem, joinMem, type Grade, type Mem, type MemBox } from '../store';
 import { DAY } from '../engine/day';
 import { count, due, gap, next, seed, stateOf } from './index';
 
@@ -48,11 +48,41 @@ describe('隔几天', () => {
 });
 
 describe('一天只认头一回', () => {
-  it('同一天再答，还是原来那个对象；第二天才算', () => {
+  it('同一天再答，不比前面差的，还是原来那个对象；第二天才算', () => {
     const a = next(undefined, 1, D, 'ear'); expect(next(a, 3, D, 'zh')).toBe(a); expect(gap(a, 3, D)).toBe(1); expect(next(a, 3, D + 1, 'zh')).not.toBe(a);
   });
   it('换了时区，今天比昨天还早一天：也算答过了', () => { const a = next(undefined, 3, D, 'ear'); expect(next(a, 1, D - 1, 'ear')).toBe(a); });
   it('先问几天后、再改主意：问了不记', () => { const a = mem({}); expect(gap(a, 3, D)).toBeGreaterThan(gap(a, 2, D)); expect(gap(a, 1, D)).toBeLessThan(gap(a, 2, D)); expect(a.last).toBe(D - 10); });
+});
+
+describe('头一回学的那天，最差的一回算数（裁决 138）', () => {
+  /** 学的那天，一样一样答下来 */
+  const learn = (gs: Grade[], from?: Mem) => gs.reduce<Mem | undefined>((m, g, i) => next(m, g, D, ['ear', 'zh', 'read'][i % 3]), from)!;
+  const plan = ({ s, d, due, last, from }: Mem) => ({ s, d, due, last, from });
+  it('三样怎么答、谁先谁后，排的都跟只答了最差的那回一样', () => {
+    const all = [1, 2, 3, 4] as Grade[]; for (const a of all) for (const b of all) for (const c of all) { const m = learn([a, b, c]), low = Math.min(a, b, c) as Grade; expect(plan(m), `${a}${b}${c}`).toEqual(plan(next(undefined, low, D, ''))); expect(stateOf(m)).toBe('learning'); }
+  });
+  it('「几天后」跟着变：先对了是 3 天，再错就是明天；错过以后答对，还是明天', () => {
+    const a = learn([3]); expect([a.due - D, gap(a, 3, D), gap(a, 2, D), gap(a, 1, D)]).toEqual([3, 3, 2, 1]); const b = next(a, 1, D, 'zh'); expect([1, 2, 3, 4].map((g) => gap(b, g as Grade, D))).toEqual([1, 1, 1, 1]);
+  });
+  it('答错以后又答对的不往回加，同一种问法、换了问法都一样：还是原来那个对象', () => { const a = learn([3, 1]); expect(next(a, 3, D, 'zh')).toBe(a); expect(next(a, 3, D, 'read')).toBe(a); expect(next(a, 1, D, 'read')).toBe(a); });
+  it('记着的：更差的接在后面，前面的不改；没更差的不记；原来那份不动', () => {
+    const a = learn([3]), copy = structuredClone(a), b = next(a, 1, D, 'zh'); expect(a).toEqual(copy); expect([b.n, b.tries]).toEqual([2, [{ day: D, g: 3, k: 'ear' }, { day: D, g: 1, k: 'zh' }]]); expect(learn([3, 3, 3])).toMatchObject({ n: 1, tries: [{ g: 3, k: 'ear' }] }); expect(learn([3, 2, 1]).tries.map((t) => t.g)).toEqual([3, 2, 1]);
+  });
+  it('点了「蒙的」报来的是 2：前面是 3 的照 2 重算，已经错过的不往回加', () => { expect(learn([3, 2]).due - D).toBe(2); expect(learn([1, 2]).due - D).toBe(1); });
+  it('说「认识」又考对了的，当天就答得更差：不算「学的时候就认识」了；「不再复习」、不认识的字段还在', () => {
+    expect(learn([4]).easy).toBe(true); expect(learn([4, 3])).not.toHaveProperty('easy'); expect(next({ ...learn([4]), off: true, later: 1 } as Mem, 1, D, 'zh')).toMatchObject({ off: true, later: 1, due: D + 1 });
+  });
+  it('第二天起照旧只认头一回；以前学的、搬家来今天才头一回考的，也只认头一回', () => {
+    const a = learn([3, 1]), b = next(a, 3, D + 1, 'read'); expect(next(b, 1, D + 1, 'ear')).toBe(b); expect(next(a, 3, D + 1, 'read').s).toBe(next({ ...a, tries: [] }, 3, D + 1, '').s);
+    const old = next(mem({}), 3, D, 'ear'); expect(next(old, 1, D, 'zh')).toBe(old); const moved = next(mem({ s: 0, d: 0, n: 0, tries: [], last: D - 1, from: D - 1 }), 3, D, 'ear'); expect(next(moved, 1, D, 'zh')).toBe(moved);
+  });
+  it('学完换了时区：今天早了一天、晚了一天又回来，都不重算', () => { const a = learn([3]); expect(next(a, 1, D - 1, 'zh')).toBe(a); const b = next(a, 3, D + 1, 'zh'); expect(next(b, 1, D, 'read')).toBe(b); });
+  it('今天答了几分没记着的（记录坏过），不动', () => { const a = { ...learn([3]), tries: [] }; expect(next(a, 1, D, 'zh')).toBe(a); });
+  it('练到一半同步过：云上那份还是「会」，合起来照差的，跟这台的一样', () => { const a = learn([3]), b = next(a, 1, D, 'zh'); for (const j of [joinMem(box({ a }), box({ a: b })), joinMem(box({ a: b }), box({ a }))]) expect(j.items.a).toEqual(b); });
+  it('两台设备同一天学了同一个词：合起来先后乱了，也还认最差的，答得好一点的加不回去', () => {
+    const j = joinMem(box({ a: next(undefined, 3, D, 'ear') }), box({ a: next(undefined, 1, D, 'zh') })).items.a; expect(j.due).toBe(D + 1); expect(j.tries).toHaveLength(2); expect(next(j, 2, D, 'read')).toBe(j); expect(next({ ...j, tries: [...j.tries].reverse() }, 2, D, 'read').due).toBe(D + 1);
+  });
 });
 
 describe('掌握', () => {
@@ -97,7 +127,7 @@ describe('坏了也算得出来', () => {
   });
 });
 
-describe('老记录重放', () => {
+describe('老记录重放：学的那天也只认头一回', () => {
   it('跟一天一天答过来的一样；先后乱了照日子排；同一天的认前面那个', () => {
     const m = next(next(next(undefined, 3, D, ''), 1, D + 1, ''), 3, D + 4, '');
     expect(seed([{ day: D + 4, ok: true }, { day: D, ok: true }, { day: D + 1, ok: false }, { day: D, ok: false }])).toEqual(m); expect(seed([])).toBeUndefined();

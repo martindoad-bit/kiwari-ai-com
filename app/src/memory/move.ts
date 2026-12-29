@@ -6,7 +6,7 @@
  */
 import { dayNo } from '../engine/day';
 import { getBase, updateMem, type Base, type Mem, type MemBox, type WordMark } from '../store';
-import { faded, next, SINCE } from './index';
+import { faded, replay, SINCE } from './index';
 
 /** 说过「认识」的，隔几天考 */
 const KNOWN = 21;
@@ -25,9 +25,9 @@ interface Act { day: number; go: (m: Mem | undefined, day: number) => Mem | unde
 function carry(w: WordMark, had: Mem | undefined, today: number): Mem | undefined {
   const s = w.sift, acts: Act[] = [
     // 同一天听和说都答过，只认听的：那是机器判的
-    ...[...(w.ear?.tried ?? []), ...(w.say?.tried ?? [])].map((t): Act => ({ day: Math.floor(t.day), go: (m, day) => next(m, t.ok ? 3 : 1, day, '') })),
+    ...[...(w.ear?.tried ?? []), ...(w.say?.tried ?? [])].map((t): Act => ({ day: Math.floor(t.day), go: (m, day) => replay(m, t.ok ? 3 : 1, day) })),
     // 说「不认识」的：学过的算答错一回；没学过的还是新词，不搬
-    ...(s ? [{ day: Math.floor(s.day), go: (m, day) => (s.yes ? known(m, day) : m && next(m, 1, day, '')) } satisfies Act] : []),
+    ...(s ? [{ day: Math.floor(s.day), go: (m, day) => (s.yes ? known(m, day) : m && replay(m, 1, day)) } satisfies Act] : []),
   ];
   const play = (xs: Act[], from: Mem | undefined) => xs.sort((a, b) => a.day - b.day).reduce((m, a) => a.go(m, a.day), from);
   if (had) return play(acts.filter((a) => a.day > had.last && a.day <= today), had);
