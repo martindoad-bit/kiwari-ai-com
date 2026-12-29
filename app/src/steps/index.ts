@@ -4,6 +4,6 @@ export { detailsOf, type Detail } from './detail';
 export { kindFor, kindsLeft, kindsOf, optionsFor, softerOf, type Kind, type Quiz, type QuizOpt } from './kinds';
 export { shuffle } from './options';
 export { lineAt, pairOf } from './pairs';
-export { replyRound, unitsFor, type Reply } from './reply';
+export { replyRound, stepFor, unitsFor, type Reply } from './reply';
 export { sayPickOf, turnPickOf, type TurnPick } from './turn-pick';
 export { wordQuiz, type WordOpt } from './word-quiz';

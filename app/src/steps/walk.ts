@@ -27,12 +27,12 @@ const keyOf = (t: Turn) => `${t.ask}/${t.v}`;
 /** 听的：选的、听的时候按了「没听懂」的。说的：自己点的 */
 const triedOf = (learn: Learn, key: string, how: 'pick' | 'self') => (learn.cards[key]?.tried ?? []).filter((t) => t.how === how || (how === 'pick' && t.kind === 'hear'));
 /** 0 上次没过的 ／ 1 没练过的 ／ 2 过了，还没会 ／ 3 会了。上次没过的不管会没会，都先来：上回那天错过的，当场补对了也算；今天才补对的不算，刚练过 */
-function rankOf(learn: Learn, key: string, how: 'pick' | 'self', known = false, today = dayNo(Date.now())): number {
+export function rankOf(learn: Learn, key: string, how: 'pick' | 'self', known = false, today = dayNo(Date.now())): number {
   const xs = triedOf(learn, key, how), last = xs.at(-1); if (!last) return known ? 3 : 1;
   return !last.ok || (last.day < today && xs.some((t) => t.day === last.day && !t.ok)) ? 0 : known ? 3 : 2;
 }
 /** 上次是第几天练的，没练过 0 */
-const dayOf = (learn: Learn, key: string, how: 'pick' | 'self') => triedOf(learn, key, how).at(-1)?.day ?? 0;
+export const dayOf = (learn: Learn, key: string, how: 'pick' | 'self') => triedOf(learn, key, how).at(-1)?.day ?? 0;
 /** 这一问能拿来考的说法，先后排好：没练过的在前（容易的先），练过的里上次没过的先，再是最久没见的 */
 export function waysFor(learn: Learn, ask: Ask, seed: string): number[] {
   const last = new Map<number, { day: number; ok: boolean }>(); for (const t of triedOf(learn, askKey(ask.id), 'pick')) if (t.v !== undefined) last.set(t.v, t);
@@ -153,6 +153,8 @@ export function choicesFor(unit: Unit, t: Turn, seed: string, more: { id: string
 }
 
 /* ---------- 你要怎么说 ---------- */
+/** 他要说的一句，记在复习的哪一条：哪儿、第几句 */
+export const sayKey = lineKey;
 /** 练着说的一句。them：对方先开口的那句；scene：在什么场合；at：是哪段对话的场合，画照它放 */
 export interface Speak { /** 记在复习的哪一条：m:1.4-say/3、m:1.1-Q1/r/2。一句一条，不跟听的混 */ key: string; p: Phrase; them?: Phrase; scene?: string; at?: string }
 /** 他要说的这句，对话里有没有：有就带上场合。对方先说的是哪句，只看 pairs.ts */
