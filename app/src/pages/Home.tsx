@@ -2,11 +2,11 @@
  * 首页，从上到下：练了多久（点了去「我的」）；一张大卡，只答「现在点哪里」；单词、句子、口语，写着今天还有几个；底下是方图，按生活分六组，寺子屋单独一条。不问问题，不替他挑别的。
  * 大卡接着他上次听的，那一件听完、练完了就是下一件（HomeCard.ts 的 cardOf）。头一天、一件都没听过、没定过难度的，是「先听几句」（startOf），底下一行照样能直接去听。
  * 这一页要的数全从手机里的记录算，不等词库、句库、网：一打开就是全的，没有「加载中」。
- * 开关（flags.ts）：time 上面那条，start「先听几句」，words、lines 两个入口。关了哪个，别的照常；口语一直在。
+ * 开关（flags.ts）：time 上面那条（图鉴里有新盖好的房子，它底下多一行；towns 关了不出），start「先听几句」，words、lines 两个入口。关了哪个，别的照常；口语一直在。
  */
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { ChevronRight } from 'lucide-react';
-import { common, grade, home, play, progress as words, sentences, vocab } from '../copy';
+import { common, grade, home, play, progress as words, sentences, towns, vocab } from '../copy';
 import { UNITS } from '../content';
 import { dayNo } from '../engine/day';
 import { FLAGS } from '../flags';
@@ -14,7 +14,7 @@ import { useSavedClips } from '../offline';
 import { getLines } from '../phrases';
 import { deck, useDeck } from '../play/deck';
 import { playUnit, resumeLast } from '../play/open';
-import { useProgress, type Progress } from '../progress';
+import { seenHouses, useProgress, type Progress } from '../progress';
 import { bloomsOf, homeHint, type Bloom } from '../review/home';
 import { go } from '../router';
 import { useLearn, useMem, useTime } from '../store';
@@ -24,10 +24,11 @@ import { useKeys } from '../ui/keys';
 import { Settle } from '../ui/settle';
 import { getVocab } from '../vocab';
 import { mixOf, nameOf, pathOf, ScenePic } from '../world';
+import { picUrl } from '../world/atlas';
 import { useOnline, useSavedScenes } from '../world/saved';
 import { thing } from '../world/things';
 import { Flowers, Sign, spotName } from '../world/Town';
-import { canPlay, cardOf, GROUPS, leftOf, lineOf, rowOf, sayOf, speakOpens, startOf, stepIs, stripOf, TEMPLE, type Card } from './HomeCard';
+import { builtNews, canPlay, cardOf, GROUPS, leftOf, lineOf, rowOf, sayOf, speakOpens, startOf, stepIs, stripOf, TEMPLE, type Card } from './HomeCard';
 import './Home.css';
 
 export default function Home() {
@@ -68,14 +69,24 @@ function useOpens(get: () => Promise<unknown>, online: boolean, want: boolean): 
 /* ---------- 练了多久 ---------- */
 /** 数字粗一点，跟后面的单位、逗号不拆成两行 */
 const Nums = ({ children }: { children: string }) => <>{children.split(/(\d+ [^\d\s，]+，?)/).map((x, i) => (i % 2 ? <span key={i} className="hm-n"><em>{/^\d+/.exec(x)}</em>{x.replace(/^\d+/, '')}</span> : x ? <Zh key={i}>{x}</Zh> : null))}</>;
-/** 左边：今天几分钟、这周几天；右边：这周七天，练了的是绿的，今天套一个圈。点了去「我的」 */
+/**
+ * 左边：今天几分钟、这周几天；右边：这周七天，练了的是绿的，今天套一个圈。点了去「我的」。
+ * 有新盖好、还没看过的房子，同一张卡底下多一行，点了去图鉴那条街；在图鉴看过就没有了
+ */
 function Strip({ p, day }: { p: Progress; day: number }) {
-  const x = stripOf(p, day, useTime()); if (!x) return null; const [top, sub] = x.lines;
-  return (
-    <Link className="box hm-time" to="/me">
+  const x = stripOf(p, day, useTime()); if (!x) return null; const [top, sub] = x.lines, news = FLAGS.towns ? builtNews(p.town, seenHouses()) : null;
+  const time = (
+    <Link className={news ? 'hm-time' : 'box hm-time'} to="/me">
       <span className="hm-tx"><b className={x.big ? 'big' : undefined}><Nums>{top}</Nums></b>{sub ? <small><Nums>{sub}</Nums></small> : null}</span>
       <span className="hm-week" aria-hidden="true">{x.dots.map((d, i) => <span key={i} className={d.today ? 'today' : undefined}><i className={d.on} />{words.time.days[i]}</span>)}</span>
     </Link>
+  );
+  if (!news) return time;
+  return (
+    <div className="box hm-built">
+      {time}
+      <Link className="hm-more" to={`/atlas?town=${news.town}`}><img src={picUrl(news.house.pic)} alt="" onError={(e) => { e.currentTarget.hidden = true; }} /><b><Zh>{words.time.built(towns.houses[news.house.id].name)}</Zh></b><ChevronRight size={20} aria-hidden="true" /></Link>
+    </div>
   );
 }
 

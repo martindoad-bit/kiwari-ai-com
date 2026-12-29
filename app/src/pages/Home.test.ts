@@ -4,7 +4,7 @@ import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { SCENES, UNITS } from '../content';
-import { common, grade, home, play, progress as words, sentences, vocab } from '../copy';
+import { common, grade, home, play, progress as words, sentences, towns, vocab } from '../copy';
 import { headOf } from '../engine';
 import { DAY, dayNo } from '../engine/day';
 import { gradeOf } from '../grade';
@@ -19,14 +19,14 @@ import { mixOf, nameOf, pathOf } from '../world';
 import { thing } from '../world/things';
 import { spotName } from '../world/Town';
 import Home from './Home';
-import { ALL, canPlay, cardOf, GROUPS, leftOf, lineOf, rowOf, sayOf, speakOpens, startOf, stepIs, stripOf, TEMPLE } from './HomeCard';
+import { ALL, builtNews, canPlay, cardOf, GROUPS, leftOf, lineOf, rowOf, sayOf, speakOpens, startOf, stepIs, stripOf, TEMPLE } from './HomeCard';
 import { beginOf, farOf, tilesOf } from './place-kit';
 
 /** 测试里拨的：谁的记录、有没有网、在放什么、开关 */
-const set = vi.hoisted(() => ({ learn: null as unknown, mem: null as unknown, time: null as unknown, online: true, deck: null as unknown, flags: {} as Record<string, boolean> }));
+const set = vi.hoisted(() => ({ learn: null as unknown, mem: null as unknown, time: null as unknown, online: true, deck: null as unknown, flags: {} as Record<string, boolean>, seen: [] as string[] }));
 vi.mock('../flags', async (real) => { const m = await real<typeof import('../flags')>(); return { ...m, FLAGS: new Proxy(m.FLAGS, { get: (t, k) => set.flags[k as string] ?? t[k as keyof typeof t] }) }; });
 vi.mock('../store', async (real) => ({ ...(await real<typeof import('../store')>()), useLearn: () => set.learn, useMem: () => set.mem, useTime: () => set.time }));
-vi.mock('../progress', async (real) => { const m = await real<typeof import('../progress')>(); return { ...m, useProgress: (got?: Parameters<typeof m.progress>[2]) => m.progress({ learn: set.learn as Learn, mem: set.mem as MemBox, time: set.time as TimeBox, base: BASE }, Date.now(), got) }; });
+vi.mock('../progress', async (real) => { const m = await real<typeof import('../progress')>(); return { ...m, /* 图鉴记着看过的几栋 */ seenHouses: () => set.seen, useProgress: (got?: Parameters<typeof m.progress>[2]) => m.progress({ learn: set.learn as Learn, mem: set.mem as MemBox, time: set.time as TimeBox, base: BASE }, Date.now(), got) }; });
 vi.mock('../world/saved', async (real) => ({ ...(await real<typeof import('../world/saved')>()), useOnline: () => set.online, useSavedScenes: () => [] }));
 vi.mock('../play/deck', async (real) => ({ ...(await real<typeof import('../play/deck')>()), useDeck: () => set.deck }));
 vi.mock('../offline', async (real) => ({ ...(await real<typeof import('../offline')>()), useSavedClips: () => new Set<string>() }));
@@ -51,7 +51,7 @@ const mem = (from: number, last: number, on: number, o: Partial<Mem> = {}): Mem 
 
 const bare = (x: string) => x.replace(/<wbr\/?>/g, ''), html = () => bare(renderToStaticMarkup(createElement(Home))), text = (x: string) => x.replace(/<[^>]+>/g, '');
 const card = () => /class="box hm-card"[^]*?(?=class="hm-ways"|class="hm-groups")/.exec(html())?.[0] ?? '', ways = () => /class="hm-ways"[^]*?(?=class="hm-groups")/.exec(html())?.[0] ?? '';
-beforeEach(() => { set.learn = FRESH; set.mem = box(); set.time = spent({}); set.online = true; set.deck = none; set.flags = {}; });
+beforeEach(() => { set.learn = FRESH; set.mem = box(); set.time = spent({}); set.online = true; set.deck = none; set.flags = {}; set.seen = []; });
 
 describe('方图', () => {
   it('19 个地方每个正好一次，一组三个，寺子屋不在组里', () => {
@@ -193,6 +193,17 @@ describe('练了多久', () => {
     // 别的设备上新记的也算
     expect(at({ me: 'a', days: { ...moved.days, [W - 3]: { b: { say: 30 } } } }, WED).x).not.toBeNull();
     set.time = { me: 'a', days: { [D - 1]: { 'a-old': { hear: 60 } } } }; expect(html()).not.toContain('hm-time');
+  });
+  it('新盖好、没看过的房子写在这一条上，点了去它那条街；看过了、开关关了、还没盖出来，都不写', () => {
+    expect([builtNews({ houses: [] }, []), builtNews({ houses: ['tram'] }, ['tram'])]).toEqual([null, null]);
+    expect(builtNews({ houses: ['tram', 'hotel'] }, [])).toMatchObject({ town: 'snow', house: { id: 'hotel' } });
+    // 新的那栋看过了，旧的还没看过：接着写旧的
+    expect(builtNews({ houses: ['tram', 'hotel'] }, ['hotel'])?.house.id).toBe('tram');
+    const link = () => /<a [^>]*href="#\/atlas\?town=(\w+)"[^>]*>(.*?)<\/a>/.exec(html());
+    set.time = spent({ 0: { quiz: 29 * 60 } }); expect(link()).toBeNull();
+    set.time = spent({ 0: { quiz: 60 * 60 } }); const x = link()!; expect(x[1]).toBe('snow'); expect(text(x[2])).toBe(words.time.built(towns.houses.hotel.name)); expect(html()).toContain('href="#/me"'); expect(html().indexOf('#/atlas')).toBeLessThan(html().indexOf('hm-card'));
+    for (const off of [{ towns: false }, { time: false }] as Record<string, boolean>[]) { set.flags = off; expect(link()).toBeNull(); }
+    set.flags = {}; set.seen = ['tram', 'hotel']; expect(link()).toBeNull(); expect(html()).toContain('class="box hm-time"');
   });
   it('圆点周一开头，今天的套着圈；绿的有几个，字里就是几天', () => {
     const { x } = at(on({ 0: 1080, 1: 40, 2: 600 }), WED); expect(x?.dots.map((d) => d.on)).toEqual(['full', 'some', 'full', '', '', '', '']); expect(x?.dots.map((d) => d.today)).toEqual([false, false, true, false, false, false, false]);

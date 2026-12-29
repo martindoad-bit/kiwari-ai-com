@@ -11,6 +11,11 @@
 html[data-size='2'] .hm-time{flex-direction:column;align-items:stretch} html[data-size='2'] .hm-week{justify-content:space-between}
 @media(max-width:359px){html:not([data-size='2']) .hm-week{gap:3px} html:not([data-size='2']) .hm-week>span{width:14px} html:not([data-size='2']) .hm-week i{width:13px;height:13px}}
 
+/* 有新盖好的房子：时间和房子在一张卡里，中间一道虚线，各点各的 */
+.hm-built{margin-bottom:14px} .hm-built .hm-time{margin:0;border-radius:14px 14px 0 0} .hm-built .hm-time:active{transform:none;box-shadow:none;background:var(--soft)}
+.hm-built .hm-more{border-top:1.5px dashed var(--dash);border-radius:0 0 14px 14px} .hm-built img{flex:none;width:40px;height:40px;object-fit:contain}
+@media(max-height:700px){.hm-built{margin-bottom:11px} .hm-built .hm-more{min-height:44px;padding-block:2px} .hm-built img{width:34px;height:34px}}
+
 /* 大卡：画、名字、一行小字、绿的键。画跟着屏幕矮下去，键一直在第一屏 */
 .hm-go{display:block;width:100%;text-align:left}
 .hm-go .sp{height:min((100vw - 36px)/2.35,24svh);border-bottom:2px solid var(--wood)}

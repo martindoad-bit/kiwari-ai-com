@@ -11,6 +11,7 @@ import type { Progress } from '../progress';
 import { replyRound } from '../steps/reply';
 import { getLearn, type MemBox, type TimeBox } from '../store';
 import type { Learn } from '../types';
+import { TOWNS } from '../world/atlas';
 import { beginOf, heardIn, playable, tilesOf, type Begin } from './place-kit';
 
 /** 方图：六组，一组三个，照生活分。寺子屋（0）不在组里，在最下面单独一条 */
@@ -76,6 +77,14 @@ export const rowOf = (start: 'top' | 'row' | null, fresh: string | null, day: nu
 /* ---------- 练了多久 ---------- */
 /** V19 以后记过没有 */
 const ownTime = ({ days }: Pick<TimeBox, 'days'>): boolean => Object.values(days).some((on) => Object.entries(on).some(([who, x]) => !who.endsWith('-old') && Object.values(x).some((n) => n > 0)));
+/**
+ * 盖好了、还没去图鉴看过的房子里最新的那一栋；都看过了，null。seen：图鉴记着看过的几栋（progress 的 seenHouses）。
+ * 一次攒出好几栋的只写最新的：看过它那条街，还有别的街上没看过的，接着写
+ */
+export function builtNews(built: Pick<Progress['town'], 'houses'>, seen: readonly string[]) {
+  const id = built.houses.filter((h) => !seen.includes(h)).at(-1), town = TOWNS.find((t) => t.spots.some((h) => h.id === id));
+  return town ? { town: town.id, house: town.spots.find((h) => h.id === id)! } : null;
+}
 /** 一天满这么多秒，才算练了一天：跟 src/time 的 days 是同一条线，亮着几个圆点，字里就写几天（有测试） */
 const FULL = 60;
 export interface Dot { /** 练了一天 ／ 练过，不满一分钟 ／ 没练、还没到 */ on: 'full' | 'some' | ''; today: boolean }
