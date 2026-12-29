@@ -78,12 +78,14 @@ export function box<T extends object>(key: string, fix: (x: unknown) => T | null
 /* ---------- 两份合成一份。几样都是：自己跟自己合不变；合过的再跟其中一份合，也不变 ---------- */
 /** 写成字，拿来比是不是一模一样：字段谁先谁后不算 */
 export const text = (x: unknown): string => JSON.stringify(x, (_, v: unknown) => (isObj(v) ? Object.fromEntries(Object.entries(v).sort(([a], [b]) => (a < b ? -1 : 1))) : v));
+/** 一模一样。先照原样比，快得多；字段先后不一样的才排了再比 */
+const eq = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b) || text(a) === text(b);
 /** 合完没变，就还是原来那个对象：不用重写，页面也不用重画 */
-export const same = <T,>(was: T, now: T): T => (text(was) === text(now) ? was : now);
+export const same = <T,>(was: T, now: T): T => (eq(was, now) ? was : now);
 /** 排个先后，跟谁写在前面没关系：n 大于 0 是 a 在前；分不出就比字 */
 export const order = <T,>(a: T, b: T, n: number): [T, T] => ((n || (text(a) < text(b) ? -1 : 1)) > 0 ? [a, b] : [b, a]);
-/** 两张表：都有的用 f 合，只有一边有的留着 */
-export const both = <T,>(x: Record<string, T>, y: Record<string, T>, f: (a: T, b: T) => T): Record<string, T> => Object.fromEntries([...Object.entries(x).map(([k, a]) => [k, Object.hasOwn(y, k) ? f(a, y[k]) : a]), ...Object.entries(y).filter(([k]) => !Object.hasOwn(x, k))]);
+/** 两张表：都有的用 f 合（本来就一样的不用合），只有一边有的留着 */
+export const both = <T,>(x: Record<string, T>, y: Record<string, T>, f: (a: T, b: T) => T): Record<string, T> => Object.fromEntries([...Object.entries(x).map(([k, a]) => [k, Object.hasOwn(y, k) && JSON.stringify(a) !== JSON.stringify(y[k]) ? f(a, y[k]) : a]), ...Object.entries(y).filter(([k]) => !Object.hasOwn(x, k))]);
 /** a 里有、b 里没有的。一模一样的有两个，b 里只有一个，就多一个 */
 function more<T>(a: T[], b: T[]): T[] { const n = new Map<string, number>(); for (const t of b) { const k = text(t); n.set(k, (n.get(k) ?? 0) + 1); } return a.filter((t) => { const k = text(t), c = n.get(k) ?? 0; if (c) n.set(k, c - 1); return !c; }); }
 /** 两串：x 的先后不动，y 多出来的接在后头 */
