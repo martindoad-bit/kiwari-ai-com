@@ -208,8 +208,8 @@ def engine():
     ort = Onnxruntime.load_once(filename=sorted(glob.glob(f'{VV}/voicevox_onnxruntime*/lib/libvoicevox_onnxruntime.so.1*'))[0])
     d = pyopenjtalk.OPEN_JTALK_DICT_DIR
     return Synthesizer(ort, OpenJtalk(d.decode() if isinstance(d, bytes) else str(d)), cpu_num_threads=int(os.environ.get('SPEAK_THREADS', 2)))
-# 问句末尾：引擎给男声翘得太轻，听着像平的。最后一拍抬高多少、拉长几倍（翘的那一下跟着抬）。青山喜抬 .35 以下没反应，.42 才翘；青山怎么抬都是往下掉的，要老问问题的人别用他
-LIFT = {'玄野': (.15, 1.4), '剣崎': (.2, 1.4), '青山喜': (.42, 1.4)}
+# 问句末尾：引擎给几个人翘得太轻，听着像平的。最后一拍抬高多少、拉长几倍（翘的那一下跟着抬）、至少抬到多高：不到那个高度，声音不理，照样往下掉。青山怎么抬都往下掉，句句问话的人别用他
+LIFT = {'玄野': (.15, 1.4), '剣崎': (.2, 1.4), '青山喜': (.42, 1.4, 4.9), 'リツ': (.2, 1.3, 5.55)}
 _loaded = set()
 def ready(vvm):
     from voicevox_core.blocking import VoiceModelFile
@@ -230,7 +230,7 @@ def breath(notation, voice, speed, pitch, tone):
         if (m := a.pause_mora): d = (SHORT if since <= 4 else COMMA) * speed; since = 0; m.__setitem__('vowel_length', d) if isinstance(m, dict) else setattr(m, 'vowel_length', d) # 这一版引擎给的是 dict
     if lift:
         m = aps[-1].moras[-1]; g = lambda k: m[k] if isinstance(m, dict) else getattr(m, k); put = m.__setitem__ if isinstance(m, dict) else lambda k, v: setattr(m, k, v)
-        if g('pitch') > 0: put('pitch', g('pitch') + lift[0]); put('vowel_length', g('vowel_length') * lift[1])
+        if g('pitch') > 0: put('pitch', max(g('pitch') + lift[0], *lift[2:], 0)); put('vowel_length', g('vowel_length') * lift[1])
     q = AudioQuery.from_accent_phrases(aps); q.speed_scale, q.pitch_scale, q.intonation_scale = speed, pitch, tone
     q.pre_phoneme_length = q.post_phoneme_length = .05 * speed; q.output_sampling_rate = SR; q.output_stereo = False
     x = np.frombuffer(s.synthesis(q, sid)[44:], np.int16).astype(np.float32) / 32768
