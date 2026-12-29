@@ -7,10 +7,10 @@
   还要系统里有 ffmpeg
 
 跑（都用声音库里的 python：$SPEAK_VV/py/bin/python tools/speak.py …）：
-  lines 输入.json             一批句子：[{ja, kana, voice, slow?}] → items/xx/xxxxxxxxxxxxxxxx.mp3，名字 = sha256('course/' + ja) 的前 16 位。已经有的跳过
+  lines 输入.json             一批句子：[{ja, kana, voice, slow?}] → items/xx/xxxxxxxxxxxxxxxx.mp3，名字 = sha256('course/' + ja) 的前 16 位。已经有的跳过（仓库里有、副本没检出的也算）
                               slow: true 是单念一个词。voice 写下面 VOICES 里的名字；词一律用「词」，句子「女」「男」各半，要换口气再用别的
   long  tools/long-new.json [编号 …]   长对话：long/编号.mp3，每句一个 items，每句的起点写进 --cut。谁用哪个声音写在 speak-cast.json
-  course 单子.json            课程要配的：node tools/build-course.mjs --need > 单子.json。词、句子各用谁的声音它自己分，个别的写在 speak-course.json
+  course 单子.json            单词和例句：node tools/build-vocab.mjs --need > 单子.json，标了 word 的单念一个词。原来的课程也是它：node tools/build-course.mjs --need。词、句子各用谁的声音它自己分，个别的写在 speak-course.json
   talk 单子.json              「聊一个话题」：node tools/build-course.mjs --topics --need > 单子.json。本人一律玄野，对方一个话题一个人，写在 speak-cast.json 的 talk
   check 输入.json             只对读音，不出声，几秒钟：念的和 kana 对不上的全列出来
   --out 目录                  放录音的地方，默认仓库的 audio/（副本里没检出也能写，提交用 git add --sparse audio/…）
@@ -297,7 +297,7 @@ def speak(xs, a):
             if moras(seen[out]) != moras(x.get('kana', '')): print(f'　撞名　{ja}：{seen[out]} 和 {x.get("kana")} 是同一个文件名，只配了前一个')
             n['重复'] += 1; continue
         seen[out] = x.get('kana', '')
-        if os.path.exists(path) and not a.again and not a.look: n['已经有'] += 1; continue
+        if any(map(os.path.exists, (path, f'{APP}/site/audio/{out}'))) and not a.again and not a.look: n['已经有'] += 1; continue
         parts, fixed, bad = plan(ja, x.get('kana'), x.get('slow')); tell(i, ja, fixed, bad); n['照 kana 改'] += bool(fixed); n['对不上'] += bool(bad)
         if a.show: print(v, ja, '|', ' '.join(p + b for p, b in parts))
         if a.look: continue
@@ -316,7 +316,7 @@ def course(a):
             for h in l.get('hear') or []: tie(bare(h['say']['ja']), bare(h['vs']['ja']))
     words = {w for s in read(f'{T}/words.json')['sets'] for w in s['words']}; plus = opt('speak-course.json', {}); own = {top(k): v for k, v in plus.get('voices', {}).items()}; out = [*plus.get('also', [])]
     for x in read(a.file):
-        if x['who'] in words: out.append({**x, 'voice': '词', 'slow': True}); continue
+        if x.get('word') or x['who'] in words: out.append({**x, 'voice': '词', 'slow': True}); continue
         k = top(x['ja']) if re.match(r'\d', x['who']) or x['who'].endswith('的例句') else x['who']
         out.append({**x, 'voice': '男' if int(hashlib.sha256(k.encode()).hexdigest()[:8], 16) % 2 else '女', **own.get(k, {})})
     speak(out, a)
