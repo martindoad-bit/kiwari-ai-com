@@ -45,6 +45,10 @@ it('今天的里头，几个是他自己的句子：全是的，不写「其中�
   expect([due.own.today(5, 15), due.own.today(5, 5)]).toEqual(['其中 5 个来自「你的句子」', '都来自「你的句子」']); expect(due.own.today(1, 2)).toContain(due.own.title);
 });
 it('口语的五档：两头都说到，跟听对话的不是一套', () => { for (const n of [1, 2, 3, 4, 5] as const) { expect(speak.levels.reply.steps[n]).toMatch(/对方.*你/); expect(speak.levels.reply.steps[n]).not.toBe(grade.steps[n]); } });
+it('怎么算已掌握：四样都说到，跟裁决 139 对得上', () => {
+  const { about } = progress; for (const w of ['隔几天', '换着问法', '三个星期', '开口说对过', '答错', '蒙对', '想了很久', common.names.known, common.names.learning]) expect(about).toContain(w);
+  expect([quiz.told.long(8), quiz.told.slowed, quiz.told.guessed]).toEqual(['因为想了 8 秒以上', '因为慢放过', '蒙对的，不算答对']); expect(quiz.told.guessed.startsWith(quiz.guess)).toBe(true); expect(sentences.quiet).toContain(common.names.known);
+});
 it('几个单词、几个句子：是 0 的那样不写', () => {
   expect([due.title(12, 5), due.title(12, 0), due.title(0, 5)]).toEqual(['今天要复习 12 个单词、5 个句子', '今天要复习 12 个单词', '今天要复习 5 个句子']);
   expect([vocab.entry(10, 23), vocab.entry(0, 23), vocab.entry(0, 0)]).toEqual(['新词 10 个，复习 23 个', '复习 23 个', '今天学完了']);

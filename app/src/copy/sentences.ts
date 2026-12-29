@@ -47,6 +47,11 @@ export const sentences = {
    */
   ask: { mean: names.saying, gap: '听录音，空格里是什么？', back: lines.others.answers, pick: play.turn.pick, build: '把这句话拼成日语', say: '用日语说出这句话' },
 
+  /**
+   * 最上面那张卡，「不方便出声」点开了才出，紧挨在它下面：要说的（ask.say）这会儿换成拼句（ask.build）了，拼对也不算掌握（裁决 139）。
+   * 只在这里说一回，做题的时候不说；点了「能出声了」就收起来
+   */
+  quiet: `要说的句子改成了拼句，开口说对才算${names.known}`,
   /** 【提示】没网，句子还没下载到手机里 */
   off: '没网，句子打不开，连上再学',
 };
