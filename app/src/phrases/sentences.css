@@ -1,0 +1,62 @@
+/* 页·句子。颜色、按钮、卡片都用 ui/base.css 的，这里只有它们没有的。跟单词那几页是一家的：尺寸照 vocab/vocab.css，两处摆在一起看不出换了页；共用的挪走以后，这里跟着删。答题的样子在 quiz/quiz.css */
+.sen-page .ca-top{margin-bottom:14px}
+.sen-top{display:flex;align-items:center;gap:10px;margin-bottom:14px} .sen-top .ca-top{flex:1;min-width:0;margin:0}
+.sen-tag{flex:none;padding:1px 9px;border-radius:9px;background:var(--soft);color:var(--muted);font-style:normal;font-size:calc(14px*min(var(--fz),1.2));font-weight:700;line-height:1.6;white-space:nowrap} .sen-tag[data-state=mastered]{background:var(--light);color:var(--accent-press)} .sen-tag.set[data-state=learning]{background:var(--accent);color:var(--cream)}
+/* 一条：底是一共，浅绿是学过的，深绿是掌握了的 */
+.sen-bar{position:relative;display:block;height:8px;border-radius:4px;background:var(--line);overflow:hidden} .sen-bar i,.sen-bar b{position:absolute;inset:0 auto 0 0;background:#a9cb8c} .sen-bar b{background:var(--accent)}
+.sen-horn{flex:none;display:grid;place-items:center;width:44px;height:44px;border-radius:50%;color:var(--accent)} .on>.sen-horn,.sen-horn.on{background:var(--accent);color:var(--cream)}
+.sen-link{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:44px;padding:0 12px;font-size:calc(15px*min(var(--fz),1.24));font-weight:700;color:var(--accent)}
+.sen-mute{display:flex;align-items:flex-start;gap:9px;padding:9px 13px;border-radius:14px;background:var(--soft);font-size:calc(14px*var(--fz));line-height:1.55;text-align:left} .sen-mute svg{flex:none;margin-top:2px;color:var(--muted)}
+/* 对方说的，还是他说的；怎么算会 */
+.sen-side{display:flex;align-items:flex-start;gap:9px;font-size:calc(15px*var(--fz));line-height:1.45} .sen-side>svg{flex:none;margin-top:.12em;color:var(--accent)} .sen-side[data-side=me]>svg{color:var(--me-ink)} .sen-side b{margin-right:9px;font-weight:700;color:var(--accent)} .sen-side[data-side=me] b{color:var(--me-ink)}
+
+/* ---------- 句子 ---------- */
+/* 今天 */
+.sen-today{display:flex;flex-direction:column;gap:12px;padding:14px 16px 10px} .sen-now{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:12px;margin-left:-4px}
+.sen-now small{display:block;font-size:calc(14px*var(--fz));font-weight:700;line-height:1.4;color:var(--accent)} .sen-now h2{font-size:calc(21px*min(var(--fz),1.2));font-weight:700;line-height:1.35} .sen-now p{margin-top:2px;font-size:calc(15px*var(--fz));line-height:1.45;color:var(--muted)}
+.sen-none{margin-top:2px;text-align:center;font-size:calc(15px*var(--fz));line-height:1.45;color:var(--muted)} .sen-today>.sen-link{align-self:center;margin-top:-4px} .sen-today:not(:has(>.sen-link)){padding-bottom:18px}
+/* 学到哪了 */
+.sen-far{margin-top:18px} .sen-far .li{border-top:1.5px dashed var(--dash)}
+.sen-sum{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:9px 10px;width:100%;padding:13px 14px 15px 16px;text-align:left} .sen-sum>svg{color:var(--muted)} .sen-sum .sen-bar{grid-column:1/-1;height:10px;border-radius:5px}
+.sen-nums{display:flex;flex-wrap:wrap;gap:3px 18px} .sen-nums>span{display:inline-flex;align-items:center;gap:7px;font-size:calc(15.5px*var(--fz));font-weight:700;line-height:1.45;white-space:nowrap} .sen-nums i{width:11px;height:11px;border-radius:3px;background:#a9cb8c} .sen-nums i[data-state=mastered]{background:var(--accent)}
+.sen-about{display:flex;flex-direction:column;gap:12px;padding:0 16px 15px;animation:fade .16s} .sen-about small{display:block;padding-left:27px;font-size:calc(14px*var(--fz));line-height:1.45;color:var(--muted)} .sen-about>p{padding-top:12px;border-top:1.5px dashed var(--dash);font-size:calc(15px*var(--fz));line-height:1.6;color:var(--muted)}
+/* 二十一个场合 */
+.sen-sets{margin-top:18px} .sen-set{min-height:78px;padding:10px 14px 13px 16px} .sen-set small{display:block;font-size:calc(14px*var(--fz));line-height:1.45;color:var(--muted)} .sen-set .sen-bar{margin-top:5px;height:6px} .sen-set.on{background:#fbefc9} .sen-set>svg{flex:none;color:var(--muted)} .sen-set .sen-line{font-weight:400}
+.sen-line{display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:calc(16px*var(--fz));font-weight:700}
+.sen-daily{display:flex;flex-direction:column;gap:14px;padding:4px 0 8px} .sen-daily .seg>button{padding:0 1px} .sen-daily p{text-align:center;text-wrap:balance;font-size:calc(15px*var(--fz));line-height:1.5;color:var(--muted)}
+
+/* ---------- 一组 ---------- */
+.sen-head{display:flex;flex-direction:column;gap:10px;padding:14px 16px 18px} .sen-head .btn{margin-top:6px}
+.sen-part{margin-top:22px} .sen-part:last-child{margin-bottom:8px} .sen-part h2{margin:0 4px;font-size:calc(17px*min(var(--fz),1.24));font-weight:700;line-height:1.4} .sen-part h2 small{margin-left:10px;font-size:calc(14px*var(--fz));font-weight:400;color:var(--muted);white-space:nowrap} .sen-part>p{margin:0 4px 9px;font-size:calc(14px*var(--fz));line-height:1.45;color:var(--muted)}
+.sen-li{display:flex;align-items:center;border-top:1.5px dashed var(--dash)} .sen-li:first-child{border-top:0} .sen-li.on{background:#fbefc9} .sen-li.off .grow{opacity:.5}
+.sen-lhorn{flex:none;display:grid;place-items:center;width:52px;min-height:58px} .sen-lhorn .sen-horn{width:38px;height:38px} .sen-li.on .sen-lhorn .sen-horn{background:var(--accent);color:var(--cream)}
+.sen-lopen{flex:1;min-width:0;display:flex;align-items:center;gap:8px;min-height:60px;padding:7px 10px 8px 0;text-align:left} .sen-lopen .grow{flex:1;min-width:0;overflow-wrap:anywhere} .sen-lopen .ja{font-size:calc(17px*min(var(--fz),1.24));line-height:1.5;font-weight:600} .sen-lopen .ja.rb{line-height:1.8} .sen-lopen small{display:block;font-size:calc(15px*var(--fz));line-height:1.45;color:var(--muted)} .sen-lopen>svg{flex:none;color:var(--muted)}
+
+/* ---------- 一句的全部 ---------- */
+.sen-sheet{display:flex;flex-direction:column;gap:16px;padding:2px 0 6px} .sen-sheet .box{box-shadow:none}
+.sen-where{font-size:calc(15px*var(--fz));line-height:1.5;color:var(--muted)}
+.sen-one{position:relative;display:flex;flex-direction:column;align-items:flex-start;padding:14px 76px 6px 18px} .sen-one .ja{margin-top:4px;font-size:calc(21px*min(var(--fz),1.24));line-height:1.55;font-weight:700;overflow-wrap:anywhere} .sen-one .mean{margin-top:3px;font-size:calc(17px*var(--fz));line-height:1.45;font-weight:600} .sen-one small{font-size:calc(14px*var(--fz));color:var(--muted)}
+.sen-one>.sen-horn{position:absolute;right:14px;top:50%;margin-top:-30px;width:52px;height:52px;background:var(--light)} .sen-one>.sen-horn.on{background:var(--accent)} .sen-one>.sen-link{margin-left:-12px}
+.sen-back{border-top:1.5px dashed var(--dash)} .sen-back>small{display:block;padding:10px 18px 0;font-size:calc(14px*var(--fz));font-weight:700;color:var(--muted)}
+.sen-row{display:flex;align-items:center;gap:4px;min-height:58px;padding:4px 14px 10px 8px} .sen-row[role=button]{cursor:pointer;-webkit-tap-highlight-color:transparent;touch-action:manipulation} .sen-row:not([role=button]){padding-left:18px} .sen-row:focus-visible{outline-offset:-3px} .sen-row.on{background:#fbefc9}
+.sen-tx{flex:1;min-width:0;overflow-wrap:anywhere} .sen-tx .ja{display:block;font-size:calc(18px*var(--fz));line-height:1.5;font-weight:600} .sen-tx .ja.rb{line-height:1.8} .sen-tx .zh{display:block;font-size:calc(15px*var(--fz));line-height:1.45;color:var(--muted)} .sen-tx small{display:block;font-size:calc(14px*var(--fz));color:var(--muted)}
+.sen-clip{display:flex;align-items:center;gap:7px;width:100%;min-height:50px;padding:0 14px;border-top:1.5px dashed var(--dash);font-size:calc(15px*min(var(--fz),1.24));font-weight:700;color:var(--accent)} .sen-clip svg:last-child{margin-left:auto;color:var(--muted)} .sen-clip .pix{width:32px;height:32px}
+.sen-when{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;margin:0 4px;font-size:calc(15px*var(--fz))} .sen-when .btn{margin-left:auto}
+
+/* ---------- 学新句子 ---------- */
+/* 三块位置固定：上面说这一句归哪边、怎么算会，中间是字，底下是声音。字出来了，声音不挪 */
+.sen-task{display:contents} .sen-foot .btn.big{min-height:56px;font-size:18px} .sen-foot .btn:focus:not(:focus-visible){outline:0}
+.sen-card{flex:1 0 auto;display:flex;flex-direction:column} .sen-card>.sen-side{padding:12px 16px;border-bottom:1.5px dashed var(--dash)}
+.sen-mid{flex:1 0 auto;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;min-height:190px;padding:16px 18px;text-align:center}
+/* 字和图占一样高：换过来的时候，场合那一行不动 */
+.sen-slot{display:grid;place-items:center;min-height:114px} .sen-both{animation:fade .16s} .sen-both .ja{font-size:calc(23px*min(var(--fz),1.24));line-height:1.55;font-weight:700;overflow-wrap:anywhere} .sen-both .mean{margin-top:8px;font-size:calc(18px*var(--fz));line-height:1.45;font-weight:600}
+.sen-hear{display:flex;flex-direction:column;align-items:center;gap:4px;padding:0 16px 12px} .sen-hear small{font-size:calc(14px*var(--fz));color:var(--muted)} .sen-hear .sen-mute{margin-top:8px}
+.sen-say{display:flex;align-items:center;gap:8px;min-width:210px;max-width:100%;min-height:64px;padding:6px 20px 6px 8px;border:2px solid var(--wood);border-radius:32px;background:var(--cream);box-shadow:var(--up)} .sen-say:active{transform:translateY(2.5px);box-shadow:var(--down)} .sen-say.on{border-color:var(--accent)}
+.sen-links{display:flex;flex-wrap:wrap;justify-content:center;gap:0 6px}
+@media(hover:hover){.sen-lopen:hover,.sen-sum:hover{background:#fbefd2}}
+
+/* 窄的、矮的、字大的 */
+@media(max-width:359px){.sen-now .pix{width:68px;height:68px} .sen-lhorn{width:46px} .sen-lopen>svg{display:none} .sen-one{padding-inline:15px 68px}}
+@media(max-height:740px){.sen-mid{gap:9px;min-height:150px;padding-block:12px} .sen-mid .pix{width:84px;height:84px} .sen-card>.sen-side{padding-block:9px}}
+/* 矮到这样的：怎么算会那半句先不写（主页、一组里都有），字小一号，声音键一直看得见 */
+@media(max-height:600px){.sen-card>.sen-side{align-items:center;padding-block:6px} .sen-card>.sen-side .cn{display:none} .sen-mid{gap:5px;min-height:0;padding-block:8px} .sen-mid .pix{width:72px;height:72px} .sen-slot{min-height:84px} .sen-mid .sen-where{font-size:calc(14px*min(var(--fz),1.12));line-height:1.4} .sen-both .ja{font-size:calc(20px*min(var(--fz),1.08));line-height:1.5} .sen-both .mean{margin-top:4px;font-size:calc(17px*min(var(--fz),1.06))} .sen-hear{gap:0;padding-bottom:2px} .sen-say{min-height:50px}}
