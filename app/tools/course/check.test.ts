@@ -2,7 +2,7 @@ import { expect, it } from 'vitest';
 // @ts-expect-error 工具是 mjs，没有类型
 import { audioOf, load } from '../build-course.mjs';
 // @ts-expect-error 工具是 mjs，没有类型
-import { check, hasWord } from './check.mjs';
+import { check, checkTopics, hasWord } from './check.mjs';
 
 const data = load();
 /** 改一份稿的副本再查 */
@@ -26,9 +26,31 @@ it('正文：题数、选项、长度、标记不对是错；没教过的词、�
   const r = body((l) => { l.say[0].ja = '{映画|えいが}を ください。'; });
   expect(r.bad).toEqual([]); expect(r.warn.join('\n')).toMatch(/还没教过 映画/); expect(r.warn.join('\n')).toMatch(/用了后面才教的 〜をください/);
 });
+type Say = { ja: string; zh: string }; type T = { id: string; title: string; lv: number; turns: { them: Say; tip: string; me: Say; alt: Say[] }[]; swaps: { at: number; from: string; to: Say[] }[]; whole: Say[]; back?: Say };
+/** 改第一个话题，再只查话题 */
+const topic = (f: (t: T, all: T[]) => void) => { const all = structuredClone(data.topics) as T[]; f(all[0], all); return checkTopics(all) as { bad: string[]; warn: string[] }; }, wrong = (f: (t: T, all: T[]) => void) => topic(f).bad.join('\n');
 it('话题的反问：要是问话，不带称呼', () => {
-  const back = (ja: string) => after((d) => { d.topics[0].back = { ja, zh: '？' }; }).bad.join('\n');
-  expect(back('{何|なに}を {食|た}べましたか？')).toBe(''); expect(back('おいしいです。')).toMatch(/反问要是一句问话/); expect(back('{田中|たなか}さんは？')).toMatch(/反问不带称呼/);
+  const back = (ja: string) => wrong((t) => { t.back = { ja, zh: '？' }; });
+  expect(back('{何|なに}を {食|た}べましたか？')).toBe(''); expect(back('おいしいです。')).toMatch(/反问要是一句问话/); expect(back('{田中|たなか}さんは？')).toMatch(/不带称呼/);
+});
+it('话题：轮数、难度的先后、提示、别的答法不对，查得出来', () => {
+  expect(wrong((t) => { t.turns = t.turns.slice(0, 1); })).toMatch(/有 1 轮，要 2 到 5 轮/); expect(wrong((t) => { t.lv = 3; })).toMatch(/要由易到难排/);
+  expect(wrong((t) => { t.turns[0].tip = 'とても'; })).toMatch(/不露日文/); expect(wrong((t) => { t.turns[0].tip = t.turns[0].me.zh; })).toMatch(/等于给了答案/);
+  expect(wrong((t) => { t.turns[0].alt = []; })).toMatch(/别的答法 0 种/); expect(wrong((t) => { t.turns[0].them.ja = '{寒|さむ}かったです。'; })).toMatch(/对方要用问话收尾/);
+  expect(wrong((t) => { t.swaps[0].from = '海'; })).toMatch(/第 1 轮的示范里没有「海」/); expect(wrong((t) => { t.swaps.push(t.swaps[0]); })).toMatch(/有两处能换/);
+});
+it('话题：连起来的那段要有接头，不能是几句答案原样拼的', () => {
+  expect(wrong((t) => { t.whole[2].ja = 'もう やみました。'; })).toMatch(/没有「それで」「でも」这样的接头/); expect(wrong((t) => { t.whole = t.whole.slice(0, 2); })).toMatch(/有 2 句，要 3 到 5 句/);
+  expect(wrong((t) => { t.whole = t.turns.map((r) => r.me); })).toMatch(/等于没连/);
+});
+it('话题：口气、不碰的事、中文里的「我」，查得出来；「大丈夫」不是「夫」', () => {
+  const me = (ja: string, zh = '嗯。') => wrong((t) => { t.turns[0].me = { ja, zh }; t.swaps = []; });
+  expect(me('{寒|さむ}かった。')).toMatch(/不是です、ます/); expect(me('はい、 {仕事|しごと}でした。')).toMatch(/不碰的事/); expect(me('はい、 {大丈夫|だいじょうぶ}です。')).toBe(''); expect(me('はい、 {寒|さむ}いです。', '我冷。')).toMatch(/不写「我」/);
+  expect(me('はい、とても {寒|さむ}いです。')).toMatch(/标点后面要空半格/);
+});
+it('话题：对方和自己说了同一句是错（录音只有一条）；两个话题里撞了只提醒', () => {
+  expect(wrong((t) => { t.back = t.turns[1].them; })).toMatch(/声音会串/);
+  const r = topic((_, all) => { all[1].back = all[0].back; }); expect(r.bad).toEqual([]); expect(r.warn.join('\n')).toMatch(/声音会串/);
 });
 it('「听差别」的两句可能不是一个人念的，提醒', () => {
   // 1-01：第 2 题两句对话里都有；第 3 题只有前一句有，后一句要自己配

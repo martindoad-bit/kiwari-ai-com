@@ -1,5 +1,5 @@
-// 【系统：课程】查 tools/course/ 的稿。错的退 1；提醒只列出来，人来看。
-// 用法：node tools/course/check.mjs [1-03 只看这一节的提醒，也可以写 1 看一组] [--taught 到这一节为止教过的说法和词] [--dict 词典里还没有的词] [--same 同音的词]
+// 【系统：话题】查 tools/course/ 的稿：话题，和不再生成的小节、1500 词。错的退 1；提醒只列出来，人来看。
+// 用法：node tools/course/check.mjs [--topics 只查话题] [1-03 只看这一节的提醒，也可以写 1 看一组] [--taught 到这一节为止教过的说法和词] [--dict 词典里还没有的词] [--same 同音的词]
 import fs from 'node:fs';
 import { audioOf, build, formOf, groupOf, hira, layerOf, load, parse, refOf, wordOf } from '../build-course.mjs';
 
@@ -33,6 +33,53 @@ export function voicesOf(lessons, { voices = {}, also = [] }) {
     if (own.length === 1) return who(own[0].ja) ? undefined : `听差别的两句，一句另配、一句是对话里的，没写照谁的声音配：${pair}`;
     return who(say.ja) === who(vs.ja) ? undefined : `听差别的两句，另配的声音不一样（${who(say.ja) ?? '没写'}／${who(vs.ja) ?? '没写'}）：${pair}`;
   };
+}
+
+/** 话题一句最多几个字（标点不算），照难度：对方问的、他答的、连起来那段里的一句 */
+const TOPIC_LONGEST = { 1: [20, 19, 22], 2: [26, 22, 30], 3: [28, 24, 32] };
+/** 连起来那段里，一句开头的接头 */
+const LINK = /^(それで|でも|だから|それから|それに|そのあと|じゃあ|あと|ただ|実は)、/;
+/** 不碰的：工作、家人、钱、签证、住哪 */
+const OFF = /仕事|会社|職場|残業|給料|年収|家賃|お金|家族|両親|お父さん|お母さん|父|母|(?<!丈)夫|妻|奥さん|主人|子ども|子供|結婚|ビザ|在留|住んで|どこに住|いくら/;
+/** 一句完整的话的尾巴：です、ます，和跟不太熟的人也说得的那几样 */
+const POLITE = /(です|ます|ました|ません|でした|でしょう|ましょう|ください|ございます)(か|ね|よ|よね|けど)?$/;
+/** 查话题。问和答接不接得上，机器看不出来，要人从头到尾读 */
+export function checkTopics(topics) {
+  const bad = [], warn = [], err = (at, why) => bad.push(`${at}　${why}`), tip = (at, why) => warn.push(`${at}　${why}`), ids = new Set(), titles = new Set(), said = new Map(); let last = 1;
+  for (const t of topics) {
+    if (!/^[a-z]+(-[a-z]+)*$/.test(t.id ?? '') || ids.has(t.id)) err(t.id, '编号要是小写英文，不重'); ids.add(t.id);
+    if (!t.title || [...t.title].length > 14 || titles.has(t.title)) err(t.id, `名字要有，14 个字以内，不重：${t.title}`); titles.add(t.title);
+    if (![1, 2, 3].includes(t.lv)) err(t.id, `难度要是 1、2、3：${t.lv}`); if (t.lv < last) err(t.id, `要由易到难排：${t.lv} 排在 ${last} 后面`); last = t.lv;
+    const turns = t.turns ?? [], whole = t.whole ?? [], max = TOPIC_LONGEST[t.lv] ?? TOPIC_LONGEST[3];
+    if (turns.length < 2 || turns.length > 5) err(t.id, `有 ${turns.length} 轮，要 2 到 5 轮`); if (whole.length < 3 || whole.length > 5) err(t.id, `连起来那段有 ${whole.length} 句，要 3 到 5 句`);
+    /** role：them 对方说的，me 他说的 */
+    const line = (x, role, long, where) => {
+      let p; try { p = parse(x?.ja); } catch (e) { err(t.id, `${where} ${e.message}`); return ''; }
+      if (/[、。？]\S/.test(x.ja)) err(t.id, `${where} 标点后面要空半格：${x.ja}`);
+      if (size(p.ja) > long) err(t.id, `${where} 太长（${size(p.ja)} 个字，这一档最多 ${long}）：${p.ja}`);
+      if (!x.zh) err(t.id, `${where} 没有中文：${p.ja}`); else { if (/我/.test(x.zh)) err(t.id, `${where} 中文里不写「我」：${x.zh}`); if (/[ぁ-ゖァ-ヶ]/.test(x.zh)) err(t.id, `${where} 中文里有假名：${x.zh}`); }
+      if (/あなた|さん(は|が|も|の|、|？)/.test(p.ja)) err(t.id, `${where} 不带称呼：${p.ja}`); if (OFF.test(p.ja)) err(t.id, `${where} 说到了不碰的事：${p.ja}`);
+      for (const s of p.ja.split(/[。？]/).filter(Boolean)) if (!POLITE.test(s) && !/^(はい|いえ|いいえ)$/.test(s)) err(t.id, `${where} 不是です、ます：${s}`);
+      const key = `${t.id}/${role}`, was = said.get(p.ja); if (was && was !== key) (was.split('/')[0] === t.id ? err : tip)(t.id, `跟 ${was} 是同一句，录音只有一条，声音会串：${p.ja}`); said.set(p.ja, was ?? key);
+      return p.ja;
+    };
+    const mine = [];
+    for (const [i, r] of turns.entries()) {
+      const n = `第 ${i + 1} 轮`, them = line(r.them, 'them', max[0], `${n}对方`), me = line(r.me, 'me', max[1], `${n}示范`), alt = (r.alt ?? []).map((x) => line(x, 'me', max[1], `${n}别的答法`)); mine.push(me);
+      if (them && !/？$/.test(them)) err(t.id, `${n}对方要用问话收尾：${them}`);
+      if (!r.tip || [...r.tip].length > 14 || /[我ぁ-ゖァ-ヶ]/.test(r.tip)) err(t.id, `${n}的提示要有，14 个字以内，不写「我」，不露日文：${r.tip}`); else if (r.tip.replace(/。$/, '') === r.me?.zh.replace(/。$/, '')) err(t.id, `${n}的提示就是示范的中文，等于给了答案：${r.tip}`);
+      if (alt.length < 1 || alt.length > 2) err(t.id, `${n}别的答法 ${alt.length} 种，要一两种`); if (new Set([me, ...alt]).size !== alt.length + 1) err(t.id, `${n}的几种答法有一样的`);
+    }
+    const all = whole.map((x) => line(x, 'me', max[2], '连起来')).filter(Boolean);
+    if (!all.some((x) => LINK.test(x))) err(t.id, '连起来那段没有「それで」「でも」这样的接头'); if (LINK.test(all[0] ?? '')) err(t.id, `连起来那段一开头就是接头：${all[0]}`); if (all.length && all.every((x) => mine.includes(x))) err(t.id, '连起来那段跟几轮的答案一字不差，等于没连');
+    const spots = new Set();
+    for (const s of t.swaps ?? []) {
+      if (spots.has(s.at)) err(t.id, `第 ${s.at + 1} 轮有两处能换，只认得一处`); spots.add(s.at); if (!mine[s.at]?.includes(s.from)) err(t.id, `第 ${s.at + 1} 轮的示范里没有「${s.from}」`); if (!s.to.length) err(t.id, `「${s.from}」没有能换的`);
+      for (const x of s.to) { let p; try { p = parse(x.ja); } catch (e) { err(t.id, `能换的词 ${e.message}`); continue; } if (p.ja === s.from) err(t.id, `「${s.from}」换成了它自己`); if (!x.zh || /我/.test(x.zh)) err(t.id, `能换的词中文不对：${p.ja}`); if (OFF.test(p.ja)) err(t.id, `能换的词说到了不碰的事：${p.ja}`); }
+    }
+    if (t.back) { const b = line(t.back, 'me', max[0], '反问'); if (b && !/？$/.test(b)) err(t.id, `反问要是一句问话：${b}`); }
+  }
+  return { bad, warn };
 }
 
 export function check(data) {
@@ -102,16 +149,17 @@ export function check(data) {
   for (const g of [1, 2, 3, 4, 5]) if (src.sets.filter((s) => layerOf(s.id) === 1 && groupOf(s.id) === g).flatMap((s) => s.words).join() !== lessons.filter((l) => l.id.startsWith(`${g}-`)).flatMap((l) => l.words).join()) err(`第 ${g} 组`, '四张词表连起来，要跟小节教词的先后一样');
   for (const s of src.sets.filter((x) => layerOf(x.id) === 1)) { const on = lessons.filter((l) => l.words.some((w) => s.words.includes(w))); if (on.some((l) => l.words.some((w) => !s.words.includes(w)))) err(s.id, '有一节的词分在了两张表上'); }
   // 话题
-  for (const t of topics) {
-    if (t.asks.length !== 3) err(t.id, '要三个提示'); if (!t.model?.length) continue; if (t.model.length !== 3) err(t.id, '示范要三句');
-    for (const s of t.swaps ?? []) { const m = t.model[s.at]; if (!m || !parse(m.ja).ja.includes(s.from)) err(t.id, `第 ${s.at} 句里没有「${s.from}」`); if (!s.to.length) err(t.id, `「${s.from}」没有能换的`); }
-    if (t.back && !/？$/.test(t.back.ja)) err(t.id, `反问要是一句问话：${t.back.ja}`); if (t.back && /さん|様|あなた/.test(t.back.ja)) err(t.id, `反问不带称呼：${t.back.ja}`);
-  }
+  const talk = checkTopics(topics); bad.push(...talk.bad); warn.push(...talk.warn);
   return { bad, warn, same: [...sound.values()].filter((x) => x.length > 1), dict: Object.keys(at).filter((w) => !dict[w]).map((w) => at[w]), written: lessons.filter((l) => l.hear?.length).length, lessons: lessons.length };
 }
 
 if (process.argv[1] && import.meta.filename === fs.realpathSync(process.argv[1])) {
-  const arg = process.argv.slice(2), only = arg.find((a) => /^\d/.test(a)), r = check(load());
+  const arg = process.argv.slice(2), only = arg.find((a) => /^\d/.test(a));
+  if (arg.includes('--topics')) {
+    const { topics } = load(), t = checkTopics(topics); for (const x of t.warn) console.log('提醒　' + x); for (const x of t.bad) console.log('错　' + x);
+    console.log(`话题的稿：错 ${t.bad.length}，提醒 ${t.warn.length}。${topics.length} 个话题，难度 1、2、3 各 ${[1, 2, 3].map((n) => topics.filter((x) => x.lv === n).length).join('、')} 个`); process.exit(t.bad.length ? 1 : 0);
+  }
+  const r = check(load());
   if (arg.includes('--dict')) for (const w of r.dict) console.log([w.id, w.kana, w.zh].join('\t'));
   if (arg.includes('--same')) for (const x of r.same) console.log(x.join('　'));
   if (arg.includes('--taught')) { const ls = load().lessons, i = ls.findIndex((l) => l.id === only); for (const l of ls.slice(0, i + 1)) console.log(`${l.id}　${l.point}　｜　${l.words.join(' ')}`); }
