@@ -36,3 +36,11 @@ export function hush(r: Round): Round {
   const line = r.line.filter((s) => shape(s.q, true)), gone = r.line.filter((s) => s.nth === 1 && !shape(s.q, true));
   return { ...r, line, count: r.count - gone.length };
 }
+/**
+ * 做完怎么数：一样东西算一个。学新的时候，一组里同一个词要问好几样，单子上只出一次：最差的那回说了算，哪天再来照头一回的（记下来的是它）
+ */
+export function tally(log: Log[]): Log[] {
+  const by = new Map<string, Log>();
+  for (const l of log) { const was = by.get(l.q.id); by.set(l.q.id, was ? { ...was, g: Math.min(was.g, l.g) as Grade } : l); }
+  return [...by.values()];
+}

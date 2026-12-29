@@ -31,16 +31,18 @@
 
 /* ---------- 一行话 ---------- */
 .qz-ask{flex:none;display:flex;align-items:center;min-height:38px;margin:0 4px;font-size:calc(18px*min(var(--fz),1.24));font-weight:700;line-height:1.4} .qz-ask .rule{font-size:calc(15px*var(--fz));font-weight:400;color:var(--muted)}
-.qz-ask .ok,.qz-ask .no{display:flex;flex-wrap:wrap;align-items:center;gap:0 10px;color:var(--accent-press)} .qz-ask .no{color:var(--warm)} .qz-ask span{color:var(--ink);font-weight:600} .qz-ask small{flex-basis:100%;padding-left:36px;font-size:calc(14px*var(--fz));font-weight:400;color:var(--muted)}
+.qz-ask .ok,.qz-ask .no{display:flex;flex-wrap:wrap;align-items:center;gap:0 10px;color:var(--accent-press)} .qz-ask .no{color:var(--warm)} .qz-ask :is(.ok,.no)>span{font-size:calc(15.5px*min(var(--fz),1.12));color:var(--ink);font-weight:600} .qz-ask small{flex-basis:100%;padding-left:36px;font-size:calc(14px*var(--fz));font-weight:400;color:var(--muted)}
 .qz-ask i{display:grid;place-items:center;width:26px;height:26px;border-radius:8px;background:var(--accent);color:var(--cream)} .qz-ask .no i{background:var(--warm)} .qz-ask i svg{width:18px;height:18px;stroke-width:4}
 .qz-ask .ok i{animation:qz-pop .24s} @keyframes qz-pop{from{transform:scale(.5)}60%{transform:scale(1.18)}}
 
 /* ---------- 选项 ---------- */
 .qz-opts{flex:none;display:flex;flex-direction:column;gap:11px}
-.qz-opt{width:100%;min-height:58px;padding:7px 16px;justify-content:space-between;text-align:left;font-size:calc(18px*min(var(--fz),1.24))} .qz-opt>span{min-width:0;overflow-wrap:anywhere} .qz-opt .ja{font-weight:700} .qz-opt .ja.rb{line-height:1.7} .qz-opt .zh{margin-left:10px;font-size:.84em;font-weight:400;color:var(--muted)}
+.qz-opt{width:100%;min-height:58px;padding:7px 16px;justify-content:space-between;text-align:left;font-size:calc(18px*min(var(--fz),1.24))} .qz-opt>span{min-width:0;overflow-wrap:anywhere} .qz-opt .ja{font-weight:700} .qz-opt .ja.rb{line-height:1.7} .qz-opt .ja{margin-right:10px} .qz-opt .zh{display:inline-block;font-size:.84em;font-weight:400;color:var(--muted)}
 .qz-opt:disabled{background:var(--cream);border-color:var(--pen);color:var(--ink);box-shadow:var(--up)} .qz-opt[data-mark=rest]{opacity:.45}
 .qz-opt[data-mark=right]:disabled,.qz-tray.right{background:var(--light);border-color:var(--accent);color:var(--accent-press)} .qz-opt[data-mark=wrong]:disabled,.qz-tray.wrong{background:var(--warm-soft);border-color:var(--warm);color:var(--warm)}
 .qz-opt>svg,.qz-tray>svg{flex:none;width:26px;height:26px;padding:4px;border-radius:8px;stroke-width:4;color:var(--cream);background:var(--accent)} .qz-opt[data-mark=wrong]>svg,.qz-tray.wrong>svg{background:var(--warm)}
+/* 整句的选项：对错的小章盖在角上，不占字的地方，不然字多折一行，选项就往上跳 */
+.qz-opt[data-long]{position:relative} .qz-opt[data-long]>svg{position:absolute;right:-6px;top:-9px}
 
 /* ---------- 拼句 ---------- */
 .qz-tray{flex:none;display:flex;flex-wrap:wrap;align-items:center;align-content:flex-start;gap:9px 7px;min-height:74px;padding:10px 12px 12px;border:2px dashed var(--edge);border-radius:16px} .qz-tray:is(.right,.wrong){border-style:solid} .qz-tray>svg{margin-left:auto}
@@ -52,16 +54,17 @@
 /* 按钮晚一拍才放进来（portal），先把高度占住：不然量装不装得下的时候量不准，也会闪一下 */
 #qz-foot{min-height:56px}
 .qz-two{display:grid;grid-template-columns:2fr 3fr;gap:10px} .qz-three{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px} .qz-foot .btn.big{min-height:56px;padding:0 10px;font-size:18px}
-.qz-three .btn{min-height:62px;padding:4px;font-size:min(16.5px*min(var(--fz),1.16),4.7vw)} .qz-three small{display:block;font-size:calc(13.5px*min(var(--fz),1.16));font-weight:400;color:var(--muted)}
+.qz-three .btn{min-height:62px;padding:4px;font-size:min(16.5px*min(var(--fz),1.16),4.7vw)} .qz-three small{display:block;white-space:nowrap;font-size:min(13.5px*min(var(--fz),1.16),4vw);font-weight:400;color:var(--muted)}
 .qz-foot .btn:focus:not(:focus-visible){outline:0}
 
 /* 装不下（parts.tsx 的 useFit 量的）。问的时候：图不出，「慢放」挪到旁边，短的选项排两列 */
-[data-snug] .qz-pic{display:none} [data-snug] .qz-hear{flex-direction:row;max-width:100%} [data-snug] .qz-say{min-width:0;min-height:54px;overflow:hidden} [data-snug] .qz-slow{flex:none;padding:0 6px} [data-snug] .qz-opts[data-short]{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
-/* 揭晓以后：答对的马上就走，先不出说明和例句；答错的收起不相干的选项，对没对那一行提到最上面，他选的排在前 */
-[data-tight][data-going] :is(.qz-note,.qz-row){display:none} [data-tight]:not([data-going]) .qz-opt[data-mark=rest]{display:none} [data-tight]:not([data-going])>.qz-ask{order:-1} [data-tight] .qz-opt[data-mark=wrong]{order:-1}
+[data-snug] .qz-pic{display:none} [data-snug] .qz-hear{flex-direction:row;max-width:100%} [data-snug] .qz-say{min-width:0;min-height:54px;overflow:hidden} [data-snug] .qz-slow{flex:none;padding:0 6px} [data-snug] .qz-opts[data-short]{display:grid;grid-template-columns:repeat(auto-fit,minmax(40%,1fr))}
+[data-snug='2']{gap:6px} [data-snug='2'] .qz-opts{gap:6px} [data-snug='2'] .qz-opt{padding-block:2px 3px} [data-snug='2'] .qz-ask{min-height:28px;font-size:calc(17px*min(var(--fz),1.06))} [data-snug='2'] .qz-face{min-height:0;gap:4px;padding-block:5px 7px} [data-snug='2'] :is(.qz-zh:not(.hint),.qz-opt){font-size:calc(17px*min(var(--fz),1.06))} [data-snug='2'] .qz-where{font-size:calc(14px*min(var(--fz),1.12))} [data-snug='2'] .qz-opt .ja.rb{line-height:1.55}
+/* 揭晓以后：答对的马上就走，先不出说明和例句，整句的选项也不出中文（要另起一行，会把选项顶上去）；答错的收起不相干的选项，对没对那一行提到最上面，他选的排在前 */
+[data-tight][data-going] :is(.qz-note,.qz-row),[data-going] .qz-opt .far{display:none} [data-tight]:not([data-going]) .qz-opt[data-mark=rest]{display:none} [data-tight]:not([data-going])>.qz-ask{order:-1} [data-tight] .qz-opt[data-mark=wrong]{order:-1}
 
 /* ---------- 做完 ---------- */
-.qz-over{gap:20px} .qz-over>header{display:flex;flex-direction:column;align-items:center;gap:4px;padding-top:8px;text-align:center} .qz-over h1{margin-top:6px;font-size:calc(24px*min(var(--fz),1.2));font-weight:700;line-height:1.35} .qz-over header p{font-size:calc(16px*var(--fz));color:var(--muted)}
+.qz-over{gap:20px} .qz-over>header{display:flex;flex-direction:column;align-items:center;gap:4px;padding-top:8px;text-align:center} .qz-over h1{text-wrap:balance;margin-top:6px;font-size:calc(24px*min(var(--fz),1.2));font-weight:700;line-height:1.35} .qz-over header p{font-size:calc(16px*var(--fz));color:var(--muted)}
 .qz-over h2{margin:0 4px 8px;font-size:calc(17px*min(var(--fz),1.24));font-weight:700}
 .qz-item+.qz-item{border-top:1.5px dashed var(--dash)} .qz-item .grow{overflow-wrap:anywhere} .qz-item .ja{margin-right:10px;font-size:calc(18px*var(--fz));font-weight:700} .qz-item .zh{display:inline-block;font-size:calc(15px*var(--fz));color:var(--muted)} .qz-item em{flex:none;font-size:calc(14px*min(var(--fz),1.24));font-style:normal;color:var(--muted)}
 .qz-item .li>svg{flex:none;color:var(--muted);transition:transform .16s} .qz-item.open .li>svg{transform:rotate(180deg)} /* 点开的：上面那行已经写着的词和意思不重写 */

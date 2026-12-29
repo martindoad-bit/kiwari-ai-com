@@ -6,7 +6,7 @@ import { useKeys } from '../ui/keys';
 import { useSettle } from '../ui/settle';
 import { Answer, Foot, type FormProps } from './parts';
 import type { Grade } from './types';
-import { words } from './words';
+import { quiz as words } from '../copy';
 
 const MARKS = [1, 2, 3] as const;
 export function Say({ q, sound, kana, nth, gap, onGrade, onNext, onQuiet }: FormProps & { gap(g: Grade): number; /** 不方便出声 */ onQuiet(): void }) {

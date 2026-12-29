@@ -5,7 +5,7 @@ import { Btn } from '../ui';
 import { useKeys } from '../ui/keys';
 import { built, exact, scramble } from './judge';
 import { After, Answer, cx, Face, Foot, useCard, useCue, useFit, useResult, Verdict, type FormProps, type Told } from './parts';
-import { words } from './words';
+import { quiz as words } from '../copy';
 
 export function Build(p: FormProps & { told: Told; /** 本来是要说的，改成了拼：点了变回去 */ onLoud?(): void }) {
   const { q, sound, kana, nth, more, sealed, onNext, onLoud } = p, [tiles] = useState(() => scramble(q)), [put, setPut] = useState<number[]>([]), [gave, setGave] = useState(false);

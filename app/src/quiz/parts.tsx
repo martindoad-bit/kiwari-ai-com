@@ -2,7 +2,7 @@
 import { Fragment, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { Check, Turtle, Volume2, VolumeX, X } from 'lucide-react';
-import { common } from '../copy';
+import { common, quiz as words } from '../copy';
 import { Wave } from '../steps/Bits';
 import { Btn, Ja, Pix, Zh } from '../ui';
 import { picking } from '../ui/pick';
@@ -11,7 +11,6 @@ import { plainOf } from '../ui/text';
 import { judge, stopwatch } from './judge';
 import type { Sound } from './sound';
 import { BLANK, type Grade, type Q, type Saying } from './types';
-import { words } from './words';
 
 export const cx = (...a: (string | false | null | undefined)[]) => a.filter(Boolean).join(' ');
 
@@ -86,7 +85,7 @@ export function Face({ q, cue, sound, kana, nth, told, children }: { q: Q; cue: 
   );
 }
 /** 是一句话，不是一个词：字小一号，读音标在字上面 */
-const long = (ja: string) => [...ja].length > 8 || /[。？！]$/.test(ja);
+export const long = (ja: string) => [...ja].length > 8 || /[。？！]$/.test(ja);
 const Mute = ({ children }: { children: string }) => <p className="qz-mute" role="status"><VolumeX size={20} aria-hidden="true" /><span><Zh>{children}</Zh></span></p>;
 
 /* ---------- 揭晓 ---------- */
@@ -168,13 +167,13 @@ export const After = ({ guess, onNext }: { guess: (() => void) | null; onNext():
 
 /**
  * 屏幕小、字又大，装不下的时候怎么让。画之前就量好，不会跳一下。
- * snug 问的时候就装不下：图不出，短的选项排成两列，四个都看得见。
+ * snug 问的时候就装不下。1：图不出，短的选项排成两列，四个都看得见；2：还不行（四个选项都是整句），题面和选项的字小一号，最小也不小于平常的。
  * tight 揭晓以后装不下：答对的先不出例句（马上就走了），答错的收起不相干的选项
  */
 export function useFit(told: boolean) {
-  const ref = useRef<HTMLDivElement>(null), [snug, setSnug] = useState(false), [tight, setTight] = useState(false);
+  const ref = useRef<HTMLDivElement>(null), [snug, setSnug] = useState(0), [tight, setTight] = useState(false);
   const over = () => { const b = ref.current?.closest('.taskbody'); return !!b && b.scrollHeight > b.clientHeight + 1; };
-  useLayoutEffect(() => { if (over()) setSnug(true); }, []);
+  useLayoutEffect(() => { if (!told && snug < 2 && over()) setSnug(snug + 1); }, [snug]); // eslint-disable-line react-hooks/exhaustive-deps
   useLayoutEffect(() => { if (told && over()) setTight(true); }, [told]);
   return { ref, snug, tight };
 }

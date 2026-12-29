@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { APART, deal, hush, left, returns, step, TIMES, type Round } from './line';
+import { APART, deal, hush, left, returns, step, tally, TIMES, type Round } from './line';
 import { GROUP, type Grade, type Q } from './types';
 
 const q = (id: string, k = 'ear', o: Partial<Q> = {}): Q => ({ id, k, form: 'pick', ask: '', right: { ja: id, zh: '', kana: '' }, opts: [{ zh: 'x' }, { zh: 'y', right: true }], ...o });
@@ -28,4 +28,10 @@ describe('不方便出声', () => {
   it('没有块的拿掉，这一组少一个；有块的、选的留着', () => { const r = hush(deal([say('s:1'), say('s:2', ['袋', 'は']), q('w:3')], false)); expect(r.line.map((s) => s.q.id)).toEqual(['s:2', 'w:3']); expect(r.count).toBe(2); expect(r.log).toEqual([]); });
   it('答过一回、还要再来的拿掉，总数不减：它答过了', () => { const r = hush(step(deal([say('s:1'), q('w:3')], false), 1, 1, (x) => x, false)); expect(r.line.length).toBe(1); expect(r.count).toBe(2); expect(r.log.length).toBe(1); });
   it('一开始就不方便出声，也一样；全拿掉了就是空的一组', () => { expect(deal([say('s:1'), say('s:2', ['袋', 'は'])], true).count).toBe(1); expect(deal([say('s:1')], true)).toEqual({ line: [], count: 0, log: [] }); });
+});
+
+it('做完怎么数：同一个词一组里问了几样，单子上只算一个；有一样没答对就算没答对，哪天再来照头一回的', () => {
+  const l = (no: number, id: string, g: Grade, days: number) => ({ no, q: q(id, `k${no}`), g, days });
+  expect(tally([l(0, 'w:a', 3, 3), l(1, 'w:b', 2, 2), l(2, 'w:a', 1, 9), l(3, 'w:b', 3, 9)]).map((x) => [x.no, x.q.id, x.g, x.days])).toEqual([[0, 'w:a', 1, 3], [1, 'w:b', 2, 2]]);
+  expect(tally([])).toEqual([]);
 });

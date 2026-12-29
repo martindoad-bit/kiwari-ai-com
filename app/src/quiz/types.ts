@@ -1,12 +1,16 @@
 // 【系统：答题】一道题长什么样、一组怎么走完。单词、句子、复习共用。不认识它们，全靠传进来。先读 docs/系统.md、docs/练到哪了.md「答题」。
+import type { Grade } from '../store';
 
 /** 一句、一个词：ja 没有标记；ruby 是 {漢字|かな}；recording 没有就由手机念 */
 export interface Saying { ja: string; zh: string; kana: string; ruby?: string; recording?: string }
-/** 1 不会 2 模糊 3 会 4 太简单（4 只在学新词点「认识」的时候用，这里不打）。学习记录合进来以后换成它那一份 */
-export type Grade = 1 | 2 | 3 | 4;
+/** 1 不会 2 模糊 3 会 4 太简单（4 只在学新词点「认识」的时候用，这里不打） */
+export type { Grade };
 
-/** 四选一里的一个。日文和中文都给的：问的时候只出日文，揭晓了才出中文 */
-export interface Opt { ja?: string; ruby?: string; zh?: string; right?: true }
+/**
+ * 四选一里的一个。日文和中文都给的：问的时候只出日文，揭晓了才出中文。
+ * full：ja 只给了假名（中国人看见汉字就猜中了），这是带汉字的写法，揭晓以后四个都换上，汉字上面一定标读音：好跟刚才的假名对上
+ */
+export interface Opt { ja?: string; ruby?: string; full?: { ja: string; ruby?: string }; zh?: string; right?: true }
 
 /**
  * 一道题。题面是 hear、text、zh 里有的那几样，都给就都出：
@@ -50,7 +54,7 @@ export interface RunProps {
   onGrade(q: Q, g: Grade): void;
   /** 做完了，再来一组：叫了以后换一份 qs（或者换 key）。没有的不出这个按钮 */
   onMore?(): void;
-  /** 这一组以外，今天还剩几个 */
+  /** 这一组以外，今天还剩几个。还有的，做完以后「再来一组」是绿的；没有了，「结束练习」是绿的 */
   left?: number;
   /** 汉字上面标读音（设置里的「显示假名」）。不写就标 */
   kana?: boolean;

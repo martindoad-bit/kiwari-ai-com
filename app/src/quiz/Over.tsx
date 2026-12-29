@@ -3,10 +3,10 @@ import { useState } from 'react';
 import { ChevronDown } from 'lucide-react';
 import { Btn, Ja, Pix, Zh } from '../ui';
 import { useSettle } from '../ui/settle';
-import type { Log } from './line';
+import { tally, type Log } from './line';
 import { Answer, cx, Foot } from './parts';
 import type { Sound } from './sound';
-import { words } from './words';
+import { quiz as words } from '../copy';
 
 function Item({ l, sound, kana }: { l: Log; sound: Sound; kana: boolean }) {
   const [open, set] = useState(false), p = l.q.right, k = `o${l.no}`;
@@ -18,13 +18,18 @@ function Item({ l, sound, kana }: { l: Log; sound: Sound; kana: boolean }) {
     </div>
   );
 }
+/** 还有剩的，绿的是「再来一组」；没有了，绿的是「结束练习」。两个键不换位置 */
 export function Over({ log, left, sound, kana, busy, onMore, onLeave }: { log: Log[]; left: number; sound: Sound; kana: boolean; /** 下一组还没来 */ busy: boolean; onMore?(): void; onLeave(): void }) {
-  const piles = [{ name: words.over.wrong, xs: log.filter((l) => l.g === 1) }, { name: words.over.shaky, xs: log.filter((l) => l.g === 2) }].filter((x) => x.xs.length), wrong = log.filter((l) => l.g === 1).length;
+  const all = tally(log), wrong = all.filter((l) => l.g === 1), shaky = all.filter((l) => l.g === 2), on = !!onMore && left > 0;
+  const piles = [{ name: words.over.wrong, xs: wrong }, { name: words.over.shaky, xs: shaky }].filter((x) => x.xs.length);
   return (
     <div className="qz-card qz-over" {...useSettle()}>
-      <header><Pix name="wen-done" size={96} /><h1><Zh>{log.length ? words.over.title(log.length - wrong, log.length) : words.over.none}</Zh></h1>{left ? <p>{words.over.left(left)}</p> : null}</header>
+      <header><Pix name="wen-done" size={96} /><h1><Zh>{all.length ? words.over.title(all.length - wrong.length, all.length) : words.over.none}</Zh></h1>{left ? <p>{words.over.left(left)}</p> : null}</header>
       {piles.map((x) => <section key={x.name}><h2>{x.name}</h2><div className="box">{x.xs.map((l) => <Item key={l.no} l={l} sound={sound} kana={kana} />)}</div></section>)}
-      <Foot on="over"><div className={onMore ? 'pair' : undefined}><Btn wide kind="primary" data-main onClick={onLeave}>{words.over.leave}</Btn>{onMore ? <Btn wide disabled={busy} onClick={onMore}>{words.over.more}</Btn> : null}</div></Foot>
+      <Foot on="over"><div className={onMore ? 'pair' : undefined}>
+        <Btn wide kind={on ? 'secondary' : 'primary'} data-main={!on || undefined} onClick={onLeave}>{words.over.leave}</Btn>
+        {onMore ? <Btn wide kind={on ? 'primary' : 'secondary'} data-main={on || undefined} disabled={busy} onClick={onMore}>{words.over.more}</Btn> : null}
+      </div></Foot>
     </div>
   );
 }

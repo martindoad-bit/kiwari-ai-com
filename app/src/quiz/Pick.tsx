@@ -3,8 +3,8 @@ import { useState } from 'react';
 import { Check, X } from 'lucide-react';
 import { Btn, Ja, Zh } from '../ui';
 import { useKeys } from '../ui/keys';
-import { After, Answer, Face, Foot, useCard, useCue, useFit, useResult, Verdict, type FormProps, type Told } from './parts';
-import { words } from './words';
+import { After, Answer, cx, Face, Foot, long, useCard, useCue, useFit, useResult, Verdict, type FormProps, type Told } from './parts';
+import { quiz as words } from '../copy';
 
 export function Pick(p: FormProps & { told: Told }) {
   const { q, sound, kana, nth, more, sealed, onNext } = p, opts = q.opts!, r = useResult(p), cue = useCue(q, sound, r.clock), { res } = r, [at, setAt] = useState<number | null>(null), fit = useFit(!!res);
@@ -20,10 +20,10 @@ export function Pick(p: FormProps & { told: Told }) {
       {res ? <Answer q={q} sound={sound} kana={kana} /> : <Face q={q} cue={cue} sound={sound} kana={kana} nth={nth} told={p.told} />}
       <Verdict ask={q.ask} res={res} unknown={at === -1} soon={more} />
       <div className="qz-opts" data-short={opts.every((o) => [...(o.ja ?? o.zh ?? '')].length <= 5) || undefined} role="group" aria-label={q.ask}>{opts.map((o, i) => {
-        const mark = !res ? undefined : o.right ? 'right' : i === at ? 'wrong' : 'rest';
+        const full = res ? o.full : undefined, ja = full ?? (o.ja ? { ja: o.ja, ruby: o.ruby } : null), mark = !res ? undefined : o.right ? 'right' : i === at ? 'wrong' : 'rest';
         return (
-          <button key={i} type="button" className="btn secondary qz-opt" data-mark={mark} disabled={!!res} onClick={() => choose(i)}>
-            <span>{o.ja ? <Ja p={{ ja: o.ja, ruby: o.ruby }} kana={kana} /> : null}{o.zh && (!o.ja || res) ? <span className={o.ja ? 'zh' : undefined}><Zh>{o.zh}</Zh></span> : null}</span>
+          <button key={i} type="button" className="btn secondary qz-opt" data-mark={mark} data-long={long(o.ja ?? o.zh ?? '') || undefined} disabled={!!res} onClick={() => choose(i)}>
+            <span>{ja ? <Ja p={ja} kana={kana || !!full} /> : null}{o.zh && (!ja || res) ? <span className={ja ? cx('zh', long(ja.ja) && 'far') : undefined}><Zh>{o.zh}</Zh></span> : null}</span>
             {mark === 'right' ? <Check size={22} aria-label={words.aria.right} /> : mark === 'wrong' ? <X size={22} aria-label={words.aria.wrong} /> : null}
           </button>
         );

@@ -15,7 +15,7 @@ import { Pick } from './Pick';
 import { Say } from './Say';
 import { useSound } from './sound';
 import { GROUP, type Grade, type Q, type RunProps } from './types';
-import { words } from './words';
+import { quiz as words } from '../copy';
 import './quiz.css';
 
 /** 不方便出声：这回打开 App 期间都算，关了就忘 */
