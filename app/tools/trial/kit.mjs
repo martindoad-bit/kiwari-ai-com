@@ -45,7 +45,7 @@ export async function serve(dir) {
 const CLAIMS = [
   { re: /难一点|简单点/, on: 'btn' }, { re: /试 ?\d+ ?个新句子/ },
   { re: /听懂了|说出来了|认识了|都答对|听懂的|没听懂的|没说出来的|不认识的|需要再练|练熟/, on: 'text' },
-  { re: /^答对了|^答错了|没答对|已加入复习/, on: 'text' }, { re: /已掌握/ }, { re: /复习完成|^今天 \d+ 句$/, on: 'text' }, { re: /^(昨天|前天|前几天|前一阵)/ },
+  { re: /^答对了|没答对|已加入复习/, on: 'text' }, { re: /已掌握/ }, { re: /复习完成|^今天要复习 /, on: 'text' }, { re: /^(昨天|前天|前几天|前一阵)/ },
 ];
 const claimIn = (l) => CLAIMS.some((c) => (c.on === 'btn' ? l.btn : c.on === 'text' ? !l.btn : true) && c.re.test(l.t));
 const cut = (s, n = 46) => { const a = [...s]; return a.length > n ? `${a.slice(0, n).join('')}…` : s; };

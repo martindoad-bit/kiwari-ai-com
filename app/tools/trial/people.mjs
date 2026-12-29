@@ -15,8 +15,8 @@ const drill = async (me, how, secs = 150) => {
   while (Date.now() < end && stuck < 14) {
     if (me.sees(/再来一组|结束练习/)) { await me.shot('练完'); return; }
     if (await me.quiz()) { stuck = 0; await me.wait(how === '乱' ? 0.4 : 3); await me.answer(how); await me.wait(2); continue; }
-    if (await me.tap(/^(下一句|继续|练完了)$/, { quiet: true }) || await me.tap(how === '乱' ? /^(说出来了|没说出来|听懂了|没听懂|认识|不认识)$/ : /^(说出来了|听懂了|认识)$/, { quiet: true })) { stuck = 0; await me.wait(1); continue; }
-    if (await me.tap('听听怎么说', { quiet: true })) { await me.wait(3); continue; }
+    if (await me.tap(/^(下一句|继续|练完了)$/, { quiet: true }) || await me.tap(how === '乱' ? /^(说出来了|说得不顺|没说出来|听懂了|没听懂|认识|不认识)/ : /^(说出来了|听懂了|认识)/, { quiet: true })) { stuck = 0; await me.wait(1); continue; }
+    if (await me.tap('听示范', { quiet: true })) { await me.wait(3); continue; }
     stuck++; await me.wait(1);
   }
   me.think(stuck >= 14 ? '不知道下一步按哪里' : '不想做了');
