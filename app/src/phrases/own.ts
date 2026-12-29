@@ -7,16 +7,17 @@
  */
 import { getClip, getUnit, getWords, LONGS, UNITS, unitOf } from '../content';
 import { dayNo } from '../engine/day';
+import { due } from '../memory';
 import type { MemBox } from '../store';
 import type { Learn, Note, Phrase, Unit, Word } from '../types';
 import { getVocab, type Vocab } from '../vocab/data';
 import type { Phrases, Saying } from './data';
-import { due } from './mem';
+import { CANT, TWIN } from './known';
 import { bare } from './text';
 import { cutBy, hole, meanings, spills, type Hole, type Told } from './wrong';
 
 /** 收来的一句，还没备题 */
-export interface Mine { id: string; /** 内容里在哪；只有他自己写的，是 null */ at: string | null; /** 没考过的，从哪天起该来 */ from: number; /** 按过「没听懂」、答错了，后来还没过：最近是哪天 */ miss?: number; /** 什么时候收的，排先后用 */ got: number; note?: Note }
+export interface Mine { id: string; /** 内容里在哪；只有他自己写的，是 null */ at: string | null; /** 没考过的，从哪天起该来 */ from: number; /** 按过「没听懂」、答错了，后来还没过：最近是哪天 */ miss?: number; /** 什么时候收的，排先后用 */ got: number; note?: Note; /** 是哪句话，去了标点。记录里写着的才有 */ ja?: string }
 /** 备好了题的一句 */
 export interface Heard extends Saying { id: string; /** 场合，考意思的时候给看 */ where?: string; /** 是哪件事，补空的时候给看：场合里常写着他要买几个、坐几点的，看了就不用听 */ about?: string; /** 错的意思，三个或两个；没有的不考意思 */ not: string[]; gap?: Hole }
 export interface Own { /** 备好了的 */ lines: Record<string, Heard>; /** 今天该来的，照先后 */ due: string[]; /** 该来，可是拼不出像样的选项，考不了的 */ cant: string[]; /** 没网，内容没取到 */ away: string[] }
@@ -27,25 +28,28 @@ const SAID = /(-say|\/r)\/\d+$/;
 /** 考听的几样。以前的记录没写考什么，按没听懂算 */
 const heard = (kind: string | undefined) => !kind || kind === 'hear' || kind === 'intent' || kind === 'number';
 
+const has = (box: MemBox, id: string) => Object.hasOwn(box.items, id);
 /** 他收来的有哪几句。点了「不再复习」的、只有中文的、词和说法，不在里面 */
-export function mineIn(learn: Pick<Learn, 'cards' | 'book'>): Mine[] {
-  const out = new Map<string, Mine>(), quiet = new Set<string>();
+export function mineIn(learn: Pick<Learn, 'cards' | 'book'>, box: MemBox): Mine[] {
+  const out = new Map<string, Mine>(), quiet = new Set<string>(), noted = new Map<string, string>();
   for (const n of learn.book) {
     if (n.kind !== 'line' || n.id.startsWith('z:')) continue;
-    const c = learn.cards[`n:${n.id}`], id = n.id.startsWith('l:') ? n.id : `n:${n.id}`; if (c?.off) { quiet.add(id); continue; }
-    out.set(id, { id, at: n.from.clip ? `${n.from.clip}/${n.from.line}` : null, from: Math.max(dayNo(n.at) + 1, c?.due ?? 0), got: n.at, note: n });
+    const c = learn.cards[`n:${n.id}`], id = n.id.startsWith('l:') ? n.id : `n:${n.id}`, at = n.from.clip ? `${n.from.clip}/${n.from.line}` : null; if (at) noted.set(at, id); if (c?.off) { quiet.add(id); continue; }
+    out.set(id, { id, at, from: Math.max(dayNo(n.at) + 1, c?.due ?? 0), got: n.at, note: n });
   }
   for (const [key, c] of Object.entries(learn.cards)) {
     if (c.off || (key[0] !== 'm' && key[0] !== 'q')) continue;
-    const own = key.slice(2), last = new Map<string, { miss?: number; won?: number }>();
+    const own = key.slice(2), ja = key[0] === 'm' && c.ja ? { ja: bare(c.ja) } : {}, last = new Map<string, { miss?: number; won?: number }>();
     for (const t of c.tried) {
       const at = t.at ?? (key[0] === 'm' ? own : t.v !== undefined ? `${own}/${t.v}` : c.src); if (!at || SAID.test(at)) continue;
       const x = last.get(at) ?? {}; last.set(at, x); if (!t.ok) { if (heard(t.kind)) { x.miss = t.day; delete x.won; } } else if (x.miss !== undefined && t.day > x.miss) x.won = t.day;
     }
-    // 后来换了一天又听懂了的，算过了
     for (const [at, { miss, won }] of last) {
-      const id = `l:${at}`, had = out.get(id); if (miss === undefined || won !== undefined || quiet.has(id)) continue;
-      out.set(id, had ? { ...had, from: Math.min(had.from, miss + 1), miss: Math.max(had.miss ?? 0, miss) } : { id, at, from: miss + 1, miss, got: miss * DAY });
+      // 他手动添加的就是这一句，记在那一条上，不另外多一句
+      const id = noted.get(at) ?? `l:${at}`, had = out.get(id); if (miss === undefined || quiet.has(id)) continue;
+      // 换了一天又听懂了。以前的复习里过的，算过了；新复习里考过的（答对了也会记回卡上），照记忆曲线接着来
+      if (won !== undefined) { if (!had && has(box, id)) out.set(id, { id, at, from: miss + 1, got: miss * DAY, ...ja }); continue; }
+      out.set(id, had ? { ...had, from: Math.min(had.from, miss + 1), miss: Math.max(had.miss ?? 0, miss) } : { id, at, from: miss + 1, miss, got: miss * DAY, ...ja });
     }
   }
   return [...out.values()];
@@ -55,15 +59,28 @@ export function mineIn(learn: Pick<Learn, 'cards' | 'book'>): Mine[] {
 export const FIRST = 10;
 /** 今天轮到哪几句。old 考过、到日子的，和考过以后又按了「没听懂」的，都来；fresh 没考过的，新收的在前，凑满 most 句为止 */
 export function turn(mine: readonly Mine[], box: MemBox, day: number): { old: Mine[]; fresh: Mine[]; most: number } {
-  const by = new Map(mine.map((x) => [x.id, x])), has = (id: string) => Object.hasOwn(box.items, id), old: Mine[] = [];
-  for (const x of mine) { const m = has(x.id) ? box.items[x.id] : undefined; if (m && !m.off && x.miss !== undefined && x.miss >= m.last && x.miss < day) old.push(x); }
+  const by = new Map(mine.map((x) => [x.id, x])), old: Mine[] = [];
+  for (const x of mine) { const m = has(box, x.id) ? box.items[x.id] : undefined; if (m && !m.off && x.miss !== undefined && x.miss >= m.last && x.miss < day) old.push(x); }
   for (const id of [...due(box, 'l:', day), ...due(box, 'n:', day)]) { const x = by.get(id); if (x && !old.includes(x)) old.push(x); }
-  const began = mine.filter((x) => has(x.id) && box.items[x.id].from === day).length;
-  return { old, fresh: mine.filter((x) => !has(x.id) && x.from <= day).sort((a, b) => b.got - a.got || (a.id < b.id ? -1 : 1)), most: Math.max(0, FIRST - began) };
+  const began = mine.filter((x) => has(box, x.id) && box.items[x.id].from === day).length;
+  return { old, fresh: mine.filter((x) => !has(box, x.id) && x.from <= day).sort((a, b) => b.got - a.got || (a.id < b.id ? -1 : 1)), most: Math.max(0, FIRST - began) };
 }
 
-/** 今天大概几句，不用取内容，给首页那一行用。考不了的也算在里面，千句里有一两句；开始复习以后照 getOwn 的 */
-export function ownCount(learn: Pick<Learn, 'cards' | 'book'>, box: MemBox, day: number): number { const t = turn(mineIn(learn), box, day); return t.old.length + Math.min(t.most, t.fresh.length); }
+/** 备过题的：考不考得了、是哪句话。他手动添加的、改过中文的，表里没有，备过一回就知道了 */
+const met = new Map<string, { cant: boolean; ja: string }>(), nameOf = (x: Mine) => `${x.id}|${x.note?.zh ?? ''}|${x.note?.from.ja || x.note?.ja || ''}`;
+/** 是哪句话。对得上一问的、在这台手机上还没备过的，不取内容说不上来，是空的 */
+const jaOf = (x: Mine) => met.get(nameOf(x))?.ja || bare(x.note?.from.ja || x.note?.ja || x.ja || '');
+/** 收了两处一字不差的，考过一处，就照那一处的日子来，另一处不再当新的 */
+const held = (mine: readonly Mine[], old: readonly Mine[], box: MemBox) => new Set(mine.flatMap((x) => { const ja = has(box, x.id) && !old.includes(x) ? jaOf(x) : ''; return ja ? [ja] : []; }));
+/** 不取内容，知道这一句今天不会来的：考不了；200 句里那句已经在学了（那边答错了记回卡上的，也在这儿挡掉）；前面已经有一字不差的一句 */
+function idle(x: Mine, box: MemBox, seen: Set<string>): boolean {
+  const was = met.get(nameOf(x)), n = x.note, own = x.id.startsWith('n:'), twin = x.at ? TWIN.get(x.at) : undefined; if (was ? was.cant : own ? !(n?.zh || n?.from.zh) : CANT.has(x.at ?? '')) return true;
+  if (twin && has(box, twin)) return true; const ja = jaOf(x); if (!ja) return false; if (seen.has(ja)) return true; seen.add(ja); return false;
+}
+/** 今天几句，不用取内容，给首页那一行用。跟 getOwn 给的 due 一样多 */
+export function ownCount(learn: Pick<Learn, 'cards' | 'book'>, box: MemBox, day: number): number {
+  const mine = mineIn(learn, box), { old, fresh, most } = turn(mine, box, day), seen = held(mine, old, box), n = (xs: Mine[]) => xs.filter((x) => !idle(x, box, seen)).length, was = n(old); return was + Math.min(most, n(fresh));
+}
 
 /* ---------- 备题 ---------- */
 const list = <T>(x: T | T[] | undefined): T[] => (x === undefined ? [] : Array.isArray(x) ? x : [x]);
@@ -111,18 +128,18 @@ function worn(x: Mine, f: Found | null): Found | null {
 }
 /** 他自己收来的，今天该来的几句，题都备好。取内容要等一下；没网的进 away */
 export async function getOwn(learn: Pick<Learn, 'cards' | 'book'>, box: MemBox, day: number, all: Phrases, read: Read = net): Promise<Own> {
-  const { old, fresh, most } = turn(mineIn(learn), box, day), out: Own = { lines: {}, due: [], cant: [], away: [] }; if (!old.length && !(fresh.length && most)) return out;
+  const mine = mineIn(learn, box), { old, fresh, most } = turn(mine, box, day), out: Own = { lines: {}, due: [], cant: [], away: [] }; if (!old.length && !(fresh.length && most)) return out;
   let words: Record<string, Word>, vocab: Vocab;
   try { [words, vocab] = await Promise.all([read.words(), read.vocab()]); } catch { return { ...out, away: [...old, ...fresh.slice(0, most)].map((x) => x.id) }; }
   // 一字不差的是同一句，只来一回；200 句里对方说的那句已经在学了，也不重来
-  const seen = new Set(Object.values(all.lines).flatMap((l) => (l.side === 'them' && Object.hasOwn(box.items, l.id) ? [bare(l.ja)] : [])));
+  const seen = held(mine, old, box); for (const l of Object.values(all.lines)) if (l.side === 'them' && has(box, l.id)) seen.add(bare(l.ja));
   const one = async (x: Mine): Promise<Heard | 'cant' | 'away'> => {
     let f: Found | null = null; try { f = x.at ? await find(x.at, read) : null; } catch { return 'away'; }
     const g = worn(x, f); return (g && ready(x.id, g, all, words, vocab, `${x.id}/${box.items[x.id]?.n ?? 0}`)) || 'cant';
   };
   const take = async (xs: Mine[], room: number) => {
     const got = await Promise.all(xs.map(one)); let n = 0;
-    got.forEach((h, i) => { if (h === 'cant' || h === 'away') { out[h].push(xs[i].id); return; } const key = bare(h.ja); if (n >= room || seen.has(key)) return; seen.add(key); out.lines[h.id] = h; out.due.push(h.id); n++; });
+    got.forEach((h, i) => { if (h !== 'away') met.set(nameOf(xs[i]), { cant: h === 'cant', ja: h === 'cant' ? '' : bare(h.ja) }); if (h === 'cant' || h === 'away') { out[h].push(xs[i].id); return; } const key = bare(h.ja); if (n >= room || seen.has(key)) return; seen.add(key); out.lines[h.id] = h; out.due.push(h.id); n++; });
     return n;
   };
   await take(old, Infinity);

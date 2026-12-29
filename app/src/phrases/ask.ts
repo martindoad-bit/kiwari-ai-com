@@ -17,7 +17,7 @@ import { punch, shuffle } from './text';
 import { tidy } from './wrong';
 
 export interface AskOpts { /** 不方便出声：说出来的，换成拼句 */ quiet?: boolean }
-/** 一种问法，提示给到哪。more：补空的选项标读音；拼句不混别的块 */
+/** 一种问法，提示给到哪。more：补空的选项标读音（不标的，揭晓以后才标）；拼句不混别的块 */
 interface Rung { k: How; more?: true }
 const STEPS: Record<'them' | 'me' | 'own', { up: Rung[]; top: Rung[]; /** 头一天就问过几级 */ day: number }> = {
   them: { up: [{ k: 'mean' }, { k: 'gap', more: true }, { k: 'gap' }, { k: 'back' }], top: [{ k: 'mean' }, { k: 'gap' }, { k: 'back' }], day: 2 },
@@ -60,7 +60,7 @@ const can = (l: Line | Heard, k: How) => (k === 'back' ? isLine(l) && !!l.back :
 function make(l: Line | Heard, { k, more }: Rung, all: All, seed: string): Q {
   const id = l.id, s = `${seed}/${id}/${k}`, where = l.where ? { where: l.where } : {}, right = plain(l), q = (x: Ask): Q => ({ id, k, ask: sentences.ask[k], ...x }), pick = (opts: Opt[]) => shuffle(opts, s);
   if (k === 'mean') return q({ form: 'pick', hear: right, ...where, opts: pick([{ zh: tidyOf(l), right: true }, ...l.not.map((zh) => ({ zh }))]), right });
-  if (k === 'gap') { const g = l.gap!, at = l.ja.indexOf(g.ja), text = punch(right, at, at + g.ja.length); const about = isLine(l) ? l.where : l.about; return q({ form: 'pick', hear: right, text, ...(about ? { where: about } : {}), opts: pick(g.opts.map((ja, i): Opt => ({ ja, ...(more && g.ruby[i] !== ja ? { ruby: g.ruby[i] } : {}), ...(i ? {} : { right: true }) }))), right }); }
+  if (k === 'gap') { const g = l.gap!, at = l.ja.indexOf(g.ja), text = punch(right, at, at + g.ja.length); const about = isLine(l) ? l.where : l.about; return q({ form: 'pick', hear: right, text, ...(about ? { where: about } : {}), opts: pick(g.opts.map((ja, i): Opt => ({ ja, ...(g.ruby[i] === ja ? {} : more ? { ruby: g.ruby[i] } : { full: { ja, ruby: g.ruby[i] } }), ...(i ? {} : { right: true }) }))), right }); }
   const line = l as Line;
   if (k === 'back') return q({ form: 'pick', hear: right, ...where, opts: pick([{ ...opt(line.back!.ok), right: true }, ...line.back!.ng.map(opt)]), right: plain(line.back!.ok), ex: right });
   if (k === 'pick') return q({ form: 'pick', zh: l.zh, ...where, opts: pick([{ ...opt(l), right: true }, ...others(line, all, s).map(opt)]), right });

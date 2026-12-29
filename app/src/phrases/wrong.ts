@@ -42,13 +42,17 @@ function odd(a: Told, b: Told): number {
 }
 /** 给人选的时候，开头结尾的省略号、「（叫店员）」这种说明都不要：一眼就认得出是哪一句 */
 export const tidy = (zh: string) => { const s = zh.replace(/[（(][^（）()]{1,8}[）)]/g, '').replace(/^[…—\s]+/, '').replace(/^(.+?)…+$/, '$1').trim(); return s || zh; };
+/** 照先后挑三个，两两都行的；挑不满两个，换个打头的再挑：凑不凑得出，不看这一回怎么洗的。两个都凑不出是空的 */
+function three<T>(xs: readonly T[], ok: (a: T, b: T) => boolean): T[] {
+  for (let i = 0; i < xs.length - 1; i++) { const out = [xs[i]]; for (let j = i + 1; j < xs.length && out.length < 3; j++) if (out.every((o) => ok(o, xs[j]))) out.push(xs[j]); if (out.length > 1) return out; }
+  return [];
+}
 /** 错的意思，三个；凑不齐给两个；两个都没有，是空的。pool 同一件事里的；more 不够的时候再从这里补 */
 export function meanings(t: Told, pool: readonly Told[], seed: string, more: readonly Told[] = []): string[] {
   const len = size(t), r = dice(seed), seen = new Set<string>(), s = sense(t); if (!(s.core.size + s.kinds.size)) return [];
   const fits = (from: readonly Told[]) => from.filter((c) => { const n = size(c), key = sense(c).key; if (!n || seen.has(key) || asks(c.zh) !== asks(t.zh) || (Math.abs(n - len) > 3 && (n > len * 1.6 || n < len * 0.6)) || !far(t, c)) return false; seen.add(key); return true; })
     .map((c) => ({ c, s: odd(t, c) + r() * 0.35 })).sort((a, b) => a.s - b.s);
-  const out: Told[] = []; for (const from of [pool, more]) if (out.length < 3) for (const { c } of fits(from)) { if (out.length === 3) break; if (out.every((o) => far(o, c))) out.push(c); }
-  return out.length < 2 ? [] : out.map((c) => tidy(c.zh));
+  const mine = fits(pool), out = three(mine, (x, y) => far(x.c, y.c)); return (out.length > 2 ? out : three([...mine, ...fits(more)], (x, y) => far(x.c, y.c))).map((x) => tidy(x.c.zh));
 }
 /** 场合有没有把意思说出来：「你烧到 38 度」，问的正好是「我发烧了」。说出来了，就不给看 */
 export function spills(where: string, zh: string, not: readonly string[]): boolean {
@@ -108,8 +112,7 @@ export function hole(t: Told, words: Readonly<Record<string, Word>>, vocab: Voca
       got.push({ e: x, swap, s: like + (swap ? 1 : kin ? 0.4 : 0) + (near.has(x.id) ? 0.15 : 0) + r() * 0.15 });
     }
     got.sort((x, y) => y.s - x.s);
-    const out: typeof got = []; for (const g of got) { if (out.length === 3) break; if (out.every((o) => apart(o.e.beats, g.e.beats) >= HEAR && !o.e.id.includes(g.e.id) && !g.e.id.includes(o.e.id))) out.push(g); }
-    if (out.length < 2) continue;
+    const out = three(got, (o, g) => apart(o.e.beats, g.e.beats) >= HEAR && !o.e.id.includes(g.e.id) && !g.e.id.includes(o.e.id)); if (!out.length) continue;
     // 挖最说明问题的那个：换着填都通的，再是有汉字、片假名的；四个比三个好；错的越像越好
     const sure = out.every((o) => o.swap), s = (sure ? 2 : 0) + (plain ? 0 : 1) + (out.length === 3 ? 0.6 : 0) + out.reduce((n, o) => n + o.s, 0) / out.length;
     if (!best || s > best.s) best = { s, h: { ...(sure ? { sure } : {}), ja: id, opts: [id, ...out.map((o) => o.e.id)], ruby: [rubyOf(id, read), ...out.map((o) => rubyOf(o.e.id, o.e.read))] } };

@@ -10,5 +10,5 @@
 export { getLines, type Group, type Line, type Phrases, type Saying } from './data';
 export { again, ask, learn, type AskOpts } from './ask';
 export { getOwn, ownCount, type Own } from './own';
-export { dues, news, shelves, type All, type Shelf, type State, type Tally } from './plan';
+export { dues, learned, news, shelves, type All, type Shelf, type State, type Tally } from './plan';
 export { BLANK, type How, type Opt, type Q } from './q';
