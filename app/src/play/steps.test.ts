@@ -26,7 +26,6 @@ describe('一句放完以后', () => {
   it('跟读：只在你的话后面空着，店员的敬语不用跟，光应一声的也不用', () => expect(walk(ctx({ mode: 'echo' }))).toBe('0 1 ~ 2 3 end'));
   it('跟读一段你没开口的（广播、问法）：每句后面都空着', () => expect(walk(ctx({ mode: 'echo' }, { lines: lines.filter((l) => !l.isMe) }))).toBe('0 ~ 1 ~ end'));
   it('整段里你只应了一声的：那一声也算', () => { const c = ctx({ mode: 'role' }, { lines: [lines[0], lines[3]] }); expect(walk(c)).toBe('0 ?1 1 end'); expect(isEcho({ ...c, play: { ...c.play, mode: 'echo' } }, 1)).toBe(true); });
-  it('连着放：一句两遍，中间空一句', () => { const c = ctx({}, { twice: true }); expect(walk(c)).toBe('0 0x2 1 1x2 2 2x2 3 3x2 end'); expect(after(c, { line: 0, round: 1 })).toMatchObject({ do: 'hush', secs: 2 }); });
   it('慢：每句后面多停半句；跟读空几秒跟句子长短走', () => {
     expect([after(ctx({}, { slow: true }), { line: 0, round: 1 }), after(ctx(), { line: 0, round: 1 }), after(ctx({ mode: 'echo' }), { line: 1, round: 1 })].map((a) => a.do === 'hush' && a.secs)).toEqual([1, 0.4, 0.8 + 2 * 1.3]);
   });
@@ -42,6 +41,6 @@ describe('记录里的开关', () => {
 });
 it('中间不停的才放整段录音', () => {
   const t = { track: { path: 'a', starts: [0] } };
-  expect([straight(ctx(), t), straight(ctx({ loop: true }), t), straight(ctx({ stop: true }), t), straight(ctx({}, { slow: true }), t), straight(ctx({}, { twice: true }), t), straight(ctx(), { track: null })]).toEqual([true, true, false, false, false, false]);
+  expect([straight(ctx(), t), straight(ctx({ loop: true }), t), straight(ctx({ stop: true }), t), straight(ctx({}, { slow: true }), t), straight(ctx(), { track: null })]).toEqual([true, true, false, false, false]);
 });
 it('段和段之间，够看一眼场合', () => expect([restOf(''), restOf('一'.repeat(24)), restOf('一'.repeat(99))]).toEqual([2, 2.8, 3.5]));

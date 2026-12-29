@@ -5,6 +5,8 @@ import { FakeAudio } from '../audio/engine.fixture';
 import type { Step } from '../grade';
 import type { Mode } from './steps';
 
+/** 一条里要开好几个 App，每开一个都重新装一遍程序：机器忙的时候五秒不够。超时的那条还会在后面接着跑，把下一条也弄红，所以每回红几条不一样 */
+vi.setConfig({ testTimeout: 60_000 });
 const box = new Map<string, string>(), store = { getItem: (k: string) => box.get(k) ?? null, setItem: (k: string, v: string) => { box.set(k, v); }, removeItem: (k: string) => { box.delete(k); } };
 beforeEach(() => {
   FakeAudio.all = []; vi.resetModules(); box.clear();
@@ -36,7 +38,6 @@ const LEAVE: Record<string, (a: App) => Promise<void> | void> = {
   没听懂放完停着: (a) => { a.deck.playFrom(2); a.deck.lost(); audio().open(); const c = a.deck.view.clip!; audio().currentTime = c.track!.starts[3] + .1; audio().run(0); expect(a.deck.view.playing).toBe(false); },
   六秒里: (a) => { location.hash = '#/play'; a.deck.playFrom(4); over(); expect(a.deck.view.phase).toBe('rest'); },
   '刚拖到最后一句，录音还没读到': (a) => { mode(a, 'role'); a.deck.playFrom(2); over(); over(); mode(a, 'listen'); a.deck.playFrom(4); expect(audio().readyState).toBe(0); },
-  '复习的只听，放到第二句': async (a) => { a.playHands(['m:1.1-01/2', 'm:1.1-01/4']); await settle(); a.deck.playFrom(1); expect(a.deck.view.line).toBe(1); },
   试听一句: (a) => { a.deck.pause(); void a.one.playOne(a.deck.view.clip!.lines[2].recording, { key: 'x' }); },
 };
 it.each(Object.keys(LEAVE))('%s，换一件没听过的事：从头放', async (k) => {
@@ -370,6 +371,8 @@ const oldUser = async ({ ran = [] as string[], queue = true, k = '1.1', level = 
   if (queue) box.set('kiwari.queue', JSON.stringify({ src: k[0] === 's' ? { by: 'mix', scene: 1, level } : { by: 'unit', unit: k, level }, id: '1.L1', line: 9, t, dial: level }));
   vi.resetModules(); FakeAudio.all = []; a = await load(); await settle(); return a;
 };
+/** 换成旧版存下的这一份「正在放什么」，再打开。先收摊：不然还没写的那一下过一会儿会盖掉它 */
+const openWith = async (saved: object) => { for (const x of apps.splice(0)) { x.deck.clear(); x.store.flush(); } box.set('kiwari.queue', JSON.stringify(saved)); vi.resetModules(); FakeAudio.all = []; const b = await load(); await settle(); return b; };
 /** 关掉再打开 */
 const reopen = async (a: App) => { dispatchEvent(new Event('pagehide')); a.store.flush(); apps.splice(0); vi.resetModules(); FakeAudio.all = []; const b = await load(); await settle(); return b; };
 /** 首页那张卡片上点一下；浏览器会给地址补上 # */
@@ -379,20 +382,25 @@ const spot = (a: App) => [now(a), a.deck.view.line, a.deck.view.playing];
 const end = async (a: App) => { hear(a); await settle(); };
 
 it('停在长对话中间升上来：首页点「继续听」，还是那段那句；开关照老的猜，不动；没存住「正在放什么」的、随机播放的也一样', async () => {
-  const { stepClips } = await list(), three = stepClips('1.1', 3), { resumeOf } = await import('./resume');
+  const { stepClips } = await list(), three = stepClips('1.1', 3);
   for (const o of [{}, { queue: false }, { ran: three }, { ran: three.slice(0, 2), queue: false }, { k: 's1' }, { k: 's1', queue: false }]) {
-    const a = await oldUser(o); expect([a.deck.view.dial, a.stepOf(a.store.getLearn().prefs)]).toEqual(['queue' in o ? null : 3, 3]); if (o.k !== 's1') expect(resumeOf(a.store.getLearn(), a.deck.view)?.clip).toBe('1.L1');
+    const a = await oldUser(o); expect([a.deck.view.dial, a.stepOf(a.store.getLearn().prefs)]).toEqual(['queue' in o ? null : 3, 3]);
     await card(a); expect([...spot(a), step(a), location.hash], JSON.stringify(o)).toEqual(['1.L1', 9, true, 3, '#/play']);
   }
 });
 it('旧版三堆各停在一段中间，升上来：打开就是那段那句，点「继续听」也是；哪一档的都接得上', async () => {
-  const { pileOf } = await list(), { gradeOf } = await grades(), seen = new Set<number>();
-  for (const level of ['easy', 'hard', 'long'] as const) for (const clip of pileOf('1.1', level).filter((x, i, xs) => xs.findIndex((y) => gradeOf(y) === gradeOf(x)) === i)) {
+  // V18 里 1.1 的三堆，一堆里每一档拿一段
+  const piles = { easy: ['1.1-01', '1.1-24', '1.1-02'], hard: ['1.1-09', '1.1-10', '1.1-42'], long: ['1.L1', '1.L2'] }, { gradeOf } = await grades(), seen = new Set<number>();
+  for (const level of ['easy', 'hard', 'long'] as const) for (const clip of piles[level]) {
     let a = await fresh(); const t = Date.now(), at = { clip, line: 2, at: t }; a.store.setPrefs({ level }); a.store.update((l) => ({ ...l, stays: { [level === 'easy' ? '1.1' : '1.1+']: at }, clips: { [clip]: { heard: 0, at: 0, stop: 2, stopAt: t } }, recent: [{ scene: 1, unit: '1.1' }] })); a.store.flush(); for (const x of apps.splice(0)) x.deck.clear();
     box.set('kiwari.queue', JSON.stringify({ src: { by: 'unit', unit: '1.1', level }, id: clip, line: 2, t, dial: level })); vi.resetModules(); FakeAudio.all = []; a = await load(); await settle(); expect([now(a), a.deck.view.line], `${level} ${clip}`).toEqual([clip, 2]);
     await card(a); expect(spot(a), `${level} ${clip}`).toEqual([clip, 2, true]); seen.add(gradeOf(clip));
   }
   expect([...seen].sort()).toEqual([1, 2, 3, 4, 5]);
+});
+it('旧版停在复习的「连着放」上：那一批没有了，当没在放，不报错；点「继续听」接那件事停的地方。从那里点出去听的一段，照旧还在，只是没有「返回」', async () => {
+  await oldUser(); const old = { src: { by: 'made' }, id: 'hands/m%3A1.1-01%2F2', line: 0, t: Date.now() }; let a = await openWith(old); expect([now(a), a.deck.view.bad, a.deck.view.clip]).toEqual([undefined, null, null]); await card(a); expect(spot(a)).toEqual(['1.L1', 9, true]);
+  a = await openWith({ src: { by: 'unit', unit: '1.1', level: 1 }, id: '1.1-01', line: 1, t: Date.now(), before: old }); expect([now(a), a.deck.view.line, a.deck.view.before]).toEqual(['1.1-01', 1, null]);
 });
 it('接上的那段放完：接拨着的那一档里没听过的；这一档都听过了，这件事就算放完，不把听过的从头再放。锁着屏的接下一件', async () => {
   const { stepClips, unitAt } = await list(), three = stepClips('1.1', 3), then = stepClips('1.2', 3)[0];

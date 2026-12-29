@@ -51,8 +51,5 @@ export function playClip(id: string, line?: number) {
   if (location.hash.startsWith('#/play')) { deck.open(src, [id], 0, { line, aside: true }); return; }
   start(src, unit, [], { clip: id, line, peek: true });
 }
-/** 复习的「连着放」：一句放两遍，第一遍没字，第二遍出字。keys 是复习里的键（n:…、q:…、m:…），对话不放进来 */
-export function playHands(keys: string[]) {
-  const xs = keys.filter((k) => k[0] !== 'c'); if (!xs.length) return;
-  deck.open({ by: 'made' }, [`hands/${xs.map(encodeURIComponent).join(',')}`], 0, { line: 0 }); go('/play');
-}
+/** 复习的「连着放」拆了。【main.tsx 第 11、20 行不拿它了就删】 */
+export const playHands = undefined;

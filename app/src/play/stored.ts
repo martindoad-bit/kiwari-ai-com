@@ -3,7 +3,6 @@
  * 直接看缓存仓库里有哪些网址。整段录音的文件名就是段落编号，不用先把内容读出来，一千多段也很快。
  */
 import type { Clip } from '../types';
-import { isMade } from './list';
 
 /** 仓库里有的网址。一会儿就过期：可能正在存 */
 let seen: { at: number; urls: Set<string> } | null = null;
@@ -19,7 +18,7 @@ export async function nextStored(ids: string[], at: number, track: boolean, load
   for (const u of have) { const a = /\/audio\/full\/.*\/([^/]+)\.mp3$/.exec(u); if (a) names.add(a[1]); const c = /\/content\/([^/]+)\.json$/.exec(u); if (c) units.add(c[1]); }
   const file = (f: string) => have.has(new URL(`./audio/${f}`, document.baseURI).pathname);
   for (let k = 0; k < ids.length - 1; k++) {
-    const i = (at + k) % ids.length, id = ids[i]; if (isMade(id)) continue;
+    const i = (at + k) % ids.length, id = ids[i];
     // 内容没留着的读不出来；有整段录音的怎么放都行（deck 里会从整段里一句一句地取），没有的看每一句
     if (!units.has(id.includes('.L') ? 'long' : id.split('-')[0]) || (track && !names.has(id))) continue;
     const c = await load(id).catch(() => null); if (!c) continue;

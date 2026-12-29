@@ -17,8 +17,8 @@ export const PLAIN = wayOf({ mode: 'listen', stop: false, loop: false });
 /** 放完一段接着放下一段。换你说走完一段停下；每句都停的，段尾也停 */
 export const goesOn = (p: Play) => p.mode !== 'role' && !p.stop;
 
-/** 句子之间本来的停顿（秒）；「连着放」里两句之间的 */
-const BREATH = 0.4, REST = 1;
+/** 句子之间本来的停顿（秒） */
+const BREATH = 0.4;
 /** 段和段之间：够把场合看一眼。一秒看十来个字 */
 export const restOf = (scene: string) => Math.min(3.5, Math.max(2, 0.8 + scene.length / 12));
 /** 跟着说一遍要空几秒：先反应一下，再照着说。secs 是这句放了多久（算上速度） */
@@ -43,8 +43,6 @@ export interface Ctx {
   len(i: number): number;
   /** 拨在「慢」上 */
   slow?: boolean;
-  /** 复习的「连着放」：一句两遍，第一遍没字，空一句，第二遍出字 */
-  twice?: boolean;
 }
 /** 你要开口的那几句。光应一声「はい」的不算，不然停个没完；整段里你只会应声的，那就都算 */
 export const yours = (lines: Ctx['lines'], i: number) => !!lines[i]?.isMe && (!tiny(lines[i].ja) || lines.every((l) => !l.isMe || tiny(l.ja)));
@@ -58,9 +56,8 @@ export const enter = (c: Ctx, i: number): Act => (isTurn(c, i) ? { do: 'wait', a
 /** 第 i 句过去了，去下一句 */
 export const follow = (c: Ctx, i: number): Act => (i + 1 < c.lines.length ? enter(c, i + 1) : { do: 'end' });
 /** 第 cur.line 句放完一遍以后 */
-export function after(c: Ctx, { line, round, echo }: Cur): Act {
+export function after(c: Ctx, { line, echo }: Cur): Act {
   const then = follow(c, line), secs = c.len(line);
-  if (c.twice) return round < 2 ? { do: 'hush', secs: Math.max(REST, secs), as: 'gap', line, then: { do: 'line', line, round: 2 } } : { do: 'hush', secs: REST, as: 'gap', line, then };
   // 示范后面的那几秒只有「换你说」有：半路换成「听」就不空了
   if (isEcho(c, line) || (echo && isTurn(c, line))) return { do: 'hush', secs: roomOf(secs), as: 'echo', line, then };
   if (then.do === 'end') return then;
@@ -68,4 +65,4 @@ export function after(c: Ctx, { line, round, echo }: Cur): Act {
   return { do: 'hush', secs: c.slow ? airOf(secs) : BREATH, as: 'gap', line, then };
 }
 /** 从头放到尾，中间一句都不用停：直接放整段录音，句子之间是原来的停顿 */
-export const straight = (c: Pick<Ctx, 'play' | 'slow' | 'twice'>, clip: Pick<Clip, 'track'>) => !!clip.track && c.play.mode === 'listen' && !c.play.stop && !c.slow && !c.twice;
+export const straight = (c: Pick<Ctx, 'play' | 'slow'>, clip: Pick<Clip, 'track'>) => !!clip.track && c.play.mode === 'listen' && !c.play.stop && !c.slow;
