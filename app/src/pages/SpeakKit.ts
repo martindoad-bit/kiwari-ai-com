@@ -11,6 +11,7 @@ import { beats } from '../steps/reply-steps';
 import { spread } from '../steps/walk';
 import type { Unit } from '../types';
 import { readingOf, rubyParts } from '../ui/text';
+import eg from './SpeakEg.json';
 
 /* ---------- 听后回答 ---------- */
 /** 一轮里的一句。who：对方是谁 */
@@ -32,6 +33,12 @@ export function speakerOf(unit: Pick<Unit, 'clips'>, x: Pick<Reply, 'from' | 'at
   const f = fromOf(x.from), clip = (id: string | undefined) => unit.clips.find((c) => c.id === id); if ('clip' in f) return clip(f.clip)?.lines[f.line]?.speaker;
   const xs = new Set(clip(x.at)?.lines.flatMap((l) => (l.isMe ? [] : [l.speaker]))); return xs.size === 1 ? [...xs][0] : undefined;
 }
+/**
+ * 拨难度时，每一档给他看、给他听的一句：对方会说多长。从「听后回答」的表里挑的真题，不用难度的 EG：那五句照听的挑，口语的档两头合着算，对方那句常常短得多。
+ * 照那一档的平均样子挑（2026-12 量过 1919 组）：对方那句的中位数，五档是 12、15、21、36、46 拍，他答的是 7、12、16、16、18 拍；挑的五句是 11、15、22、38、48，答 7、12、17、15、17。
+ * 另外要不写场合也看得懂。换句子改 SpeakEg.json（at 是哪件事的哪一句），测试会查它在不在表里、是不是在那一档的中间一半
+ */
+export const LIKE = Object.fromEntries(eg.map(({ step, ...x }) => [step, x])) as Record<Step, Saying & { at: string }>;
 /** 场合先摆出来，他看完了对方才开口：给几秒。一秒看十来个字，最多两秒多，等久了像坏了 */
 export const lookSecs = (scene: string): number => Math.min(2.4, 0.5 + scene.length / 14);
 

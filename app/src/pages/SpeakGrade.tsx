@@ -2,12 +2,13 @@
 import { useState } from 'react';
 import { Volume2 } from 'lucide-react';
 import { common, grade, review, speak } from '../copy';
-import { EG, shift, STEPS, type Step } from '../grade';
+import { shift, STEPS, type Step } from '../grade';
 import { cx } from '../steps/practice';
 import { stepFor } from '../steps/reply';
 import { getLearn, setPrefs, useLearn } from '../store';
 import { Btn, Ja, Seg, Zh } from '../ui';
 import { useSettle } from '../ui/settle';
+import { LIKE } from './SpeakKit';
 import { useVoice } from './SpeakTurn';
 
 /** 口语拨到几档。只从这里改。undefined 是回到没定过：照听的 */
@@ -15,7 +16,7 @@ const dial = (sayGrade: Step | undefined) => setPrefs({ sayGrade });
 
 /** 拨难度。下面一直写着这一档对方会怎么说：一句真的这么难的话，点了能听 */
 export function GradeDial() {
-  const learn = useLearn(), step = stepFor(learn), eg = EG[step], { ear } = useVoice(), key = `eg/${step}`, on = ear.on(key);
+  const learn = useLearn(), step = stepFor(learn), eg = LIKE[step], { ear } = useVoice(), key = `eg/${step}`, on = ear.on(key);
   return (
     <div className="sk-dial">
       <div className="sk-pick"><span aria-hidden="true"><Zh>{grade.title.say}</Zh></span><Seg label={grade.title.say} value={step} onPick={(to: Step) => { ear.stop(); dial(to); }} options={STEPS.map((v) => ({ v, label: grade.name(v), name: v }))} /></div>

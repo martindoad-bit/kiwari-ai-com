@@ -5,12 +5,13 @@ import { describe, expect, it } from 'vitest';
 import type { Saying, Topic } from '../course';
 import { STEPS } from '../grade';
 import { resolve, rowsOf } from '../steps/reply';
+import { beats } from '../steps/reply-steps';
 import { TABLE } from '../steps/reply-table';
 import type { Unit } from '../types';
 import { plainOf } from '../ui/text';
 import { V } from '../version';
 import { fixHalf, roundLeft } from './SpeakHalf';
-import { byPlace, clock, cutAt, dayOf, fromOf, lastTopic, lookSecs, mineOf, nextTopic, putIn, secsOf, speakerOf, spoke, swapIn, wholeOf } from './SpeakKit';
+import { byPlace, clock, cutAt, dayOf, fromOf, lastTopic, LIKE, lookSecs, mineOf, nextTopic, putIn, secsOf, speakerOf, spoke, swapIn, wholeOf } from './SpeakKit';
 
 const read = <T,>(f: string): T => JSON.parse(readFileSync(new URL(`../../site/content/${f}`, import.meta.url), 'utf8')) as T, TODAY = 20815;
 const say = (ja: string, recording?: string): Saying => ({ ja, zh: ja, kana: ja, ...(recording ? { recording } : {}) });
@@ -28,6 +29,14 @@ describe('听后回答', () => {
     let all = 0, known = 0;
     for (const id of Object.keys(TABLE)) for (const s of STEPS) for (const r of rowsOf(id, s)) { const x = resolve(unit(id), r, 0, s)!, f = fromOf(x.from), who = speakerOf(unit(id), x); all++; known += Number(!!who); expect('ask' in f ? unit(id).asks.some((a) => a.id === f.ask && a.variants[f.v]) : !unit(id).clips.find((c) => c.id === f.clip)!.lines[f.line].isMe, x.from).toBe(true); if (who) expect(unit(id).clips.some((c) => c.lines.some((l) => l.isMe && l.speaker === who)), `${x.from} ${who}`).toBe(false); }
     expect(known / all).toBeGreaterThan(0.9);
+  });
+  it('每档一句例子：是表里那一档的真题，字和录音跟内容一样；对方那句、他答的，长短都在那一档的中间一半', () => {
+    const mid = (n: number, xs: number[]) => { const ys = [...xs].sort((a, b) => a - b), at = (p: number) => ys[Math.floor(ys.length * p)]; return n >= at(0.25) && n <= at(0.75); };
+    for (const s of STEPS) {
+      const all = Object.keys(TABLE).flatMap((id) => rowsOf(id, s).flatMap((r) => r.from.map((_, i) => resolve(unit(id), r, i, s)!))), { at, ...p } = LIKE[s], x = all.find((y) => y.from === at)!;
+      expect(x, `${s} 档 ${at}`).toBeTruthy(); expect(x.them).toMatchObject(p); expect(p.recording).toMatch(/^items\/.+\.mp3$/);
+      expect(mid(beats(p.kana), all.map((y) => beats(y.them.kana))), `${s} 档 对方`).toBe(true); expect(mid(beats(x.p.kana), all.map((y) => beats(y.p.kana))), `${s} 档 他答的`).toBe(true);
+    }
   });
   it('一轮的先后：同一个地方的挨着，里头同一件事的挨着；先出来的地方还在前；一句不多一句不少；同一问的隔开', () => {
     const x = (unit: string, key: string) => ({ unit, key }), xs = [x('2.1', 'm:2.1-Q1/r/0'), x('1.1', 'm:1.1-Q1/r/0'), x('3.1', 'm:3.1-01/2'), x('2.2', 'm:2.2-Q1/r/0'), x('1.1', 'm:1.1-Q1/r/1'), x('2.1', 'm:2.1-02/1'), x('1.1', 'm:1.1-Q2/r/0')], ys = byPlace(xs);
