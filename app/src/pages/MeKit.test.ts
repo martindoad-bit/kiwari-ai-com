@@ -6,7 +6,7 @@ import { answer, lost } from '../review';
 import { emptyLearn } from '../store/shape';
 import { summary } from '../time';
 import { TOWNS } from '../world/atlas';
-import { columnsOf, evenOf, KINDS, lotOf, rowsOf, saidOn } from './MeKit';
+import { columnsOf, evenOf, KINDS, lotOf, oldIn, rowsOf, saidOn } from './MeKit';
 
 const NOW = new Date(2026, 11, 24, 12).getTime(), D = dayNo(NOW), { names } = common;
 const week = (days: Record<number, number>) => summary({ me: 'a', days: Object.fromEntries(Object.entries(days).map(([d, quiz]) => [d, { a: { quiz } }])) }, NOW).week;
@@ -63,4 +63,11 @@ it('口语有一行：几个、哪几件事；没记下哪一句的（文桑、�
   expect(rowsOf({ ...some, topics: ['weather'] }, [], time, nameOf).map((r) => r.k)).toEqual(['words', 'topics']); expect(rowsOf(some, [], { ...time, say: 0 }, nameOf).map((r) => r.k)).toEqual(['words']);
   // 一行记录都没有，三样都写多久：跟最上面写的一样
   expect(rowsOf(today(), [], time, nameOf).map((r) => r.did)).toEqual(['1 分钟', '不到 1 分钟', '8 分钟']);
+});
+it('以前只记了听对话的那一句：有老时间的才说，从新的头一天起说七天；新的早超过了，当天也还在', () => {
+  const old = { [D - 1]: { 'a-old': { hear: 65 } } }, on = (days: Parameters<typeof oldIn>[0]['days'], d = D) => oldIn({ days }, d);
+  expect(on(old)).toBe(true); expect(on(old, D + 90)).toBe(true); expect(on({ ...old, [D]: { a: { quiz: 640 } } })).toBe(true);
+  expect(on({ ...old, [D - 6]: { a: { quiz: 9 } } })).toBe(true); expect(on({ ...old, [D - 7]: { b: { quiz: 9 } }, [D]: { a: { say: 9 } } })).toBe(false);
+  // 同一天上午是老的、下午是新的
+  expect(on({ [D]: { 'a-old': { hear: 65 }, a: { quiz: 9 } } })).toBe(true); expect(on({})).toBe(false); expect(on({ [D]: { a: { hear: 600 } } })).toBe(false);
 });

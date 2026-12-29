@@ -12,18 +12,17 @@ import { rowsOf } from './MeKit';
 
 const { names } = common;
 
-/** 条画成两截：深的是已掌握，浅的到学过的。两个数一起写：头一个多星期怎么练，已掌握都是 0（progress/sum.ts 的 Bar） */
-function Got({ to, name, about, bar }: { to: string; name: string; about?: string; bar: Bar }) {
+/** to 不写的点不了：没有一页列得出是哪几件。条画成两截：深的是已掌握，浅的到学过的。两个数一起写：头一个多星期怎么练，已掌握都是 0（progress/sum.ts 的 Bar） */
+function Got({ to, name, about, bar }: { to?: string; name: string; about?: string; bar: Bar }) {
   const { known, learning, seen, all } = bar, wide = (n: number) => `${(n / all) * 100}%`;
-  return (
-    <Link className="li md-got" to={to}>
-      <span className="grow">
-        <b>{name}</b>{about ? <small className="md-about"><Zh>{about}</Zh></small> : null}
-        <span className="me-bar" aria-hidden="true">{seen ? <><i className="seen" style={{ width: wide(seen) }} /><i className="known" style={{ width: wide(known) }} /></> : null}</span>
-        <span className="md-key">{seen ? <><span><i className="known" aria-hidden="true" />{words.known(known, all)}</span><span><i className="seen" aria-hidden="true" />{names.learning} {learning}</span></> : <span><i aria-hidden="true" />{names.unseen} {all}</span>}</span>
-      </span><ChevronRight size={20} aria-hidden="true" />
-    </Link>
+  const inside = (
+    <span className="grow">
+      <b>{name}</b>{about ? <small className="md-about"><Zh>{about}</Zh></small> : null}
+      <span className="me-bar" aria-hidden="true">{seen ? <><i className="seen" style={{ width: wide(seen) }} /><i className="known" style={{ width: wide(known) }} /></> : null}</span>
+      <span className="md-key">{seen ? <><span><i className="known" aria-hidden="true" />{words.known(known, all)}</span><span><i className="seen" aria-hidden="true" />{names.learning} {learning}</span></> : <span><i aria-hidden="true" />{names.unseen} {all}</span>}</span>
+    </span>
   );
+  return to ? <Link className="li md-got" to={to}>{inside}<ChevronRight size={20} aria-hidden="true" /></Link> : <div className="li md-got flat">{inside}</div>;
 }
 export function Learned({ p }: { p: Progress }) {
   const [open, set] = useState(false);
@@ -34,7 +33,7 @@ export function Learned({ p }: { p: Progress }) {
       <div className="box">
         {FLAGS.words ? <Got to="/words" name={names.vocab} bar={p.words} /> : null}
         {FLAGS.lines ? <Got to="/lines" name={names.sentences} bar={p.lines} /> : null}
-        <Got to="/" name={words.things.name} about={words.things.about} bar={p.things} />
+        <Got name={words.things.name} about={words.things.about} bar={p.things} />
       </div>
     </section>
   );

@@ -124,6 +124,15 @@ describe('练到哪了', () => {
     // 换上这一版的当天：上午说过，那时候还不记开口的时间。不说今天没练
     set.spent = spent({}); set.mem = NEW; const old = text(draw(Me)); expect(old).not.toContain(words.today.none); expect(old).toContain(names.speak + sentences.daily.each(3));
   });
+  it('从 V18 升上来：「一共练了」底下说一句以前只记了听对话；没有老时间的不说，图鉴关了也说', () => {
+    expect(words.time.old).toBeTruthy(); set.spent = { me: 'a', days: { [D - 1]: { 'a-old': { hear: 65 } } } }; const at = words.time.total(65) + words.time.old;
+    expect(text(draw(Me))).toContain(at); set.atlas = false; expect(text(draw(Me))).toContain(at); set.atlas = true;
+    set.spent = spent({ [D - 1]: { hear: 65 } }); expect(text(draw(Me))).not.toContain(words.time.old); set.spent = spent({}); expect(text(draw(Me))).not.toContain(words.time.old);
+  });
+  it('学习进度：单词、句子点进自己的页；对话没有一页列得出是哪几件，点不了，也没有箭头', () => {
+    set.learn = used(); const html = draw(Me), rows = [...html.matchAll(/<(a|div) class="li md-got[^"]*"(?: href="#([^"]*)")?>(.*?)<\/\1>/gs)].map(([, tag, to, inside]) => [tag, to, inside.includes('<svg')]);
+    expect(rows.slice(0, 2)).toEqual([['a', '/words', true], ['a', '/lines', true]]); expect(rows[2]).toEqual(['div', undefined, false]); expect(rows).toHaveLength(3); expect(text(html)).toContain(`${names.learning} 1`);
+  });
   it('今天没练、以前练过：不放头一回那张画，这周照样看得见；这周也没有，七根柱子不出', () => {
     set.spent = spent({ [D - 1]: { hear: 720 } }); set.learn = { ...used(), clips: {} }; const html = draw(Me); expect(text(html)).toContain(words.today.none); expect(html).not.toContain('s-second-'); expect(text(html)).toContain(words.time.week);
     set.spent = spent({ [D - 9]: { hear: 720 } }); expect(text(draw(Me))).not.toContain(words.time.week);

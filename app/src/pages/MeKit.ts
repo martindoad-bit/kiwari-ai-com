@@ -4,6 +4,7 @@ import { common, progress as words, sentences } from '../copy';
 import { place } from '../copy/place';
 import type { Built, Progress, Today } from '../progress';
 import { BUILD } from '../progress';
+import type { TimeBox } from '../store';
 import type { Spent, Summary } from '../time';
 import type { Learn } from '../types';
 import { TOWNS, type House, type Town } from '../world/atlas';
@@ -21,6 +22,17 @@ type Kind = (typeof KINDS)[number];
 export function evenOf(s: Spent): Record<Kind, number> {
   const min = (secs: number) => Math.floor(secs / 60), short = min(s.all) - KINDS.reduce((n, k) => n + min(s[k]), 0), up = [...KINDS].sort((a, b) => (s[b] % 60) - (s[a] % 60)).slice(0, Math.max(0, short)), of = (k: Kind) => (up.includes(k) ? (min(s[k]) + 1) * 60 : s[k]);
   return { hear: of('hear'), say: of('say'), quiz: of('quiz') };
+}
+
+/** 说几天 */
+const SAY = 7;
+/**
+ * 「一共练了」旁边要不要说一声：V19 以前只记了听对话的时间（store/time.ts，设备名是「…-old」），课程、复习、开口那几分钟没有，他看着会少。
+ * 只给有老时间的人。从三样都算的头一天起，说七天，自己不出。不等新的超过老的：老的常常只有一两分钟，当天练两分钟就没了；攒了十小时的，又要挂两个月
+ */
+export function oldIn({ days }: Pick<TimeBox, 'days'>, today: number): boolean {
+  const all = Object.entries(days), old = (who: string) => who.endsWith('-old'), first = Math.min(...all.filter(([, on]) => Object.keys(on).some((who) => !old(who))).map(([d]) => Number(d)));
+  return all.some(([, on]) => Object.keys(on).some(old)) && today - first < SAY;
 }
 
 /** 一根柱子多高（0 到 1）：跟这周最多的那天比。最多的也不到十分钟，就跟十分钟比，练了一分钟不会顶满 */

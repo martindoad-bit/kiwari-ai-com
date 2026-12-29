@@ -10,7 +10,7 @@ import { dayNo, heardClips } from '../engine';
 import { FLAGS } from '../flags';
 import { useCanSave } from '../offline';
 import { useProgress } from '../progress';
-import { useLearn } from '../store';
+import { useLearn, useTime } from '../store';
 import { Link, Pix, Zh } from '../ui';
 import { InstallHelp } from '../ui/InstallHint';
 import { unitName, useKeepScroll } from './ca-kit';
@@ -18,7 +18,7 @@ import { halfOf } from './half';
 import { knownIn, wonIn } from './known-in';
 import { useAskNames } from './known-names';
 import { Learned, TodayDid } from './MeDone';
-import { isFirst, saidOn } from './MeKit';
+import { isFirst, oldIn, saidOn } from './MeKit';
 import { TimeCard, TotalCard } from './MeTime';
 import './Me.css';
 
@@ -30,11 +30,11 @@ const FEW = 2;
 
 /** 练到哪了：四块 */
 function Look() {
-  const p = useProgress(), learn = useLearn(), said = saidOn(learn, dayNo(Date.now())), none = p.today.none && !said.length;
+  const p = useProgress(), learn = useLearn(), today = dayNo(Date.now()), old = oldIn(useTime(), today), said = saidOn(learn, today), none = p.today.none && !said.length;
   return (
     <div className="me-look">
       <TimeCard time={p.time} none={none} pic={none && isFirst(p) ? season() : undefined} />
-      <TotalCard total={p.time.total.all} town={p.town} />
+      <TotalCard total={p.time.total.all} town={p.town} old={old} />
       <Learned p={p} />
       <TodayDid p={p} said={said} />
     </div>

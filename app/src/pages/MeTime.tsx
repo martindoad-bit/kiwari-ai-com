@@ -52,10 +52,10 @@ function LotPic({ town, house, up }: Lot) {
     </span>
   );
 }
-/** 一共练了多久。图鉴、新街开着，才说房子，点了去那条街 */
-export function TotalCard({ total, town }: { total: number; town: Built }) {
-  const lot = FLAGS.towns && FLAGS.atlas ? lotOf(town) : null, sum = total > 0 ? <b><Span>{t.total(total)}</Span></b> : null;
-  if (!lot) return sum ? <div className="box"><div className="li mt-sum">{sum}</div></div> : null;
+/** 一共练了多久。图鉴、新街开着，才说房子，点了去那条街。old：里头有只算了听对话的老时间，跟着说一句 */
+export function TotalCard({ total, town, old }: { total: number; town: Built; old: boolean }) {
+  const lot = FLAGS.towns && FLAGS.atlas ? lotOf(town) : null, sum = total > 0 ? <><b><Span>{t.total(total)}</Span></b>{old ? <small className="mt-old"><Zh>{t.old}</Zh></small> : null}</> : null;
+  if (!lot) return sum ? <div className="box"><div className="li mt-sum"><span className="mt-tx">{sum}</span></div></div> : null;
   const { next, fresh } = lot;
   return (
     <Link className="box mt-total" to={`/atlas?town=${lot.town.id}`}>
