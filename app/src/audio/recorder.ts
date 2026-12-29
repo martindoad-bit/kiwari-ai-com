@@ -4,6 +4,7 @@ import { common } from '../copy';
 import { forget, recording, rest, start as sound, stopAll, type Job } from './engine';
 import { micMessage, pickMime } from './timing';
 import { hush } from './voice';
+import { stir } from '../time';
 
 export interface Recorder { supported: boolean; state: 'idle' | 'asking' | 'recording' | 'ready' | 'playing' | 'error'; error: string | null; seconds: number; start(): void; stop(): void; play(): void; clear(): void }
 type View = Pick<Recorder, 'state' | 'error' | 'seconds'>;
@@ -94,8 +95,10 @@ export class Mic implements Job {
       // 录到一半麦克风被拔掉或被系统收走：留下已经录到的
       stream.getTracks().forEach((t) => { t.onended = () => this.finish(); });
       rec.start();
-      const began = performance.now();
+      const began = performance.now(); let n = 0;
       this.clock = window.setInterval(() => {
+        // 录着就算在练，半秒说一声。录多久有上限，忘了停也不会一直算
+        if (n++ % 5 === 0) stir();
         const s = Math.min(this.longest, Math.floor((performance.now() - began) / 1000));
         if (s !== this.view.seconds) this.set({ seconds: s });
         if (s >= this.longest) this.finish();

@@ -4,6 +4,7 @@ import { ArrowLeftRight, Mic, Square, UserRound, Volume2 } from 'lucide-react';
 import { hush, playOne, say, stopAll, usePlaying, useRecorder, useSaying, whyFailed } from '../../audio';
 import { idle } from '../../audio/engine';
 import { lines as copy } from '../../copy';
+import { useSpend } from '../../time';
 import type { Line } from '../../types';
 import { Panel, Tool } from './Tool';
 
@@ -19,6 +20,7 @@ export default function Record({ line: l, no, rate, onClose }: { line: Line; no:
   const [both, setBoth] = useState(false), [first] = useState(() => !told()), [bad, setBad] = useState<string | null>(null);
   /** 每换一件事加一，过时的回调认出自己 */
   const turn = useRef(0), mine = useRef(false), over = useRef<(() => void) | null>(null), was = useRef(rec.state), speed = useRef(rate); speed.current = rate;
+  useSpend(rec.supported ? 'say' : null); // 录不了的，只是在听
   const { state } = rec, going = state === 'recording', has = state === 'ready' || state === 'playing';
 
   const calm = () => { turn.current++; hush(); setBoth(false); setBad(null); };

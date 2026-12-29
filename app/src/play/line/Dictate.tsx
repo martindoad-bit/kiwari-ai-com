@@ -2,6 +2,7 @@
 import { useLayoutEffect, useRef, useState, type MouseEvent } from 'react';
 import { Volume2 } from 'lucide-react';
 import { lines as copy } from '../../copy';
+import { useSpend } from '../../time';
 import type { Line } from '../../types';
 import { Btn } from '../../ui';
 import { Result } from './Answer';
@@ -14,6 +15,7 @@ const words = copy.dictate;
 const stay = (e: MouseEvent) => e.preventDefault();
 
 export default function Dictate({ line, loud, onHear, onNext, onClose }: { line: Line; loud: boolean; onHear(): void; /** 最后一句没有 */ onNext?: () => void; onClose(): void }) {
+  useSpend('quiz');
   const [text, setText] = useState(''), [done, setDone] = useState<Match | null>(null), box = useRef<HTMLTextAreaElement>(null), readings = useReadings();
   const grow = () => { const b = box.current; if (b) { b.style.height = 'auto'; b.style.height = `${b.scrollHeight + 3}px`; } };
   useLayoutEffect(() => { if (!done) box.current?.focus({ preventScroll: true }); grow(); }, [done]);

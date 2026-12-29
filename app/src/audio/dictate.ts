@@ -9,6 +9,7 @@
  */
 import { useEffect, useState } from 'react';
 import { apple, blocked, Mic, takeMic } from './recorder';
+import { stir } from '../time';
 
 type Results = ArrayLike<ArrayLike<{ transcript: string; confidence?: number }> & { isFinal: boolean }>;
 type On<E = unknown> = ((e: E) => void) | null;
@@ -185,6 +186,8 @@ export class Ear {
     r.onresult = mine((e) => {
       const t = textOf(e.results, kind);
       // 有的手机收尾时补一条空的：已经有的字不丢
+      // 出了新的字，才是真的在说：没人说话、同一句又报一遍的，不算练习时间
+      if (t && t !== this.now) stir();
       if (t) { this.now = t; this.got = true; this.dead = 0; this.set({ text: this.had + t }); }
       this.alive(kind);
     });

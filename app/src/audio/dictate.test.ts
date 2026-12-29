@@ -199,3 +199,20 @@ it('录着的时候锁屏、麦克风被收走、录到头：录到的照样传'
   }
 });
 it('正在传的时候清掉、离开：回来的字不要', async () => { const { ear } = await open('iphone'); let give = (_: string) => {}, sig: AbortSignal | undefined; ear.hear = (_, s) => { sig = s; return new Promise((ok) => { give = ok; }); }; ear.start(); await wait(1_000); ear.stop(); await wait(0); ear.clear(); expect(sig?.aborted).toBe(true); give('おばけ'); await wait(100); expect(ear.view).toMatchObject({ on: false, state: 'idle', text: '' }); });
+
+/* ---------- 练习时间 ---------- */
+/** 在开口的页里，手不碰屏幕：到现在记了几秒开口。用真的 time，不假装 */
+async function spending() {
+  const data = new Map<string, string>(); vi.stubGlobal('localStorage', { getItem: (k: string) => data.get(k) ?? null, setItem: (k: string, v: string) => { data.set(k, v); }, removeItem: (k: string) => { data.delete(k); } });
+  const x = await open('iphone'), { enter } = await import('../time/spend'), { getTime } = await import('../store'), off = enter('say');
+  return { ...x, leave: () => { off(); return Object.values(getTime().days).flatMap((d) => Object.values(d)).reduce((n, d) => n + (d.say ?? 0), 0); } };
+}
+it('一口气说 36 秒，手没碰：手机自带的，出着字，整段都算', async () => {
+  const { ear, leave } = await spending(); ear.start(); await wait(350); last().onstart?.(); for (let i = 1; i <= 36; i++) { await wait(1_000); last().hear(['あ'.repeat(i)]); } expect(leave()).toBeCloseTo(36.35, 1);
+});
+it('录一段的，36 秒整段都算；停了就不再叫', async () => {
+  const { ear, leave } = await spending(); ear.hear = () => new Promise(() => {}); ear.start(); await wait(36_000); ear.stop(); await wait(100); await wait(31_000); const secs = leave(); expect(secs).toBeGreaterThan(43); expect(secs).toBeLessThan(45);
+});
+it('说了 10 秒就没声了，麦克风还开着，同一句还在反复报：不接着算，只多那八秒', async () => {
+  const { ear, leave } = await spending(); ear.start(); await wait(350); last().onstart?.(); for (let i = 1; i <= 10; i++) { await wait(1_000); last().hear(['あ'.repeat(i)]); } for (let i = 0; i < 40; i++) { await wait(1_000); last().hear(['あ'.repeat(10)]); } expect(leave()).toBeCloseTo(18.35, 1);
+});
