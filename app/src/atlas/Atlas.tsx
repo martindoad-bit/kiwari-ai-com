@@ -14,7 +14,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { atlas, towns } from '../copy';
 import { FLAGS } from '../flags';
 import { useKept } from '../pages/ca-kit';
-import { useProgress } from '../progress';
+import { seeHouses, seenHouses, useProgress } from '../progress';
 import { usePath } from '../router';
 import { useLearn } from '../store';
 import { award, getAwards, useAwards, type Awards } from '../store/awards';
@@ -23,7 +23,7 @@ import { Link, Seg, Sheet, Zh } from '../ui';
 import { pathOf, signOf } from '../world';
 import { AREAS, FOG, lookOf, picUrl, spotOf, TOWNS, type Area, type Town } from '../world/atlas';
 import { RULE, STARRED, starsOf } from './stars';
-import { boxOf, gone, seeHouses, seenHouses, TownCard, TownLand, upOn } from './Town';
+import { boxOf, gone, TownCard, TownLand, upOn } from './Town';
 import './Atlas.css';
 
 type Lv = 0 | 1 | 2 | 3;

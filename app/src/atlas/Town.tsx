@@ -1,14 +1,14 @@
-// 【系统：页·图鉴】只读练习时间；自己只记一样小事：哪几栋看过了。先读 docs/系统.md。
+// 【系统：页·图鉴】只读练习时间。先读 docs/系统.md。
 /**
  * 图鉴的两条新街：练习的时间攒够了，一栋一栋盖出来。盖到第几栋、还差多久是 progress/ 算的；摆在哪、哪张图听 world/atlas.ts 的 TOWNS；字在 copy/towns.ts。
  * 跟老三条街是两回事：没有雾、没有星，点了不进对话。时间换不来星，听懂了也换不来房子。
  * 没盖的是空地，底图上本来就画着，这里不另外摆东西。正在盖的那块地上，房子从下往上长：练了多少，长到多高；屋顶留到最后，没盖好的不会看着像盖好了。
- * 新盖好的一栋，头一回看见它的那次有记号。看过没有记在这台设备上（kiwari.towns），丢了、坏了，也就是再新一回。
+ * 新盖好的一栋，头一回看见它的那次有记号。哪几栋看过了，记在 progress/ 里。
  */
 import { Hammer, Sparkles } from 'lucide-react';
 import type { CSSProperties, ReactNode, SyntheticEvent } from 'react';
 import { progress, towns } from '../copy';
-import { BUILD, HOUSES, type Built, type Progress } from '../progress';
+import { BUILD, type Built, type Progress } from '../progress';
 import { Sheet, Zh } from '../ui';
 import { picUrl, type House, type Spot, type Town } from '../world/atlas';
 
@@ -17,22 +17,6 @@ const cx = (...a: (string | false | null | undefined)[]) => a.filter(Boolean).jo
 export const gone = (e: SyntheticEvent<HTMLImageElement>) => { e.currentTarget.hidden = true; };
 /** 一处在底图上占的那一块：照 world/atlas.ts 写的摆法 */
 export const boxOf = (s: Pick<Spot, 'x' | 'base' | 'width'>): CSSProperties => ({ width: `${s.width}%`, left: `${s.x}%`, bottom: `${100 - s.base}%` });
-
-/* ---------- 哪几栋看过了 ---------- */
-const KEY = 'kiwari.towns';
-let had: readonly string[] | null = null;
-/** 看过的几栋。读不出来当一栋都没看过 */
-export const seenHouses = (): readonly string[] => {
-  if (!had) try { const x: unknown = JSON.parse(localStorage.getItem(KEY) ?? '[]'); had = HOUSES.filter((h) => Array.isArray(x) && x.includes(h)); } catch { had = []; }
-  return had;
-};
-/** 又看见了 ids 这几栋。没盖的不记，记过的房子没了（清空了记录）也跟着去掉：重新盖好还是新的。没变就不写 */
-export function seeHouses(built: readonly string[], ids: readonly string[]): void {
-  const was = seenHouses(), now = HOUSES.filter((h) => built.includes(h) && (was.includes(h) || ids.includes(h)));
-  if (now.length === was.length && now.every((h) => was.includes(h))) return;
-  had = now;
-  try { localStorage.setItem(KEY, JSON.stringify(now)); } catch { /* 存不了，下次打开再新一回 */ }
-}
 
 /* ---------- 盖到哪了 ---------- */
 /** 这条街上盖好的几栋 */
