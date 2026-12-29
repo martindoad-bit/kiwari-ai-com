@@ -10,7 +10,7 @@ import type { Unit } from '../types';
 import { plainOf } from '../ui/text';
 import { V } from '../version';
 import { fixHalf, roundLeft } from './SpeakHalf';
-import { clock, cutAt, dayOf, fromOf, lastTopic, lookSecs, mineOf, nextTopic, putIn, secsOf, speakerOf, spoke, swapIn, wholeOf } from './SpeakKit';
+import { byPlace, clock, cutAt, dayOf, fromOf, lastTopic, lookSecs, mineOf, nextTopic, putIn, secsOf, speakerOf, spoke, swapIn, wholeOf } from './SpeakKit';
 
 const read = <T,>(f: string): T => JSON.parse(readFileSync(new URL(`../../site/content/${f}`, import.meta.url), 'utf8')) as T, TODAY = 20815;
 const say = (ja: string, recording?: string): Saying => ({ ja, zh: ja, kana: ja, ...(recording ? { recording } : {}) });
@@ -28,6 +28,10 @@ describe('听后回答', () => {
     let all = 0, known = 0;
     for (const id of Object.keys(TABLE)) for (const s of STEPS) for (const r of rowsOf(id, s)) { const x = resolve(unit(id), r, 0, s)!, f = fromOf(x.from), who = speakerOf(unit(id), x); all++; known += Number(!!who); expect('ask' in f ? unit(id).asks.some((a) => a.id === f.ask && a.variants[f.v]) : !unit(id).clips.find((c) => c.id === f.clip)!.lines[f.line].isMe, x.from).toBe(true); if (who) expect(unit(id).clips.some((c) => c.lines.some((l) => l.isMe && l.speaker === who)), `${x.from} ${who}`).toBe(false); }
     expect(known / all).toBeGreaterThan(0.9);
+  });
+  it('一轮的先后：同一个地方的挨着，里头同一件事的挨着；先出来的地方还在前；一句不多一句不少；同一问的隔开', () => {
+    const x = (unit: string, key: string) => ({ unit, key }), xs = [x('2.1', 'm:2.1-Q1/r/0'), x('1.1', 'm:1.1-Q1/r/0'), x('3.1', 'm:3.1-01/2'), x('2.2', 'm:2.2-Q1/r/0'), x('1.1', 'm:1.1-Q1/r/1'), x('2.1', 'm:2.1-02/1'), x('1.1', 'm:1.1-Q2/r/0')], ys = byPlace(xs);
+    expect(ys.map((y) => y.key)).toEqual(['m:2.1-Q1/r/0', 'm:2.1-02/1', 'm:2.2-Q1/r/0', 'm:1.1-Q1/r/0', 'm:1.1-Q2/r/0', 'm:1.1-Q1/r/1', 'm:3.1-01/2']); expect(byPlace([])).toEqual([]); expect(byPlace(ys)).toEqual(ys);
   });
   it('先看场合：短的不等，长的也不过两秒多', () => { expect(lookSecs('')).toBeLessThan(0.6); expect(lookSecs('工作日早上八点，你赶时间，只买一瓶水。')).toBeGreaterThan(1.5); expect(lookSecs('很'.repeat(99))).toBeLessThan(2.5); });
 });

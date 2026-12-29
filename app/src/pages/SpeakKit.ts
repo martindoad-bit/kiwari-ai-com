@@ -2,17 +2,27 @@
  * 口语几页要算的：没听懂记在哪，对方是谁，话题摆哪个在最上面，词换进去成什么样，连起来说给多少秒。纯函数，测试在 SpeakKit.test.ts。
  * 「听后回答」一轮出哪八句在 steps/reply.ts，这里不管。
  */
+import { UNITS } from '../content';
 import type { Saying, Topic } from '../course';
 import { common } from '../copy';
 import type { Step } from '../grade';
 import type { Reply } from '../steps/reply';
 import { beats } from '../steps/reply-steps';
+import { spread } from '../steps/walk';
 import type { Unit } from '../types';
 import { readingOf, rubyParts } from '../ui/text';
 
 /* ---------- 听后回答 ---------- */
 /** 一轮里的一句。who：对方是谁 */
 export interface Turn extends Reply { who?: string }
+/**
+ * 一轮八句的先后：同一个地方的挨着，里头同一件事的也挨着，不然一句一个地方，每句都要重新想自己在哪儿。哪个地方先，照挑出来的先后，所以上次没说出来的还在最前；同一问的两句，隔得开就隔开。
+ * 只排先后，出哪八句在 steps/reply.ts
+ */
+export function byPlace<T extends Pick<Reply, 'unit' | 'key'>>(xs: T[]): T[] {
+  const heaps = (ys: T[], id: (x: T) => unknown) => [...new Set(ys.map(id))].map((k) => ys.filter((y) => id(y) === k));
+  return heaps(xs, (x) => UNITS[x.unit].scene).flatMap((ys) => spread(heaps(ys, (y) => y.unit).flat(), (y) => y.key.split('/')[0]));
+}
 /** 对方那句的编号拆开：问法「1.1-Q1/3」是哪一问的第几种，对话里的「5.3-07/2」是哪段的第几句 */
 export function fromOf(from: string): { ask: string; v: number } | { clip: string; line: number } {
   const i = from.lastIndexOf('/'), id = from.slice(0, i), n = Number(from.slice(i + 1)); return /-Q\d+$/.test(id) ? { ask: id, v: n } : { clip: id, line: n };

@@ -20,7 +20,7 @@ import { Btn, Ja, Pix, Task, Zh } from '../ui';
 import { useKeys } from '../ui/keys';
 import { lazySheet } from '../ui/lazy';
 import { useSettle } from '../ui/settle';
-import { ScenePic } from '../world';
+import { clipArt, ScenePic } from '../world';
 import { plain } from '../world/cast';
 import { thing } from '../world/things';
 import { PaceBtn, Wave, Yes } from './Bits';
@@ -96,10 +96,19 @@ export function Path({ n, at, grave, hold, label = words.aria.path }: { n: numbe
     </div>
   );
 }
-/** 在哪儿：这件事的画，下面写着场合。name：哪个地方的哪件事，写在场合上面。hold：画先不取，地方留着 */
-export const Where = ({ unit, place, at, name, hold }: { unit: string; place?: string; at?: string; name?: string; hold?: boolean }) => (
-  <div className={cx('wk-where', !!place && 'told')}>{hold ? <span className="sp" aria-hidden="true" /> : <ScenePic scene={UNITS[unit].scene} unit={unit} clip={at} />}{place ? <p>{name ? <b>{name}</b> : null}<Zh>{place}</Zh></p> : null}</div>
-);
+/**
+ * 在哪儿：画，下面写着场合。写了场合的，画要跟它对得上，规矩跟播放页一样：这一段（at）自己有画才放画，没有的放这件事的小图，不拿那件事、那个地方的画顶（邻居在浇花，不放夜里的居酒屋）；画读不到也换小图，再读不到就只有字。
+ * 没写场合的，是这件事的画。name：哪个地方的哪件事，写在场合上面。hold：图先不取，地方留着
+ */
+export function Where({ unit, place, at, name, hold }: { unit: string; place?: string; at?: string; name?: string; hold?: boolean }) {
+  const [bad, setBad] = useState(0), art = !place || !!(at && clipArt({ id: at })), big = art && !(place && bad), pic = <ScenePic scene={UNITS[unit].scene} unit={unit} clip={at} />;
+  return (
+    <div className={cx('wk-where', !!place && 'told', !big && 'mini')} onErrorCapture={() => setBad(bad + 1)}>
+      {big ? hold ? <span className="sp" aria-hidden="true" /> : pic : bad > Number(art) ? null : hold ? <span className="wk-spot" aria-hidden="true" /> : <Pix name={thing(unit).icon} size={46} className="wk-spot" />}
+      {place ? <p>{name ? <b>{name}</b> : null}<Zh>{place}</Zh></p> : null}
+    </div>
+  );
+}
 /** 底下的按钮：外框是 Task 的，每一句自己往里放 */
 export function Foot({ children }: { children: ReactNode }) {
   const [el, set] = useState<HTMLElement | null>(null); useLayoutEffect(() => set(document.getElementById('wk-foot')), []);

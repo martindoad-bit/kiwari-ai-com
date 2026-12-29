@@ -2,7 +2,7 @@
  * 听后回答 /speak/reply：一轮八句，都是他拨的那一档（steps/reply.ts 挑的）。每句先看场合，听对方说，他答，再听示范，自己判说没说出来。
  * 没说出来的隔几句再来，也记进复习；做到一半走了，回来接着剩下的几句。做完能说太难、太简单，下一轮挪一档。
  */
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { useCanSay } from '../audio';
 import { common, quiz, reply, review, speak } from '../copy';
 import { dayNo } from '../engine/day';
@@ -102,10 +102,12 @@ function useHold(recording: string | undefined): boolean {
 
 function One({ t, hold, said, onLost, onDone }: { t: Turn; hold: boolean; /** 放不出声的缘故，写过哪一样了 */ said: { current: string }; onLost(): void; onDone(ok: boolean | null): void }) {
   const { them, p, more, unit } = t, [quiet, turn] = useQuiet(), x = useExchange({ them, p, look: lookSecs(t.scene), secs: secsFor(p), onLost }), { ear, open } = x, sober = plain(unit);
+  // 换了一句，从场合看起：上一句往下翻过的，回到顶上
+  const top = useRef<HTMLDivElement>(null); useLayoutEffect(() => { top.current?.closest('.taskbody')?.scrollTo({ top: 0 }); }, []);
   const judge = (ok: boolean | null) => { ear.stop(); onDone(ok); };
   useKeys({ ' ': open ? () => void ear.play('me', p) : x.again, 0: !open && !x.told && x.lost, 9: !open && !x.hinted && x.hint, 1: open && !quiet && (() => judge(false)), 2: open && !quiet && (() => judge(true)), Enter: !open && x.model });
   return (
-    <div className={cx('wk say sk', open && 'open')} {...x.settle}>
+    <div className={cx('wk say sk', open && 'open')} ref={top} {...x.settle}>
       <Where unit={unit} at={t.at} name={nameOf(unit)} place={t.scene} hold={hold} />
       <div className="wk-in">
         <Them x={x} them={them} who={t.who} />

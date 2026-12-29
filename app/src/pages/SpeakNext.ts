@@ -17,7 +17,7 @@ import { SIZE } from '../steps/walk';
 import { getLearn } from '../store';
 import type { Unit } from '../types';
 import { firstRound, keepFirst } from './SpeakHalf';
-import { speakerOf, type Turn } from './SpeakKit';
+import { byPlace, speakerOf, type Turn } from './SpeakKit';
 
 const wait = (ms: number) => new Promise<null>((ok) => { setTimeout(() => ok(null), ms); });
 const today = () => dayNo(Date.now());
@@ -84,8 +84,8 @@ let next: Next | null = null;
 let seed = '';
 /** 记录变成什么样的时候备的：又听了几段、又练过了，要重挑 */
 const nowAs = () => { const l = getLearn(); return `${today()} ${heardClips(l).length} ${Object.values(l.cards).reduce((n, c) => n + c.tried.length, 0)}`; };
-/** 每句配上对方是谁。那几件的内容出题的时候读过了，不再等网 */
-const named = (xs: Reply[]): Promise<Turn[]> => Promise.all(xs.map(async (x) => ({ ...x, who: speakerOf(await getUnit(x.unit), x) })));
+/** 排好先后，每句配上对方是谁。那几件的内容出题的时候读过了，不再等网 */
+const named = (xs: Reply[]): Promise<Turn[]> => Promise.all(byPlace(xs).map(async (x) => ({ ...x, who: speakerOf(await getUnit(x.unit), x) })));
 
 async function make(step: Step, can: boolean, live: () => boolean): Promise<Turn[]> {
   const learn = getLearn(), mine = seed;
