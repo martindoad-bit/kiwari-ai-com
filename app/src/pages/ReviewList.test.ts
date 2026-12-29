@@ -1,29 +1,54 @@
-/** 下面那张单子：摆的跟会考的是同一批；没听懂的，答对一回还在，掌握了才拿走；哪天再来写得准 */
+/** 下面那张单子：摆的跟会考的是同一批；没听懂的、没说出来的，答对一回还在，掌握了才拿走；一字不差的是一条；哪天再来写得准 */
 import { expect, it } from 'vitest';
 import { addNote, dayNo } from '../engine';
-import { lost, mute, reviewed } from '../review';
+import { answer, lost, mute, replyKey, reviewed, turnKey } from '../review';
 import type { Mem, MemBox } from '../store';
 import { emptyLearn } from '../store/shape';
 import { next } from '../memory';
-import { memId, ownIn, whenOf } from './ReviewList';
+import { ownIn, whenOf, type Twins } from './ReviewList';
 import { addBare, ownFrom } from './ReviewOwn';
 
 const NOW = Date.UTC(2026, 11, 1, 3), D = dayNo(NOW), DAY = 86400000, NONE = new Set<string>(), JA = 'レジ袋はご利用になりますか？';
 const mem = (x: Partial<Mem> = {}): Mem => ({ s: 3, d: 5, due: D, last: D - 3, from: D - 9, n: 1, tries: [{ day: D - 3, g: 3, k: 'mean' }], ...x });
 const box = (items: Record<string, Mem> = {}): MemBox => ({ items, set: { words: 10, lines: 5 } });
-const ids = (l: ReturnType<typeof emptyLearn>, m = box(), now = NOW) => ownIn(l, m, now).map((x) => memId(l, x));
+type L = ReturnType<typeof emptyLearn>;
+const ids = (l: L, m = box(), now = NOW) => ownIn(l, m, now).map((x) => x.mem);
+/** 「换你说」里选的一句 ／ 口语里自己说的一句 */
+const pick = (l: L, clip: string, line: number, ja: string, ok: boolean, now = NOW) => answer(l, turnKey(clip, line), { ok, kind: 'say', ja, how: 'pick', pace: 'normal' }, now);
+const speak = (l: L, ask: string, i: number, ja: string, ok: boolean, now = NOW) => answer(l, replyKey(ask, i), { ok, kind: 'say', ja, how: 'self', pace: 'normal' }, now);
 
 it('没听懂的，答对一回还在单子上，写着听懂了；掌握了才拿走', () => {
   const l = lost(emptyLearn(), '1.1-01', 0, NOW), id = 'l:1.1-01/0'; expect(ids(l)).toEqual([id]);
   const day = D + 1, now = NOW + DAY, m = box({ [id]: next(undefined, 3, day, 'mean') }), after = reviewed(l, { id, k: 'mean' }, 3, now);
-  for (const d of [0, 1]) { const [x, ...rest] = ownIn(after, m, now + d * DAY); expect(rest).toEqual([]); expect(x).toMatchObject({ tab: 'line', missed: 'ear', mended: true, unit: '1.1' }); expect(memId(after, x)).toBe(id); }
+  for (const d of [0, 1]) { const [x, ...rest] = ownIn(after, m, now + d * DAY); expect(rest).toEqual([]); expect(x).toMatchObject({ tab: 'line', missed: 'ear', mended: true, unit: '1.1', mem: id, side: 'ear' }); }
   expect(ids(after, box({ [id]: mem({ s: 40, due: D + 40, last: D, tries: [{ day: D, g: 3, k: 'mean' }] }) }), now + DAY)).toEqual([]);
   // 点了不再复习的，拿走
   const key = Object.keys(after.cards)[0]; expect(ids(mute(after, key, now), m, now + DAY)).toEqual([]);
 });
-it('以前「没说出来」的不摆：这里不考说，摆着永远拿不走；收藏的都在', () => {
-  const l = lost(emptyLearn(), '1.1-01', 0, NOW), key = Object.keys(l.cards)[0], said = { ...l, cards: { [key]: { ...l.cards[key], tried: l.cards[key].tried.map((t) => ({ ...t, kind: 'say' as const })) } } }; expect(ids(said)).toEqual([]);
-  const own = addNote(said, ownFrom({ ja: JA, zh: '要袋子吗？', way: 'ear' }, NOW), NOW); expect(ids(own)).toEqual([`n:o:${NOW}`]); expect(ids(addBare(own, '想说的一句', NOW + 1)).length).toBe(2);
+it('没说出来的也摆：换你说选错的写没答对，自己没说出来的写没说出来；「はい还是いえ」答错的不摆', () => {
+  const wrong = pick(emptyLearn(), '1.1-02', 1, 'お願いします。', false), out = ownIn(wrong, box(), NOW); expect(out).toMatchObject([{ tab: 'line', mem: 'l:1.1-02/1', missed: 'wrong', side: 'say', unit: '1.1' }]); expect(out[0].mended).toBeUndefined();
+  expect(ownIn(speak(emptyLearn(), '1.1-Q1', 0, 'はい、お願いします。', false), box(), NOW)).toMatchObject([{ mem: 'l:1.1-Q1/r/0', missed: 'say', side: 'say' }]);
+  const l = lost(emptyLearn(), '1.1-01', 0, NOW), key = Object.keys(l.cards)[0], yes = { ...l, cards: { [key]: { ...l.cards[key], tried: l.cards[key].tried.map((t) => ({ ...t, kind: 'yes' as const })) } } }; expect(ids(yes)).toEqual([]);
+  const own = addNote(yes, ownFrom({ ja: JA, zh: '要袋子吗？', way: 'ear' }, NOW), NOW); expect(ids(own)).toEqual([`n:o:${NOW}`]); expect(ids(addBare(own, '想说的一句', NOW + 1)).length).toBe(2);
+});
+it('没说出来的，复习里过了：换小签，掌握了才拿走。自己没说出来的，选对了不算说出来了', () => {
+  const id = 'l:1.1-Q1/r/0', l = speak(emptyLearn(), '1.1-Q1', 0, 'はい、お願いします。', false), at = (k: string, g: 1 | 3, s = 3, due = D + 3) => ownIn(l, box({ [id]: mem({ s, due, last: D + 1, tries: [{ day: D + 1, g, k }] }) }), NOW + 2 * DAY);
+  expect(at('pick', 3)).toMatchObject([{ missed: 'say' }]); expect(at('pick', 3)[0].mended).toBeUndefined(); expect(at('say', 1)[0].mended).toBeUndefined(); expect(at('say', 3)).toMatchObject([{ missed: 'say', mended: true, mem: id }]); expect(at('say', 3, 40, D + 41)).toEqual([]);
+  // 选错的，选对了写答对了，说出来了写说出来了
+  const w = pick(emptyLearn(), '1.1-02', 1, 'お願いします。', false), won = (k: string) => ownIn(w, box({ 'l:1.1-02/1': mem({ last: D + 1, due: D + 3, tries: [{ day: D + 1, g: 3, k }] }) }), NOW + 2 * DAY); expect(won('pick')).toMatchObject([{ missed: 'wrong', mended: true }]); expect(won('say')).toMatchObject([{ missed: 'say', mended: true }]);
+  // 过了以后又选错，照最后一回写
+  const again = pick(w, '1.1-02', 1, 'お願いします。', false, NOW + 2 * DAY); expect(ownIn(again, box({ 'l:1.1-02/1': mem({ last: D + 1, due: D + 3, tries: [{ day: D + 1, g: 3, k: 'say' }] }) }), NOW + 2 * DAY)[0]).toMatchObject({ missed: 'wrong' }); expect(ownIn(again, box({ 'l:1.1-02/1': mem({ last: D + 1, due: D + 3, tries: [{ day: D + 1, g: 3, k: 'say' }] }) }), NOW + 2 * DAY)[0].mended).toBeUndefined();
+});
+it('一字不差的几处是一条，日子看考过的那处；又没听懂又没说出来的也是一条；收藏的一条都不少', () => {
+  const JAS = 'お願いします。', two = pick(pick(emptyLearn(), '1.1-02', 1, JAS, false), '2.3-01', 4, JAS, false, NOW + 1); expect(ids(two)).toEqual(['l:1.1-02/1']); expect(ids(two, box({ 'l:2.3-01/4': mem() }))).toEqual(['l:2.3-01/4']);
+  const both = pick(lost(emptyLearn(), '1.1-02', 1, NOW, { ja: JAS }), '1.1-02', 1, JAS, false, NOW + DAY); expect(ownIn(both, box(), NOW + DAY)).toMatchObject([{ mem: 'l:1.1-02/1', missed: 'wrong', side: 'say' }]);
+  const kept = [1, 2].reduce((l, i) => addNote(l, ownFrom({ ja: JAS, zh: '麻烦你了', way: 'ear' }, NOW + i), NOW + i), two), rows = ownIn(kept, box(), NOW); expect(rows.map((x) => [x.key, x.missed]).sort()).toEqual([[`n:o:${NOW + 1}`, 'wrong'], [`n:o:${NOW + 2}`, 'wrong']]); expect(new Set(rows.map((x) => x.mem)).size).toBe(1);
+});
+it('200 句里那句已经在学了：跟着它的日子，它掌握了就拿走', () => {
+  const l = pick(emptyLearn(), '1.1-02', 1, 'お願いします。', false), twins: Twins = new Map([['お願いします', { id: 's:3-09', side: 'say' }]]), row = (m: Mem) => ownIn(l, box({ 's:3-09': m }), NOW + 2 * DAY, twins);
+  expect(row(mem({ last: D - 1, due: D + 4, tries: [{ day: D - 1, g: 3, k: 'build' }] }))).toMatchObject([{ mem: 's:3-09', missed: 'wrong' }]); expect(row(mem({ s: 40, last: D + 1, due: D + 41, tries: [{ day: D + 1, g: 3, k: 'say' }] }))).toEqual([]);
+  // 没听懂的那样，它不管
+  expect(ownIn(lost(emptyLearn(), '1.1-02', 1, NOW, { ja: 'お願いします。' }), box({ 's:3-09': mem() }), NOW, twins)).toMatchObject([{ mem: 'l:1.1-02/1' }]);
 });
 it('200 句里答错了的，不当成他收来的：它自己会来', () => {
   const l = reviewed(emptyLearn(), { id: 's:2-01', k: 'mean' }, 1, NOW), wrong = mem({ last: D, due: D + 1, tries: [{ day: D, g: 1, k: 'mean' }] }); expect(ids(l, box({ 's:2-01': wrong }))).toEqual([]);

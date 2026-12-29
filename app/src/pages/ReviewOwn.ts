@@ -6,7 +6,7 @@ import { zhOnly } from '../review/cards';
 import { guess, type Hit } from '../review/look';
 import type { Learn, Note } from '../types';
 
-/** ear 一句话；word 词和说法。say 是 V18 的「想说没说出来」：现在跟 ear 一样，听了选意思、补空，不再新加，可是编号认得，改的时候不动它 */
+/** ear 一句话；word 词和说法。say 是 V18 的「想说没说出来」：考的是看着中文选、说出来（phrases/own.ts 的 wanted）。不再新加，可是编号认得，改的时候不动它 */
 export type Way = 'ear' | 'say' | 'word';
 /** 句子的编号是 o: 开头的，V18 的「想说没说出来」是 s: 开头的（review/group.ts 的 howOf 也这么认） */
 const HEARD = 'o:', heard = (id: string) => id.startsWith(HEARD);

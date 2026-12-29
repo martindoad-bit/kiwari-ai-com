@@ -31,7 +31,7 @@ import { isBare } from './ReviewOwn';
 
 const Record = lazySheet(work, 'Record');
 
-interface Props { id: string; /** 没收藏过的：是哪一句 */ line?: string; onClose(): void; /** 改完换了一条：打开那一条 */ onOpen(key: string): void }
+interface Props { id: string; /** 没收藏过的：是哪一句 */ line?: string; /** 在 kiwari.mem 里是哪一条：单子上知道的就给（一字不差的几处，日子记在一处） */ mem?: string | null; onClose(): void; /** 改完换了一条：打开那一条 */ onOpen(key: string): void }
 export default function ReviewItem(p: Props) {
   // 开的时候看一次：取消收藏了，还能放回来
   const [bare] = useState(() => { const n = noteOf(getLearn(), p.id); return n && isBare(n) ? n : null; }); return bare ? <ReviewAdd note={bare} onClose={p.onClose} onOpen={p.onOpen} /> : <One {...p} />;
@@ -43,7 +43,7 @@ function goalOf(at: string | null, src: string | undefined): { name: string; go(
   for (const x of [at, src]) { const s = x ? spotOf(`m:${x}`) : null; if (s && headOf(s.clip)) return { name: words.toClip, go: () => playClip(s.clip, s.line) }; }
   const s = at ? spotOf(`m:${at}`) : null, to = s?.clip ? placeOf([s.clip, s.line]) : null; return to?.kind === 'say' ? { name: words.toSay, go: () => go(to.to) } : null;
 }
-function One({ id: key, line, onClose, onOpen }: Props) {
+function One({ id: key, line, mem: known, onClose, onOpen }: Props) {
   const learn = useLearn(), mem = useMem(), [far, setFar] = useState<Voice | null>(null), [edit, setEdit] = useState(false), [rec, setRec] = useState(false), ear = useEar(), rows = useRows(ear), box = useRef<HTMLDivElement>(null);
   /** 拿掉了的，记着原来什么样：再点一下原样放回来 */
   const [gone, setGone] = useState<{ note?: Note; card?: Card } | null>(null);
@@ -55,8 +55,8 @@ function One({ id: key, line, onClose, onOpen }: Props) {
   const said = line ? far : n && !(word && !n.from.recording) ? voiceOf(n) : null, alone: Voice | null = word && !said ? { ja: word.ja, zh: '', kana: word.read ?? word.ja, recording: '' } : null;
   // 长对话连着办几件，只写地方；自己加的没有地方，写手动添加
   const spot = line ? spotOf(`m:${line}`).clip : '', home = clip ? null : headOf(spot) ? homeOf(spot) : unitIn(learn, key), title = clip && isLong(clip) ? placeAt(clip) : home || clip ? nameAt(sceneNoOf(home ?? clip!), home ?? homeOf(clip!)) : n?.place !== undefined ? nameAt(n.place) : words.mine;
-  const [first = '', ...answers] = (n?.why ?? '').split('\n\n'), topic = topicOf(learn, key), ask = /-Q\d+$/.test(topic) ? topic : null;
-  const m = memId(learn, { key, line }), due = m && !card?.off ? mem.items[m]?.due : undefined, days = due === undefined ? 0 : due - today();
+  const [first = '', ...answers] = (n?.why ?? '').split('\n\n'), topic = topicOf(learn, key), /** 是哪一问的，他答的那句也算：那一页写着对方怎么问、还能怎么答 */ ask = /-Q\d+$/.test(topic) ? topic : /^(.+-Q\d+)\/r\//.exec(at ?? '')?.[1];
+  const m = known === undefined ? memId(learn, { key, line }) : known, due = m && !card?.off ? mem.items[m]?.due : undefined, days = due === undefined ? 0 : due - today();
   const drop = () => {
     if (gone) { const now = Date.now(); update((l) => { const x = gone.note ? { ...addNote(l, gone.note, now) } : toggleLater(l, clip!, now), k = gone.note ? editNote(x, gone.note.id, gone.note) : x; return gone.card ? undo(k, { [key]: gone.card }) : k; }); setGone(null); return; }
     setGone({ note: n, card }); update((l) => (clip ? (l.clips[clip]?.later ? toggleLater(l, clip, Date.now()) : l) : n ? dropNote(l, n.id, Date.now()) : l));
