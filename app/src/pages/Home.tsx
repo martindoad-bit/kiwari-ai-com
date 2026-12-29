@@ -17,7 +17,7 @@ import { playUnit, resumeLast } from '../play/open';
 import { useProgress, type Progress } from '../progress';
 import { bloomsOf, homeHint, type Bloom } from '../review/home';
 import { go } from '../router';
-import { useLearn, useMem } from '../store';
+import { useLearn, useMem, useTime } from '../store';
 import { Link, Pix, Zh } from '../ui';
 import InstallHint from '../ui/InstallHint';
 import { useKeys } from '../ui/keys';
@@ -70,7 +70,7 @@ function useOpens(get: () => Promise<unknown>, online: boolean, want: boolean): 
 const Nums = ({ children }: { children: string }) => <>{children.split(/(\d+ [^\d\s，]+，?)/).map((x, i) => (i % 2 ? <span key={i} className="hm-n"><em>{/^\d+/.exec(x)}</em>{x.replace(/^\d+/, '')}</span> : x ? <Zh key={i}>{x}</Zh> : null))}</>;
 /** 左边：今天几分钟、这周几天；右边：这周七天，练了的是绿的，今天套一个圈。点了去「我的」 */
 function Strip({ p, day }: { p: Progress; day: number }) {
-  const x = stripOf(p, day); if (!x) return null; const [top, sub] = x.lines;
+  const x = stripOf(p, day, useTime()); if (!x) return null; const [top, sub] = x.lines;
   return (
     <Link className="box hm-time" to="/me">
       <span className="hm-tx"><b className={x.big ? 'big' : undefined}><Nums>{top}</Nums></b>{sub ? <small><Nums>{sub}</Nums></small> : null}</span>

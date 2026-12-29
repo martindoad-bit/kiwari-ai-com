@@ -25,7 +25,7 @@ import { beginOf, farOf, tilesOf } from './place-kit';
 /** 测试里拨的：谁的记录、有没有网、在放什么、开关 */
 const set = vi.hoisted(() => ({ learn: null as unknown, mem: null as unknown, time: null as unknown, online: true, deck: null as unknown, flags: {} as Record<string, boolean> }));
 vi.mock('../flags', async (real) => { const m = await real<typeof import('../flags')>(); return { ...m, FLAGS: new Proxy(m.FLAGS, { get: (t, k) => set.flags[k as string] ?? t[k as keyof typeof t] }) }; });
-vi.mock('../store', async (real) => ({ ...(await real<typeof import('../store')>()), useLearn: () => set.learn, useMem: () => set.mem }));
+vi.mock('../store', async (real) => ({ ...(await real<typeof import('../store')>()), useLearn: () => set.learn, useMem: () => set.mem, useTime: () => set.time }));
 vi.mock('../progress', async (real) => { const m = await real<typeof import('../progress')>(); return { ...m, useProgress: (got?: Parameters<typeof m.progress>[2]) => m.progress({ learn: set.learn as Learn, mem: set.mem as MemBox, time: set.time as TimeBox, base: BASE }, Date.now(), got) }; });
 vi.mock('../world/saved', async (real) => ({ ...(await real<typeof import('../world/saved')>()), useOnline: () => set.online, useSavedScenes: () => [] }));
 vi.mock('../play/deck', async (real) => ({ ...(await real<typeof import('../play/deck')>()), useDeck: () => set.deck }));
@@ -171,7 +171,7 @@ describe('先听几句，看看从哪开始', () => {
 });
 
 describe('练了多久', () => {
-  const at = (time: TimeBox, now = T) => { const p = progress({ learn: FRESH, mem: box(), time, base: BASE }, now); return { p, x: stripOf(p, dayNo(now)) }; };
+  const at = (time: TimeBox, now = T) => { const p = progress({ learn: FRESH, mem: box(), time, base: BASE }, now); return { p, x: stripOf(p, dayNo(now), time) }; };
   /** 一个星期三的中午 */
   const WED = Date.UTC(2026, 11, 30, 4), W = dayNo(WED), on = (days: Record<number, number>): TimeBox => ({ me: 'a', days: Object.fromEntries(Object.entries(days).map(([ago, hear]) => [W - Number(ago), { a: { hear } }])) });
   it('从来没练过的不出；练过的说练过多久，不说缺了哪几天', () => {
@@ -184,6 +184,15 @@ describe('练了多久', () => {
     expect(at(on({ 1: 600, 2: 600, 9: 3600 }), WED).x?.lines).toEqual(['这周练了 2 天', '一共练了 1 小时 20 分钟']);
     // 三天没来，这周是空的：只说一共
     expect(at(on({ 3: 600, 4: 300 }), WED).x?.lines).toEqual(['一共练了 15 分钟']);
+  });
+  it('从 V18 升上来、还没练过一回的不出：搬来的只有听对话的秒数，照它写会说少；练过一回就出，搬来的一起算', () => {
+    const moved: TimeBox = { me: 'a', days: { [W - 1]: { 'a-old': { hear: 60 } }, [W - 2]: { 'b-old': { hear: 600 } } } };
+    expect(at(moved, WED).x).toBeNull();
+    const now: TimeBox = { me: 'a', days: { ...moved.days, [W]: { a: { quiz: 120 } } } };
+    expect(at(now, WED).x?.lines).toEqual(['今天练了 2 分钟', '这周练了 3 天']);
+    // 别的设备上新记的也算
+    expect(at({ me: 'a', days: { ...moved.days, [W - 3]: { b: { say: 30 } } } }, WED).x).not.toBeNull();
+    set.time = { me: 'a', days: { [D - 1]: { 'a-old': { hear: 60 } } } }; expect(html()).not.toContain('hm-time');
   });
   it('圆点周一开头，今天的套着圈；绿的有几个，字里就是几天', () => {
     const { x } = at(on({ 0: 1080, 1: 40, 2: 600 }), WED); expect(x?.dots.map((d) => d.on)).toEqual(['full', 'some', 'full', '', '', '', '']); expect(x?.dots.map((d) => d.today)).toEqual([false, false, true, false, false, false, false]);

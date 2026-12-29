@@ -9,7 +9,7 @@ import { stepOf } from '../play/level';
 import { baseOf, firstOf, resumeAt, stayKey, stayOf, stepClips, type Last, type Way } from '../play/list';
 import type { Progress } from '../progress';
 import { replyRound } from '../steps/reply';
-import { getLearn, type MemBox } from '../store';
+import { getLearn, type MemBox, type TimeBox } from '../store';
 import type { Learn } from '../types';
 import { beginOf, heardIn, playable, tilesOf, type Begin } from './place-kit';
 
@@ -74,15 +74,20 @@ export const startOf = (learn: Pick<Learn, 'prefs'>, o: { online: boolean; heard
 export const rowOf = (start: 'top' | 'row' | null, fresh: string | null, day: number): 'listen' | 'start' | 'try' | null => (start === 'top' ? 'listen' : start && !(fresh && day % 2 === 0) ? 'start' : fresh ? 'try' : null);
 
 /* ---------- 练了多久 ---------- */
+/** V19 以后记过没有 */
+const ownTime = ({ days }: Pick<TimeBox, 'days'>): boolean => Object.values(days).some((on) => Object.entries(on).some(([who, x]) => !who.endsWith('-old') && Object.values(x).some((n) => n > 0)));
 /** 一天满这么多秒，才算练了一天：跟 src/time 的 days 是同一条线，亮着几个圆点，字里就写几天（有测试） */
 const FULL = 60;
 export interface Dot { /** 练了一天 ／ 练过，不满一分钟 ／ 没练、还没到 */ on: 'full' | 'some' | ''; today: boolean }
 /**
  * 今天练了几分钟、这周哪几天练了。lines 一行到两行；big 头一行的数字放大：「不到 1 分钟」不放大，一眼只看见 1，会当成练了 1 分钟。从来没练过的，null：头一回来的人，不先给他看一排空的。
+ * *
+ * V19 以后一秒都没记过的也是 null：从 V18 升上来的，搬来的只有听对话的秒数（记在 `…-old` 上），照它写会把他练过的说少（前一天练了八分钟，写 1 分钟）。
+ * box 只用来分这两样。练过一回就出，一共几分钟照旧连搬来的一起算。
  * 今天还没练的，写这周、一共练了多久；这周还没练的，只写一共：说的都是练过的，不说他缺了哪几天
  */
-export function stripOf({ time, week }: Pick<Progress, 'time' | 'week'>, today: number): { lines: string[]; big: boolean; dots: Dot[] } | null {
-  const { total } = time, now = time.today.all, all = words.time.total(total.all); if (!(total.all > 0)) return null;
+export function stripOf({ time, week }: Pick<Progress, 'time' | 'week'>, today: number, box: Pick<TimeBox, 'days'>): { lines: string[]; big: boolean; dots: Dot[] } | null {
+  const { total } = time, now = time.today.all, all = words.time.total(total.all); if (!(total.all > 0) || !ownTime(box)) return null;
   const lines = week.state === 'none' ? [all] : now > 0 ? words.line(now, week.secs, week.days).split('，') : [words.line(0, week.secs, week.days), all];
   return { lines, big: (now > 0 ? now : week.days ? FULL : week.secs || total.all) >= FULL, dots: time.week.map((d) => ({ on: d.all >= FULL ? 'full' : d.all > 0 ? 'some' : '', today: d.day === today })) };
 }
