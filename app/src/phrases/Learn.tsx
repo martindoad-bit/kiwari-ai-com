@@ -2,7 +2,7 @@
 /**
  * 学新句子 /lines/learn。一句一句看，五句看完就考（每句两样，走【答题】），考完接着看下五句。
  * 对方说的：先给场合，放声音，字盖着；放完一遍，日文、中文自己出来。他说的：一上来就都给，跟着听。
- * 今天的学够了再进来（?more=1），是他自己要再学一份；?from=17 只从那一组里出。随时能走，回来接着（group.tsx）；叉、「结束练习」，从哪来回哪去。
+ * 今天的学够了再进来（?more=1），是他自己加学的，不算今天的份额，没学完的下次接着那几句；?from=17 只从那一组里出。随时能走，回来接着（group.tsx）；叉、「结束练习」，从哪来回哪去。
  */
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Volume2 } from 'lucide-react';
@@ -18,8 +18,8 @@ import { useSpend } from '../time';
 import { Btn, Ja, Pix, Task, Zh, type Along } from '../ui';
 import { useKeys } from '../ui/keys';
 import { useSettle } from '../ui/settle';
-import { again, learned, type Line, type Phrases } from '.';
-import { answered, extraOf, forget, leave, open, questions, restOf, resume, unseen, type Group } from './group';
+import { again, type Line, type Phrases } from '.';
+import { answered, extraFor, finish, leave, open, questions, restOf, resume, unseen, type Group } from './group';
 import { SideLine, SlowBtn, useLines } from './parts';
 
 const close = () => back('/lines');
@@ -31,9 +31,9 @@ export function LinesLearn() {
 
 function Walk({ all }: { all: Phrases }) {
   const ask = new URLSearchParams(usePath().split('?')[1] ?? ''), more = ask.get('more') === '1', from = ask.get('from') ?? undefined, mem = useMem(), { kana } = useLearn().prefs, sound = useSound();
-  const [g, setG] = useState(() => { const b = getMem(), day = today(); return resume(b, all, day, from) ?? open(b, all, day, more ? learned(b, day) + extraOf(b) : b.set.lines, from); });
+  const [g, setG] = useState(() => { const b = getMem(), day = today(); return resume(b, all, day, from) ?? open(b, all, day, more ? extraFor(b, all, day, from).goal : b.set.lines, from); });
   /** 走到哪了，现在的：离开的那一下（Run 收尾才记的最后一题）也要认得 */
-  const now = useRef(g), put = (x: Group | null, done?: boolean) => { now.current = x; setG(x); if (x && !done) leave(x); else forget(); };
+  const now = useRef(g), put = (x: Group | null, done?: boolean) => { now.current = x; setG(x); if (x) (done ? finish : leave)(x); };
   useSpend(g ? 'quiz' : null);
   // 这几句的声音先取好，翻过去马上就有
   useEffect(() => { if (g) preload(g.ids.slice(g.at).flatMap((id) => all.lines[id].recording ?? [])); }, [g?.seed]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -46,19 +46,20 @@ function Walk({ all }: { all: Phrases }) {
   useEffect(() => { if (qs && !qs.length) start(); }, [qs]); // eslint-disable-line react-hooks/exhaustive-deps
 
   if (!g) return <Task title={words.run.learn} onClose={close}><Empty to="/lines" label={common.back} onGo={close} title>{words.all(Object.keys(all.lines).length)}</Empty></Task>;
+  /** 做完那页写「今天还剩几个」：加学的不写，接不接着学随他 */
+  const rest = restOf(g.goal, mem, all, today());
   if (on) {
     if (!qs?.length) return <Task title={words.run.learn} onClose={close}>{null}</Task>;
-    const rest = unseen(mem, all, today()).length;
-    return <Run key={g.seed} title={words.run.learn} qs={qs} kana={kana} left={Math.max(0, Math.min(g.goal - learned(mem, today()), rest))} onClose={close} onMore={rest ? start : undefined}
+    return <Run key={g.seed} title={words.run.learn} qs={qs} kana={kana} left={rest.more ? 0 : rest.n} onClose={close} onMore={unseen(mem, all, today()).length ? start : undefined}
       gap={(q, x) => daysOf(q.id, x)} again={(q) => again(q, all, `${g.seed}/${q.k}`) ?? q}
       onGrade={(q, x) => { mark(q.id, x, q.k); const y = answered(now.current!, q); put(y, !questions(y, all).length); }} />;
   }
   const l = all.lines[g.ids[g.at]];
-  return <Card key={l.id} l={l} kana={kana ?? true} sound={sound} sub={quiz.over.left(restOf(g, mem, all, today()))} along={{ at: g.at + 1, of: g.ids.length }} onNext={() => put({ ...g, at: g.at + 1 })} />;
+  return <Card key={l.id} l={l} kana={kana ?? true} sound={sound} sub={rest.n ? (rest.more ? quiz.left : quiz.over.left)(rest.n) : undefined} along={{ at: g.at + 1, of: g.ids.length }} onNext={() => put({ ...g, at: g.at + 1 })} />;
 }
 
 /** 一句：场合、声音、日文、中文，和学到什么样算会。声音放不出来的、不方便出声的，字先亮着 */
-function Card({ l, kana, sound, sub, along, onNext }: { l: Line; kana: boolean; sound: Sound; sub: string; along: Along; onNext(): void }) {
+function Card({ l, kana, sound, sub, along, onNext }: { l: Line; kana: boolean; sound: Sound; sub?: string; along: Along; onNext(): void }) {
   const [shown, setShown] = useState(l.side === 'me' || isQuiet()), [failed, setFailed] = useState(false), [quiet, turn] = useQuiet(), can = sound.can(l), mute = can === false || failed, open = shown || mute, settle = useSettle(open);
   const hear = async (auto?: boolean, slow?: boolean) => {
     const x = await sound.play('l', l, { slow, auto }); setFailed(x === 'failed');

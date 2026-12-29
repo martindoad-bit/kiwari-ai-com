@@ -19,10 +19,10 @@ import type { Unit } from '../types';
 import { Btn, Ja, Link, Sheet, Zh } from '../ui';
 import { useSettle } from '../ui/settle';
 import { thing } from '../world/things';
-import { news, shelves, type Line, type Phrases, type State } from '.';
-import { extraOf, resume, scopeOf, unseen } from './group';
+import { learned, news, shelves, type Line, type Phrases, type State } from '.';
+import { extraFor, resume, scopeOf, unseen } from './group';
 import { seenOf } from './Home';
-import { Row, SlowBtn, tap, useLines } from './parts';
+import { Row, SlowBtn, tap, useCount, useLines } from './parts';
 
 export function LinesGroup({ id }: { id: string }) {
   const { all, wait } = useLines(), g = all?.groups.find((x) => x.id === id);
@@ -37,15 +37,16 @@ export function LinesGroup({ id }: { id: string }) {
 function Page({ id, all }: { id: string; all: Phrases }) {
   useKeepScroll();
   const b = useMem(), day = useDay(), sound = useSound(), [open, setOpen] = useState<Line | null>(null), g = useMemo(() => shelves(b, all).groups.find((x) => x.id === id)!, [b, all, id]);
-  const mine = scopeOf(all, id), left = g.all - seenOf(g), fresh = news(b, mine, day).length, half = resume(b, all, day, id) !== null, extra = Math.min(extraOf(b), left), settle = useSettle(`${half}/${fresh}`);
+  const mine = scopeOf(all, id), left = g.all - seenOf(g), fresh = news(b, mine, day).length, half = resume(b, all, day, id), extra = half && half.goal <= learned(b, day) ? 0 : extraFor(b, all, day, id).n, settle = useSettle(`${!!half}/${fresh}`);
+  /** 今天的份额还没学完；有到日子的，先复习：学新的不是绿的（裁决 140）。加学的也不是绿的 */
+  const on = news(b, all, day).length > 0, old = useCount(all, b, day).due > 0;
   const learn = (more: boolean) => go(`/lines/learn?from=${id}${more ? '&more=1' : ''}`), next = unseen(b, mine, day).slice(0, 3).join();
   useEffect(() => { const t = setTimeout(() => preload(next.split(',').flatMap((x) => all.lines[x]?.recording ?? [])), 250); return () => clearTimeout(t); }, [next]); // eslint-disable-line react-hooks/exhaustive-deps
   return <>
     <div className="box sen-head" {...settle}>
       <div className="sen-line"><span>{common.study.seen(seenOf(g), g.all)}</span><SetTag on={g.now} done={!left} /></div>
       <Bar seen={seenOf(g)} mastered={g.mastered} all={g.all} />
-      {half ? <Btn big wide kind="primary" data-main onClick={() => learn(false)}>{common.study.more}</Btn>
-        : !left ? null : fresh ? <Btn big wide kind="primary" data-main onClick={() => learn(false)}>{words.learn(fresh)}</Btn> : <Btn big wide onClick={() => learn(true)}>{words.extra(extra)}</Btn>}
+      {!left && !half ? null : on ? <Btn big wide kind={old ? 'secondary' : 'primary'} data-main={!old || undefined} onClick={() => learn(false)}>{half ? common.study.more : words.learn(fresh)}</Btn> : <Btn big wide onClick={() => learn(true)}>{extra ? words.extra(extra) : common.study.more}</Btn>}
     </div>
     {(['them', 'me'] as const).map((side) => { const xs = g.lines.filter((l) => l.side === side); return xs.length ? (
       <section key={side} className="sen-part"><h2>{words.sides[side].name}<small>{common.study.seen(xs.filter((l) => l.state !== 'new').length, xs.length)}</small></h2><p><Zh>{words.sides[side].about}</Zh></p>
