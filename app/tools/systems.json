@@ -183,7 +183,7 @@
    "name": "录音听写",
    "group": "能力",
    "layer": 4,
-   "paths": "^src/audio/recorder|^src/play/line/(Record|Dictate|match|readings|Answer|Tool)"
+   "paths": "^src/audio/(recorder|dictate)|^src/play/line/(Record|Dictate|match|readings|Answer|Tool)"
   },
   {
    "name": "查词搜索",
