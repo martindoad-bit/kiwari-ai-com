@@ -6,7 +6,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { ChevronRight, Info } from 'lucide-react';
 import { preload, useCanSay } from '../audio';
-import { due as dueCopy, progress, quiz, vocab as words } from '../copy';
+import { due as dueCopy, progress, vocab as words } from '../copy';
 import { stateOf } from '../memory';
 import { Top, useKeepScroll } from '../pages/ca-kit';
 import { useProgress } from '../progress';
@@ -62,7 +62,7 @@ export function Today({ soon, later, rows, fresh, old, half, wait, extra, onLear
       {later ? <p className="vc-none"><Zh>{dueCopy.later(later)}</Zh></p> : null}
       {learning ? <Btn big={!old} wide kind={old ? 'secondary' : 'primary'} data-main={!old || undefined} onClick={() => onLearn()}>{half ? words.done.more : words.learn(fresh)}</Btn> : null}
       {!learning && (extra || wait) ? <Btn wide onClick={() => onLearn(true)}>{wait ? words.done.more : words.extra(extra)}</Btn> : null}
-      {!learning && wait ? <p className="vc-none">{quiz.left(wait)}</p> : null}
+      {!learning && wait ? <p className="vc-none"><Zh>{words.done.wait(wait)}</Zh></p> : null}
       {!old && !later && any && learning ? <p className="vc-none">{words.none}</p> : null}
       {main ? <QuietBtn on={quiet} turn={turn} /> : null}
     </div>
