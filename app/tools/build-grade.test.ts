@@ -23,7 +23,7 @@ it('表是最新的：重算一遍一字不差。不对就跑 node tools/build-g
   const now = (p: string) => readFileSync(new URL(p, import.meta.url), 'utf8'), S = tool.said(G);
   expect(S.bad).toEqual([]);
   expect(now('../src/grade/table.ts') === tool.tableOf(G), 'src/grade/table.ts').toBe(true);
-  for (const f of ['eg', 'quiz']) expect(now(`./grade/${f}.json`) === tool.textOf(S[f]), `tools/grade/${f}.json`).toBe(true);
+  for (const f of ['eg', 'air', 'quiz']) expect(now(`./grade/${f}.json`) === tool.textOf(S[f]), `tools/grade/${f}.json`).toBe(true);
   expect(now('../src/grade/table.ts').length + now('./grade/eg.json').length).toBeLessThan(15 * 1024);
 });
 it('几拍、换个样子的词', () => {

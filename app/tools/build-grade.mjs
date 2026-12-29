@@ -1,5 +1,5 @@
 // 【系统：难度】一把尺：每段对话、每种问法、每句「对方先说的」听起来几档（1–5）。先读 docs/系统.md。
-// 用法：node tools/build-grade.mjs                     算一遍，写 src/grade/table.ts（各多少档）、tools/grade/eg.json（每档一句例子）、tools/grade/quiz.json（找起点的题）
+// 用法：node tools/build-grade.mjs                     算一遍，写 src/grade/table.ts（各多少档）、tools/grade/eg.json、air.json（每档一句例子：人说的、广播和机器说的）、tools/grade/quiz.json（找起点的题）
 //       node tools/build-grade.mjs -v 1.1-01 5.5-08   看这几段是怎么算出来的
 //       node tools/build-grade.mjs --count            只数各档多少段、跟标尺对得怎么样，不写
 //
@@ -102,10 +102,11 @@ export function said(G) {
   const S = read(path.join(ROOT, 'tools/grade/start.json')), bad = [];
   const step = (at) => G.asks[at] ?? stepOf(clipLoad({ lines: [sentence(G.U, at)], lv: 2 }, G.known));
   const take = (at, want) => { const p = sentence(G.U, at); if (!p?.recording || p.isMe) bad.push(`${at} 没有录音，或者不是对方说的`); if (step(at) !== want) bad.push(`${at} 写的是 ${want} 档，算出来是 ${step(at)} 档`); return cut(p); };
-  const eg = Object.entries(S.eg).map(([k, at]) => ({ step: Number(k), at, ...take(at, Number(k)) }));
+  const five = (o) => Object.entries(o).map(([k, at]) => ({ step: Number(k), at, ...take(at, Number(k)) })), eg = five(S.eg), air = five(S.air);
+  for (const { at } of air) if (G.U[at.split('-')[0]].type !== '只听') bad.push(`${at} 不是广播、机器说的`);
   // 对的那个放在第几个：四个位置轮着来，同一档的四道不重样
   const n = {}, quiz = S.start.map((q) => { const i = n[q.step] = (n[q.step] ?? -1) + 1, opts = q.ng.map((zh) => ({ zh })); opts.splice((i * 3 + q.step) % 4, 0, { zh: q.ok, right: true }); return { id: q.at, step: q.step, where: q.where, hear: take(q.at, q.step), opts }; });
-  return { eg, quiz, bad };
+  return { eg, air, quiz, bad };
 }
 
 /** 一条一行，改了哪条看得出来 */
@@ -154,5 +155,5 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
   if (S.bad.length) { console.error('例子和找起点的题对不上：\n' + S.bad.join('\n')); process.exitCode = 1; }
   if (args.includes('--count')) process.exit();
   fs.writeFileSync(path.join(ROOT, 'src/grade/table.ts'), tableOf(G));
-  for (const f of ['eg', 'quiz']) fs.writeFileSync(path.join(ROOT, `tools/grade/${f}.json`), textOf(S[f]));
+  for (const f of ['eg', 'air', 'quiz']) fs.writeFileSync(path.join(ROOT, `tools/grade/${f}.json`), textOf(S[f]));
 }

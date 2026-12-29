@@ -2,7 +2,7 @@
 import { expect, it } from 'vitest';
 import leads from '../data/leads.json';
 import catalog from '../data/catalog.json';
-import { askGrade, EG, gradeOf, landing, leadGrade, nextStart, shift, startAt, STEPS, type Answer, type Step } from '.';
+import { askGrade, EG, EG_AIR, gradeOf, landing, leadGrade, nextStart, shift, skipAt, startAt, STEPS, type Answer, type Step } from '.';
 import { CLIPS, LONGS } from './table';
 
 const units = catalog.units as unknown as Record<string, { clips: { id: string }[] }>, ids = Object.values(units).flatMap((u) => u.clips.map((c) => c.id));
@@ -28,6 +28,11 @@ it('问法、「你要怎么说」前面的那句也有档；表里没有的当�
 });
 it('挪一档：到头了就不动', () => { expect(STEPS.map((s) => shift(s, -1))).toEqual([1, 1, 2, 3, 4]); expect(STEPS.map((s) => shift(s, 1))).toEqual([2, 3, 4, 5, 5]); });
 it('每档一句例子，有字有录音', () => { expect(Object.keys(EG)).toEqual(['1', '2', '3', '4', '5']); for (const s of STEPS) { expect(EG[s].ja).toBeTruthy(); expect(EG[s].recording).toMatch(/^items\/.+\.mp3$/); } });
+it('广播、机器的那五句：都是只听的事里的原话，来自五件不同的事，有录音，跟人说的不重', () => {
+  const xs = STEPS.map((s) => EG_AIR[s]), kind = (at: string) => (catalog.units as unknown as Record<string, { type: string }>)[at.split('-')[0]].type;
+  expect(xs.map((x) => kind(x.at))).toEqual(Array(5).fill('只听')); expect(new Set(xs.map((x) => x.at.split('-')[0])).size).toBe(5);
+  for (const s of STEPS) { expect(EG_AIR[s].recording).toMatch(/^items\/.+\.mp3$/); expect(EG_AIR[s].zh).toBeTruthy(); expect(EG_AIR[s].ja).not.toBe(EG[s].ja); }
+});
 
 /* ---------- 找起点 ---------- */
 it('题：每档四道，一道四个选项，只有一个对，不重样，长短差不多；对的那个四个位置都有', () => {
@@ -54,6 +59,16 @@ it('会蒙对、会失手的人，十回有九回落在差不超过一档的地�
     let near = 0, hit = 0, n = 0; const M = 600;
     for (let i = 0; i < M; i++) { const r = walk((x) => rnd() < (x < u ? 0.95 : x === u ? 0.85 : x === u + 1 ? 0.45 : 0.28), i); n += r.path.length; if (r.at === u) hit++; if (Math.abs(r.at - u) <= 1) near++; }
     told.push(`${u} 档：正好 ${Math.round(hit / M * 100)}%，差一档以内 ${Math.round(near / M * 100)}%，${(n / M).toFixed(1)} 句`); expect(near / M, told.at(-1)).toBeGreaterThan(0.9); expect(hit / M, told.at(-1)).toBeGreaterThan(0.55); expect(n / M).toBeLessThanOrEqual(10);
+  }
+});
+it('中途跳过：不到三句，照原来的；三句以上照答的，不高过答对过的最难一档', () => {
+  const said = (how: string) => [...how].reduce<Answer[]>((xs, c) => { const n = nextStart(xs); return 'q' in n ? [...xs, { id: n.q.id, ok: c === 'o' }] : xs; }, []), hard = new Map(startAt().map((q) => [q.id, q.step]));
+  for (const was of STEPS) for (const how of ['', 'o', 'x', 'oo', 'ox', 'xx']) expect(skipAt(said(how), was), how).toBe(was);
+  expect(['xxx', 'ooo', 'oox', 'oxo', 'ooxo'].map((x) => skipAt(said(x), 2))).toEqual([1, 4, 3, 2, 3]);
+  // 三句到九句，怎么答都一样守得住；到了三句，原来几档就不管了
+  for (let n = 3; n <= 9; n++) for (let k = 0; k < 2 ** n; k++) {
+    const as = said([...Array(n)].map((_, i) => ((k >> i) & 1 ? 'o' : 'x')).join('')), got = as.filter((a) => a.ok).map((a) => hard.get(a.id)!), at = skipAt(as, 5);
+    if (at > landing(as) || (got.length && at > Math.max(...got)) || at !== skipAt(as, 1)) throw new Error(`${as.map((a) => (a.ok ? 'o' : 'x')).join('')} → ${at}`);
   }
 });
 it('答过的里面有已经拿掉的题，照样接着问，不会断', () => { const x = nextStart([{ id: '没有这一句/0', ok: true }]); expect('q' in x && x.q.step).toBe(2); });

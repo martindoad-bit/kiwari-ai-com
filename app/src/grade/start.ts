@@ -13,7 +13,7 @@ export interface Start { /** 哪一句：'2.1-18/0' */ id: string; step: Step; /
 export interface Answer { id: string; ok: boolean }
 
 const ALL = quiz as Start[], BY = new Map(ALL.map((q) => [q.id, q]));
-const FROM: Step = 2, LEAST = 8, MOST = 10, SURE = 3;
+const FROM: Step = 2, LEAST = 8, MOST = 10, SURE = 3, ENOUGH = 3;
 /** 听力到 u 档的人，s 档的题答对的机会：够得着的八九成，高一档的不到一半，再高就是四个里蒙一个 */
 const chance = (u: number, s: number) => (s < u ? 0.95 : s === u ? 0.85 : s === u + 1 ? 0.45 : 0.28);
 
@@ -24,6 +24,16 @@ const like = (answers: Answer[]) => [1, 2, 3, 4, 5].map((u) => known(answers).re
 export function landing(answers: Answer[]): Step {
   if (!known(answers).length) return FROM;
   const p = like(answers), top = Math.max(...p); return (p.findIndex((x) => x >= top * (1 - 1e-9)) + 1) as Step;
+}
+/**
+ * 听到一半点了「跳过」，从几档开始（裁决 129：头一回找起点，能跳过）。was 是他原来的档。
+ * 不到三句看不出什么，对一句可能是蒙的：照原来的。三句以上照答的算，可是不高过答对过的最难一档：
+ * 连对几句，landing 会往上猜到还没问过的那档，没听懂过那么难的，不从那儿开始。一句没对的，照算的
+ */
+export function skipAt(answers: Answer[], was: Step): Step {
+  if (answers.length < ENOUGH) return was;
+  const at = landing(answers), got = known(answers).filter((x) => x.ok).map((x) => x.s);
+  return got.length ? Math.min(at, Math.max(...got)) as Step : at;
 }
 /** 问够了没有：十句；八句以后已经看得清；或者最难的连对三句、最容易的连错三句，再问也是一样 */
 function enough(answers: Answer[]): boolean {
