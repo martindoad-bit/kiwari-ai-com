@@ -1,0 +1,16 @@
+{
+  "name": "kiwari-cloud",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "try": "node --test try/run.mjs",
+    "types": "tsc --noEmit -p .",
+    "deploy": "node deploy.mjs"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "5.20261225.1",
+    "esbuild": "0.28.2",
+    "typescript": "^7.1.2",
+    "wrangler": "4.177.0"
+  }
+}

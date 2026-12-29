@@ -1,0 +1,41 @@
+# 搬到仓库根目录的 .github/workflows/cloud.yml。
+# 只能手动点：Actions → 部署云 → Run workflow。推代码不会动到云。
+# 用两个 Secrets：CLOUDFLARE_API_TOKEN、CLOUDFLARE_ACCOUNT_ID。怎么来的看 app/cloud/部署.md。
+name: 部署云
+
+on: workflow_dispatch
+
+permissions:
+  contents: read
+
+concurrency: cloud
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      # 仓库里有一万多个录音，只取用得着的
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            app/cloud
+            app/src/cloud
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+      - name: 装工具
+        working-directory: app/cloud
+        run: npm ci --no-audit --no-fund
+      # 没通过就不放上去
+      - name: 先在这儿试一遍
+        working-directory: app/cloud
+        run: npm run types && npm run try
+      # 头一回：建库、建表。以后：只补新的表，记录不动
+      - name: 放到 Cloudflare 上
+        working-directory: app/cloud
+        run: npm run deploy
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}

@@ -1,0 +1,23 @@
+{
+  // 云：登录、同步、录音转文字。怎么部署看 部署.md。
+  // 别人拿去自己用：改 vars 里的三样，再改 ../src/cloud/where.ts 里的地址。别的不用动。注释只能单独占一行，deploy.mjs 才读得懂。
+  "name": "kiwari-cloud",
+  "main": "worker.ts",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": true,
+  "preview_urls": false,
+  "vars": {
+    // 哪几个网址能用它，逗号隔开。别的网页来问，一律不理
+    "ORIGINS": "https://kiwari-ai.com",
+    // 验证码从哪个地址发出去。@ 后面的域名要先在 Cloudflare 的 Email Sending 里接入
+    "FROM": "login@kiwari-ai.com",
+    // 信上写的名字
+    "NAME": "波波岛"
+  },
+  // database_id 不写在这里：deploy.mjs 照名字找，没有就建
+  "d1_databases": [{ "binding": "DB", "database_name": "kiwari-cloud", "migrations_dir": "migrations" }],
+  "ai": { "binding": "AI" },
+  "send_email": [{ "name": "EMAIL" }],
+  // 只留程序自己写的那几行（哪个接口、什么错）；谁来过、问了什么，不记
+  "observability": { "enabled": true, "logs": { "enabled": true, "invocation_logs": false } }
+}
