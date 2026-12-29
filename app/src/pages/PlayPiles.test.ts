@@ -58,11 +58,21 @@ describe('段尾那一排两头的键', () => {
     expect(keysAt(at('1.1', 2), { ...went, streak: 2 })).toEqual({ easier: null, harder: { to: 3, lit: true } }); expect(keysAt(at('1.1', 2), { ...went, wrong: true })).toEqual({ easier: { to: 1, lit: true }, harder: null });
   });
   it('刚没听懂，听的是单子上点的难的：能说「太难」，回拨着的那一档；不摆「太简单」', () => expect(keysAt(at('1.1', 2, 5), { ...went, wrong: true })).toEqual({ easier: { to: 2, lit: false }, harder: null }));
-  it('刚没听懂、刚答错，这儿又没有更容易的：「太简单」还在，不亮；不然整排不见，他换不了难度', () => {
-    for (const o of [{ misses: 1 }, { wrong: true }]) { expect(keysAt(at('1.1', 1), { ...went, ...o })).toEqual({ easier: null, harder: { to: 2, lit: false } }); expect(keysAt(at(high, 1), { ...went, ...o })).toEqual({ easier: null, harder: { to: 4, lit: false } }); }
+  const none = { easier: null, harder: null };
+  it('刚没听懂、刚答错，这儿又没有更容易的：整排不出，不劝反；放完了、连着对过，也一样', () => {
+    for (const o of [{ misses: 1 }, { misses: 5 }, { wrong: true }]) for (const x of [{}, { done: true }, { streak: 2 }, { done: true, streak: 4 }]) for (const now of [at('1.1', 1), at(high, 1), at('1.1', 3, 1)]) expect(keysAt(now, { ...went, ...o, ...x })).toEqual(none);
+    expect(keysAt(at('1.1', 1), went)).toEqual({ easier: null, harder: { to: 2, lit: false } });
   });
-  it('有两档以上的，不管答得怎样，那一排都在', () => {
-    for (const u of units.filter((x) => stepsFor(x).length > 1)) for (const want of STEPS) for (const hold of stepsFor(u)) for (const o of [{}, { misses: 1 }, { wrong: true }, { done: true }, { streak: 2 }, { done: true, wrong: true }]) { const k = keysAt(at(u, want, hold), { ...went, ...o }); expect(k.easier ?? k.harder, `${u} ${want} ${hold}`).toBeTruthy(); }
+  it('最难的一档也听懂了：不剩一个「太难」，整排不出；没怎么答的、单子上点的难的，「太难」还在', () => {
+    for (const o of [{ streak: 2 }, { done: true }]) for (const now of [at('1.1', 5), at(low, 5)]) expect(keysAt(now, { ...went, ...o })).toEqual(none);
+    expect(keysAt(at('1.1', 5), went)).toEqual({ easier: { to: 4, lit: false }, harder: null }); expect(keysAt(at('1.1', 5), { ...went, streak: 2, wrong: true })).toEqual({ easier: { to: 4, lit: true }, harder: null });
+    expect(keysAt(at('1.1', 2, 5), { ...went, streak: 2 })).toEqual({ easier: { to: 2, lit: false }, harder: null });
+  });
+  it('不劝反：刚没听懂的，哪儿都没有往难的键；刚听懂的，正放着拨的那一档，没有往容易的键', () => {
+    for (const u of units) for (const want of STEPS) for (const hold of stepsFor(u)) {
+      const now = at(u, want, hold); for (const o of [{ misses: 1 }, { wrong: true }, { done: true, misses: 1 }, { done: true, streak: 3, wrong: true }]) expect(keysAt(now, { ...went, ...o }).harder, `${u} ${want} ${hold}`).toBeNull();
+      if (hold === now.got) for (const o of [{ done: true }, { streak: 2 }]) expect(keysAt(now, { ...went, ...o }).easier, `${u} ${want} ${hold}`).toBeNull();
+    }
   });
 });
 it('连着答对只数现在放的这一档：拨在它没有的那一档上，照实际放的算', () => { const all = STEPS.map((s) => stepClips('1.1', s)[0]); expect(STEPS.map((s) => all.filter(inStep('1.1', s)))).toEqual(all.map((x) => [x])); const c = stepClips(high, 3)[0]; expect([c].filter(inStep(high, 1))).toEqual([c]); });
