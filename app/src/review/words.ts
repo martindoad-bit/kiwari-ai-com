@@ -95,7 +95,7 @@ export function muteWord(b: Base, id: string, on = true): Base { const { off, ..
 export const nextLesson = (b: Base, head: CourseHead): string | null => head.lessons.find((l) => b.lessons[l.id] === undefined)?.id ?? null;
 
 /* ---------- 一轮出哪些 ---------- */
-/** 一张。答了用 answerWord。只有词，小节的整句看 saysDue */
+/** 一张。答了用 answerWord。只有词，没有小节的整句 */
 export interface Due { id: string; lane: 'ear' | 'say' }
 /** 上次没过的 ／ 头一回听的 ／ 头一回说的 ／ 抽查 ／ 该来的 */
 const KINDS = ['miss', 'new', 'voice', 'check', 'old'] as const;
@@ -188,18 +188,4 @@ export function wordsDue(b: Base, words: Record<string, CourseWord>, now: number
 export function wordsLeft(b: Base, words: Record<string, CourseWord>, now: number, can: (x: Due) => boolean = () => true): number {
   const { due, room } = pool(b, words, dayNo(now)), xs = due.filter((y) => can(y.x)), n = (f: (y: One) => boolean) => xs.filter(f).length;
   return n((y) => !y.raw && !y.slow) + Math.min(room.raw, n((y) => y.raw)) + Math.min(room.slow, n((y) => y.slow));
-}
-/** 整句一天一组，一组几句：跟「看中文说」的一轮、句子复习的一组一样多 */
-const GROUP = 8;
-/**
- * 小节的整句，今天这一组还剩几句。跟句子的复习一个道理（docs/裁决.md 114）：今天说过的加上还剩的，最多一组；说够一组了是 0，到了日子的明天再说。
- * 今天课上头一回说的不算说过：那是刚学，不是复习。算进去的话，学了两节课，一句没复习，就写成复习做完了
- */
-export function saysLeft(b: Base, now: number): number {
-  const today = dayNo(now), said = Object.values(b.says).map((l) => sane(l, today)).filter((l) => l.tried.length > 1 && lastOf(l)!.day >= today).length; return Math.min(saysDue(b, now).length, Math.max(0, GROUP - said));
-}
-/** 「看中文说」先来哪几句：小节的「换着说」里到了日子的，'1-03/2'。上次没说出来的先，近的在前；再是最急的。今天说过的不在里面。答了用 answerSay */
-export function saysDue(b: Base, now: number): string[] {
-  const today = dayNo(now); return Object.entries(b.says).map(([id, l]) => ({ id, ...look(l, 'say', today) })).filter((y) => y.due <= today && y.last < today)
-    .sort((p, q) => Number(q.kind === 'miss') - Number(p.kind === 'miss') || (p.kind === 'miss' ? q.last - p.last : q.late - p.late) || (p.id < q.id ? -1 : 1)).map((y) => y.id);
 }

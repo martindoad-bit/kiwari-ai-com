@@ -3,16 +3,14 @@ import { UNITS } from '../content';
 import { addNote, dayNo, dropNote, toggleLater } from '../engine';
 import { emptyLearn } from '../store/shape';
 import type { Learn, Note } from '../types';
-import { answer, askKey, askKnown, bloomed, clipKey, groupOf, keysOf, lineKey, lost, mute, pass, put, replyKey, take, unitState } from './index';
-import { glance, lackOf, onTime, openOf, topicOf } from './cards';
-import { howOf, unitIn } from './group';
+import { answer, askKey, askKnown, bloomed, clipKey, keysOf, lineKey, lost, mute, pass, put, replyKey, take, unitState } from './index';
+import { lackOf, onTime, openOf, topicOf } from './cards';
+import { howOf } from './group';
 import { catchUp, moveIn } from './move';
 import { askAt, mineAt } from './turns';
 
 const DAY = 86400000, NOW = new Date(2026, 0, 5, 20).getTime(), on = (d: number) => NOW + d * DAY, T = dayNo(NOW);
 const ok = { ok: true, how: 'pick' as const, pace: 'normal' as const }, bad = { ...ok, ok: false }, right = (v: number, pace: 'slow' | 'normal' | 'fast' = 'normal', kind: 'intent' | 'yes' = 'intent') => ({ ok: true, how: 'pick' as const, kind, v, pace }), say = (yes: boolean, v?: number) => ({ ok: yes, how: 'self' as const, kind: 'say' as const, pace: 'normal' as const, ...(v === undefined ? {} : { v }) });
-/** 除了最后那段接话 */
-const solo = (ks: string[]) => ks.filter((k) => k[0] !== 'c');
 const note = (id: string, clip = '', line = 0, x: Partial<Note> = {}): Omit<Note, 'at' | 'again'> => ({ id, kind: id[0] === 'w' ? 'word' : 'line', ja: id, zh: '', from: { clip, line, ja: id, zh: '', recording: clip ? 'a.mp3' : '' }, ...x });
 const keep = (l: Learn, clip: string, line: number, now = NOW) => addNote(l, note(`l:${clip}/${line}`, clip, line), now);
 const at = (l: Learn, key: string) => { const c = l.cards[key]; return [c.step, c.due - T]; };
@@ -65,6 +63,10 @@ describe('哪天再来', () => {
     expect([a.cards[K].from, at(a, K), at(b, K)]).toEqual(['drill', [1, 3], [0, 1]]);
     expect(b.cards[K].tried).toEqual([{ day: T, ok: false, how: 'pick', kind: 'intent', v: 0, pace: 'normal' }]);
   });
+  it('换不出样子的一句：1、7、21、60 天；店里的套话陪一次，过了就到六十天', () => {
+    const go = (clip: string, line: number, ja: string) => { const k = lineKey(clip, line); let l = lost(emptyLearn(), clip, line, NOW, { ja }); const out: number[] = []; for (let i = 0, d = 1; i < 4; i++) { expect(l.cards[k].due).toBe(T + d); l = answer(l, k, { ok: true, how: 'self', kind: 'hear', pace: 'normal', ja }, on(d)); out.push(l.cards[k].due - T - d); d = l.cards[k].due - T; } return out; };
+    expect(askAt('2.1-08', 2)).toBeUndefined(); expect(go('2.1-08', 2, 'こちらの席でお待ちください')).toEqual([7, 21, 60, 60]); expect(go('2.1-08', 2, 'いらっしゃいませー')).toEqual([60, 60, 60, 60]);
+  });
   it('只留最近四十次', () => expect(run(K, Array.from({ length: 60 }, (_, i) => [i + 1, true])).cards[K].tried).toHaveLength(40));
 });
 
@@ -72,7 +74,7 @@ describe('进来、拿掉、不用再问', () => {
   it('放两次还是一样；收藏拿掉就没了；不用再问的，再放一次就回来', () => {
     const l = run(K, [[1, true]]);
     expect(put(l, K, 'keep', on(2))).toBe(l); expect(take(l, K).cards).toEqual({}); expect(take(l, 'n:x')).toBe(l);
-    const m = mute(l, K, on(2)); expect([keysOf(m), groupOf(m, on(9)), groupOf(m, on(9), true)]).toEqual([[], [], []]);
+    const m = mute(l, K, on(2)); expect(keysOf(m)).toEqual([]);
     expect(put(m, K, 'keep', on(9)).cards[K]).toMatchObject({ step: 1, due: T + 10 }); expect(keysOf(mute(m, K, on(3), false))).toEqual([K]);
   });
   it('收藏、拿掉收藏，复习里跟着有、跟着没有', () => {
@@ -95,67 +97,18 @@ describe('进来、拿掉、不用再问', () => {
   });
   it('收藏的一句和练过的那一问是同一件事：一起排日子，一起不用再问；自己收藏的两句各排各的', () => {
     let l = keep(answer(emptyLearn(), K, right(0), NOW), '1.1-01', 0), n = 'n:l:1.1-01/0'; expect(topicOf(l, n)).toBe('1.1-Q1');
-    l = answer(l, n, ok, on(1)); expect(at(l, K)).toEqual(at(l, n)); expect(solo(groupOf(l, on(4)))).toEqual([n]); expect(keysOf(mute(l, n, on(4)))).toEqual([]);
+    l = answer(l, n, ok, on(1)); expect(at(l, K)).toEqual(at(l, n)); expect(keysOf(mute(l, n, on(4)))).toEqual([]);
     const two = answer(keep(l, '1.1-03', 0, on(1)), n, ok, on(4)); expect(at(two, 'n:l:1.1-03/0')).toEqual([0, 2]);
   });
 });
 
-describe('一组八张', () => {
-  const units = Object.keys(UNITS).filter((u) => UNITS[u].asks > 2).slice(0, 12);
-  /** 收藏几句，各在哪件事 */
-  /** 从第 n 句起，头一句换得出样子的：在问的，或者他说的 */
-  const lively = (clip: string, n: number) => { for (let i = n; i < n + 9; i++) if (askAt(clip, i) || mineAt(clip, i)) return i; return n; };
-  const many = (us: string[], l = emptyLearn(), now = NOW) => us.reduce((s, u, i) => { const { id } = UNITS[u].clips[i % UNITS[u].clips.length]; return keep(s, id, lively(id, 2 + (i % 2)), now + i); }, l);
-  it('一条都没有、都没到日子：没有；想练还能练，从最久没见的来', () => {
-    expect([groupOf(emptyLearn(), NOW), groupOf(emptyLearn(), NOW, true)]).toEqual([[], []]);
-    let l = many(units.slice(0, 3)); expect(groupOf(l, NOW)).toEqual([]); expect(solo(groupOf(l, NOW, true))).toHaveLength(3);
-    const ks = solo(groupOf(l, on(1))); expect(ks).toHaveLength(3); l = answer(l, ks[0], ok, on(1)); const again = solo(groupOf(l, on(1), true)); expect(new Set(again)).toEqual(new Set(ks));
-    // 今天的都见过了还想练：从头再来。不够五张的，今天见过的也补进来
-    for (const k of ks.slice(1)) l = answer(l, k, ok, on(1)); expect(groupOf(l, on(1))).toEqual([]); expect(solo(groupOf(l, on(1), true))).toHaveLength(3);
-  });
-  it('最多八张；同一件事不挨着；对话只来一段，放最后', () => {
-    let l = many([...units, ...units]); for (const u of units.slice(0, 3)) l = toggleLater(l, UNITS[u].clips[9].id, NOW);
-    const ks = groupOf(l, on(1)); expect(ks).toHaveLength(8); expect(ks.map((k) => howOf(l, k)).filter((h) => h === 'talk')).toHaveLength(1); expect(ks.at(-1)![0]).toBe('c');
-    const at = ks.map((k) => unitIn(l, k)); expect(at.slice(0, -1).some((u, i) => i && u === at[i - 1])).toBe(false);
-    // 三件事各几句，也错得开
-    const three = many([units[0], units[0], units[0], units[1], units[1], units[2]]), us = solo(groupOf(three, on(1))).map((k) => unitIn(three, k)); expect(us).toHaveLength(5); expect(us.some((u, i) => i && u === us[i - 1])).toBe(false);
-    // 够挑的时候，同一件事最多两张；从头到尾只有一件事的，照拿
-    const most = (l: Learn) => { const n = new Map<string | null, number>(); for (const k of solo(groupOf(l, on(1)))) n.set(unitIn(l, k), (n.get(unitIn(l, k)) ?? 0) + 1); return Math.max(...n.values()); };
-    expect(most(many([...Array(6).fill(units[0]), ...units.slice(1, 6)]))).toBe(2); expect(solo(groupOf(many(Array(9).fill(units[0])), on(1))).length).toBeGreaterThan(5);
-  });
-  it('头一张就是上次没过的那句，再来两张有把握的，别的没过的紧跟着', () => {
-    let l = many(units.slice(0, 7)); const ks = keysOf(l);
-    for (const k of ks.slice(0, 2)) l = answer(answer(l, k, ok, on(1)), k, ok, on(4)); for (const k of ks.slice(2, 4)) l = answer(l, k, bad, on(10));
-    const g = groupOf(l, on(11)); expect(ks.slice(2, 4)).toContain(g[0]); expect(new Set(g.slice(1, 3))).toEqual(new Set(ks.slice(0, 2))); expect(ks.slice(2, 4).every((k) => g.indexOf(k) < 6)).toBe(true); expect(solo(g)).toHaveLength(7);
-  });
-  it('头两张不放词；只有词的，不排成一整组词，最后还是换他说', () => {
-    let l = emptyLearn(); for (let i = 0; i < 9; i++) l = addNote(l, note(`w:${i}`, UNITS[units[i]].clips[0].id, 0), NOW + i); const w = groupOf(l, on(1)); expect(w.filter((k) => k[0] === 'n')).toHaveLength(4); expect(w.at(-1)![0]).toBe('c');
-    l = many(units.slice(0, 3), l, NOW + 50); const g = groupOf(l, on(1)); expect(g.slice(0, 2).map((k) => howOf(l, k))).not.toContain('word'); expect(g.map((k) => howOf(l, k))).toContain('word');
-  });
-  it('练过的最多三张，让着收藏的和没听懂的；别的都没有时才补满', () => {
-    let l = emptyLearn(); for (const u of units) for (let i = 1; i <= 2; i++) l = answer(l, askKey(`${u}-Q${i}`), { ...right(0), ok: false }, NOW);
-    expect(groupOf(l, on(1))).toHaveLength(8); l = many(units.slice(0, 2), l); const g = groupOf(l, on(1)); expect(g.filter((k) => k[0] === 'n')).toHaveLength(2); expect(g.filter((k) => k[0] === 'q')).toHaveLength(3);
-  });
-  it('抽查的一天最多两张，分两次开也是', () => {
-    let l = many(units.slice(0, 6)); for (const k of keysOf(l)) for (const d of [1, 4, 11, 32]) l = answer(l, k, ok, on(d));
-    const g = solo(groupOf(l, on(92))); expect(g).toHaveLength(2); for (const k of g) l = answer(l, k, ok, on(92)); expect(groupOf(l, on(92))).toEqual([]); expect(solo(groupOf(l, on(93)))).toHaveLength(2);
-  });
-  it('收藏的那条删了、那段对话撤了，就当没有', () => { const l = many(units.slice(0, 2)); expect(keysOf({ ...l, book: l.book.slice(1), cards: { ...l.cards, [clipKey('99.9-01')]: l.cards[keysOf(l)[0]] } })).toHaveLength(1); });
-});
+it('收藏的那条删了、那段对话撤了，就当没有', () => { const l = keep(keep(emptyLearn(), '1.1-01', 0), '2.1-01', 0); expect(keysOf(l)).toHaveLength(2); expect(keysOf({ ...l, book: l.book.slice(1), cards: { ...l.cards, [clipKey('99.9-01')]: l.cards[keysOf(l)[0]] } })).toHaveLength(1); });
 
 describe('听和说分开', () => {
   const R = replyKey('1.1-Q1', 100);
   it('说的记在这一问的答法上，不碰听的；各排各的日子', () => {
     const l = answer(answer(emptyLearn(), K, right(0), NOW), R, say(false, 0), NOW);
     expect([at(l, K), at(l, R)]).toEqual([[1, 3], [0, 1]]); expect(l.cards[R].tried[0]).toMatchObject({ kind: 'say', ok: false }); expect([howOf(l, K), howOf(l, R)]).toEqual(['ear', 'say']);
-  });
-  it('没说出来的，第二天这一组里就有，练过的满了也挤得进；拿听的顶不了', () => {
-    let l = emptyLearn(); for (let i = 1; i <= 6; i++) l = answer(l, askKey(`1.2-Q${i}`), bad, NOW); for (const u of ['2.1', '2.2', '3.1', '4.1']) l = keep(l, UNITS[u].clips[0].id, 0);
-    l = answer(answer(l, R, say(false, 0), NOW), K, right(0), NOW); const g = groupOf(l, on(1)); expect(g).toContain(R); expect(at(answer(l, K, ok, on(1)), R)).toEqual([0, 1]);
-  });
-  it('同一问的听和说可以同一天来，不挨着', () => {
-    let l = answer(answer(emptyLearn(), K, bad, NOW), R, say(false, 0), NOW); for (const u of ['2.1', '2.2']) l = keep(l, UNITS[u].clips[0].id, 0);
-    const g = groupOf(l, on(1)); expect(g).toEqual(expect.arrayContaining([K, R])); expect(Math.abs(g.indexOf(K) - g.indexOf(R))).toBeGreaterThan(1);
   });
   it('他自己那句按了没听懂：先考听，听懂了再让他说', () => {
     const l = lost(emptyLearn(), '1.1-01', 1, NOW), k = lineKey('1.1-01', 1); expect(howOf(l, k)).toBe('ear'); expect(howOf(answer(l, k, { ...ok, how: 'self', kind: 'hear' }, on(1)), k)).toBe('say');
@@ -170,59 +123,6 @@ describe('听和说分开', () => {
     l = answer(l, K, { ...hear(false), v: 3 }, NOW); expect(lackOf(l, n).length).toBeGreaterThan(0); l = answer(l, n, hear(true), NOW); expect(lackOf(l, n)).toEqual([]);
     // 听懂了，不碍着「没说出来」
     const both = answer(answer(emptyLearn(), R, say(false, 0), NOW), K, right(0), NOW); expect(lackOf(both, R).map((x) => x.lane)).toEqual(['say']);
-  });
-  it('先不出声，过了一眼：今天不再来，日子不动，也不算说出来了', () => {
-    let l = answer(emptyLearn(), R, say(false, 0), NOW); l = glance(l, R, on(1)); expect(at(l, R)).toEqual([0, 1]); expect(l.cards[R].tried).toHaveLength(1); expect(groupOf(l, on(1))).toEqual([]); expect(solo(groupOf(l, on(2)))).toEqual([R]);
-  });
-});
-
-describe('最后一段接话', () => {
-  const day = (l: Learn, d: number) => groupOf(l, on(d)).at(-1)!;
-  it('不用先收藏：没听懂过的那段先；再是收藏的句子在的那段；再是最近听过的。广播不来', () => {
-    let l = answer(emptyLearn(), K, bad, NOW); expect(solo(groupOf(l, on(1)))).toEqual(groupOf(l, on(1)));
-    l = { ...l, clips: { '1.1-05': { heard: 1, at: NOW } } }; expect(day(l, 1)).toBe('c:1.1-05'); l = keep(l, '1.1-04', 0); expect(day(l, 1)).toBe('c:1.1-04'); l = lost(l, '1.1-03', 0, NOW); expect(day(l, 1)).toBe('c:1.1-03');
-  });
-  it('同一段至少隔七天：走过的换下一段；都刚走过的，今天没有；跳过的不记', () => {
-    let l = keep(keep(emptyLearn(), '1.1-04', 0), '1.1-03', 0, NOW + 1); expect(day(l, 1)).toBe('c:1.1-03'); l = answer(l, 'c:1.1-03', { ok: true, how: 'self', kind: 'talk', pace: 'normal' }, on(1)); expect(l.cards['c:1.1-03']).toMatchObject({ from: 'drill', due: T + 4 });
-    expect(day(l, 2)).toBe('c:1.1-04'); l = answer(l, 'c:1.1-04', { ok: true, how: 'self', kind: 'talk', pace: 'normal' }, on(2));
-    for (const d of [3, 5, 7]) expect(groupOf(l, on(d)).filter((k) => k[0] === 'c'), String(d)).toEqual([]); expect([day(l, 8), day(l, 9)]).toEqual(['c:1.1-03', 'c:1.1-03']); expect(groupOf(l, on(4), true).some((k) => k[0] === 'c')).toBe(false);
-    // 又听了一段新的：先走新的，走过的往后放；上次没接下来的那段先
-    const more = { ...l, clips: { '1.1-05': { heard: 1, at: on(7) } } }; expect(day(more, 8)).toBe('c:1.1-05'); const slipped = answer(more, 'c:1.1-03', { ok: false, how: 'self', kind: 'talk', pace: 'normal' }, on(8)); expect([day(slipped, 9), day(slipped, 15)]).toEqual(['c:1.1-05', 'c:1.1-03']);
-  });
-});
-
-describe('用上一两个月', () => {
-  const units = Object.keys(UNITS).filter((u) => UNITS[u].asks > 2); let seed = 7; const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
-  interface Day { due: number; got: number; /** 头一次见的，等了几天 */ waits: number[] }
-  /** 每天晚上做一组，然后听、收藏、练。away：没打开的日子 */
-  function live(days: number, add: (l: Learn, d: number) => Learn, away: (d: number) => boolean = () => false) {
-    let l = emptyLearn(); const log: Day[] = [], seen = new Map<string, number>();
-    for (let d = 0; d < days; d++) {
-      if (away(d)) { log.push({ due: 0, got: 0, waits: [] }); continue; }
-      const ks = groupOf(l, on(d)), waits = ks.filter((k) => !seen.has(k) && l.cards[k]).map((k) => T + d - dayNo(l.cards[k].at));
-      log.push({ due: keysOf(l).filter((k) => l.cards[k].due <= T + d).length, got: ks.length, waits });
-      expect(ks.length).toBeLessThanOrEqual(8); expect(new Set(ks.map((k) => topicOf(l, k))).size).toBe(ks.length);
-      for (const k of ks) { seen.set(k, (seen.get(k) ?? 0) + 1); l = answer(l, k, rnd() < 0.85 ? ok : bad, on(d)); }
-      l = add(l, d);
-    }
-    return { l, log, seen };
-  }
-  const three = (l: Learn, d: number) => [0, 1, 2].reduce((s, i) => { const u = units[(d + i * 5) % units.length], cs = UNITS[u].clips; return i ? keep(s, cs[(d + i) % cs.length].id, 1 + (d % 3), on(d) + i) : addNote(s, note(`w:${d}`, cs[0].id, 0), on(d)); }, l);
-  it('一天收三条，连着六十天：一组最多八张；昨天收的今天就在；收了的几乎都见过；没有哪句老在眼前', () => {
-    const { l, log, seen } = live(60, three);
-    expect(log.slice(1).every((x) => x.got >= 2)).toBe(true); expect(log.slice(-20).flatMap((x) => x.waits).filter((w) => w <= 2).length / log.slice(-20).flatMap((x) => x.waits).length).toBeGreaterThan(0.9);
-    expect(seen.size / keysOf(l).length).toBeGreaterThan(0.93); expect(Math.max(...seen.values())).toBeLessThan(13);
-    // 最多晚这么久；不会有几句永远轮不到。走过的对话除外：有没走过的，就先走没走过的
-    expect(Math.max(...solo(keysOf(l)).map((k) => T + 59 - l.cards[k].due))).toBeLessThan(45);
-  });
-  it('出差十天回来：还是八张，不是一大堆；一周里追得上', () => {
-    const { log } = live(40, (l, d) => (d >= 20 && d < 30 ? l : d % 2 ? three(l, d) : l), (d) => d >= 20 && d < 30); expect(log[30].got).toBe(8); expect(log[37].due).toBeLessThan(log[30].due + 6);
-  });
-  it('只按「没听懂」，从来不收藏：第二天就有得练', () => {
-    const { l, log } = live(30, (l, d) => [0, 1].reduce((s, i) => { const cs = UNITS[units[d % 9]].clips; return lost(s, cs[(d * 3 + i) % cs.length].id, 2 * i, on(d)); }, l)); expect(log[1].got).toBeGreaterThan(0); expect(log.slice(2).filter((x) => x.got).length).toBeGreaterThan(24); expect(keysOf(l).every((k) => 'qmc'.includes(k[0]))).toBe(true);
-  });
-  it('一共只有三条：该来的日子才来，别的日子不塞；自己想练随时有', () => {
-    const { l, log } = live(33, (l, d) => (d ? l : three(l, 0))); expect(log.filter((x) => x.got).length).toBeLessThan(14); expect(solo(groupOf(l, on(33), true)).length).toBeGreaterThan(1);
   });
 });
 
@@ -285,6 +185,6 @@ describe('从 V16 搬过来', () => {
     /* 点过「会了」的对话不拿来问 */ expect([l.cards['c:1.1-03'], l.cards['c:1.1-04']]).toEqual([undefined, undefined]); expect([l.cards['c:1.1-02'].step, l.cards['q:1.2-Q1'].step, l.cards['q:1.2-Q2'].step, l.cards['n:w:0'].step, l.cards['n:w:1'].step]).toEqual([0, 0, 2, 2, 0]);
     const per = new Map<number, number>(); for (const c of Object.values(l.cards)) per.set(c.due - T, (per.get(c.due - T) ?? 0) + 1);
     expect(Math.max(...per.values())).toBeLessThanOrEqual(8); expect(Math.min(...per.keys())).toBe(0); expect(Math.max(...per.keys())).toBeLessThanOrEqual(14);
-    expect(groupOf(l, NOW).length).toBeGreaterThan(3); for (const c of Object.values(l.cards)) if (c.step === 2) expect(c.due).toBeGreaterThan(T);
+    for (const c of Object.values(l.cards)) if (c.step === 2) expect(c.due).toBeGreaterThan(T);
   });
 });

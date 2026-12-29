@@ -5,7 +5,6 @@ import { dayNo } from '../engine/day';
 import type { Learn } from '../types';
 import { answered, idOf, noteOf, shownOf, spotOf, topicOf, wonAs, zhOnly, type Lane, type Told } from './cards';
 import { homeUnit, howOf, keysOf, unitIn } from './group';
-import { minesIn } from './turns';
 
 export type Tab = 'line' | 'word' | 'talk';
 export interface Item {
@@ -51,9 +50,3 @@ export function heapsIn(items: Item[], tab: Tab): Heap[] {
   const xs = [...by.values()], place = (h: Heap) => (h.scene ?? 99) * 1000 + (h.unit ? order.indexOf(h.unit) : 999);
   return [...xs.filter((h) => h.open), ...xs.filter((h) => !h.open).sort((a, b) => place(a) - place(b))];
 }
-/** 一打开看哪一栏：东西最多的那栏。收了十七个词、一句话的人，先开「句子」就只看见一条，以为别的都丢了 */
-export const homeTab = (items: Item[]): Tab => { const n = (t: Tab) => items.filter((x) => x.tab === t).length; return tabsOf(items).sort((a, b) => n(b) - n(a))[0] ?? 'line'; };
-/** 哪几栏有东西，照先后。空的栏不出 */
-export const tabsOf = (items: Item[]): Tab[] => (['line', 'word', 'talk'] as const).filter((t) => items.some((x) => x.tab === t));
-/** 复习还空着：最近听过、有他说的话的那段 */
-export const lastHeard = (learn: Learn): string | null => Object.entries(learn.clips).filter(([id, c]) => c.heard && headOf(id) && minesIn(id)).sort(([, a], [, b]) => b.at - a.at)[0]?.[0] ?? null;

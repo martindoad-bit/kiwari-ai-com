@@ -27,7 +27,7 @@ interface Base {
   ask?: string;
   /** 这种说法多绕 */
   lv?: number;
-  /** 上面放哪张画（./art/…webp）。没有合适的是 null，放这件事的小图。pics.ts 挑，ReviewGo 填 */
+  /** 上面放哪张画（./art/…webp）。没有合适的是 null，放这件事的小图 */
   pic?: string | null;
   /** 「去那段对话」。没有对话的，去它在的那一页：/say/1.4、/unit/1.1 */
   to: { clip: string; line: number } | string | null;
@@ -91,10 +91,6 @@ interface Ctx {
 }
 /** 这一组里放过、说过没有：听过了马上让他说，也是同一句。刚才没过、又回来的那张，没有别的可换了，还是它 */
 const twice = (x: Ctx, ja: string) => x.heard.has(bare(ja));
-/** 这一张放了哪几句、让他说了哪句。对方先开口的那句也算：揭开的时候中文都写着，再拿它来考听，就是白考 */
-export function sigsOf(x: Shown): string[] {
-  return x.how === 'talk' ? [] : [x.said, x.how === 'say' ? x.them : 'soft' in x ? x.soft : null].flatMap((p) => (p ? [bare(p.ja)] : []));
-}
 /** 放的是哪一句（记进 Tried.at）。他要说的照键算得出来，不写 */
 export const lineOf = (x: Shown): string | undefined => (x.how === 'talk' || x.how === 'say' ? undefined : x.same && x.clip ? `${x.clip.id}/${x.at}` : 'v' in x && x.ask && x.v !== undefined ? `${x.ask}/${x.v}` : undefined);
 
@@ -266,7 +262,7 @@ async function talked(x: Ctx, id: string): Promise<Talk | null> {
 
 /**
  * 做一张卡。内容撤了、对不上了的，返回 null，跳过去。这一组里放过一模一样的（heard），换得出别的说法就换，换不出也是 null：不出第二遍，也不算练过。三十天里每种说法都放够了的，也是 null，lax 的时候才拿。
- * line：轮到的是一个词、一个说法，不问「认识／不认识」，听它在的那句，揭开以后亮着它；没有句子的（自己加的），听手机念它。什么时候这样，看 run.ts 的 asksWord
+ * line：轮到的是一个词、一个说法，不问「认识／不认识」，听它在的那句，揭开以后亮着它；没有句子的（自己加的），听手机念它。现在没有人这么叫
  */
 export async function show(key: string, o: Asking = {}, learn: Learn = getLearn()): Promise<Shown | null> {
   const x = await made(key, o, learn); if (x?.how !== 'say' || !x.unit) return x;

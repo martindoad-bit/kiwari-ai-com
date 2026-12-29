@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import { beforeAll, describe, expect, it, vi } from 'vitest';
 import leads from '../data/leads.json';
 import { YES } from '../data/quiz';
-import { getUnit, LONGS, UNITS } from '../content';
+import { getClip, getUnit, LONGS, UNITS } from '../content';
 import { askSaid, review as words } from '../copy';
 import { addNote, dayNo, toggleLater } from '../engine';
 import { emptyLearn } from '../store/shape';
@@ -10,9 +10,11 @@ import type { Learn, Note } from '../types';
 import { LOOSE } from '../steps/clash';
 import { kindsLeft, kindsOf } from '../steps/kinds';
 import { also, apart } from '../steps/walk';
-import { answer, askKey, clipKey, groupOf, lineKey, lost, noteKey, put, replyKey } from './index';
+import { answer, askKey, clipKey, lineKey, lost, noteKey, put, replyKey, turnKey } from './index';
+import { homeUnit } from './group';
+import { homeOf } from '../play/list';
 import { SOLE } from './sole';
-import { formsOf, lineOf, nearby, priceIn, show, sigsOf, voiceAt, wayFor, type Shown } from './show';
+import { formsOf, lineOf, nearby, priceIn, show, voiceAt, wayFor, type Shown } from './show';
 
 beforeAll(() => { vi.stubGlobal('fetch', async (url: string) => { const p = `site/content/${/([^/]+\.json)/.exec(url)![1]}`; return { ok: fs.existsSync(p), json: async () => JSON.parse(fs.readFileSync(p, 'utf8')) }; }); });
 const DAY = 86400000, NOW = new Date(2026, 0, 5, 20).getTime(), on = (d: number) => NOW + d * DAY, say = { ok: true, how: 'self' as const, pace: 'normal' as const }, pick = (v = 0) => ({ ...say, how: 'pick' as const, v }), hear = { ...say, kind: 'hear' as const };
@@ -33,7 +35,7 @@ describe('一张卡怎么来', () => {
   });
   it('一组里没过又回来的：换个说法；放过的不再放，实在没有别的了，才还是它', async () => {
     const k = askKey('1.1-Q1'); let l = [0, 1, 4, 11].reduce((s, d) => answer(s, k, pick(d), on(d)), emptyLearn()); l = answer(l, k, { ...pick(5), ok: false }, on(32));
-    const vs = (await getUnit('1.1')).asks[0].variants, of = (xs: number[]) => xs.map((v) => vs[v].ja.replace(/[\s\u200b、。？?！!・…ー〜～]/g, '')), x = as(await show(k, { back: true, heard: of([5, 0]) }, l), 'pick'); expect([5, 0]).not.toContain(x.v); expect(of([x.v!])).toEqual(sigsOf(x).slice(0, 1));
+    const vs = (await getUnit('1.1')).asks[0].variants, of = (xs: number[]) => xs.map((v) => vs[v].ja.replace(/[\s\u200b、。？?！!・…ー〜～]/g, '')), x = as(await show(k, { back: true, heard: of([5, 0]) }, l), 'pick'); expect([5, 0]).not.toContain(x.v); expect(x.said.ja).toBe(vs[x.v!].ja);
     const all = of(vs.map((_, i) => i)); expect(await show(k, { back: true, heard: all }, l)).not.toBeNull(); expect(await show(k, { heard: all }, l)).toBeNull();
   });
   it('上次没听懂的是哪一句，下回先还是那一句、那种考法；听懂了，再换说法', async () => {
@@ -146,9 +148,18 @@ describe('一张卡怎么来', () => {
   }, 60000);
   it('「试 5 句」里没过的：题里的那句，带着场合；拿它再练，也出得来', async () => {
     const u = await getUnit('1.1'), k = lineKey(u.tests[2].id, 0); let l = answer(emptyLearn(), k, { ...say, ok: false }, NOW); const x = as(await show(k, {}, l), 'ear');
-    expect([x.said.ja, x.place, x.to, x.unit]).toEqual([u.tests[2].listen.ja, u.tests[2].context ?? undefined, '/unit/1.1', '1.1']); expect(groupOf(l, on(1))).toEqual([k]); l = answer(l, k, say, on(1)); as(await show(k, {}, l), 'ear');
+    expect([x.said.ja, x.place, x.to, x.unit]).toEqual([u.tests[2].listen.ja, u.tests[2].context ?? undefined, '/unit/1.1', '1.1']); l = answer(l, k, say, on(1)); as(await show(k, {}, l), 'ear');
     const b = (await getUnit('0.3')).bank.find((y) => y.mode === '听')!; expect(as(await show(lineKey(b.id, 0), {}, l), 'ear').said.ja).toBe(b.audio);
     for (const id of Object.keys(UNITS)) for (const t of (await getUnit(id)).tests) expect(as(await show(lineKey(t.id, 0), {}, l), 'ear').said.recording, t.id).toBeTruthy();
   });
   it('都听过了，就最久没听的', () => { const v = (lv: 1 | 2 | 3) => ({ lv, ja: 'x', zh: '', kana: '', recording: 'a', reply: null }), ask = { id: 'x', intent: '', replies: [], variants: [v(1), v(2), v(3)] }, c = (vs: number[]) => ({ from: 'drill' as const, at: 0, step: 0, due: 0, tried: vs.map((i) => ({ day: 1, ok: true, how: 'pick' as const, v: i, pace: 'normal' as const })) }); expect([wayFor(ask, undefined), wayFor(ask, c([0])), wayFor(ask, c([1, 0, 2])), wayFor(ask, c([0, 1, 2]), [0])]).toEqual([0, 1, 1, 1]); });
 });
+it('长对话里每一句都做得出卡：听懂过一回、再来的（报价钱的换别处的价）也一样', async () => {
+  for (const h of LONGS) {
+    expect([homeUnit(h.id), UNITS[homeUnit(h.id)!].scene], h.id).toEqual([homeOf(h.id), h.scene]); const c = (await getClip(h.id))!;
+    for (const [i, y] of c.lines.entries()) {
+      const l = y.isMe ? answer(emptyLearn(), turnKey(h.id, i), { ok: true, how: 'self', kind: 'say', ja: y.ja, pace: 'normal' }, NOW) : lost(emptyLearn(), h.id, i, NOW, y), k = Object.keys(l.cards)[0], again = answer(l, k, { ok: true, how: 'self', kind: y.isMe ? 'say' : 'hear', at: `${h.id}/${i}`, pace: 'normal' }, on(1));
+      for (const [s, d] of [[l, 1], [again, 8]] as const) { const x = await show(k, { now: on(d) }, s); expect(x, `${h.id}/${i} ${d}`).not.toBeNull(); expect(UNITS[x!.unit!], `${h.id}/${i} ${d}`).toBeTruthy(); }
+    }
+  }
+}, 120000);
