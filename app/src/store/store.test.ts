@@ -371,6 +371,42 @@ describe('难度第三档（V18）', () => {
   });
 });
 
+describe('听、说各在几档（V19）', () => {
+  const GRADE = 'kiwari.grade';
+  /** V18 自己存一次：这两样它不认识，三份里都没有了（它写的开头也有记号） */
+  const use18 = (f: (l: Learn) => Learn = (l) => ({ ...l, prefs: { ...l.prefs, noise: !l.prefs.noise } })) => {
+    const l = f(fixLearn(stored())), { grade: _, sayGrade: __, ...prefs } = l.prefs, x = { ...l, prefs };
+    data.set(FULL, JSON.stringify({ ...x, show15: 'ja' })); data.set(K16, JSON.stringify({ seal: 17, ...x, show15: 'ja' })); data.set(KEY, JSON.stringify({ seal: 16, ...x, prefs: { ...prefs, show: 'ja', show16: prefs.show } }));
+  };
+  const used = async () => { const s = await open(); s.update((l) => ({ ...l, clips: { [C1]: { heard: 1, at: 5 } } })); s.setPrefs({ grade: 5, sayGrade: 2 }); s.flush(); return s; };
+  const marks = (l: Learn) => [l.prefs.grade, l.prefs.sayGrade, l.prefs.level];
+
+  it('改了听的那一档，level 跟着写给旧版看：1、2 容易，3、4 难一点，5 长的；改说的不动它', async () => {
+    const s = await open(); for (const [g, level] of [[1, 'easy'], [3, 'hard'], [2, 'easy'], [4, 'hard'], [5, 'long']] as const) { s.setPrefs({ grade: g }); expect(s.getLearn().prefs.level).toBe(level); }
+    s.setPrefs({ sayGrade: 1 }); s.update((l) => ({ ...l, prefs: { ...l.prefs, grade: 5 } })); s.flush(); for (const k of [FULL, K16, KEY]) expect(JSON.parse(data.get(k)!).prefs.level).toBe('long'); expect(marks((await open()).getLearn())).toEqual([5, 1, 'long']);
+  });
+  it('没定过就是没有，不写成 0，也不多写一个键；认不得的当没定', async () => {
+    const s = await open(); s.setPrefs({ level: 'hard' }); s.flush(); expect(stored().prefs).not.toHaveProperty('grade'); expect(data.has(GRADE)).toBe(false); expect(s.getLearn().prefs.level).toBe('hard');
+    for (const x of [0, 6, 2.5, '3', null]) expect(fixLearn({ v: 15, prefs: { grade: x, sayGrade: x } }).prefs).toEqual(emptyLearn().prefs);
+  });
+  it('退回 V18 存过一次再升上来：两样都在，它改的也都算数；来几回都一样', async () => {
+    await used(); for (const noise of [false, true]) { use18(); expect(stored().prefs).not.toHaveProperty('grade'); const l = (await open()).getLearn(); expect(marks(l)).toEqual([5, 2, 'long']); expect([l.prefs.noise, l.clips[C1].heard]).toEqual([noise, 1]); }
+  });
+  it('V18 里拨过难度的、V17 读不懂 long 写成 easy 的：回来还是照定过的档', async () => { await used(); use18((l) => ({ ...l, prefs: { ...l.prefs, level: 'easy' } })); expect(marks((await open()).getLearn())).toEqual([5, 2, 'long']); });
+  it('退回 V16、V15 存过一次再升上来：也在；完整的那份坏了，从别的份里读得回来', async () => {
+    await used(); use16(); expect(marks((await open()).getLearn())).toEqual([5, 2, 'long']); use15(); expect(marks((await open()).getLearn())).toEqual([5, 2, 'long']);
+    data.set(FULL, '{坏的'); expect(marks((await open()).getLearn())).toEqual([5, 2, 'long']); for (const k of [FULL, K16, KEY]) data.set(k, '{坏的'); expect(marks((await open()).getLearn())).toEqual([5, 2, 'long']);
+  });
+  it('还开着 V18 的旧页面：它写了，这边的两样不丢', async () => { const s = await used(); use18(); on.storage({ key: FULL }); expect(marks(s.getLearn())).toEqual([5, 2, 'long']); s.setPrefs({ grade: 1 }); s.flush(); use18(); expect(marks((await open()).getLearn())).toEqual([1, 2, 'easy']); });
+  it('不要了（重新找起点）、清空了：不从小键里冒回来', async () => {
+    const s = await used(); s.setPrefs({ grade: undefined }); s.flush(); expect((await open()).getLearn().prefs.grade).toBeUndefined(); s.clearAll(); expect(data.has(GRADE)).toBe(false); expect((await open()).getLearn()).toEqual(emptyLearn());
+  });
+  it('备份带着走；老备份没有这两样，留着手上的', async () => {
+    const s = await used(), file = (x: unknown) => ({ text: async () => JSON.stringify(x) }) as File, x = JSON.parse(await s.exportBackup().text()); s.clearAll(); s.restoreBackup((await s.readBackup(file(x))).learn); expect(marks(s.getLearn())).toEqual([5, 2, 'long']);
+    delete x.learn.prefs.grade; delete x.learn.prefs.sayGrade; x.learn.prefs.level = 'hard'; s.restoreBackup((await s.readBackup(file(x))).learn); expect(marks(s.getLearn())).toEqual([5, 2, 'long']); s.clearAll(); s.restoreBackup((await s.readBackup(file(x))).learn); expect(marks(s.getLearn())).toEqual([undefined, undefined, 'hard']);
+  });
+});
+
 describe('备份', () => {
   const file = (x: unknown) => ({ text: async () => (typeof x === 'string' ? x : JSON.stringify(x)) }) as File;
   it('导出再恢复，一样；前两版的也能读', async () => {

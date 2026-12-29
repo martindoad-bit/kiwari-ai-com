@@ -2,6 +2,7 @@
 /**
  * 学习记录，存在本机 localStorage，三份：
  * kiwari.17 是完整的，平时只看它。kiwari.16、kiwari.15 是给旧版看的，每次一起写：退回哪一版都有得用。
+ * kiwari.grade 只有听、说各在几档：V17、V18 写的就是 kiwari.17，存一次这两样就没了，从这里补。
  * 旧版存一次，就把它不认识的字段全扔掉。所以要分得出旧版用过没有：我们写的开头有个记号，它写的没有。用过就以它的为准，缺的从 kiwari.17 补。
  * 存不进去时照样能用，只是关掉就没了。
  */
@@ -9,14 +10,22 @@ import { useSyncExternalStore } from 'react';
 import { onTime } from '../review/cards';
 import { catchUp, moveIn } from '../review/move';
 import type { Learn, Prefs } from '../types';
-import { emptyLearn, fixLearn, fromV13, fromV14, fromV15, fromV16, isObj, joinV15, oldPlaces, showOf15, toV15, type Show15 } from './shape';
+import { emptyLearn, fillGrades, fixLearn, follow, fromV13, fromV14, fromV15, fromV16, gradesOf, isObj, joinV15, oldPlaces, showOf15, toV15, type Show15 } from './shape';
 import { clearAwards, fixAwards, getAwards, joinAwards, type Awards } from './awards';
 import { clearBase, fixBase, getBase, joinBase, type Base } from './base';
+import { same } from './box';
+import { joinLearn } from './join';
+import { clearMem, fixMem, getMem, joinMem, updateMem, type MemBox } from './mem';
+import { clearTime, fixTime, getTime, moveTime, takeTime, type TimeBox } from './time';
 
 export { emptyLearn };
 /** 底子：词、小节、说三句学到哪了。自己一个键，不在 Learn 里（store/base.ts） */
 export { getBase, updateBase, useBase, type Base, type Lane, type WordMark } from './base';
-const FULL = 'kiwari.17', K16 = 'kiwari.16', K15 = 'kiwari.15', HINT = 'kiwari.14.hint', V14 = 'kiwari.14', V13 = 'kiwari.11.personal.1';
+/** 单词和句子记到哪了、练了多久：各自一个键，也不在 Learn 里（store/mem.ts、store/time.ts） */
+export { clearMem, fixMem, getMem, joinMem, updateMem, useMem, type Grade, type Mem, type MemBox, type Try } from './mem';
+export { addTime, clearTime, fixTime, getTime, joinTime, useTime, type TimeBox, type What } from './time';
+export { joinLearn };
+const GRADE = 'kiwari.grade', FULL = 'kiwari.17', K16 = 'kiwari.16', K15 = 'kiwari.15', HINT = 'kiwari.14.hint', V14 = 'kiwari.14', V13 = 'kiwari.11.personal.1';
 const WAIT = 400;
 
 /* ---------- 读写 ---------- */
@@ -50,8 +59,10 @@ function old(b: string | null, c: string | null): Learn | null {
   const l = fixLearn(mine);
   return isObj(x) ? (mine.alone === true ? joinV15 : fromV15)(x, l) : l;
 }
-/** 三份合起来 */
-function open([a, b, c]: Three): Learn | null {
+/** 三份合起来。听、说各在几档，旧版扔掉了的补上 */
+function open(x: Three): Learn | null { const l = open3(x); return l && regrade(l); }
+function regrade(l: Learn): Learn { return fillGrades(l, gradesOf(parse(read(GRADE)))); }
+function open3([a, b, c]: Three): Learn | null {
   const x = parse(a), now = Date.now();
   if (!isObj(x)) {
     const l = old(b, c); if (!l) return null;
@@ -70,6 +81,8 @@ function full(l: Learn, alone?: 15 | 16) { return JSON.stringify({ ...l, show15,
 function for16(l: Learn, alone: boolean) { return JSON.stringify({ seal: 17, ...l, recent: oldPlaces(l).recent, show15, ...(alone ? { alone } : {}) }); }
 function for15(l: Learn) { return JSON.stringify({ seal: 16, ...toV15(l, show15) }); }
 function save(l: Learn): boolean {
+  // 先写这一样：别的标签页看见完整的那份变了，来读的时候已经是新的
+  const g = gradesOf(l.prefs), s = Object.keys(g).length ? JSON.stringify(g) : null; if (read(GRADE) !== s) write(GRADE, s);
   const was = look3(), a = full(l); let ok = write(FULL, a);
   // 放不下了：先保住完整的，给旧版的那两份让出地方
   if (!ok) { write(K15, null); ok = write(FULL, a); }
@@ -91,7 +104,7 @@ function first(): Learn {
   if (now) { if (raw[0] === null || !ours16(raw[1]) || !ours15(raw[2]) || !isObj(parse(raw[0]))) save(now); return now; }
   // 第一次打开这一版：接着更早的记录，旧的留着不动
   const a = parse(read(V14)), b = isObj(a) ? null : parse(read(V13));
-  if (!isObj(a) && !isObj(b)) return emptyLearn();
+  if (!isObj(a) && !isObj(b)) return regrade(emptyLearn());
   const l = moveIn(isObj(a) ? fromV14(a) : fromV13(b as Record<string, unknown>), Date.now());
   save(l);
   return l;
@@ -123,8 +136,8 @@ if (typeof window !== 'undefined') {
 }
 
 export const getLearn = () => state;
-export const update = (f: (l: Learn) => Learn) => {
-  const next = f(state);
+export const update = (g: (l: Learn) => Learn) => {
+  const f = (l: Learn) => follow(g(l), l), next = f(state);
   if (next === state) return;
   state = next;
   pending.push(f);
@@ -150,7 +163,7 @@ export const closeHint = () => { write(HINT, '1'); };
 
 /* ---------- 备份 ---------- */
 const VERSION = 17;
-export const exportBackup = (): Blob => new Blob([JSON.stringify({ app: 'kiwari', version: VERSION, at: Date.now(), learn: { ...state, show15 }, awards: getAwards(), base: getBase() })], { type: 'application/json' });
+export const exportBackup = (): Blob => new Blob([JSON.stringify({ app: 'kiwari', version: VERSION, at: Date.now(), learn: { ...state, show15 }, awards: getAwards(), base: getBase(), mem: getMem(), time: getTime() })], { type: 'application/json' });
 /** 备份读不了的原因，文字在 copy/settings.ts */
 export type BadBackup = 'read' | 'other' | 'newer' | 'broken';
 export class BackupError extends Error { constructor(public why: BadBackup) { super(why); } }
@@ -158,6 +171,8 @@ export class BackupError extends Error { constructor(public why: BadBackup) { su
 const carried = new WeakMap<Learn, Awards>();
 /** 备份里带着的底子（store/base.ts），一样的办法 */
 const carriedBase = new WeakMap<Learn, Base>();
+/** 单词和句子、练习时间（store/mem.ts、time.ts），一样的办法 */
+const carriedMem = new WeakMap<Learn, MemBox>(), carriedTime = new WeakMap<Learn, TimeBox>();
 /** 检查备份文件，返回里面有什么；不合格就抛 BackupError。以前几版的备份也能读，收藏的、答过的照第一次打开这一版那样搬进复习 */
 export const readBackup = async (f: File): Promise<{ learn: Learn; heard: number; notes: number; at: number | null }> => {
   const x = parse(await f.text().catch(() => { throw new BackupError('read'); }));
@@ -172,10 +187,17 @@ export const readBackup = async (f: File): Promise<{ learn: Learn; heard: number
   if (!isObj(x.learn) || !isObj(x.learn.cards)) learn = moveIn(learn, Date.now());
   const stars = fixAwards(x.awards); if (stars) carried.set(learn, stars);
   const base = fixBase(x.base); if (base) carriedBase.set(learn, base);
+  const mem = fixMem(x.mem), time = fixTime(x.time); if (mem) carriedMem.set(learn, mem); if (time) carriedTime.set(learn, time);
   return { learn, heard: heardCount(learn), notes: learn.book.length, at: typeof at === 'number' ? at : null };
 };
 const replaceAll = (l: Learn) => { update(() => l); flush(); };
-/** 记录换成备份里的。图鉴的星、底子不换：跟手上的比，星取多的，底子取走得远的 */
-export const restoreBackup = (l: Learn) => { replaceAll(onTime(fixLearn(l), Date.now())); const stars = carried.get(l), base = carriedBase.get(l); if (stars) joinAwards(stars); if (base) joinBase(base); };
-/** 图鉴的星、底子一起清 */
-export const clearAll = () => { replaceAll(emptyLearn()); clearAwards(); clearBase(); };
+/** 不在记录里的几样：跟手上的合，谁也不丢。星取多的，底子取走得远的，单词和句子、练习时间看 joinMem、joinTime。没带练习时间的老备份，从它的 learn.days 里搬 */
+const takeRest = (l: Learn) => { const stars = carried.get(l), base = carriedBase.get(l), mem = carriedMem.get(l), time = carriedTime.get(l); if (stars) joinAwards(stars); if (base) joinBase(base); if (mem) updateMem((m) => same(m, joinMem(m, mem))); if (time) takeTime(time); moveTime(state.days); };
+/** 记录换成备份里的。老备份没有听、说各在几档，留着手上的。别的几样不换，合起来 */
+export const restoreBackup = (l: Learn) => { replaceAll(onTime(fillGrades(fixLearn(l), state.prefs), Date.now())); takeRest(l); };
+/** 同步用：别的设备的一整份（写法跟备份一样，先过 readBackup）并进来，记录也是合，不是换 */
+export const joinBackup = (l: Learn) => { update((mine) => same(mine, onTime(joinLearn(mine, l), Date.now()))); flush(); takeRest(l); };
+/** 图鉴的星、底子、单词和句子、练习时间一起清 */
+export const clearAll = () => { replaceAll(emptyLearn()); clearAwards(); clearBase(); clearMem(); clearTime(); };
+// 打开的时候：以前听的秒数搬进练习时间，搬过的天不再搬
+moveTime(state.days);

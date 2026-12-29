@@ -248,6 +248,8 @@ export interface Prefs {
   pace: Pace;
   /** 放哪一堆：容易的 ／ 难一点的 ／ 进阶的。全 App 一个，拨了就记住。见 src/play/list.ts */
   level: Pile;
+  /** V19：听、说各在几档，1 到 5（src/grade/）。没有就是还没定。改了 grade，level 跟着写给旧版看 */
+  grade?: 1 | 2 | 3 | 4 | 5; sayGrade?: 1 | 2 | 3 | 4 | 5;
   way: Way;
   /** 吵的场合放背景人声 */
   noise: boolean;

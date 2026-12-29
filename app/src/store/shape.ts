@@ -2,7 +2,7 @@
 /** 检查存下来的数据：坏的字段用默认值补，坏的条目扔掉，绝不让界面白屏。上两版的记录也从这里搬过来。 */
 import { wordName } from '../engine/word';
 import { LONGS, SCENES, sceneOf, UNITS, unitOf, wasAt } from '../content';
-import type { Asked, AskState, BankState, Card, ClipState, Day, Filter, Learn, Level, Note, Pack, Place, Prefs, TestState, Want, Way } from '../types';
+import type { Asked, AskState, BankState, Card, ClipState, Day, Filter, Learn, Level, Note, Pack, Pile, Place, Prefs, TestState, Want, Way } from '../types';
 
 type Obj = Record<string, unknown>;
 export const isObj = (x: unknown): x is Obj => typeof x === 'object' && x !== null && !Array.isArray(x);
@@ -89,6 +89,18 @@ const pack = (x: unknown): Pack[] => (isObj(x) && str(x.id) && str(x.name) ? [{ 
 const once = <T extends { id: string }>(xs: T[]) => { const seen = new Set<string>(); return xs.filter((n) => !seen.has(n.id) && seen.add(n.id)); };
 const places = (x: unknown) => { const seen = new Set<string>(); return list(x).flatMap((o) => { const p = place(o), k = p && `${p.scene}/${p.unit}`; return !p || seen.has(k!) ? [] : (seen.add(k!), [p]); }).slice(0, 6); };
 
+/* ---------- 听、说各在几档（V19） ---------- */
+type Grades = Pick<Prefs, 'grade' | 'sayGrade'>;
+const step = (x: unknown): Prefs['grade'] => (x === 1 || x === 2 || x === 3 || x === 4 || x === 5 ? x : undefined);
+/** 只留这两样，没定过的不写 */
+export const gradesOf = (x: unknown): Grades => (isObj(x) ? trim({ grade: step(x.grade), sayGrade: step(x.sayGrade) }) : {});
+/** 听的这一档，给旧版看的是哪一堆 */
+export const pileFor = (g: NonNullable<Prefs['grade']>): Pile => (g <= 2 ? 'easy' : g <= 4 ? 'hard' : 'long');
+/** 听的档变了，level 跟着 */
+export const follow = (l: Learn, was: Learn): Learn => { const g = l.prefs.grade; return !g || g === was.prefs.grade || l.prefs.level === pileFor(g) ? l : { ...l, prefs: { ...l.prefs, level: pileFor(g) } }; };
+/** 这份里没定过的，用 k 的补上 */
+export const fillGrades = (l: Learn, k: Grades): Learn => { const g = { ...gradesOf(k), ...gradesOf(l.prefs) }; return g.grade === l.prefs.grade && g.sayGrade === l.prefs.sayGrade ? l : follow({ ...l, prefs: { ...l.prefs, ...g } }, l); };
+
 /** 播放页的字给到哪。V15 的 show 说的是打开原文以后，不是这个；写给 V15 的那份里，这个叫 show16 */
 const cover = (p: Obj): Prefs['show'] => { const s = p.show16 ?? (isObj(p.way) ? p.show : null); return s === 'ja' || s === 'zh' || s === 'cn' ? s : 'none'; };
 export function fixLearn(x: unknown): Learn {
@@ -102,7 +114,7 @@ export function fixLearn(x: unknown): Learn {
     cards: Object.fromEntries(Object.entries(each(x.cards, card)).filter(([k]) => /^[ncqm]:/.test(k))),
     blooms: Object.fromEntries(Object.entries(isObj(x.blooms) ? x.blooms : {}).filter((e): e is [string, number] => /-Q\d+$/.test(e[0]) && typeof e[1] === 'number')),
     done: times(x.done), tries: times(x.tries),
-    prefs: { kana: bool(p.kana, d.prefs.kana), zh: bool(p.zh, d.prefs.zh), show: cover(p), list: p.list === 'none' || p.list === 'ja' || p.list === 'cn' ? p.list : 'zh', speed: speed >= 0.5 && speed <= 2 ? speed : 1, pace: p.pace === undefined ? (speed < 0.95 ? 'slow' : speed > 1.1 ? 'fast' : 'normal') : paceOf(p.pace), level: p.level === 'hard' || p.level === 'long' ? p.level : 'easy', noise: bool(p.noise, d.prefs.noise), way: way(p.way), size: p.size === 1 || p.size === 2 ? p.size : 0, book: view(p.book) },
+    prefs: { kana: bool(p.kana, d.prefs.kana), zh: bool(p.zh, d.prefs.zh), show: cover(p), list: p.list === 'none' || p.list === 'ja' || p.list === 'cn' ? p.list : 'zh', speed: speed >= 0.5 && speed <= 2 ? speed : 1, pace: p.pace === undefined ? (speed < 0.95 ? 'slow' : speed > 1.1 ? 'fast' : 'normal') : paceOf(p.pace), level: p.level === 'hard' || p.level === 'long' ? p.level : 'easy', noise: bool(p.noise, d.prefs.noise), way: way(p.way), size: p.size === 1 || p.size === 2 ? p.size : 0, book: view(p.book), ...gradesOf(p) },
   };
 }
 
@@ -130,7 +142,7 @@ export function fromV14(x: Obj): Learn {
     })),
     book: list(x.saved).flatMap((s) => (isObj(s) ? oldLine(s) : [])),
     asks: x.asks, tests: x.tests, bank: x.bank,
-    prefs: { kana: p.kana, zh, speed: p.speed, noise: p.noise } satisfies Record<keyof Omit<Prefs, 'pace' | 'level' | 'show' | 'list' | 'way' | 'size' | 'book'>, unknown>,
+    prefs: { kana: p.kana, zh, speed: p.speed, noise: p.noise } satisfies Record<keyof Omit<Prefs, 'grade' | 'sayGrade' | 'pace' | 'level' | 'show' | 'list' | 'way' | 'size' | 'book'>, unknown>,
   });
 }
 
@@ -221,11 +233,11 @@ export function joinV15(x: Obj, mine: Learn): Learn {
 }
 
 /* ---------- 跟 V16 来回 ---------- */
-/** V16 用过以后回来：都以它的为准，它不认识的（复习的、停在哪、熟了的、快慢、放哪一堆）从自己那份补回来 */
+/** V16 用过以后回来：都以它的为准，它不认识的（复习的、停在哪、熟了的、快慢、放哪一堆、听说各几档）从自己那份补回来 */
 export function fromV16(l: Learn, mine: Learn): Learn {
   // 在 V16 里清空过：不留半截
   if (!l.book.length && [l.clips, l.asks, l.tests, l.bank, l.days].every((o) => !Object.keys(o).length)) return l;
   const { cards, stays, blooms, done, tries } = mine;
   // 倍速在那边改过，就照改过的算是慢、平常还是快
-  return { ...l, cards, stays, blooms, done, tries, prefs: { ...l.prefs, level: mine.prefs.level, pace: l.prefs.speed === mine.prefs.speed ? mine.prefs.pace : l.prefs.pace } };
+  return { ...l, cards, stays, blooms, done, tries, prefs: { ...l.prefs, ...gradesOf(mine.prefs), level: mine.prefs.level, pace: l.prefs.speed === mine.prefs.speed ? mine.prefs.pace : l.prefs.pace } };
 }
