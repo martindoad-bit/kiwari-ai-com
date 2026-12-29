@@ -1,0 +1,41 @@
+/* 找起点（/start）。颜色、按钮、卡片都用 ui/base.css 的；一题的样子跟答题（src/quiz/）一样，少了揭晓 */
+.gs{flex:1;display:flex;flex-direction:column} .taskbody>.in:has(>.gs){padding:12px 0 14px}
+.gs h1{font-size:calc(26px*min(var(--fz),1.2));font-weight:700;line-height:1.35}
+
+/* ---------- 第一屏 ---------- */
+.gs-about{align-items:center;justify-content:center;text-align:center} .gs-about h1{margin-top:18px} .gs-about p{max-width:20em;margin-top:10px;font-size:calc(17px*var(--fz));line-height:1.65}
+.btn.gs-pass{min-height:52px;font-size:17px} .gs-pass small{display:block;margin-top:1px;font-size:calc(14px*min(var(--fz),1.16));font-weight:400;line-height:1.4;color:var(--muted)}
+
+/* ---------- 一句一题 ---------- */
+.gs-hear{gap:12px} .btn.gs-skip{padding:0;min-width:44px}
+.gs-card{flex:1 0 auto;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;min-height:132px;padding:14px 18px 18px;text-align:center} .gs-card:focus{outline:0}
+.gs-where{font-size:calc(18px*min(var(--fz),1.24));font-weight:600;line-height:1.5;text-wrap:balance}
+.gs-say{display:flex;align-items:center;gap:8px;min-width:210px;max-width:100%;min-height:64px;padding:6px 20px 6px 8px;overflow:hidden;border:2px solid var(--wood);border-radius:32px;background:var(--cream);box-shadow:var(--up)} .gs-say:active{transform:translateY(2.5px);box-shadow:var(--down)} .gs-say.on{border-color:var(--accent)}
+.gs-horn{flex:none;display:grid;place-items:center;width:44px;height:44px;border-radius:50%;color:var(--accent)} .on>.gs-horn{background:var(--accent);color:var(--cream)}
+.gs-mute{display:flex;align-items:flex-start;gap:9px;padding:9px 13px;border-radius:14px;background:var(--soft);font-size:calc(16px*min(var(--fz),1.24));line-height:1.5;text-align:left} .gs-mute svg{flex:none;margin-top:2px;color:var(--muted)}
+.gs-slow{font-size:calc(15px*var(--fz));color:var(--muted);animation:fade .2s .5s both}
+.gs-q{flex:none;margin:4px 4px 0;font-size:calc(18px*min(var(--fz),1.24));font-weight:700;line-height:1.4}
+.gs-opts{flex:none;display:flex;flex-direction:column;gap:11px} .gs-opts .gs-opt{width:100%;min-height:58px;padding:7px 16px;justify-content:flex-start;text-align:left;font-size:calc(18px*min(var(--fz),1.24))}
+/* 出了声才有字：先占着地方，不跳。选了哪个只是压下去，不用绿和红：那是对错的颜色 */
+.gs-opts .gs-opt>span{text-wrap:balance;transition:opacity .16s} .gs-opts .gs-opt:disabled>span{visibility:hidden;opacity:0} .gs-opt:disabled{opacity:.6}
+.gs-opt[aria-pressed=true]{background:var(--soft);border-color:var(--ink);transform:translateY(2.5px);box-shadow:var(--down)}
+.gs-two{display:grid;grid-template-columns:2fr 3fr;gap:10px}
+
+/* ---------- 最后一屏 ---------- */
+/* 从上往下排，不居中：换一档，例句长短不一样，1 到 5 那条不能跟着跳 */
+.gs-land{align-items:center;padding-top:min(3vh,28px)} .gs-land h1{margin-top:8px;text-align:center} .gs-land .seg{width:100%;margin-top:14px} .gs-land .seg>button{font-size:19px}
+.gs-land .box{width:100%;margin-top:16px} .gs-step{padding:13px 18px;font-size:calc(18px*min(var(--fz),1.24));font-weight:700;line-height:1.45}
+.gs-eg{display:flex;flex-wrap:wrap;align-items:center;gap:0 6px;padding:8px 18px 15px;border-top:1.5px dashed var(--dash);cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent} .gs-eg:focus-visible{outline-offset:-4px} .gs-eg>.gs-horn{margin-left:-10px} .gs-eg>small{font-size:calc(15px*var(--fz));color:var(--muted)}
+.gs-tx{flex:0 0 100%;overflow-wrap:anywhere} .gs-tx .ja{display:block;font-size:calc(18px*min(var(--fz),1.24));font-weight:600;line-height:1.5} .gs-tx .ja.rb{line-height:1.85} .gs-tx .zh{display:block;margin-top:2px;font-size:calc(15px*var(--fz));line-height:1.5;color:var(--muted)}
+.gs-note{margin-top:14px;font-size:calc(15px*var(--fz));color:var(--muted);text-align:center}
+
+/* ---------- 窄的、矮的：先保住要点的 ---------- */
+/* 四个选项露不全（Hear.tsx 的 useSnug 量的） */
+.gs-hear[data-snug]{gap:9px} .gs-hear[data-snug] .pix,.gs-hear[data-snug='3'] .gs-q{display:none} .gs-hear[data-snug] .gs-card{gap:10px;min-height:0;padding-block:10px 13px} .gs-hear[data-snug] .gs-q{margin-top:0} .gs-hear[data-snug] .gs-opts{gap:9px}
+.gs-hear:is([data-snug='2'],[data-snug='3']){gap:8px} :is([data-snug='2'],[data-snug='3'])>.gs-card{gap:7px} :is([data-snug='2'],[data-snug='3']) .gs-say{min-height:54px}
+:is([data-snug='2'],[data-snug='3'])>.gs-opts{gap:7px} :is([data-snug='2'],[data-snug='3'])>.gs-opts .gs-opt{min-height:44px;padding:4px 14px;font-size:calc(16px*min(var(--fz),1.24));line-height:1.25}
+.gs-hear[data-snug='3'] .gs-where{font-size:calc(16px*min(var(--fz),1.24));line-height:1.4}
+@media(max-height:740px){.gs-land .pix{width:88px;height:88px}}
+@media(max-height:600px){.gs-land .pix{display:none} .gs-about .pix{width:104px;height:104px} .taskfoot:has(.gs-opt){padding:9px 0 calc(11px + env(safe-area-inset-bottom))} .taskfoot .btn.big.gs-opt{min-height:50px}}
+/* 手机横过来：卡和选项并排 */
+@media(max-height:480px) and (min-width:600px){.gs-about .pix{display:none} .gs-hear:has(>.gs-opts){display:grid;grid-template-columns:1fr 1fr;grid-template-rows:auto 1fr;align-items:start;gap:8px 14px} .gs-hear>.gs-card{align-self:stretch;grid-row:1/3}}
