@@ -6,6 +6,8 @@ import { bent, BLANK, gapOf } from './gap';
 import { hasKanji, yomi } from './look';
 import { near, senses, TALK } from './near';
 import { beatsOf, keyOf as soundOf, sounds } from './sound';
+import { posed, posOf } from './pos';
+import { SPARE, suitOf } from './suit';
 import { brief } from './wrong';
 import { all, boxOf, ids, mem } from './vocab.fixture';
 
@@ -15,7 +17,8 @@ const share = (a: Word, b: Word) => senses(a.zh).some((s) => senses(b.zh).includ
 const text = (q: Q) => q.opts.map((o) => o.ja ?? o.zh!), right = (q: Q) => q.opts.findIndex((o) => o.right);
 
 describe('三种问法轮着来', () => {
-  it('有汉字的考读音，没有的例句挖空；放不出声的手机不出听音', () => {
+  it('有汉字的考读音，没有的、整句招呼的例句挖空；放不出声的手机不出听音', () => {
+    for (const id of ['お願いします', 'お疲れさまでした', '確かに']) expect(waysOf(all, all.words[id]), id).toEqual(['ear', 'zh', 'gap']); for (const id of ['了解', '久しぶり']) expect(waysOf(all, all.words[id]), id).toEqual(['ear', 'zh', 'read']);
     expect(waysOf(all, all.words.会社)).toEqual(['ear', 'zh', 'read']); expect(waysOf(all, all.words.レシート)).toEqual(['ear', 'zh', 'gap']);
     expect(waysOf(all, all.words.会社, () => false)).toEqual(['zh', 'read']); expect(must(ask('会社', all, none, 'a', { way: 'ear', can: () => false })).k).not.toBe('ear');
     expect(ids.filter((id) => waysOf(all, all.words[id]).length !== 3)).toEqual([]);
@@ -47,16 +50,16 @@ describe('学新词', () => {
 });
 
 describe('例句挖空', () => {
-  it('没有汉字的词全挖得了；挖干净了，标读音的那份也挖了；写了变形的，句子里真有', () => {
-    for (const id of ids.filter((x) => !hasKanji(all.words[x].ja))) { const g = gapOf(all, all.words[id])!; expect(g, id).toBeTruthy(); for (const x of [g.ja, ...(g.ruby ? [g.ruby.replaceAll('\u200b', '')] : [])]) { expect(x, id).toContain(BLANK); expect(x, id).not.toContain(g.fill); } }
+  it('要挖空的词全挖得了；挖干净了，标读音的那份也挖了；写了变形的，句子里真有', () => {
+    for (const id of ids.filter((x) => waysOf(all, all.words[x]).includes('gap'))) { const g = gapOf(all, all.words[id])!; expect(g, id).toBeTruthy(); for (const x of [g.ja, ...(g.ruby ? [g.ruby.replaceAll('\u200b', '')] : [])]) { expect(x, id).toContain(BLANK); expect(x, id).not.toContain(g.fill); } }
     for (const [id, row] of Object.entries(bent)) { const [fill, ...xs] = Object.entries(row), w = all.words[id]; expect(w?.ex.ja, id).toContain(fill[0]); expect(gapOf(all, w)!.wrong, id).toHaveLength(4); for (const [ja, from] of xs) expect(share(w, all.words[Object.keys(from)[0]]), `${id} ${ja}`).toBe(false); }
   });
 });
 
-const by = <T,>(f: (w: Word) => T) => { const m = new Map<T, Word[]>(); for (const w of Object.values(all.words)) m.set(f(w), [...(m.get(f(w)) ?? []), w]); return m; };
+const by = <T,>(f: (w: Word) => T) => { const m = new Map<T, Word[]>(); for (const w of [...Object.values(all.words), ...SPARE]) m.set(f(w), [...(m.get(f(w)) ?? []), w]); return m; };
 describe('2000 个词，三种问法全出一遍', () => {
   const kana = by(yomi), heard = by(sound), zhs = new Map<string, Word[]>();
-  for (const w of Object.values(all.words)) { let s = ''; for (const p of senses(w.zh)) { s = s ? `${s}；${p}` : p; zhs.set(s, [...(zhs.get(s) ?? []), w]); } }
+  for (const w of [...Object.values(all.words), ...SPARE]) { let s = ''; for (const p of senses(w.zh)) { s = s ? `${s}；${p}` : p; zhs.set(s, [...(zhs.get(s) ?? []), w]); } }
   for (const way of ['ear', 'zh', 'gap', 'read'] as Way[]) it(way, () => {
     const at = [0, 0, 0, 0]; let long = 0, short = 0, mid = 0, n = 0;
     for (const id of ids) {
@@ -84,5 +87,23 @@ describe('2000 个词，三种问法全出一遍', () => {
     for (const way of ['ear', 'zh', 'read', 'gap'] as Way[]) { const xs = ids.filter((id) => waysOf(all, all.words[id]).includes(way)); for (let i = 0; i < n; i++) { const q = get(xs[Math.floor(((i + 0.37) * xs.length) / n)], way, `看${i}`); out.push(`${way}　${q.hear?.ja ?? q.text?.ja ?? ''}${q.zh ? `【${q.zh}】` : ''}　${text(q).map((x, k) => `${k + 1}${x}`).join(' ')}　　　${right(q) + 1}`); } }
     writeFileSync('/tmp/单词的题.txt', out.join('\n'));
   }, 120000);
+});
+describe('一眼就排除的，不出', () => {
+  const n = Number(process.env.SCAN) || 6, seeds = Array.from({ length: n }, (_, i) => `扫${i}`), kana = by(yomi), wrong = (q: Q) => q.opts.filter((o) => !o.right);
+  it('写到的词都在词库里', () => { expect(posed().filter((x) => !Object.hasOwn(all.words, x))).toEqual([]); });
+  // 换一批种子扫：SCAN=40 npx vitest run src/vocab/ask.test.ts -t 一眼
+  it('星期几、几号、几个、几点、号码、百千万：四个都是一套里的', () => {
+    const zh = by((w) => w.zh); expect(zh.size).toBeGreaterThan(1990);
+    for (const id of ids) { const w = all.words[id], suit = suitOf(w); if (!suit) continue; for (const s of seeds) for (const way of ['ear', 'zh'] as Way[]) {
+      const q = get(id, way, s); for (const o of wrong(q)) { const from = way === 'zh' ? kana.get(o.ja!)! : [...Object.values(all.words), ...SPARE].filter((x) => brief(x) === o.zh || x.zh.startsWith(o.zh!)); expect(from.some((x) => suitOf(x) === suit), `${id} ${way} ${o.ja ?? o.zh}`).toBe(true); }
+    } }
+    expect(text(get('119番', 'ear')).sort()).toEqual(['110', '117', '118', '119']);
+  }, 240000);
+  it('例句补空：空里是副词的，错的也是副词；动词、形容词、日子都一样。凑不够的就这么几个', () => {
+    const few = new Set<string>();
+    for (const id of ids) { const w = all.words[id]; if (bent[id] || !waysOf(all, w).includes('gap')) continue; for (const s of seeds) for (const o of wrong(get(id, 'gap', s))) if (!kana.get(o.ja!)!.some((x) => posOf(x) === posOf(w))) few.add(id); }
+    for (const id of ['もしかして', 'なんとか', 'できれば', 'たまたま']) expect(few.has(id), id).toBe(false); expect([...few].sort()).toEqual(['かもしれない', 'こちら', 'こんな', 'オッケー']);
+  }, 240000);
+  it('一样的字有两个念法的，考读音的时候带上中文', () => { expect(get('入れる（はいれる）', 'read').zh).toBe(all.words['入れる（はいれる）'].zh); expect(get('会社', 'read').zh).toBeUndefined(); });
 });
 it('词库小、凑不出三个错的，有几个给几个，不会卡住', () => { const few: Vocab = { books: [], words: { 会社: all.words.会社, 病院: all.words.病院 } }; expect(ask('会社', few, none, 'a', { way: 'zh' })!.opts.length).toBe(2); });

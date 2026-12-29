@@ -2,13 +2,14 @@
 /**
  * 要骗得过没真听懂的人：两个读音像的，一个同一张里的。不够的互相补。
  * 绝不能两个都对：意思挨着的（near.ts）、听着一样的，哪一步都不要；两个错的彼此也不能是这样。
- * 四个得是一路的：招呼话跟招呼话摆，片假名跟片假名摆，长短、词尾、开头的 お 差不多。
+ * 四个得是一路的：招呼话跟招呼话摆，片假名跟片假名摆，星期几、几号、几个跟自己那一套摆（suit.ts），长短、词尾、开头的 お 差不多。
  */
 import type { Vocab, Word } from './data';
 import { isKata, yomi } from './look';
 import { mix } from './mix';
 import { bends, near, senses, TALK } from './near';
 import { beatsOf, keyOf, LIKE, sounds } from './sound';
+import { SPARE, suitOf, unitOf } from './suit';
 
 /** 一个词怎么念、中文能写成哪几种长短，算一次留着 */
 const kept = new WeakMap<Word, { beats: ReturnType<typeof beatsOf>; key: string; forms: string[]; kana: string }>();
@@ -50,6 +51,11 @@ export function wrongs(all: Vocab, me: Word, seed: string, show: Show, line?: (w
   const bonus = (w: Word) => (bends(w.ja) === end ? 0.15 : 0) + (setOf(all, w.id) === mine ? 0.1 : 0) + (!zh && polite(about(w).kana) === polite(right) ? 0.1 : 0) - off(w) * (zh ? 0.04 : 0.15);
   const close = best(kin, (w) => (like.get(w)! < LIKE - (zh ? 0 : 0.1) ? 0 : like.get(w)! + bonus(w)), ok, 6), mates = best(kin.filter((w) => setOf(all, w.id) === mine), (w) => 2 + bonus(w) * 2 + like.get(w)! * 0.3, ok, 6);
   const out: Word[] = [], add = (xs: Word[], most: number) => { for (const w of xs) { if (out.length >= most) return; const t = written(w, show, n); if (t !== right && !out.some((x) => x === w || near(x, w) || same(x, w) || written(x, show, n) === t)) out.push(w); } };
+  // 成套的：一个读音像的，别的从自己那一套里随便拿。几个（一つ、二つ）够挑的，不拿「一枚、一本」
+  const suit = suitOf(me); if (suit) {
+    const set = [...Object.values(all.words), ...SPARE].filter((w) => suitOf(w) === suit && !same(w, me) && (!line || line(w)) && ok(w)), unit = suit === 'count' ? set.filter((w) => unitOf(w) === unitOf(me)) : [], from = unit.length > 2 ? unit : set;
+    add(mix(best(from, (w) => 1 + sounds(beats, about(w).beats), () => true, 3), `${seed}?${me.id}`), 1); add(mix(unit, `${seed}!${me.id}`), 3); add(mix(from, `${seed}!${me.id}`), 3); if (out.length === 3) return out;
+  }
   if (line) add(mix(mates, `${seed}!${me.id}`), 2);
   // 像到这个份上的（びょういん／びよういん），一定拿一个出来考
   if (close[0] && like.get(close[0])! >= 0.85) add([close[0]], out.length + 1);
@@ -61,6 +67,6 @@ export function wrongs(all: Vocab, me: Word, seed: string, show: Show, line?: (w
     add(mix(line ? [...close.slice(0, 2), ...chain] : chain, `${seed}+${me.id}`), line ? 3 : 2);
   }
   add(mix(mates, `${seed}!${me.id}`), 3); add(mix(close, `${seed}?${me.id}`), 3);
-  for (const xs of [kin, words]) if (out.length < 3) add(best(xs, (w) => 2 + like.get(w)! + bonus(w), ok, 12), 3);
+  for (const xs of [kin, words]) if (out.length < 3) { const more = best(xs, (w) => 2 + like.get(w)! + bonus(w), ok, 12); add(line ? mix(more, `${seed}~${me.id}`) : more, 3); }
   return out;
 }

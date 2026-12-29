@@ -1,6 +1,6 @@
 // 【系统：单词】给一个词出一道题。先读 docs/系统.md、docs/练到哪了.md「单词、句子」（裁决 126、127）。
 /**
- * 三种问法，像 MOJi 词书：听音选中文、看中文选日文、看汉字选读音（没有汉字的，例句挖空）。
+ * 三种问法，像 MOJi 词书：听音选中文、看中文选日文、看汉字选读音（没有汉字的、整句的招呼话，例句挖空）。
  * 学新词当天三样各问一回（lesson）；以后每次来换一样（ask 照上一回的往下轮）；这一组里答错了，也换一样再来（again）。
  * 纯函数：同一个 seed 永远出同一道。题的样子跟【答题】src/quiz/types.ts 的 Q 对得上，它在上层，这里拿不到，照写一份。
  */
@@ -10,8 +10,10 @@ import type { Saying, Vocab, Word } from './data';
 import { gapOf } from './gap';
 import { hasKanji, yomi } from './look';
 import { mix } from './mix';
-import { misread } from './read';
-import { brief, wrongs, written } from './wrong';
+import { near, TALK } from './near';
+import { posOf } from './pos';
+import { misread, twoWay } from './read';
+import { brief, same, wrongs, written } from './wrong';
 
 export type Way = 'ear' | 'zh' | 'read' | 'gap';
 /** 日文的选项，ja 只写假名：看见汉字就猜中了。full 是带汉字的写法，揭晓以后换上（【答题】还没有这一样，没有的时候就一直是假名，不碍事） */
@@ -25,8 +27,10 @@ export const idOf = (key: string) => key.replace(/^w:/, '');
 const wordOf = (all: Vocab, id: string): Word | undefined => (Object.hasOwn(all.words, idOf(id)) ? all.words[idOf(id)] : undefined);
 const plain = ({ ja, zh, kana, ruby, recording }: Saying): Saying => ({ ja, zh, kana, ...(ruby ? { ruby } : {}), ...(recording ? { recording } : {}) });
 
+/** 整句的招呼话（お願いします）：一整句听熟的，单考里头一个字没意思，跟没有汉字的一样挖空。例句里前面还有 お 的（お久しぶり）挖不干净，不算 */
+const phrase = (w: Word) => TALK.has(w.id) && /[ぁ-ゖ]/.test(w.ja) && w.ex.ja.includes(w.ja) && !w.ex.ja.includes(`お${w.ja}`);
 /** 这个词能怎么问，照先后 */
-export const waysOf = (all: Vocab, w: Word, can: Ask['can'] = () => true): Way[] => [...(can(w) ? ['ear' as const] : []), 'zh', ...(hasKanji(w.ja) ? ['read' as const] : gapOf(all, w) ? ['gap' as const] : [])];
+export const waysOf = (all: Vocab, w: Word, can: Ask['can'] = () => true): Way[] => [...(can(w) ? ['ear' as const] : []), 'zh', ...(hasKanji(w.ja) && !phrase(w) ? ['read' as const] : gapOf(all, w) ? ['gap' as const] : [])];
 /** 轮到哪一种：上一回的下一种。没答过的从头一种起 */
 const TURN: Way[] = ['ear', 'zh', 'read', 'gap'];
 const after = (ways: Way[], last?: string): Way => { const i = TURN.indexOf(last as Way); return ways.find((w) => TURN.indexOf(w) > i) ?? ways[0]; };
@@ -43,11 +47,14 @@ function make(all: Vocab, w: Word, way: Way, seed: string): Q {
   const four = (right: Opt, wrong: Opt[]): Opt[] => [{ ...right, right: true }, ...wrong];
   if (way === 'ear') return q({ ask: copy.ask.ear, hear: plain(w), opts: four({ zh: brief(w) }, wrongs(all, w, s, 'zh').map((x) => ({ zh: written(x, 'zh', n) }))) });
   if (way === 'zh') return q({ ask: copy.ask.zh, zh: w.zh, opts: four(kana(w), wrongs(all, w, s, 'kana').map(kana)) });
-  if (way === 'read') return q({ ask: copy.ask.read, text: { ja: w.ja, zh: w.zh, kana: w.kana }, opts: four({ ja: yomi(w) }, misread(all, w, s).map((ja) => ({ ja }))) });
+  // 一样的字有两个念法、意思不一样的（入れる、方、十分）：带上中文，不然先想到另一个的人，会以为题坏了
+  if (way === 'read') return q({ ask: copy.ask.read, text: { ja: w.ja, zh: w.zh, kana: w.kana }, ...(twoWay(all, w) ? { zh: w.zh } : {}), opts: four({ ja: yomi(w) }, misread(all, w, s).map((ja) => ({ ja }))) });
   const g = gapOf(all, w)!, text: Saying = { ja: g.ja, zh: w.ex.zh, kana: g.kana, ...(g.ruby ? { ruby: g.ruby } : {}) };
-  // 例句里已经有的词，不拿来填
-  const wrong = g.wrong ? mix(g.wrong, s).slice(0, 3).map((x) => ({ ja: x.ja, zh: brief(all.words[x.id]) })) : wrongs(all, w, s, 'kana', (x) => !g.ja.includes(x.ja) && !g.ja.includes(yomi(x))).map(kana);
-  return q({ ask: copy.ask.gap, text, zh: w.ex.zh, opts: four({ ja: g.fill, zh: brief(w) }, wrong) });
+  // 例句里已经有的词，不拿来填；空里该是副词的，只拿副词。一类里凑不够三个的，差几个才从别的里补
+  const pos = posOf(w), free = (x: Word) => !g.ja.includes(x.ja) && !g.ja.includes(yomi(x)), pick = (line: (x: Word) => boolean) => wrongs(all, w, s, 'kana', line);
+  const own = g.wrong ? [] : pick((x) => free(x) && posOf(x) === pos), rest = g.wrong || own.length > 2 ? [] : pick((x) => free(x) && !own.some((y) => near(x, y) || same(x, y)));
+  const wrong = g.wrong ? mix(g.wrong, s).slice(0, 3).map((x): Opt => ({ ja: x.ja, zh: brief(all.words[x.id]) })) : [...own, ...rest].slice(0, 3).map(kana);
+  return q({ ask: copy.ask.gap, text, zh: w.ex.zh, opts: four(g.fill === yomi(w) ? kana(w) : { ja: g.fill, zh: brief(w) }, wrong) });
 }
 
 /** 刚才那道答错了，换一种问法再来。只有一种的，换几个选项 */

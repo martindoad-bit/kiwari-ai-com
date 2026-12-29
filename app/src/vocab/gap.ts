@@ -1,6 +1,6 @@
-// 【系统：单词】没有汉字的词，第三种问法：它在的那句例句，空着一处。先读 docs/系统.md。
+// 【系统：单词】不考读音的词（没有汉字的、整句的招呼话），第三种问法：它在的那句例句，空着一处。先读 docs/系统.md。
 import type { Vocab, Word } from './data';
-import { hira } from './look';
+import { hira, yomi } from './look';
 
 /** 空着的那一处。跟【答题】src/quiz/types.ts 的 BLANK 是同一个：它在上层，这里拿不到，照写一份 */
 export const BLANK = '＿＿';
@@ -47,7 +47,7 @@ const BENT: Record<string, Record<string, Record<string, 1>>> = {
   しゃべる: { しゃべって: {}, あそんで: { 遊ぶ: 1 }, わらって: { 笑う: 1 }, あるいて: { 歩く: 1 }, おどって: { 踊る: 1 } },
   やばい: { やば: {}, いた: { 痛い: 1 }, うま: { うまい: 1 }, やす: { 安い: 1 }, ねむ: { 眠い: 1 } },
   うるさい: { うるさかった: {}, あつかった: { 暑い: 1 }, おそかった: { 遅い: 1 }, いたかった: { 痛い: 1 }, せまかった: { 狭い: 1 } },
-  かたい: { かたさ: {}, からさ: { 辛い: 1 }, あつさ: { 熱い: 1 }, ながさ: { 長さ: 1 }, おおきさ: { 大きさ: 1 } },
+  かたい: { かたさ: {}, からさ: { 辛い: 1 }, あつさ: { 熱い: 1 }, おもさ: { 重い: 1 }, おおきさ: { 大きさ: 1 } },
   たたむ: { たたんで: {}, ぬいで: { 脱ぐ: 1 }, あらって: { 洗う: 1 }, つつんで: { 包む: 1 }, えらんで: { 選ぶ: 1 } },
   しびれる: { しびれました: {}, つかれました: { 疲れる: 1 }, はれました: { 腫れる: 1 }, おれました: { 折れる: 1 }, よごれました: { 汚れる: 1 } },
   つながる: { つながります: {}, さがります: { 下がる: 1 }, あがります: { 上がる: 1 }, まにあいます: { 間に合う: 1 }, なおります: { 直る: 1 } },
@@ -57,12 +57,12 @@ const BENT: Record<string, Record<string, Record<string, 1>>> = {
 /** 给测试 */
 export const bent = BENT;
 
-export interface Gap { ja: string; ruby?: string; kana: string; /** 填回去的样子 */ fill: string; /** 句子里变了样子的，错的选项写好了 */ wrong?: { ja: string; id: string }[] }
+export interface Gap { ja: string; ruby?: string; kana: string; /** 填回去的样子，写假名 */ fill: string; /** 句子里变了样子的，错的选项写好了 */ wrong?: { ja: string; id: string }[] }
 /** 挖掉。出现两回的都挖：剩一个就把答案说出来了。标记里夹着看不见的换行点，也认 */
 const cut = (s: string, x: string) => s.replaceAll(new RegExp([...x].map((c) => c.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('\u200b?'), 'g'), BLANK);
 /** 例句挖了空的样子。挖不了（例句里找不到它）给 null */
 export function gapOf(all: Vocab, w: Word): Gap | null {
   const row = Object.hasOwn(BENT, w.id) ? Object.keys(BENT[w.id]) : undefined, fill = row && w.ex.ja.includes(row[0]) ? row[0] : w.ja; if (!w.ex.ja.includes(fill)) return null;
   const wrong = fill === row?.[0] ? row.slice(1).map((ja) => ({ ja, id: Object.keys(BENT[w.id][ja])[0] })).filter((x) => Object.hasOwn(all.words, x.id)) : undefined;
-  return { ja: cut(w.ex.ja, fill), ...(w.ex.ruby ? { ruby: cut(w.ex.ruby, fill === w.ja ? (w.ruby ?? w.ja).replaceAll('\u200b', '') : fill) } : {}), kana: cut(w.ex.kana, hira(fill)), fill, ...(wrong ? { wrong } : {}) };
+  return { ja: cut(w.ex.ja, fill), ...(w.ex.ruby ? { ruby: cut(w.ex.ruby, fill === w.ja ? (w.ruby ?? w.ja).replaceAll('\u200b', '') : fill) } : {}), kana: cut(w.ex.kana, fill === w.ja ? w.kana : hira(fill)), fill: fill === w.ja ? yomi(w) : fill, ...(wrong ? { wrong } : {}) };
 }
