@@ -9,7 +9,7 @@ import { pieces } from './wav';
 
 export { forget, login, logout, verify, type Done, type Why } from './call';
 export { getCloud, type Cloud, type State } from './me';
-export { follow, poke, sync, type Join, type Open, type Pack } from './sync';
+export { follow, poke, sync, syncNow, type Join, type Open, type Pack } from './sync';
 export const useCloud = () => useSyncExternalStore(sub, getCloud, getCloud);
 
 /** 现在能不能传上去转：有云、登录着、有网。不能就用手机自带的 */

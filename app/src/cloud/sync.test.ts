@@ -11,6 +11,8 @@ const join = (a: unknown, b: unknown): Rec => { const x = a as Rec, y = b as Rec
 
 /** 假的云：一个人一份 */
 const cloud = { v: 0, data: undefined as string | undefined, tokens: new Set<string>(), log: [] as string[], down: false, before: null as null | ((path: string) => void | Promise<void>) };
+/** 另一个人的那份，凭据是 new */
+const other = { v: 0, data: undefined as string | undefined };
 const answer = (status: number, x: object) => new Response(JSON.stringify(x), { status });
 const net = async (url: string, o: RequestInit): Promise<Response> => {
   const path = url.replace('https://cloud.test', ''), token = new Headers(o.headers).get('authorization')?.slice(7) ?? '';
@@ -18,9 +20,10 @@ const net = async (url: string, o: RequestInit): Promise<Response> => {
   await cloud.before?.(`${o.method} ${path}`);
   if (cloud.down) throw new TypeError('Failed to fetch');
   if (path === '/verify') { const t = `t${cloud.tokens.size}`; cloud.tokens.add(t); return answer(200, { token: t }); }
-  if (!cloud.tokens.has(token)) return answer(401, { error: 'out' });
-  if (o.method === 'GET') return answer(200, path === `/box?have=${cloud.v}` ? { v: cloud.v } : { v: cloud.v, data: cloud.data });
-  if (o.method === 'PUT') { const x = JSON.parse(o.body as string); if (x.base !== cloud.v) return answer(409, { error: 'old', v: cloud.v, data: cloud.data }); cloud.v++; cloud.data = x.data; return answer(200, { v: cloud.v }); }
+  if (token !== 'new' && !cloud.tokens.has(token)) return answer(401, { error: 'out' });
+  const box = token === 'new' ? other : cloud;
+  if (o.method === 'GET') return answer(200, path === `/box?have=${box.v}` ? { v: box.v } : { v: box.v, data: box.data });
+  if (o.method === 'PUT') { const x = JSON.parse(o.body as string); if (x.base !== box.v) return answer(409, { error: 'old', v: box.v, data: box.data }); box.v++; box.data = x.data; return answer(200, { v: box.v }); }
   return answer(200, { ok: true });
 };
 const inCloud = async () => await unpack(cloud.data!) as Rec;
@@ -121,6 +124,28 @@ it('同步到一半退出来了：不会又写回去变成登录着', async () =
   await a.m.sync(a.pack, a.open, join); expect(a.m.getCloud()).toEqual({ state: 'out', email: 'a@b.co', at: null });
 });
 
+/** 云上已经有别的设备的一份，这台登录着；对到一半退出来、把记录清掉 */
+const midway = async () => { const b = await device({ done: { old: 1 }, speed: 'slow' }); await b.login(); await b.sync(); const a = await phone(); await a.login(); a.on(); return Object.assign(a, { quit: () => { void a.m.logout(); a.rec = { done: {}, speed: 'normal' }; } }); };
+it('对到一半退出来、再清掉记录：不管停在取、拆、压哪一步，记录都不会回来，也不会再推', async () => {
+  const gone = async (a: Awaited<ReturnType<typeof midway>>, done: Promise<unknown>) => { expect(await done).toBe('out'); expect(a.rec).toEqual({ done: {}, speed: 'normal' }); expect(cloud.log.filter((x) => x.startsWith('PUT'))).toEqual([]); };
+  let a = await midway(); cloud.log = []; cloud.before = (p) => { if (p.startsWith('GET')) a.quit(); };
+  await gone(a, a.m.sync(a.pack, a.open, join)); cloud.before = null;
+  a = await midway(); cloud.log = []; const Real = DecompressionStream; vi.stubGlobal('DecompressionStream', class extends Real { constructor(k: 'gzip') { super(k); a.quit(); } });
+  await gone(a, a.m.sync(a.pack, a.open, join)); vi.stubGlobal('DecompressionStream', Real);
+  a = await midway(); cloud.log = []; const Zip = CompressionStream; vi.stubGlobal('CompressionStream', class extends Zip { constructor(k: 'gzip') { super(k); a.quit(); } });
+  await gone(a, a.m.sync(a.pack, a.open, join)); vi.stubGlobal('CompressionStream', Zip);
+});
+it('对到一半换了号，不管停在取还是压：两个人的记录不混，接着给新的这个对一次', async () => {
+  const swap = (a: { rec: Rec }) => { a.rec = { done: { mine: 1 }, speed: 'normal' }; localStorage.setItem('kiwari.cloud', JSON.stringify({ token: 'new', email: 'c@d.co', v: 0, mark: '' })); };
+  for (const at of ['取', '压']) {
+    // 两份的版本号一样：推错了人，云上那头是看不出来的
+    const a = await midway(); Object.assign(other, { v: cloud.v, data: await zip({ done: { theirs: 1 }, speed: 'fast' }) }); let once = true; const Zip = CompressionStream, go = () => { if (once) { once = false; swap(a); } };
+    if (at === '取') cloud.before = (p) => { if (p.startsWith('GET')) go(); }; else vi.stubGlobal('CompressionStream', class extends Zip { constructor(k: 'gzip') { super(k); go(); } });
+    const was = cloud.data; expect(await a.m.sync(a.pack, a.open, join), at).toBe('idle'); cloud.before = null; vi.stubGlobal('CompressionStream', Zip);
+    expect(a.rec, at).toEqual({ done: { mine: 1, theirs: 1 }, speed: 'fast' }); expect(await unpack(other.data!), at).toEqual(a.rec); expect(cloud.data, at).toBe(was); expect(a.m.getCloud().email).toBe('c@d.co');
+  }
+});
+
 it('什么时候同步：打开、登录上、练完（几题并成一次）、切走、切回来、有网了、隔五分钟；断开就都停', async () => {
   const on: Record<string, (() => void)[]> = {}, page = { visibilityState: 'visible', addEventListener: (k: string, f: () => void) => { (on[k] ??= []).push(f); }, removeEventListener: (k: string, f: () => void) => { on[k] = on[k].filter((x) => x !== f); } };
   vi.stubGlobal('window', { addEventListener: page.addEventListener, removeEventListener: page.removeEventListener }); vi.stubGlobal('document', page);
@@ -133,11 +158,14 @@ it('什么时候同步：打开、登录上、练完（几题并成一次）、�
   expect(await asked(() => a.m.verify('a@b.co', '123456'))).toBe(1);
   expect(await asked(() => { for (let i = 0; i < 5; i++) { a.learn(`q${i}`); a.m.poke(); vi.advanceTimersByTime(1000); } })).toBe(0);
   expect(await asked(() => vi.advanceTimersByTime(3000))).toBe(1); expect((await inCloud()).done).toHaveProperty('q4');
+  // 点了「现在同步」：不等那三秒，等得到结果；练完的那一声也并进来，不会再来一次
+  a.learn('now'); a.m.poke(); let done: Promise<unknown> | null = null; expect(await asked(() => { done = a.m.syncNow(); expect(a.m.getCloud().state).toBe('busy'); })).toBe(1); expect(await done).toBe('idle'); expect((await inCloud()).done).toHaveProperty('now');
+  expect(await asked(() => vi.advanceTimersByTime(5000))).toBe(0);
   page.visibilityState = 'hidden'; expect(await asked(() => fire('visibilitychange'))).toBe(0);
   a.learn('last'); expect(await asked(() => fire('visibilitychange'))).toBe(1); expect((await inCloud()).done).toHaveProperty('last');
   expect(await asked(() => vi.advanceTimersByTime(11 * 60_000))).toBe(0);
   page.visibilityState = 'visible'; expect(await asked(() => fire('visibilitychange'))).toBe(1); expect(await asked(() => fire('visibilitychange'))).toBe(0);
   expect(await asked(() => fire('online'))).toBe(1);
   expect(await asked(() => vi.advanceTimersByTime(5 * 60_000))).toBe(1);
-  stop(); expect(await asked(() => { a.m.poke(); fire('online'); fire('visibilitychange'); vi.advanceTimersByTime(20 * 60_000); })).toBe(0);
+  stop(); expect(await asked(() => { a.m.poke(); void a.m.syncNow(); fire('online'); fire('visibilitychange'); vi.advanceTimersByTime(20 * 60_000); })).toBe(0);
 });
