@@ -4,4 +4,6 @@
 .dl-drop{color:var(--warm);border-color:var(--warm)}
 /* 问要不要删的时候，键上已经写着多大：左边那个数让出来，窄屏大字才不挤成两行。只是看不见，行高不变 */
 .dl:has(>.dl-drop) small{visibility:hidden;white-space:nowrap} .dl:has(>.dl-drop) .dl-go>svg{display:none}
+/* 窄屏：小画也让一让，名字长的（单词和句子的录音）才不会一行两个字 */
+@media(max-width:360px){.dl:has(>.dl-drop) .dl-pic{display:none}}
 .dl-pic{flex:none;width:60px;height:46px;border-radius:10px;overflow:hidden;border:1.5px solid var(--pen)} .dl-loose,.dl-face{display:grid;place-items:center} .dl-loose{border-color:transparent} .dl-face{background:var(--light)}
