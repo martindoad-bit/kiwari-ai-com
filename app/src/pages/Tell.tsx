@@ -15,6 +15,7 @@ import { update, useLearn } from '../store';
 import AskSheet from '../study/AskSheet';
 import { keysOf, type Key } from '../study/SayKeys';
 import WordSheet, { type WordAsk } from '../study/WordSheet';
+import { useSpend } from '../time';
 import type { Clip } from '../types';
 import { Btn, Failed, IconBtn, Loading, Sheet, Task, toast, Zh } from '../ui';
 import { Keep } from '../ui/Keep';
@@ -43,7 +44,7 @@ function Ready({ clip, out }: { clip: Clip; out(): void }) {
   // 隔了一天再来，写过的是「上次讲的」，框里空着重新讲；当天离开一会儿回来，字还在
   const [box0] = useState(() => { const x = tells.get(clip.id)?.v ?? {}; return x.now && dayNo(x.now.at) < dayNo(Date.now()) && long(x.now.text) ? again(x) : x; }), [now, setNow] = useState<Told | undefined>(box0.now), [last, setLast] = useState<Told | undefined>(box0.last);
   const text = now?.text ?? '', [wait, setWait] = useState<'wait' | AiError | null>(null), [want, setWant] = useState(false), [seenText, setSeenText] = useState(now?.fb ? text : '');
-  // 练习时间（src/time）合进来以后，这里加一行：useSpend('say');
+  useSpend('say');
   const rec = useRecorder(LONGEST), dict = useEar({ denied: tell.denied, failed: tell.failed }, ONCE), hearing = useRef(false), base = useRef(''), ctl = useRef<AbortController | null>(null), box = useRef<HTMLTextAreaElement>(null), result = useRef<HTMLElement>(null), under = useRef<HTMLParagraphElement>(null);
   const whole = `tell:${clip.id}`, playing = usePlaying() === whole;
 

@@ -125,10 +125,10 @@ export interface Ear extends Dictation {
   told: boolean;
 }
 /** 写给他看的那一句。why：录音传上去没成，云说的原因；asking：八成在等他点允许。没连上网和没听到是两回事，份用完了、那边没弄好也不能说成没网 */
-export function lineOf({ state, error }: Pick<Dictation, 'state' | 'error'>, why: Why | null, asking: boolean, words: { denied: string; failed: string }): string | null {
+export function lineOf({ state, error, via }: Pick<Dictation, 'state' | 'error' | 'via'>, why: Why | null, asking: boolean, words: { denied: string; failed: string }): string | null {
   if (error === 'denied') return words.denied;
   if (error) return state !== 'unheard' || (why && why !== 'net') ? words.failed : why ? voice.net : voice.none;
-  return state === 'listening' ? voice.on : state === 'thinking' ? voice.wait : state === 'opening' && asking ? common.mic.asking : null;
+  return state === 'listening' ? (via === 'cloud' ? voice.onCloud : voice.on) : state === 'thinking' ? voice.wait : state === 'opening' && asking ? common.mic.asking : null;
 }
 /** 登录了走云，不然走手机自带的。words 两页各有各的 */
 export function useEar(words: { denied: string; failed: string }, longest?: number): Ear {

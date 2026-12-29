@@ -18,6 +18,7 @@ import { deck } from '../play/deck';
 import { back } from '../router';
 import { Clauses, cx } from '../steps/practice';
 import { getLearn, useLearn } from '../store';
+import { useSpend } from '../time';
 import type { Clip } from '../types';
 import { Btn, Failed, IconBtn, Ja, Loading, Pix, Task, Zh } from '../ui';
 import { useClip } from '../useContent';
@@ -60,7 +61,8 @@ function Chat({ clip, out, onOther }: { clip: Clip; out(): void; onOther?: () =>
   /** 正在等对方那一句；没答上来是 AiError */
   const [wait, setWait] = useState<'wait' | AiError | null>(null), [seeing, setSeeing] = useState<'wait' | AiError | null>(null);
   const [text, setText] = useState(''), [hint, setHint] = useState<{ eg?: Eg; e?: AiError; ja?: boolean } | null>(null), [on, setOn] = useState<number | null>(null), [zh, setZh] = useState<ReadonlySet<number>>(new Set());
-  // 练习时间（src/time）合进来以后，这里加一行：useSpend(t ? 'say' : null);
+  // 聊起来了才算开口，还在挑场合的不算
+  useSpend(t ? 'say' : null);
   const dict = useEar({ denied: talk.micDenied, failed: talk.micFailed }), hearing = useRef(false), base = useRef(''), ctl = useRef<AbortController | null>(null), side = useRef<AbortController | null>(null);
   const box = useRef<HTMLTextAreaElement>(null), foot = useRef<HTMLDivElement>(null), end = useRef<HTMLDivElement>(null), voice = useRef(aloud); voice.current = aloud;
   /** 他正说着，对方的回答来了：先留着，等他说完再念 */
