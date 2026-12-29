@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { built, exact, fits, judge, scramble, shape, stopwatch } from './judge';
+import { sentences } from '../copy';
 import type { Q, Saying } from './types';
 
 const s = (ja: string): Saying => ({ ja, zh: '', kana: '' }), q = (o: Partial<Q>): Q => ({ id: 's:1-01', k: 'mean', form: 'pick', ask: '', right: s('袋はいりません。'), ...o });
@@ -41,6 +42,8 @@ describe('这道题现在怎么出', () => {
   it('不方便出声：说的改成拼的，记的问法也跟着改；没有块的出不了；别的照旧', () => {
     const say = q({ form: 'say', k: 'say', blocks });
     expect(shape(say, false)).toBe(say); expect(shape(say, true)).toMatchObject({ form: 'build', k: 'build' });
+    // 问的那句话也换：题都是拼句了，不能还写着「说出这句话」；能出声了，换回原来那句
+    const asked = { ...say, ask: sentences.ask.say }; expect(shape(asked, true)!.ask).toBe(sentences.ask.build); expect(shape(asked, false)!.ask).toBe(sentences.ask.say);
     expect(shape(q({ form: 'say' }), true)).toBeNull();
     const pick = q({ opts: [{ zh: '一' }, { zh: '二', right: true }] }); expect(shape(pick, true)).toBe(pick);
   });

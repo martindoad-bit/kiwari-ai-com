@@ -27,6 +27,10 @@ describe('不方便出声', () => {
   const say = (id: string, blocks?: string[]) => q(id, 'say', { form: 'say', opts: undefined, blocks, right: { ja: '袋は', zh: '', kana: '' } });
   it('没有块的拿掉，这一组少一个；有块的、选的留着', () => { const r = hush(deal([say('s:1'), say('s:2', ['袋', 'は']), q('w:3')], false)); expect(r.line.map((s) => s.q.id)).toEqual(['s:2', 'w:3']); expect(r.count).toBe(2); expect(r.log).toEqual([]); });
   it('答过一回、还要再来的拿掉，总数不减：它答过了', () => { const r = hush(step(deal([say('s:1'), q('w:3')], false), 1, 1, (x) => x, false)); expect(r.line.length).toBe(1); expect(r.count).toBe(2); expect(r.log.length).toBe(1); });
+  it('示范都出来了才点：手上这道留着判完；判了没说出来、又改不成拼句的，不再来，也不卡住', () => {
+    const r = hush(deal([say('s:1'), say('s:2'), q('w:3')], false), true); expect(r.line.map((s) => s.q.id)).toEqual(['s:1', 'w:3']); expect(r.count).toBe(2);
+    const x = step(r, 1, 1, (y) => y, true); expect(x.line.map((s) => s.q.id)).toEqual(['w:3']); expect(x.log.map((l) => [l.q.id, l.g])).toEqual([['s:1', 1]]);
+  });
   it('一开始就不方便出声，也一样；全拿掉了就是空的一组', () => { expect(deal([say('s:1'), say('s:2', ['袋', 'は'])], true).count).toBe(1); expect(deal([say('s:1')], true)).toEqual({ line: [], count: 0, log: [] }); });
 });
 

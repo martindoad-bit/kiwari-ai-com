@@ -1,5 +1,6 @@
 // 【系统：答题】
 /** 怎么算对、打几分。标准在 docs/练到哪了.md「怎么算会」（裁决 126）。纯函数，测试在 judge.test.ts */
+import { sentences } from '../copy';
 import { shuffle } from '../steps';
 import type { Grade, Q } from './types';
 
@@ -39,9 +40,9 @@ export function scramble(q: Q): string[] {
   return [...xs].reverse();
 }
 
-/** 这道题现在怎么出：不方便出声的，说的改成拼的。null 是出不了，跳过去：没有块，或者题本身缺东西 */
+/** 这道题现在怎么出：不方便出声的，说的改成拼的，问的那句话跟着换。null 是出不了，跳过去：没有块，或者题本身缺东西 */
 export function shape(q: Q, quiet: boolean): Q | null {
   if (q.form === 'pick') return (q.opts?.length ?? 0) > 1 && q.opts!.some((o) => o.right) ? q : null;
   if (q.form === 'build') return fits(q.blocks, q) ? q : null;
-  return !quiet ? q : fits(q.blocks, q) ? { ...q, form: 'build', k: 'build' } : null;
+  return !quiet ? q : fits(q.blocks, q) ? { ...q, form: 'build', k: 'build', ask: sentences.ask.build } : null;
 }
