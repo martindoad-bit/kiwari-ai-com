@@ -209,7 +209,7 @@ def engine():
     d = pyopenjtalk.OPEN_JTALK_DICT_DIR
     return Synthesizer(ort, OpenJtalk(d.decode() if isinstance(d, bytes) else str(d)), cpu_num_threads=int(os.environ.get('SPEAK_THREADS', 2)))
 # 问句末尾：引擎给几个人翘得太轻，听着像平的。最后一拍抬高多少、拉长几倍（翘的那一下跟着抬）、至少抬到多高：不到那个高度，声音不理，照样往下掉。青山怎么抬都往下掉，句句问话的人别用他
-LIFT = {'玄野': (.15, 1.4), '剣崎': (.2, 1.4), '青山喜': (.42, 1.4, 5.1), 'リツ': (.2, 1.3, 5.55)}
+LIFT = {'玄野': (.15, 1.4, 4.98), '剣崎': (.2, 1.4), '青山喜': (.42, 1.4, 5.1), 'リツ': (.2, 1.3, 5.55)}
 _loaded = set()
 def ready(vvm):
     from voicevox_core.blocking import VoiceModelFile
