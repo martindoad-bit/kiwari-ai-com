@@ -15,8 +15,8 @@ type On<E = unknown> = ((e: E) => void) | null;
 interface Rec { lang: string; interimResults: boolean; continuous: boolean; start(): void; stop(): void; abort(): void; onstart: On; onaudiostart: On; onsoundstart: On; onspeechstart: On; onresult: On<{ results: Results }>; onend: On; onerror: On<{ error: string }> }
 const Maker = () => (typeof window === 'undefined' ? undefined : ((window as unknown as Record<string, unknown>).SpeechRecognition ?? (window as unknown as Record<string, unknown>).webkitSpeechRecognition) as (new () => Rec) | undefined);
 
-/** 一段录音变成文字。blob.type 苹果上是 audio/mp4，别的多半是 audio/webm，后面可能跟着 ;codecs=…。没听出字就给空的；传不上去就 reject */
-export type Hear = (blob: Blob, signal: AbortSignal) => Promise<string>;
+/** 一段录音变成文字。blob.type 苹果上是 audio/mp4，别的多半是 audio/webm，后面可能跟着 ;codecs=…。没听出字就给空的；传不上去给 ok: false（云的门是这样，从不抛错），reject 也行 */
+export type Hear = (blob: Blob, signal: AbortSignal) => Promise<string | { ok: true; text: string } | { ok: false }>;
 export interface Dictation {
   /** 这台设备能不能说成文字 */
   can: boolean;
@@ -50,8 +50,8 @@ const LAST = 1_500, FIRST = 2_500;
 const SLIP = 800;
 /** 说过话以后，连着这么多回没声音，就当他说完了 */
 const DONE = 3;
-/** 录音收尾 ／ 传上去等多久 ／ 等了这么久，再点一下才算不等了 */
-const WRAP = 3_000, UPLOAD = 20_000, HURRY = 4_000;
+/** 录音收尾 ／ 传上去等多久（云自己等 30 秒，比它长一点）／ 等了这么久，再点一下才算不等了 */
+const WRAP = 3_000, UPLOAD = 32_000, HURRY = 4_000;
 
 type Kind = 'apple' | 'android' | 'desk';
 const kindOf = (): Kind => (apple() ? 'apple' : /Android/.test(navigator.userAgent) ? 'android' : 'desk');
@@ -241,8 +241,9 @@ export class Ear {
     if (!this.ending) this.ending = Date.now(); // 录到头了，自己停的
     this.set({ state: 'thinking' });
     this.arm(UPLOAD, this.lost);
-    new Promise<string>((ok) => { ok(this.hear!(blob, c.signal)); }).then((s) => mine(() => {
-      const t = s.trim(); if (!t) { this.over('unheard'); return; }
+    new Promise<Awaited<ReturnType<Hear>>>((ok) => { ok(this.hear!(blob, c.signal)); }).then((x) => mine(() => {
+      if (typeof x !== 'string' && !x.ok) { this.lost(); return; }
+      const t = (typeof x === 'string' ? x : x.text).trim(); if (!t) { this.over('unheard'); return; }
       // 字先到，过一下再说完了：页面在说完的那一刻看字
       this.got = true; this.now = t; this.set({ text: this.had + t }); this.arm(60, () => this.over('quiet'));
     }), () => mine(this.lost));

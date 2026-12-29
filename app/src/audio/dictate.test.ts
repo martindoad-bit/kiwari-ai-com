@@ -176,17 +176,18 @@ it('给了 hear：录一段传上去，拿回文字；说完点一下就停', as
   ear.start(); await wait(1_000); ear.stop(); await wait(0); give('はい'); await wait(60); expect(ear.view.text).toBe('駅はどこですかはい');
 });
 it('传不上去、等太久：写没听到，下一次用手机自带的', async () => {
-  for (const hear of [async () => { throw new Error('502'); }, () => { throw new Error('当场就抛'); }, () => new Promise<string>(() => {})]) {
-    FakeRec.all = []; const { ear } = await open('iphone'); ear.hear = hear; ear.start(); await wait(1_000); ear.stop(); await wait(20_000); expect(ear.view).toMatchObject({ on: false, state: 'unheard', error: 'failed' });
+  for (const hear of [async () => ({ ok: false as const }), async () => { throw new Error('502'); }, () => { throw new Error('当场就抛'); }, () => new Promise<string>(() => {})]) {
+    FakeRec.all = []; const { ear } = await open('iphone'); ear.hear = hear; ear.start(); await wait(1_000); ear.stop(); await wait(32_000); expect(ear.view).toMatchObject({ on: false, state: 'unheard', error: 'failed' });
     expect(ear.way()).toBe('phone'); ear.start(); await wait(350); last().sentence('はい'); expect(ear.view).toMatchObject({ on: true, via: 'phone', text: 'はい' }); ear.close(); vi.resetModules(); await wait(1_000);
   }
 });
-it('网慢：二十秒之内都等着，急着再点一下也不丢；等久了再点，就不等了', async () => {
-  const { ear } = await open('iphone'); ear.hear = () => new Promise(() => {}); ear.start(); await wait(1_000); ear.stop(); await wait(500); ear.stop(); await wait(3_000); expect(ear.view).toMatchObject({ on: true, state: 'thinking' }); await wait(16_000); expect(ear.view.on).toBe(true); await wait(1_000); expect(ear.view.on).toBe(false);
+it('网慢：三十秒之内都等着，急着再点一下也不丢；等久了再点，就不等了', async () => {
+  const { ear } = await open('iphone'); ear.hear = () => new Promise(() => {}); ear.start(); await wait(1_000); ear.stop(); await wait(500); ear.stop(); await wait(3_000); expect(ear.view).toMatchObject({ on: true, state: 'thinking' }); await wait(28_000); expect(ear.view.on).toBe(true); await wait(1_000); expect(ear.view.on).toBe(false);
   ear.clear(); vi.stubGlobal('webkitSpeechRecognition', undefined); ear.start(); await wait(1_000); ear.stop(); await wait(5_000); ear.stop(); expect(ear.view).toMatchObject({ on: false, state: 'unheard' });
 });
 it('手机没有自带的：传不上去过也还是传', async () => { vi.stubGlobal('webkitSpeechRecognition', undefined); const { ear } = await open('iphone'); expect(ear.can()).toBe(false); ear.hear = async () => { throw new Error('502'); }; expect(ear.can()).toBe(true); ear.start(); await wait(1_000); ear.stop(); await wait(100); expect(ear.view.state).toBe('unheard'); expect(ear.way()).toBe('cloud'); });
 it('没网：直接用手机自带的', async () => { const { ear } = await open('android', { onLine: false }); ear.hear = async () => 'x'; expect(ear.way()).toBe('phone'); });
+it('照云的门给回来的（ok、text），一样认', async () => { const { ear } = await open('iphone'); ear.hear = async () => ({ ok: true, text: '袋はいりません' }); ear.start(); await wait(1_000); ear.stop(); await wait(100); expect(ear.view).toMatchObject({ on: false, state: 'idle', text: '袋はいりません', error: null }); });
 it('传上去了，没有字：写没听到，下次还传', async () => { const { ear } = await open('iphone'); ear.hear = async () => ' '; ear.start(); await wait(1_000); ear.stop(); await wait(100); expect(ear.view).toMatchObject({ on: false, state: 'unheard', error: 'failed' }); expect(ear.way()).toBe('cloud'); });
 it('录音：没给麦克风照实说；刚点开就停的不传', async () => {
   const { ear } = await open('iphone'), hear = vi.fn(async () => 'x'); ear.hear = hear; mic.mockRejectedValueOnce(Object.assign(new Error(), { name: 'NotAllowedError' })); ear.start(); await wait(0); expect(ear.view).toMatchObject({ on: false, state: 'idle', error: 'denied' }); expect(ear.way()).toBe('cloud');
