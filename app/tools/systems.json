@@ -5,7 +5,7 @@
    "name": "生成的",
    "group": "守门",
    "layer": 0,
-   "paths": "^\\.\\./content/|^src/data/(catalog|leads|turns|sizes|small|homophones)\\.json$"
+   "paths": "^\\.\\./content/|^src/data/(catalog|leads|turns|sizes|small|homophones)\\.json$|^src/grade/table\\.ts|^tools/grade/(eg|quiz)\\.json"
   },
   {
    "name": "试用",
