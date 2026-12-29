@@ -1,59 +1,80 @@
 // 【学习】
 /**
- * 答题：一道题、一组做完。单词、句子、复习、找起点共用。题目在 vocab.ask、sentences.ask。
- * 别处已经有的叫法直接用，这里不再写：再听一遍（common.replay）；例句（vocab.card.ex）；都答对了（review.allRight.read）；再来一组、结束练习（common.names.again、leave）；听听怎么说（practice.model）；录音对比（common.names.record）。
+ * 答题（src/quiz/）：一道题、一组做完。单词、句子、复习共用。键名、形状跟 src/quiz/words.ts 一样，那边换成 export { quiz as words } from '../copy' 就行。
+ * 题目在 vocab.ask、sentences.ask。听后回答、聊一个话题自己判的时候，也用 say 和 rule。
  */
 import { common } from './common';
-import { detail } from './detail';
 import { lines } from './lines';
 import { play } from './play';
 import { practice } from './practice';
+import { reply } from './reply';
+import { review } from './review';
 import { speak } from './speak';
 
 const { names } = common;
 
 /** 几天后。d 是 memory 的 gap。两个月以内写天数，再远写大约几个月；最长一年 */
-const when = (d: number) => (d <= 0 ? '今天' : d === 1 ? '明天' : d < 60 ? `${d} 天后` : d < 345 ? `约 ${Math.round(d / 30)} 个月后` : '约 1 年后');
+const day = (d: number) => (d <= 0 ? '今天' : d === 1 ? '明天' : d === 2 ? '后天' : d < 60 ? `${d} 天后` : d < 345 ? `约 ${Math.round(d / 30)} 个月后` : '约 1 年后');
 
 export const quiz = {
-  /** 【功能】顶上的小字：这一组还剩几个，正在问的也算 */
+  /** 【功能】顶上，名字下面：这一组还剩几个，正在问的也算。错了还要再来的不减 */
   left: (n: number) => `还剩 ${n} 个`,
 
   /* ---------- 答之前 ---------- */
-  /** 选项最下面一个。点了算不会，不写「没答对」 */
+  /** 底下的按钮。点了算不会 */
   unknown: practice.unknown,
-  /** 【功能】喇叭旁边的小按钮 */
+  /** 【功能】声音旁边的小按钮：慢一点再放一遍 */
   slow: names.slower,
-  /** 【功能】拼句：排好了，点它看对不对。点排上去的一块，退回来 */
+  /** 又来了的那道，题面上面的小签，后面可能跟着场合。点了「不知道」的也会再来，所以不写「没答对」（docs/裁决.md 117）。跟 soon 是一个说法 */
+  again: '再问一次',
+  /** 听的题放不出声音，题面改成了假名：假名下面的小字。为什么放不出来，另有一句（common.sound） */
+  read: '没有声音，看假名回答',
+  /** 【功能】拼句：排好了，点它看对不对 */
   check: lines.dictate.check,
+  /** 说：中文上面的小字 */
+  you: practice.you,
+  /** 【功能】说：绿的，点了出日文、放示范 ／ 手机放不出声音的，只出日文 */
+  model: reply.model, answer: '看答案',
+  /** 【功能】说：卡下面的一行，点了改成拼句 ／ 再点变回来 */
+  quiet: review.quiet, loud: review.loud,
 
-  /* ---------- 答完 ---------- */
+  /* ---------- 揭晓：在问的那句话的位置 ---------- */
   right: play.quiz.right, wrong: play.quiz.wrong,
-  /** 点了「不知道」、选错了：正解上面的小标题 */
-  answer: '正确答案',
-  /** 答对了才出的小按钮：其实不会，碰对的。点了，下次早点来 */
-  guess: '蒙对的',
-  /** 【功能】这一个哪天再来：「下次复习：明天」「下次复习：3 天后」「下次复习：约 2 个月后」。点了 guess，照新算出来的写 */
-  back: (d: number) => `下次复习：${when(d)}`,
-  /** 【功能】同样的意思，只写哪天：一组做完，单子上每一行的右边 */
-  when,
-  /** 没答对的、点了「不知道」的，代替 back：这一组里换个问法再问，答对为止。哪天再来，做完那张单子上有 */
+  /** 对了，可是想了 8 秒以上、慢放过、点了 guess。做完的单子里，这几个的小标题也是它 */
+  shaky: '答对了，还不熟',
+  /** 点了「不知道」，没选 */
+  unsaid: practice.unknown,
+  /** 【功能】跟在上面四句后面：「下次复习：明天」「下次复习：3 天后」。不写「3 天后再来」：像是叫他 3 天后再打开 */
+  back: (d: number) => `下次复习：${day(d)}`,
+  /** 没答对的、点了「不知道」的，back 下面的小字。不写隔几题：后面没题了，马上就问 */
   soon: '这一组里还会再问',
-  /** 【功能】绿的按钮：还有题 ／ 最后一题 */
-  next: detail.next, last: detail.last,
+  /** 答对了才出的按钮：其实不会，碰对的。点了，下次早点来 */
+  guess: '蒙对的',
+  /** 【功能】绿的按钮。最后一题也是它，所以不写「下一题」 */
+  next: review.next,
 
   /* ---------- 说出来，自己判 ---------- */
-  /** 听完示范，三个里选一个。上面一句是 judge */
-  said: { no: names.unsaid, part: '说得不顺', yes: names.saidIt },
-  judge: speak.judge,
+  /** 三个按钮上面的一行 */
+  rule: speak.judge,
+  /** 三个按钮，由不会到会。下面的小字是 day */
+  say: { 1: names.unsaid, 2: '说得不顺', 3: names.saidIt },
+  /** 【功能】跟 back 一个意思，只写哪天：三个按钮下面、做完的单子右边 */
+  day,
 
   /* ---------- 一组做完 ---------- */
-  /** 【功能】标题。一个都没错的，用 review.allRight.read */
-  done: '这一组做完了',
-  /** 标题下面一句。right：头一回就答对的几个；all：这一组几个 */
-  score: (right: number, all: number) => `共 ${all} 个，一次答对 ${right} 个`,
-  /** 头一回没答对的几个，小标题。每行右边是 when */
-  weak: practice.shaky,
-  /** 【功能】到日子的还有：按钮「再来一组」（names.again）上面一句。没有了不出 */
-  rest: (n: number) => `今天还有 ${n} 个要复习`,
+  over: {
+    /** 大标题。ok：头一回就答对的几个，all：这一组几个。错了的后来都再问过，所以写「一次答对」。一个都没有的不写 0 个，下面的单子里都有 */
+    title: (ok: number, all: number) => (!ok ? '这一组做完了' : ok < all ? `${all} 个里，${ok} 个一次答对` : all > 1 ? `${all} 个都答对了` : play.quiz.right),
+    /** 【功能】标题下面：这一组以外，今天还剩几个。单词里可能是新词，所以不写「要复习」 */
+    left: (n: number) => `今天还剩 ${n} 个`,
+    /** 两份单子的小标题 */
+    wrong: practice.shaky, shaky: '答对了，还不熟',
+    /** 点了 quiet，这一组又全是要说的，没有能拼的 */
+    none: '这一组都要开口说，方便出声的时候再练',
+    /** 【功能】 */
+    leave: names.leave, more: names.again,
+  },
+
+  /** 【功能】读屏：拼出来的那一行 ／ 下面还能选的几块 ／ 对的、错的选项 */
+  aria: { tray: '拼出来的句子', pool: '可以选的词', right: review.aria.right, wrong: review.aria.wrong },
 };

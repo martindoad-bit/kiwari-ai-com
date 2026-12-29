@@ -118,8 +118,8 @@ export const common = {
     /** 浏览器太老，或者地址不是 https */
     cannot: '这个浏览器录不了音，直接说就行',
     empty: '没录到声音，再录一次',
-    /** 说的话变成字，用的是浏览器的识别：点之前就要写清。who：做浏览器的公司 */
-    sent: (who: string) => `你说的话会交给 ${who} 变成文字`,
+    /** 说的话变成字，声音交给谁：点之前就要写清。who：手机自带的识别，写做它的公司（audio 的 earOf）；登录了走云的，写 Cloudflare。云上只转文字，录音不存（cloud/worker.ts 的 /hear），所以多写一句 */
+    sent: (who: string) => (who === 'Cloudflare' ? `录音会传到 ${who} 转成文字，转完不保存` : `你说的话会交给 ${who} 变成文字`),
   },
 
   /** 哪一天。按早上 4 点换天 */

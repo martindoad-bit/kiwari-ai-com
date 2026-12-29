@@ -21,8 +21,11 @@ const did = (fresh: number, old: number) => [fresh && `新学 ${fresh} 个`, old
 export const progress = {
   spent, left,
 
-  /** 首页那一条，点了去「我的」。secs：今天几秒；days：这周练了几天，今天也算 */
-  line: (secs: number, days: number) => (!days ? '这周还没有练习记录' : `${secs > 0 ? `今天${trained(secs)}，` : ''}这周练了 ${days} 天`),
+  /**
+   * 首页那一条，点了去「我的」。secs：今天几秒；week：这周一共几秒，今天的也在里面；days：这周练了几天，满一分钟的才算（time 的 summary）。
+   * 每天都不满一分钟的，days 是 0，可是真练过：写练了多久，不写「没有记录」，也不写「0 天」
+   */
+  line: (secs: number, week: number, days: number) => [secs > 0 && `今天${trained(secs)}`, days ? `这周练了 ${days} 天` : week >= 60 || (week > 0 && !(secs > 0)) ? `这周${trained(week)}` : ''].filter(Boolean).join('，') || '这周还没有练习记录',
 
   /* ---------- 「我的」：练习时间 ---------- */
   time: {

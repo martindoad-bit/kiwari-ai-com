@@ -1,6 +1,6 @@
 // 【功能】
 /**
- * 口语 · 听后回答（/speak/reply）V19 新加的：选难度、答不上来先给中文提示。别的字还在 speak.ts（reply、sample、judge）和 quiz.said。
+ * 口语 · 听后回答（/speak/reply）V19 新加的：选难度、答不上来先给中文提示。别的字还在 speak.ts（reply、sample、record）和 quiz（自己判的 say、rule）。
  * 页面顶上右边写现在的难度（grade.name），点了出弹层（grade.title.say、grade.steps）。
  */
 export const reply = {

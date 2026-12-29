@@ -18,6 +18,8 @@ export const grade = {
   eg: '对方会这样说',
   /** 选难度的弹层，标题：听对话的 ／ 口语的。两样各选各的 */
   title: { hear: place.level, say: '口语难度' },
+  /** 一件事、一个地方没有他选的那个难度，放了最近的：写在难度那一行下面。want 是他选的，got 是放的（play/list.ts 的 stepIn）。两个一样的不出 */
+  instead: (want: number, got: number) => `这里没有难度 ${want} 的对话，放的是难度 ${got}`,
 
   /* ---------- 一段放完 ---------- */
   /** 两个小按钮，点了换一档，下一段起算。已经是 1 的不出 hard，已经是 5 的不出 easy */
