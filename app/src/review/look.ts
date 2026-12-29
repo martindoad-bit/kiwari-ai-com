@@ -27,12 +27,5 @@ export function lineLike(q: string, rows: SearchRow[]): Hit | null {
   const r = rows.find((r) => /-\d+$/.test(r[0]) && (plain(r[2]) === s || plain(readingOf(r[4])) === s));
   return r ? { kind: 'line', ja: r[2], read: readingOf(r[4]), zh: r[3], line: { id: r[0], i: r[1] } } : null;
 }
-/** 这一条在反查表里的键（w:書く、g:teoku）。自己加的、照句子里的写法记的，按写法去对 */
-export function keyFor(n: Pick<Note, 'id' | 'kind' | 'ja' | 'base'>, words: Record<string, Word>, says: Record<string, Say>): string | null {
-  if (/^[wg]:/.test(n.id)) return n.id;
-  if (n.kind === 'line') return null;
-  const all = [n.ja, n.base ?? ''].filter(Boolean), w = all.find((x) => Object.hasOwn(words, x)); if (w) return `w:${w}`;
-  const g = Object.keys(says).find((k) => all.some((x) => forms(says[k].ja).includes(tail(x)))); return g ? `g:${g}` : null;
-}
 /** 带「〜」的是说法；有句号问号、比较长的是句子；别的是词 */
 export const guess = (ja: string): Kind => (/[〜~]/.test(ja) ? 'say' : /[。？！?!、]/.test(ja) || plain(ja).length > 9 ? 'line' : 'word');

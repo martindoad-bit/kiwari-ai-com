@@ -39,7 +39,6 @@ export function noteOf(learn: Learn, key: string): Note | undefined {
 const isAsk = (place: string) => /-Q\d+$/.test(place);
 /** 这一句说的是哪件事：在问的就是那一问，不在问的就是这一句 */
 const lineTopic = (clip: string, line: number) => (isAsk(clip) ? clip : askAt(clip, line) ?? `${clip}/${line}`);
-const isSaid = (key: string) => key[0] === 'm' && /(-say|\/r)$/.test(spotOf(key).clip);
 /** 听的、换不出样子的一句：不属于哪一问，也不是报价钱（那个换别处的价）。放的永远是同一段录音 */
 function isPlain(learn: Learn, key: string): boolean {
   const n = key[0] === 'n' ? noteOf(learn, key) : undefined; if (key[0] !== 'm' && n?.kind !== 'line') return false;
@@ -100,21 +99,6 @@ const all = (learn: Learn, key: string): Once[] => oncesIn(learn, [key, ...twins
 /** 这件事底下所有的卡，他收藏的几句也合起来：排日子各排各的，可哪一句懂没懂过，只有一个说法 */
 const whole = (learn: Learn, key: string): Once[] => oncesIn(learn, [key, ...under(learn, topicOf(learn, key)).filter((k) => k !== key)]);
 const oncesIn = (learn: Learn, keys: string[]): Once[] => keys.flatMap((k) => (learn.cards[k]?.tried ?? []).map((t, i, xs): Once => { const lane = laneOf(learn, k, t), line = placeOf(learn, k, t); return { t, lane, at: sameAs(learn, k, lane, line), line, n: t.nth ?? i - xs.findIndex((y) => y.day === t.day) }; })).sort((a, b) => a.t.day - b.t.day || a.n - b.n);
-/** ask 这一问练过的每一次，收藏的那张、练过的那张合起来。一句里问了两件的，只要放的是这一问的 */
-export const triesOf = (learn: Learn, key: string, ask: string): Tried[] => (topicOf(learn, key) === ask ? whole(learn, key) : [...all(learn, key).filter((x) => x.line?.startsWith(`${ask}/`)), ...under(learn, ask).flatMap((k, i) => (i ? [] : all(learn, k)))].sort((a, b) => a.t.day - b.t.day)).map((x) => x.t);
-/** 同一段录音，这么多天里最多放几次来考他 */
-const SPAN = 30;
-export const OFTEN = 5;
-const counts = new WeakMap<Learn['cards'], { day: number; by: Map<string, number> }>();
-/** 哪一句，最近三十天考过几次听的（词在的那句也算）。place 的写法同 placeOf */
-export function playsOf(learn: Learn, place: string, today: number): number {
-  let c = counts.get(learn.cards);
-  if (c?.day !== today) { counts.set(learn.cards, c = { day: today, by: new Map() }); for (const k of Object.keys(learn.cards)) for (const t of learn.cards[k].tried) { if (t.day <= today - SPAN || laneOf(learn, k, t) === 'say') continue; const at = placeOf(learn, k, t); if (at) c.by.set(at, (c.by.get(at) ?? 0) + 1); } }
-  return c!.by.get(place) ?? 0;
-}
-/** 永远是同一段录音的（听的、换不出样子的，和他要说的一句），三十天里来过几次。一字不差的几处合起来算 */
-export const timesOf = (learn: Learn, key: string, today: number): number => (isLine(topicOf(learn, key)) || isPlain(learn, key) || isSaid(key) ? all(learn, key).filter((x) => x.t.day > today - SPAN).length : 0);
-
 /** 一句：最近那天过了没有；以前哪天没过 */
 export interface Told { at: string; lane: Lane; /** 放的是哪一句 */ line: string | null; /** 没过的那次考的是什么 */ kind?: Asked; /** 没过的那次是三句里选一句，不是自己说的 */ pick?: boolean; /** 没过的：连着错了几次 */ times: number; ok: boolean; day: number; /** 没过的那天，后来这一句自己又对了：小签照最后一回写，日子还照没过的排 */ mended?: boolean; /** 过了的：上一回没过是哪天。从来没错过的没有 */ was?: number; /** 说的，又对了的那次（换了一天的、当天的都算）：自己说出来的 true，三句里选对的 false。没有那一次的不写 */ aloud?: boolean }
 /** 听懂了他在说什么，只是没答对（はい还是いえ、该怎么回）：不说他「没听懂」。三句里选错了一句的，也是没答对：没让他自己说，不说他「没说出来」 */
@@ -146,8 +130,6 @@ export function toldOf(learn: Learn, key: string): Told[] {
 const isWord = (learn: Learn, key: string): boolean => { const n = key[0] === 'n' ? noteOf(learn, key) : undefined; return !!n && n.kind !== 'line'; };
 /** 哪几天练得一句没错。aloud：只在三句里选过的那天不算 */
 function cleanDays(learn: Learn, key: string, aloud = false): number[] { const by = new Map<number, boolean>(), real = new Set<number>(); for (const { t, lane } of whole(learn, key)) { by.set(t.day, (by.get(t.day) ?? true) && t.ok); if (!chosen(lane, t)) real.add(t.day); } return [...by].flatMap(([d, ok]) => (ok && (!aloud || real.has(d)) ? [d] : [])); }
-/** 说出来过、选对过、听懂过几天。中间错过的那天不算 */
-export const goodDays = (learn: Learn, key: string): number => cleanDays(learn, key).length;
 /** 换着说法考了这么多天都没再错，以前那一句也算过了 */
 const ENOUGH = 2;
 /**
@@ -169,9 +151,6 @@ export function lackOf(learn: Learn, key: string): Told[] {
   const last = new Map<Lane, boolean>(); for (const { t, lane } of whole(learn, key)) { last.set(lane, t.ok); if (lane === 'ear' && isWord(learn, key) && t.ok) last.set('word', true); }
   return open.filter((x) => !last.get(x.lane));
 }
-/** 同一句连着错了这么多次，下回换别的说法、换一种考法：再拿它来，认的是选项，不是话。换过一回，再回来考它——今天「再来一组」的也一样：老是换着来，那一句今天就一直没机会答对，本子里的小签也就换不了 */
-const TIRED = 2;
-export const tired = (learn: Learn, key: string, x: Told, today: number): boolean => { const last = whole(learn, key).at(-1); return x.times >= TIRED && last?.t.day === x.day && !(x.day === today && last.at !== x.at); };
 /** 这一句上次（不是今天）没过，今天还没练过：答对了，才说得上「上次没听懂，今天听懂了」 */
 export const missedBefore = (learn: Learn, key: string, at: string | null, lane: Lane, today: number): boolean => toldOf(learn, key).some((x) => x.at === sameAs(learn, key, lane, at) && x.lane === lane && !x.ok && x.day < today && !answered(x));
 
