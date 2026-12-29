@@ -29,13 +29,14 @@ import './end.css';
 export interface Left { p: Phrase; me?: boolean; yes?: string; note?: NewNote }
 export interface Pile { title: string; xs: Left[] }
 
-export function End({ title, blooms = [], lists = [], children }: { title?: string | null; blooms?: { id: string; name: string }[]; lists?: Pile[]; children?: ReactNode }) {
+export function End({ title, under, blooms = [], lists = [], children }: { title?: string | null; /** 标题下面，单子上面：口语的「太难、太简单」 */ under?: ReactNode; blooms?: { id: string; name: string }[]; lists?: Pile[]; children?: ReactNode }) {
   const ear = useEar(), rows = useRows(ear);
   return (
     <div className="wk-over wk-end">
       {blooms.length ? <section className="wk-bloom"><h2>{words.bloom}</h2><ul>{blooms.map((a) => <li key={a.id}><Blossom id={a.id} size={34} petal /><b><Zh>{a.name}</Zh></b></li>)}</ul></section> : null}
       {children}
       {title ? <h1>{title}</h1> : null}
+      {under}
       {lists.filter((x) => x.xs.length).map(({ title, xs }) => <section key={title}><h2>{title}</h2><div className="box">{xs.map(({ p, me, yes, note }, i) => <Row key={i} k={`${title}${i}`} p={p} me={me} note={note} ear={ear} rows={rows} sub={yes ? <Yes means={yes} /> : null} />)}</div></section>)}
     </div>
   );

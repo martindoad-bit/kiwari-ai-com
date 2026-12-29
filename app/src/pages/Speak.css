@@ -1,27 +1,73 @@
-/* 四级一页 */
-.sk-levels .li{min-height:92px;gap:14px;padding:12px 14px} .sk-levels b{display:block;font-size:calc(19px*var(--fz))} .sk-levels .wen-ai{margin-left:8px;vertical-align:2px} .sk-levels small{margin-top:2px;font-size:calc(15px*var(--fz))}
-/* 轮到他说：只给中文的，圈放在上面，字大一点。揭开以后还在原地，示范接在下面 */
-.sk .wk-turn.big{flex-direction:column;gap:12px;margin-top:min(5dvh,40px);padding:24px 18px 26px;text-align:center} .sk .wk-turn.big p{flex:none;font-size:calc(24px*var(--fz))} .sk .wk-turn.big small{margin-bottom:6px;font-size:calc(15px*var(--fz))}
-@media(max-height:700px){.sk .wk-turn.big{margin-top:2px;padding:16px 14px 18px} .sk .wk-turn.big.model .wk-ring,.sk .wk-turn.big.model small{display:none}}
-/* 字大、屏幕矮：画让一让，不然「不方便出声」压在底下 */
-@media(max-height:700px){html[data-size='2'] .sk>.wk-where .sp{display:none} html[data-size='2'] .sk>.wk-where p{border:0}}
-/* 示范：上面一行小标题，靠右，跟他说的那边对齐 */
-.sk-eg{display:flex;flex-direction:column;align-items:flex-end;gap:9px;scroll-margin:12px} .sk .sk-eg .wk-me{margin-top:0}
-.sk>.wk-in>.wk-more{scroll-margin:4px} .sk-h{margin:4px 4px 0;font-size:calc(15px*var(--fz));font-weight:700;line-height:1.4;color:var(--muted)}
-.sk-swap{margin:-9px 4px 0;font-size:calc(15px*var(--fz));line-height:1.45;color:var(--muted)}
+/* ---------- 口语首页 ---------- */
+.sk-home{display:flex;flex-direction:column;gap:18px} .sk-home>.ca-top{margin-bottom:0}
+/* 听后回答：一张大卡，拨难度、听一句、开始，都在上面 */
+.sk-first{display:flex;flex-direction:column;gap:13px;padding:14px 14px 17px;overflow:visible}
+.sk-name{display:flex;align-items:center;gap:14px} .sk-name>span{min-width:0} .sk-name h2{font-size:calc(21px*min(var(--fz),1.24));font-weight:700;line-height:1.35} .sk-name small{display:block;font-size:calc(15px*var(--fz));line-height:1.45;color:var(--muted)}
+.sk-levels .li{min-height:88px;gap:14px;padding:11px 14px} .sk-levels b{display:block;font-size:calc(19px*min(var(--fz),1.24))} .sk-levels .wen-ai{margin-left:8px;vertical-align:2px} .sk-levels small{display:block;margin-top:1px;font-size:calc(15px*var(--fz));line-height:1.45;color:var(--muted)}
+/* 做到一半的：绿键里两样，继续、还剩几个 */
+.sk-on{display:inline-flex;align-items:baseline;gap:10px} .sk-on small{font-size:calc(15px*min(var(--fz),1.16));font-weight:500;opacity:.92}
+
+/* 拨难度。凸起来的是现在这一档；下面那一句就是这一档的样子 */
+.sk-dial{display:flex;flex-direction:column;gap:8px}
+.sk-pick{display:flex;align-items:center;gap:10px} .sk-pick>span{flex:none;width:2.05em;font-size:calc(14.5px*min(var(--fz),1.2));line-height:1.3;font-weight:700} .sk-pick>.seg{flex:1;min-width:0} .sk-pick .seg>button{font-size:calc(17px*min(var(--fz),1.3))}
+.sk-like{display:flex;align-items:flex-start;gap:4px;width:100%;padding:8px 13px 10px 4px;border:1.5px solid var(--line);border-radius:14px;background:#fffdf4;text-align:left} .sk-like:active{background:#f7e8c6} .sk-like>span:last-child{flex:1;min-width:0;padding-top:2px} .sk-like.on>.wk-horn{background:var(--accent);color:#fff}
+.sk-like b{display:block;font-size:calc(14.5px*var(--fz));font-weight:600;line-height:1.5;color:var(--muted)} .sk-like .ja{display:block;font-size:calc(18px*var(--fz));font-weight:600;line-height:1.55} .sk-like small{display:block;font-size:calc(14.5px*var(--fz));line-height:1.45;color:var(--muted)}
+
+/* 矮的屏幕：「开始」挪到拨难度的下面，不翻就看得见；例句在它底下 */
+@media(max-height:700px){.sk-first{gap:11px} .sk-first>.sk-dial{display:contents} .sk-first>.btn{order:1} .sk-first .sk-like{order:2;margin-top:3px}}
+
+/* 一轮做完：太难、太简单 */
+.sk-shift{display:flex;align-items:center;gap:10px 12px;flex-wrap:wrap;padding:11px 14px 13px;overflow:visible} .sk-shift>p{flex:1 1 9.5em;min-width:0} .sk-shift small{display:block;font-size:calc(14px*var(--fz));line-height:1.4;color:var(--muted)} .sk-shift b{font-size:calc(18px*var(--fz));font-weight:700} .sk-shift s{margin-right:9px;font-weight:500;color:var(--muted)} .sk-shift p>span{display:block;font-size:calc(14.5px*var(--fz));line-height:1.45;color:var(--muted)}
+.sk-shift>div{flex:none;display:flex;gap:8px} .sk-shift.moved{background:var(--light)}
+
+/* ---------- 对方说一句，他答一句 ---------- */
+.sk>.wk-where p b{display:block;font-size:calc(14px*var(--fz));font-weight:700;color:var(--muted)}
+.sk-who{display:block;font-size:calc(14px*var(--fz));font-weight:700;line-height:1.4;color:var(--muted)}
+.sk .wk-them .wk-tx>.sk-by{margin:0}
+/* 这里没有收藏键，右边不用空着：不然问号自己掉一行 */
+.sk .wk-them{padding-right:14px}
+.sk>.wk-in>.wk-more{scroll-margin:4px} .sk .wk-turn{scroll-margin:12px}
+.sk-foot{display:flex;flex-direction:column;gap:11px}
+.sk-block{display:flex;flex-direction:column;gap:8px;scroll-margin:10px} .sk-h{margin:3px 4px 0;font-size:calc(15px*var(--fz));font-weight:700;line-height:1.4;color:var(--muted)}
+.sk .sk-block>.wk-me{margin-top:0} .sk>.wk-in>.sk-block:has(>.wk-me)>.sk-h{align-self:flex-end}
 .sk-by{align-self:flex-end;margin:-3px 6px 0;font-size:calc(14px*var(--fz));line-height:1.5;color:var(--muted)}
 .sk-judge{margin-bottom:9px;text-align:center;font-size:calc(14px*min(var(--fz),1.16));line-height:1.4;color:var(--muted)}
-/* 连说三句：三个提示，写在「轮到你」那张卡上 */
-.sk .sk-asks{display:block;margin:0;padding:14px 8px 10px 16px} .sk-asks header{display:flex;align-items:center;gap:12px} .wk-turn.sk-asks header p{font-size:calc(16px*var(--fz));color:var(--me-ink)}
-.sk-asks ol{margin-top:6px} .sk-asks li{padding:5px 0} .sk-asks li+li{border-top:1.5px dashed var(--me-edge)} .sk-asks li>div{display:flex;align-items:center;gap:8px;min-height:50px} .sk-asks li b{flex:1;min-width:0;font-size:calc(21px*var(--fz));font-weight:700;line-height:1.35} .sk-asks .iconbtn{color:var(--me-ink)}
-.wk-turn .sk-tip{margin:0 8px 8px 0;padding:8px 13px 9px;border:1.6px solid var(--me-edge);border-radius:14px;background:#fff8ec;font-size:calc(18px*var(--fz));font-weight:600;line-height:1.5;overflow-wrap:anywhere} .sk-tip.on{border-color:var(--me)} .sk-tip .zh{display:block;font-size:calc(15px*var(--fz));font-weight:400;line-height:1.45;color:var(--muted)} .sk-tip small{display:block;font-size:calc(14px*var(--fz));font-weight:400;line-height:1.45;color:var(--me-ink)} .sk-asks>.sk-by{display:block;margin:4px 8px 4px 0}
 .sk .sk-rec{padding:12px} .sk-rec .ln-note{text-align:center}
-/* 三句示范 */
-.sk-model{display:flex;flex-direction:column;gap:12px} .sk-line{display:flex;align-items:flex-start;gap:4px;padding:9px 14px 11px 6px;border-top:1.5px dashed var(--dash)} .sk-line:first-child{border-top:0} .sk-line.on{background:var(--me-soft)} .sk-line>.wk-horn{color:var(--me-ink)} .sk-line.on>.wk-horn{background:var(--me-ink);color:#fff}
-.sk-line>div{flex:1;min-width:0;padding-top:5px;overflow-wrap:anywhere} .sk-ja{font-size:calc(19px*var(--fz));font-weight:600;line-height:1.6} .sk-line .zh{display:flex;flex-wrap:wrap;gap:0 9px;font-size:calc(15px*var(--fz));line-height:1.45;color:var(--muted)} .sk-line .zh small{font-size:calc(14px*var(--fz));white-space:nowrap;color:var(--me-ink)}
-/* 能换的词：看得出点得动 */
-/* 小块里的读音不往外搭 */
+.sk-mute{padding:9px 14px;border-radius:14px;background:var(--soft);font-size:calc(14.5px*var(--fz));line-height:1.55}
+/* 字大、屏幕矮：画让一让，不然要点的压在底下 */
+@media(max-height:700px){html[data-size='2'] .sk>.wk-where .sp{display:none} html[data-size='2'] .sk>.wk-where p{border:0} .sk-foot{gap:9px} .sk-foot .btn{min-height:46px} .sk .wk-ring{width:58px;height:58px} .sk .wk-turn{padding:12px 14px;gap:12px}}
+
+/* ---------- 聊一个话题：选一个 ---------- */
+.sk-next{display:flex;flex-wrap:wrap;align-items:center;gap:10px 12px;width:100%;padding:12px 14px 14px;text-align:left;overflow:visible} .sk-next>span:nth-child(2){flex:1 1 8em;min-width:0} .sk-next b{display:block;font-size:calc(19px*min(var(--fz),1.24));font-weight:700;line-height:1.4} .sk-next small{display:block;font-size:calc(14.5px*var(--fz));line-height:1.45;color:var(--muted)} .sk-next>.btn{flex:none;min-width:92px} .sk-next:active>.btn{transform:translateY(3px);box-shadow:var(--green-down)}
+.sk-topic small{display:block;font-size:calc(14px*var(--fz));line-height:1.4;color:var(--muted)} .sk-topic>svg{flex:none;color:var(--muted)} .sk-topic>.n{display:flex;align-items:center;gap:4px;font-size:calc(14px*min(var(--fz),1.2));color:var(--accent-press)} .sk-topic.past b{font-weight:500}
+
+/* 窄屏、字又大：哪天说过挪到下一行，话题的名字不折 */
+@media(max-width:374px){html:not([data-size='0']) .sk-topic{display:grid;grid-template-columns:minmax(0,1fr) auto;row-gap:2px} html:not([data-size='0']) .sk-topic>.n{grid-area:2/1} html:not([data-size='0']) .sk-topic>svg{grid-area:1/2/3/3} html:not([data-size='0']) .sk-next>.btn{flex:1 1 100%}}
+
+/* ---------- 一问一答 ---------- */
+/* 对方的头像在左边 */
+.sk-face{display:flex;align-items:flex-start;gap:9px} .sk-face>.pix{margin-top:3px} .sk-face .wk-them{flex:0 1 auto;min-width:0;margin-top:0} .sk-face .wk-them::before{left:-9px;top:20px;transform:rotate(-45deg)}
+@media(max-width:374px){.sk-face{gap:8px} .sk-face>.pix{width:42px;height:42px}}
+/* 前面聊过的 */
+.sk-past{display:flex;flex-direction:column;gap:6px;font-size:calc(15px*var(--fz));opacity:.82} .sk-past p{align-self:flex-start;max-width:86%;padding:4px 12px 6px;border:1.5px solid var(--edge);border-radius:14px 14px 14px 5px;background:#fffdf4;overflow-wrap:anywhere} .sk-past p.me{align-self:flex-end;border-color:var(--me-edge);border-radius:14px 14px 5px 14px;background:var(--me-soft)}
+/* 他能说的几句：点哪句，就用哪句 */
+.sk-line{position:relative;display:flex;align-items:flex-start;gap:4px;width:100%;padding:8px 14px 11px 6px;border-top:1.5px dashed var(--dash);text-align:left} .sk-line:first-child{border-top:0} .sk-line>.wk-horn{color:var(--me-ink)} .sk-line.on>.wk-horn{background:var(--me-ink);color:#fff} .sk-line.on,.sk-line.mine{background:var(--me-soft)}
+.sk-pickup{position:absolute;inset:0;border-radius:14px} .sk-pickup:focus-visible{outline-offset:-4px}
+.sk-line>div{position:relative;flex:1;min-width:0;padding-top:5px;overflow-wrap:anywhere} .sk-line>div,.sk-line>.wk-horn,.sk-line>svg{pointer-events:none} .sk-line button:not(.sk-pickup){pointer-events:auto} .sk-tick{flex:none;margin-top:12px;color:var(--me-ink)}
+.sk-ja{font-size:calc(19px*var(--fz));font-weight:600;line-height:1.6} .sk-line .zh{display:flex;flex-wrap:wrap;gap:0 9px;font-size:calc(15px*var(--fz));line-height:1.45;color:var(--muted)} .sk-line .zh small{font-size:calc(14px*var(--fz));white-space:nowrap}
+.sk-tip{margin:0 4px;font-size:calc(15px*var(--fz));line-height:1.45;color:var(--muted)}
+/* 能换的词：看得出点得动。小块里的读音不往外搭 */
 .sk-word ruby,.sk-own ruby{--lap:0px}
 .sk-word{position:relative;margin:0 2px;padding:0 6px;border-radius:9px;background:var(--light);color:var(--accent-press);font-weight:700;box-shadow:inset 0 -2px var(--mid)} .sk-word::after{content:'';position:absolute;inset:-8px -4px} .sk-word rt{color:var(--accent)} .sk-word[aria-expanded=true]{background:#fffdf4;box-shadow:inset 0 0 0 1.8px var(--accent)}
 .sk-own{margin-top:9px;animation:fade .14s} .sk-own>small{display:block;margin-bottom:7px;font-size:calc(14px*var(--fz));font-weight:700;color:var(--muted)} .sk-own>div{display:flex;flex-wrap:wrap;gap:8px}
 .sk-own button{min-height:48px;padding:5px 12px;border:1.6px solid var(--pen);border-radius:12px;background:var(--cream);box-shadow:var(--up);text-align:left;font-size:calc(17px*var(--fz));font-weight:600;line-height:1.35} .sk-own button:active{transform:translateY(2.5px);box-shadow:var(--down)} .sk-own button[aria-pressed=true]{background:var(--light);border-color:var(--accent);color:var(--accent-press)} .sk-own button small{display:block;font-size:calc(14px*var(--fz));font-weight:400;color:var(--muted)}
+
+/* ---------- 连起来说 ---------- */
+.sk-title p{margin:3px 2px 0;font-size:calc(15.5px*var(--fz));line-height:1.5;color:var(--muted)}
+.sk .sk-cues{display:block;margin:0;padding:12px 8px 8px 14px} .sk-cues header{display:flex;align-items:center;gap:12px;padding-right:8px} .sk-cues time{flex:none;font-size:calc(17px*min(var(--fz),1.24));font-weight:700;font-variant-numeric:tabular-nums;color:var(--me-ink)}
+/* 这一遍的时间：一条，慢慢走满。满了就停在那儿 */
+.sk-bar{flex:1;height:16px;overflow:hidden;border:2px solid var(--me-edge);border-radius:9px;background:#fff8ec} .sk-bar i{display:block;height:100%;background:var(--me);transform-origin:left;animation:push var(--ms) linear both}
+.sk-cues ol{margin-top:4px} .sk-cues li{padding:3px 0} .sk-cues li+li{border-top:1.5px dashed var(--me-edge)} .sk-cues li>div{display:flex;align-items:center;gap:8px;min-height:50px} .sk-cues li b{flex:1;min-width:0;font-size:calc(19px*var(--fz));font-weight:700;line-height:1.35} .sk-cues .iconbtn{color:var(--me-ink)}
+.wk-turn .sk-peek{margin:0 8px 8px 0;padding:6px 13px 8px;border:1.6px solid var(--me-edge);border-radius:14px;background:#fff8ec;font-size:calc(17px*var(--fz));font-weight:600;line-height:1.5;overflow-wrap:anywhere} .sk-peek.on{border-color:var(--me)}
+/* 手机设了少动的：条不会走，留着像一上来就满了 */
+@media(prefers-reduced-motion:reduce){.sk-bar{visibility:hidden}}

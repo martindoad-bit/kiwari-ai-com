@@ -7,9 +7,10 @@ import { Check, Play, Volume2, X } from 'lucide-react';
 import { hush, preload, stopOthers } from '../audio';
 import { common, detail as words, practice, review } from '../copy';
 import { headOf } from '../engine';
+import { gradeOf } from '../grade';
 import { lineNote } from '../notes';
 import { deck, nowId } from '../play/deck';
-import { homeOf, levelOf, queueOf } from '../play/list';
+import { homeOf, queueOf } from '../play/list';
 import { playClip } from '../play/open';
 import { back, go, replace, up } from '../router';
 import { PaceBtn, Row, useRows, Wave } from '../steps/Bits';
@@ -18,6 +19,7 @@ import { useEar } from '../steps/ear';
 import { cx } from '../steps/practice';
 import { useSee } from '../steps/see';
 import { Fine, Path, Text } from '../steps/Trip';
+import { useSpend } from '../time';
 import type { Clip } from '../types';
 import { Btn, Failed, Loading, Pix, Task, who, Zh } from '../ui';
 import { useKeys } from '../ui/keys';
@@ -56,6 +58,7 @@ export default function Detail({ id }: { id: string }) {
 
 function Three({ clip, xs, close }: { clip: Clip; xs: Quiz[]; close(): void }) {
   const [picks, setPicks] = useState<number[]>(() => (kept?.id === clip.id && Date.now() - kept.at < HOLD ? kept.picks : [])), [at, setAt] = useState(() => Math.min(xs.length - 1, Math.max(0, picks.length - 1))), over = at >= xs.length, sober = grave(clip.id);
+  useSpend('quiz');
   const pick = (i: number) => { const next = [...picks.slice(0, at), i]; setPicks(next); kept = { id: clip.id, picks: next, at: Date.now() }; };
   const next = () => { if (at + 1 >= xs.length) kept = null; setAt(at + 1); };
   if (over) return <Over clip={clip} xs={xs} picks={picks} close={close} />;
@@ -73,7 +76,7 @@ function playFrom(id: string, line: number, hold = false) {
 /** 接着放下一段。后面没有了的是 null */
 function onward(id: string): (() => void) | null {
   if (nowId(deck.view) === id) return deck.hasMore() ? () => { deck.next(); up('/play'); } : null;
-  const src = { by: 'unit', unit: homeOf(id), level: levelOf(id) } as const, ids = queueOf(src); return ids.length > 1 ? () => { deck.open(src, ids, (ids.indexOf(id) + 1) % ids.length); up('/play'); } : null;
+  const src = { by: 'unit', unit: homeOf(id), level: gradeOf(id) } as const, ids = queueOf(src); return ids.length > 1 ? () => { deck.open(src, ids, (ids.indexOf(id) + 1) % ids.length); up('/play'); } : null;
 }
 
 /** 在哪儿。跟播放页一样：有对得上这一段的画才放画；没有的放这件事的小图，不拿那个地方的画顶（买洗衣机的不放便利店） */

@@ -1,81 +1,68 @@
 /**
- * 口语 /speak：练开口的四级，由易到难，哪级都能直接点。里面三样：/speak/reply 听后回答、/speak/swap 看中文说、/speak/three 连说三句；第四样是和文桑聊（/talk）。
- * 前两样走法一样，在 SpeakRound.tsx；第三样在 SpeakThree.tsx；要算的都在 SpeakKit.ts。
+ * 口语 /speak：练开口的三样，哪样都能直接点：/speak/reply 听后回答、/speak/topic 聊一个话题、和文桑聊（/talk，页归文桑）。
+ * 听后回答照难度出，所以那一张上就拨得了难度，看得见这一档对方大概怎么说（SpeakGrade.tsx）；做到一半的，绿键写「继续」。话题那一行写着上次聊的是哪个。
+ * 走法：SpeakReply.tsx、SpeakTopic.tsx；对方说一句他答一句的样子两边共用，在 SpeakTurn.tsx；要算的都在 SpeakKit.ts；停在半路的存在 SpeakHalf.ts。
  */
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { ChevronRight } from 'lucide-react';
 import { Badge } from '../ai/parts';
-import { useCanSay } from '../audio';
 import { getUnit } from '../content';
-import { getLesson, getTopics, type Lesson } from '../course';
-import { speak } from '../copy';
+import { getTopics, type Topic } from '../course';
+import { quiz, review, speak, talk, title as titles, topic } from '../copy';
 import { heardClips } from '../engine';
 import { dayNo } from '../engine/day';
 import { homeOf } from '../play/list';
 import { calm } from '../quiet';
-import { askKey } from '../review';
-import { missedBefore, placeOf } from '../review/cards';
-import { answerSay, saysDue } from '../review/words';
-import { back } from '../router';
-import { replyRound, unitsFor, type Reply } from '../steps/reply';
-import { noted } from '../steps/Trip';
-import { getLearn } from '../store';
-import { getBase, updateBase } from '../store/base';
-import { Failed, Link, Loading, Pix, Task, Zh } from '../ui';
+import { go, replace, usePath } from '../router';
+import { stepFor, unitsFor } from '../steps/reply';
+import { getLearn, useLearn } from '../store';
+import { getBase } from '../store/base';
+import { Btn, Link, Pix, Zh } from '../ui';
 import { Missing, Top } from './ca-kit';
-import { askedAt, swapsFrom, unsaidBefore } from './SpeakKit';
-import { Round, type Turn } from './SpeakRound';
-import Three from './SpeakThree';
+import { GradeDial } from './SpeakGrade';
+import { roundLeft, topicsLeft } from './SpeakHalf';
+import { dayOf, lastTopic } from './SpeakKit';
+import Replies from './SpeakReply';
+import TopicPage, { restOf } from './SpeakTopic';
 import './Speak.css';
 
 const { levels } = speak;
-/** 一节都没学过的，从头一节拿 ／ 一段都没听过的，和文桑聊便利店结账 */
-const FIRST = '1-01', STORE = '1.1';
-const learnt = () => { const xs = Object.keys(getBase().lessons); return xs.length ? xs : [FIRST]; };
-/** 学过的几节。有几节读不到的，用读到的；一节都没有，才算没读到 */
-const lessonsOf = async (more: string[] = []): Promise<Lesson[]> => { const xs = (await Promise.allSettled([...new Set([...learnt(), ...more])].map(getLesson))).flatMap((x) => (x.status === 'fulfilled' ? [x.value] : [])); if (!xs.length) throw new Error('lessons'); return xs; };
+/** 一段都没听过的，和文桑聊便利店结账 */
+const STORE = '1.1';
+/** 拿掉了的两样，存过书签的去哪：「看中文说」并进了听后回答，回这一页自己挑；「连说三句」换成了聊一个话题 */
+const GONE: Record<string, (query: string) => string> = { swap: () => '/speak', three: (q) => `/speak/topic${q && `?${q}`}` };
 
-export default function Speak({ part }: { /** 地址里 /speak/ 后面那一截；不写是四级那一页 */ part?: string }) {
-  return part === undefined ? <Home /> : part === 'reply' ? <Replies /> : part === 'swap' ? <Swaps /> : part === 'three' ? <Three /> : <Missing />;
+export default function Speak({ part }: { /** 地址里 /speak/ 后面那一截；不写是口语首页 */ part?: string }) {
+  const query = usePath().split('?')[1] ?? '', to = part && Object.hasOwn(GONE, part) ? GONE[part](query) : null; useEffect(() => { if (to) replace(to); }, [to]); if (to) return null;
+  return part === undefined ? <Home /> : part === 'reply' ? <Replies /> : part === 'topic' ? <TopicPage /> : <Missing />;
 }
 
-/** 四级一页 */
 function Home() {
-  // 点了当场就能开口：三级要的内容先读着。读不到不要紧，进去了会再读
-  useEffect(() => { for (const f of [() => Promise.all(unitsFor(getLearn()).map(getUnit)), () => lessonsOf(), getTopics]) calm<unknown>(f).catch(() => {}); }, []);
+  const learn = useLearn(), step = stepFor(learn), today = dayNo(Date.now()), left = roundLeft(step, today), [topics, setTopics] = useState<Topic[] | null>(null);
+  // 点了当场就能开口：要的内容先读着。读不到不要紧，进去了会再读
+  useEffect(() => { calm(() => Promise.all(unitsFor(getLearn(), step).map(getUnit))).catch(() => {}); }, [step]);
+  // 聊过的，那一行要写上次是哪个：马上读，不然字会换一下
+  useEffect(() => { let on = true; (Object.keys({ ...getBase().topics, ...topicsLeft() }).length ? getTopics() : calm(getTopics)).then((xs) => { if (on) setTopics(xs); }, () => {}); return () => { on = false; }; }, []);
   /** 和文桑聊哪件事：最近听的那件 */
   const [last] = useState(() => { const id = heardClips(getLearn())[0]; return id ? homeOf(id) : STORE; });
-  const rows = [{ to: '/speak/reply', icon: 'ting-speak', ...levels.reply }, { to: '/speak/swap', icon: 'notebook', ...levels.swap }, { to: '/speak/three', icon: 'huahua-speak', ...levels.three }, { to: `/talk/${last}`, icon: 'wen-speak', ...levels.talk, ai: true }];
   return (
-    <main className="page">
+    <main className="page sk-home">
       <Top title={speak.title} to="/" />
-      <div className="box sk-levels">{rows.map((x) => <Link key={x.to} className="li" to={x.to}><Pix name={x.icon} size={60} /><span className="grow"><b>{x.name}{'ai' in x ? <Badge /> : null}</b><small><Zh>{x.about}</Zh></small></span><ChevronRight size={20} aria-hidden="true" /></Link>)}</div>
+      <section className="box sk-first">
+        <div className="sk-name"><Pix name="ting-speak" size={60} /><span><h2>{levels.reply.name}</h2><small><Zh>{levels.reply.about}</Zh></small></span></div>
+        <GradeDial />
+        <Btn wide big kind="primary" data-main onClick={() => go('/speak/reply')}>{left ? <span className="sk-on">{review.next}<small>{quiz.left(left.list.length - left.at)}</small></span> : talk.start}</Btn>
+      </section>
+      <div className="box sk-levels">
+        <Link className="li" to="/speak/topic"><Pix name="friend" size={60} /><span className="grow"><b>{levels.topic.name}</b><small><Zh>{(topics && lastLine(topics, today)) ?? levels.topic.about}</Zh></small></span><ChevronRight size={20} aria-hidden="true" /></Link>
+        <Link className="li" to={`/talk/${last}`}><Pix name="wen-speak" size={60} /><span className="grow"><b>{levels.talk.name}<Badge /></b><small><Zh>{levels.talk.about}</Zh></small></span><ChevronRight size={20} aria-hidden="true" /></Link>
+      </div>
     </main>
   );
 }
-
-/** 取一轮。again：再来一轮，没读到的也是再读一次 */
-function useRound<T>(get: (seed: string) => Promise<T>) {
-  const [seed, setSeed] = useState(() => String(Math.random())), [got, setGot] = useState<{ seed: string; xs: T | null } | null>(null), now = got?.seed === seed ? got : null;
-  useEffect(() => { let on = true; get(seed).then((xs) => { if (on) setGot({ seed, xs }); }, () => { if (on) setGot({ seed, xs: null }); }); return () => { on = false; }; }, [seed]); // eslint-disable-line react-hooks/exhaustive-deps
-  return { seed, xs: now?.xs ?? null, failed: !!now && now.xs === null, again: () => setSeed(String(Math.random())) };
-}
-const Wait = ({ title, failed, retry }: { title: string; failed: boolean; retry(): void }) => <Task title={title} closeIcon="back" onClose={close}>{failed ? <Failed text={navigator.onLine ? undefined : speak.off} retry={retry} /> : <Loading />}</Task>;
-const close = () => back('/speak');
-
-/** 听后回答：题从他听过的几件事里来（steps/reply.ts） */
-function Replies() {
-  const can = useCanSay(), r = useRound((seed) => replyRound(getLearn(), seed, can)), today = dayNo(Date.now());
-  const turns = useMemo(() => r.xs?.map((x): Turn => ({ id: x.key, p: x.p, them: x.them, more: x.more, unit: x.unit })) ?? [], [r.xs]);
-  if (!r.xs?.length) return <Wait title={levels.reply.name} failed={r.failed || !!r.xs} retry={r.again} />;
-  /** 没听懂对方那句的，跟练一练里按的一样，进复习 */
-  const lost = (x: Reply) => void getUnit(x.unit).then((u) => { const at = askedAt(u, x); if (at) noted(askKey(at.ask), { ok: false, how: 'pick', kind: 'hear', v: at.v }); }, () => {});
-  return <Round key={r.seed} title={levels.reply.name} turns={turns} better={(t) => { const l = getLearn(); return missedBefore(l, t.id, placeOf(l, t.id, { kind: 'say' }), 'say', today); }}
-    onAnswer={(t, ok) => noted(t.id, { ok, how: 'self', kind: 'say', ja: t.p.ja })} onLost={(t) => lost(r.xs!.find((x) => x.key === t.id)!)} onAgain={r.again} onClose={close} />;
-}
-/** 看中文说：到日子的先来（review/words.ts 的 saysDue），再从学过的几节里的「换着说」补 */
-function Swaps() {
-  const can = useCanSay(), r = useRound(async (seed) => { const b = getBase(), due = saysDue(b, Date.now()); return swapsFrom(b, await lessonsOf(due.map((x) => x.split('/')[0])), seed, can, due); }), today = dayNo(Date.now());
-  if (!r.xs?.length) return <Wait title={levels.swap.name} failed={r.failed || !!r.xs} retry={r.again} />;
-  return <Round key={r.seed} title={levels.swap.name} turns={r.xs} better={(t) => unsaidBefore(getBase(), t.id, today)} onAnswer={(t, ok) => updateBase((b) => answerSay(b, t.id, ok, Date.now()))} onAgain={r.again} onClose={close} />;
+/** 话题那一行下面：聊到一半的，是哪个、还剩几个；不然上次聊的是哪个、哪天。都没有的，写它是什么 */
+function lastLine(xs: Topic[], today: number): string | undefined {
+  const left = topicsLeft(), half = xs.filter((t) => left[t.id]?.at).sort((a, b) => left[b.id].day - left[a.id].day)[0], said = getBase().topics, last = lastTopic(xs, said);
+  if (half) { const n = half.turns.length - left[half.id].at; return titles.at(half.title, n > 0 ? quiz.left(n) : restOf(half, left[half.id].at)); }
+  return last && titles.at(last.title, topic.said(dayOf(said[last.id], today)));
 }

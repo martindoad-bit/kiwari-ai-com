@@ -1,62 +1,51 @@
-/** 口语几页要算的：看中文说挑哪几句，「没听懂」记在哪，词换进去对不对，话题怎么排 */
-import { existsSync, readdirSync, readFileSync } from 'node:fs';
+/** 口语几页要算的：没听懂记在哪，对方是谁，话题先摆哪个，词换进去对不对，连起来说给多少秒，停在半路的接不接得上 */
+import { createHash } from 'node:crypto';
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import type { Lesson, Saying, Topic } from '../course';
-import { repliesFrom } from '../steps/reply';
-import { SIZE } from '../steps/walk';
-import type { Base } from '../store/base';
-import type { Learn, Unit } from '../types';
+import type { Saying, Topic } from '../course';
+import { STEPS } from '../grade';
+import { resolve, rowsOf } from '../steps/reply';
+import { TABLE } from '../steps/reply-table';
+import type { Unit } from '../types';
 import { plainOf } from '../ui/text';
-import { askedAt, cutAt, dayOf, putIn, saidAs, swapsFrom, topicsFor, unsaidBefore } from './SpeakKit';
+import { V } from '../version';
+import { fixHalf, roundLeft } from './SpeakHalf';
+import { clock, cutAt, dayOf, fromOf, lastTopic, lookSecs, mineOf, nextTopic, putIn, secsOf, speakerOf, spoke, swapIn, wholeOf } from './SpeakKit';
 
 const read = <T,>(f: string): T => JSON.parse(readFileSync(new URL(`../../site/content/${f}`, import.meta.url), 'utf8')) as T, TODAY = 20815;
 const say = (ja: string, recording?: string): Saying => ({ ja, zh: ja, kana: ja, ...(recording ? { recording } : {}) });
-const lesson = (id: string, ...xs: string[]): Pick<Lesson, 'id' | 'say'> => ({ id, say: xs.map((x) => say(x, `${x}.mp3`)) });
-const base = (says: Record<string, [day: number, ok: boolean][]> = {}): Base => ({ words: {}, lessons: {}, topics: {}, says: Object.fromEntries(Object.entries(says).map(([k, ts]) => [k, { step: 0, due: 0, tried: ts.map(([day, ok]) => ({ day, ok })) }])) });
-const A = lesson('1-01', 'あ', 'い', 'う', 'え'), B = lesson('1-02', 'か', 'き', 'く', 'け'), C = lesson('1-03', 'さ', 'し', 'す', 'せ');
-const ids = (b: Base, ls = [A, B, C], seed = 'x', can = false) => swapsFrom(b, ls, seed, can).map((x) => x.id);
+const topics = read<Topic[]>('topics.json'), units = new Map<string, Unit>(), unit = (id: string) => { const u = units.get(id) ?? read<Unit>(`${id}.json`); units.set(id, u); return u; };
 
-describe('看中文说', () => {
-  it('一轮八句，不重；键是哪一节的第几句；种子一样就一样，换了就换', () => {
-    const xs = ids(base()); expect(xs).toHaveLength(SIZE); expect(new Set(xs).size).toBe(SIZE); expect(xs.every((x) => /^1-0[123]\/[0-3]$/.test(x))).toBe(true);
-    expect(ids(base())).toEqual(xs); expect(ids(base(), [A, B, C], 'y')).not.toEqual(xs);
+describe('听后回答', () => {
+  it('没听懂记在哪：问法记那一问的第几种，对话里的记那一段的第几句', () => {
+    expect(fromOf('1.1-Q1/3')).toEqual({ ask: '1.1-Q1', v: 3 }); expect(fromOf('5.3-07/2')).toEqual({ clip: '5.3-07', line: 2 });
   });
-  it('只学过一节的，就那四句', () => { expect(ids(base(), [A]).sort()).toEqual(['1-01/0', '1-01/1', '1-01/2', '1-01/3']); });
-  it('上次没说出来的一定在，最多先来四句；没说过的先于说过的，说过的最久没说的先', () => {
-    expect(ids(base({ '1-02/3': [[TODAY - 1, false]] }))).toContain('1-02/3');
-    const all = Object.fromEntries([A, B, C].flatMap((l) => l.say.map((_, i) => [`${l.id}/${i}`, [[TODAY - 1, l.id === '1-01']]] as [string, [number, boolean][]])));
-    // 八句都没说出来过：四句先来，剩下的四个位子按哪天说的排，都一样久
-    expect(ids(base(all)).filter((x) => !x.startsWith('1-01')).length).toBeGreaterThanOrEqual(4);
-    const old = ids(base({ ...Object.fromEntries(B.say.map((_, i) => [`1-02/${i}`, [[TODAY - 9, true]] as [number, boolean][]])), ...Object.fromEntries(C.say.map((_, i) => [`1-03/${i}`, [[TODAY - 1, true]] as [number, boolean][]])) }));
-    expect(old.some((x) => x.startsWith('1-03'))).toBe(false); expect(old.filter((x) => x.startsWith('1-01'))).toHaveLength(4);
+  it('对方是谁：对话里的照那一句；一种问法照场合，不止一个人的不写', () => {
+    const l = (speaker: string, isMe = false) => ({ speaker, isMe }) as Unit['clips'][number]['lines'][number], u = { clips: [{ id: '1.1-01', lines: [l('店员'), l('王', true), l('店员')] }, { id: '1.1-02', lines: [l('店员'), l('旁边的人')] }] } as Pick<Unit, 'clips'>;
+    expect(speakerOf(u, { from: '1.1-02/1', at: '1.1-02' })).toBe('旁边的人'); expect(speakerOf(u, { from: '1.1-Q1/0', at: '1.1-01' })).toBe('店员'); expect(speakerOf(u, { from: '1.1-Q1/0', at: '1.1-02' })).toBeUndefined(); expect(speakerOf(u, { from: '1.1-Q1/0', at: '9.9-99' })).toBeUndefined();
   });
-  it('一字不差的只来一句；没有录音的不出，手机念得出来就出，全都没有录音也照出', () => {
-    expect(ids(base(), [A, lesson('1-02', 'あ。', 'い')])).toHaveLength(4);
-    const mute = { id: '1-04', say: [say('な'), say('に', 'に.mp3')] }; expect(ids(base(), [mute])).toEqual(['1-04/1']); expect(ids(base(), [mute], 'x', true)).toHaveLength(2); expect(ids(base(), [{ id: '1-04', say: [say('な')] }])).toEqual(['1-04/0']);
+  it('表里的每一组：编号拆得开；对方不会写成他自己；十组里九组说得出对方是谁', () => {
+    let all = 0, known = 0;
+    for (const id of Object.keys(TABLE)) for (const s of STEPS) for (const r of rowsOf(id, s)) { const x = resolve(unit(id), r, 0, s)!, f = fromOf(x.from), who = speakerOf(unit(id), x); all++; known += Number(!!who); expect('ask' in f ? unit(id).asks.some((a) => a.id === f.ask && a.variants[f.v]) : !unit(id).clips.find((c) => c.id === f.clip)!.lines[f.line].isMe, x.from).toBe(true); if (who) expect(unit(id).clips.some((c) => c.lines.some((l) => l.isMe && l.speaker === who)), `${x.from} ${who}`).toBe(false); }
+    expect(known / all).toBeGreaterThan(0.9);
   });
-  it('到日子的先来，全来，照给的先后；不够一轮才拿别的补；读不到的跳过去', () => {
-    const due = ['1-03/1', '1-01/2', '1-02/0', '1-03/3', '1-01/0', '9-99/0'], xs = swapsFrom(base(), [A, B, C], 'x', false, due).map((x) => x.id); expect(xs).toHaveLength(SIZE); expect(xs).toEqual(expect.arrayContaining(due.slice(0, 5)));
-    const many = [A, B, C].flatMap((l) => l.say.map((_, i) => `${l.id}/${i}`)); for (const s of ['a', 'b']) expect(swapsFrom(base(), [A, B, C], s, false, many).map((x) => x.id).sort()).toEqual(many.slice(0, SIZE).sort());
-    // 今天刚没说出来的不到日子，排在到日子的后面
-    const b = base({ '1-02/3': [[TODAY, false]] }); expect(swapsFrom(b, [A, B, C], 'x', false, many.filter((x) => x !== '1-02/3')).map((x) => x.id)).not.toContain('1-02/3');
+  it('先看场合：短的不等，长的也不过两秒多', () => { expect(lookSecs('')).toBeLessThan(0.6); expect(lookSecs('工作日早上八点，你赶时间，只买一瓶水。')).toBeGreaterThan(1.5); expect(lookSecs('很'.repeat(99))).toBeLessThan(2.5); });
+});
+
+describe('话题先摆哪个', () => {
+  const xs = ([['a', 1], ['b', 1], ['c', 2], ['d', 3]] as const).map(([id, lv]) => ({ id, lv }));
+  it('聊到一半的先，最近的那个', () => { expect(nextTopic(xs, { a: 1 }, { b: 5, d: 9 }, 2)!.id).toBe('d'); });
+  it('没聊过的，从他那一档配得上的起；那一等都聊过了，回头找容易的', () => {
+    expect([1, 2, 3, 4, 5].map((s) => nextTopic(xs, {}, {}, s as 1)!.id)).toEqual(['a', 'a', 'c', 'd', 'd']); expect(nextTopic(xs, { a: 1 }, {}, 1)!.id).toBe('b'); expect(nextTopic(xs, { d: 1 }, {}, 5)!.id).toBe('a');
   });
-  it('以前哪天没说出来、今天还没说的，才算「上次没说出来」', () => {
-    const f = (...ts: [number, boolean][]) => unsaidBefore(base({ k: ts }), 'k', TODAY);
-    expect(f([TODAY - 2, false])).toBe(true); expect(f([TODAY - 2, false], [TODAY - 1, true])).toBe(false); expect(f([TODAY, false])).toBe(false); expect(unsaidBefore(base(), 'k', TODAY)).toBe(false);
+  it('都聊过了，最久没聊的；上次聊的是最近那个；一个都没有的不出', () => {
+    const said = { a: 5, b: 3, c: 9, d: 4 }; expect(nextTopic(xs, said, {}, 2)!.id).toBe('b'); expect(lastTopic(xs, said)!.id).toBe('c'); expect(lastTopic(xs, {})).toBeUndefined(); expect(nextTopic([], {}, {}, 2)).toBeUndefined();
   });
 });
 
-describe('听后回答：「没听懂」记在哪一问的第几种问法', () => {
-  it('真的题，每一句都对得上那一问的那句录音；对话里的一句，说不上来就不记', () => {
-    const unit = read<Unit>('1.1.json'), learn = { clips: {}, cards: {}, blooms: {}, book: [], prefs: { pace: 'normal' } } as unknown as Learn;
-    for (const seed of ['a', 'b', 'c']) for (const x of repliesFrom(learn, [unit], seed)) { const at = askedAt(unit, x); if (!at) continue; expect(x.key).toContain(at.ask); expect(unit.asks.find((a) => a.id === at.ask)!.variants[at.v].ja).toBe(x.them.ja); }
-    expect(askedAt(unit, { key: `m:${unit.asks[0].id}/r/0`, them: say('ない', 'x.mp3') })).toBeNull(); expect(askedAt(unit, { key: 'm:9.9-Q1/r/0', them: say('ない') })).toBeNull();
-  });
-});
-
-describe('连说三句：词换成自己的', () => {
-  const p: Saying = { ja: '今度はお寿司が食べたいです。', zh: '下次想吃寿司。', kana: 'こんどはおすしがたべたいです。', ruby: '{今度|こんど}は\u200bお{寿司|すし}が\u200b{食|た}べたいです。', recording: 'a.mp3' };
-  it('在词的两头切开，读音跟着字；切在一块读音中间的不给换，找不到的也不给', () => {
+describe('换成他自己的说法', () => {
+  const p: Saying = { ja: '今度はお寿司が食べたいです。', zh: '下次想吃寿司。', kana: 'こんどはおすしがたべたいです。', ruby: '{今度|こんど}は\u200bお{寿司|すし}が\u200b{食|た}べたいです。' };
+  it('在那个词两头切开，标读音的写法、换行点跟着；半个词的切不开', () => {
     expect(cutAt(p, 'お寿司')).toEqual(['{今度|こんど}は\u200b', 'お{寿司|すし}', 'が\u200b{食|た}べたいです。']); expect(cutAt(p, '今度は')).toEqual(['', '{今度|こんど}は', '\u200bお{寿司|すし}が\u200b{食|た}べたいです。']);
     expect(cutAt(p, '司')).toBeNull(); expect(cutAt(p, '魚')).toBeNull(); expect(cutAt(p, '')).toBeNull(); expect(cutAt({ ja: 'うどんです。' }, 'うどん')).toEqual(['', 'うどん', 'です。']);
   });
@@ -65,18 +54,80 @@ describe('连说三句：词换成自己的', () => {
     expect(x).toEqual({ ja: '今度は肉が食べたいです。', zh: '', kana: 'こんどはにくがたべたいです。', ruby: '{今度|こんど}は\u200b{肉|にく}が\u200b{食|た}べたいです。' }); expect(putIn(p, '魚', say('肉'))).toBe(p);
   });
   it('内容里每一个能换的词都切得开，换进去以后字和标读音的写法对得上', () => {
-    const bad: string[] = [];
-    for (const t of read<Topic[]>('topics.json')) for (const s of t.swaps) { const m = t.model[s.at]; if (!m || !cutAt(m, s.from)) { bad.push(`${t.id}/${s.at} ${s.from}`); continue; } s.to.forEach((to, k) => { const x = saidAs(t, { [s.at]: k })[s.at]; if (!x.ja.includes(to.ja) || plainOf(x.ruby!).replaceAll('\u200b', '') !== x.ja || /[一-鿿]/.test(x.kana)) bad.push(`${t.id}/${s.at} → ${to.ja}`); }); }
+    const bad: string[] = [], fine = (x: Saying) => plainOf(x.ruby!).replaceAll('\u200b', '') === x.ja && !/[一-鿿]/.test(x.kana);
+    for (const t of topics) for (const s of t.swaps) {
+      if (!swapIn(t, s.at)) bad.push(`${t.id}/${s.at} ${s.from}`);
+      s.to.forEach((to, k) => { const x = mineOf(t, s.at, { swap: k }); if (!x.ja.includes(to.ja) || !fine(x) || !wholeOf(t, { [s.at]: { swap: k } }).every((w) => !w.to || (w.p.ja.includes(to.ja) && fine(w.p)))) bad.push(`${t.id}/${s.at} → ${to.ja}`); });
+    }
     expect(bad).toEqual([]);
   });
-  it('没换的几句原样不动', () => { const [t] = read<Topic[]>('topics.json'); expect(saidAs(t, {})).toEqual(t.model); expect(saidAs(t, { [t.swaps[0].at]: 99 })).toEqual(t.model); });
+  it('没换的、存着的对不上了的，用示范；挑了别的说法的，用那一句，换过的词先放着', () => {
+    const t = topics.find((x) => x.id === 'dinner')!, { me, alt } = t.turns[0]; expect(mineOf(t, 0)).toBe(me); expect(mineOf(t, 0, { swap: 99 })).toBe(me); expect(mineOf(t, 0, { alt: 99 })).toBe(me); expect(mineOf(t, 1, { swap: 0 })).toBe(t.turns[1].me);
+    expect(mineOf(t, 0, { swap: 0, alt: 1 })).toBe(alt[1]); expect(wholeOf(t, { 0: { swap: 0, alt: 1 } }).some((x) => x.to)).toBe(false); expect(wholeOf(t, {}).map((x) => x.p)).toEqual(t.whole);
+  });
+  it('两轮都换了，连起来那一段两处都跟着；念着不通的那几种不跟', () => {
+    const t = topics.find((x) => x.id === 'dinner')!, ja = wholeOf(t, { 0: { swap: 0 }, 2: { swap: 1 } }).map((x) => x.p.ja); expect(ja).toEqual(['昨日、友達とカレーを食べました。', 'とてもおいしかったです。', 'でも、今日はうどんが食べたいです。']);
+    expect(wholeOf(topics.find((x) => x.id === 'hobby')!, { 0: { swap: 0 } }).some((x) => x.to)).toBe(false);
+  });
+  /**
+   * 换进去以后的每一段，都有人连着念过。话题的稿改了，这里会报是哪个：把那个话题每一种换法的整段再念一遍，念着不通的写进 SpeakKit.ts 的 APART，再把印改成新的。
+   */
+  it('连起来那一段：每一种换法都念过', () => {
+    const now = Object.fromEntries(topics.map((t) => [t.id, createHash('sha256').update(t.swaps.flatMap((s) => s.to.map((_, k) => wholeOf(t, { [s.at]: { swap: k } }).map((x) => x.p.ja).join(''))).join('\n')).digest('hex').slice(0, 6)]));
+    expect(now).toMatchInlineSnapshot(`
+      {
+        "been-to": "ac76e9",
+        "bought": "d74308",
+        "breakfast": "4c19b3",
+        "came-by": "20dd9d",
+        "cooking": "f35d64",
+        "dinner": "3b66f9",
+        "drink": "65a7c5",
+        "exercise": "057df0",
+        "favourite-shop": "694b46",
+        "festival": "a0087d",
+        "gift": "320f1d",
+        "hobby": "ebbf10",
+        "invite": "a480a9",
+        "last-weekend": "fc211d",
+        "left-behind": "bc9d3f",
+        "likes": "b782e2",
+        "music": "b3976c",
+        "near-home": "83519f",
+        "rainy-day": "ec9b9d",
+        "season": "e1ef1a",
+        "shop-or-online": "678fd6",
+        "spring-festival": "4c7951",
+        "this-weekend": "d7ca68",
+        "tired": "d792bb",
+        "tomorrow": "5d837b",
+        "try-learning": "82fd53",
+        "unwell": "7147f5",
+        "walk-or-ride": "7ad913",
+        "watching": "afe839",
+        "weather": "b1bb0d",
+      }
+    `);
+  });
 });
 
-it('话题：没说过的先，照原来的先后；说过的在后面，最久没说的先', () => {
-  const xs = ['a', 'b', 'c', 'd'].map((id) => ({ id })); expect(topicsFor({ topics: { a: TODAY, c: TODAY - 3 } }, xs).map((x) => x.id)).toEqual(['b', 'd', 'c', 'a']);
+describe('连起来说', () => {
+  it('一遍比一遍短四分之一，第三遍以后不再短；再短的一段也有十秒；照平常说话的快慢，头一遍怎么都说得完', () => {
+    for (const t of topics) { const [a, b, c, d] = [1, 2, 3, 4].map((n) => secsOf(t.whole, n)); expect(b).toBe(Math.round(b)); expect(b / a).toBeCloseTo(0.75, 1); expect(c).toBeLessThan(b); expect(d).toBe(c); expect(a).toBeGreaterThanOrEqual(10); expect(a).toBeLessThan(60); }
+    expect(secsOf([{ kana: 'はい。' }], 1)).toBe(10); expect(clock(9)).toBe('0:09'); expect(clock(75)).toBe('1:15');
+  });
+  it('点了开始马上点说完了，不算说过', () => { expect(spoke(1, 20)).toBe(false); expect(spoke(7, 20)).toBe(true); });
+  it('哪天说过的', () => { expect([0, 1, 2, 5].map((n) => dayOf(TODAY - n, TODAY))).toEqual(['今天', '昨天', '前天', '5 天前']); expect(dayOf(TODAY - 30, TODAY)).toMatch(/^\d+ 月 \d+ 日$/); expect(dayOf(TODAY - 400, TODAY)).toMatch(/年/); });
 });
-it('哪天说过的', () => { expect([0, 1, 2, 5].map((n) => dayOf(TODAY - n, TODAY))).toEqual(['今天', '昨天', '前天', '5 天前']); expect(dayOf(TODAY - 30, TODAY)).toMatch(/^\d+ 月 \d+ 日$/); expect(dayOf(TODAY - 400, TODAY)).toMatch(/年/); });
-it('看中文说用得上的小节，读得到的都凑得出一轮', () => {
-  const dir = new URL('../../site/content/', import.meta.url); if (!existsSync(dir)) return;
-  for (const f of readdirSync(dir).filter((x) => /^lessons-\d\.json$/.test(x))) for (const l of read<Lesson[]>(f)) expect(swapsFrom(base(), [l], 's').length, l.id).toBeGreaterThan(0);
+
+describe('停在半路的', () => {
+  const turn = { key: 'm:1.1-Q1/r/0', unit: '1.1', scene: '早上', at: '1.1-01', hint: '不用', from: '1.1-Q1/0', more: [], them: say('あ', 'a.mp3'), p: say('い', 'b.mp3') }, round = { v: V, day: TODAY, step: 2, list: [turn, turn], at: 1, log: [{ id: turn.key, ok: true }], good: [] };
+  it('今天、昨天停下的，还是这一档的，接着；早了、换了档、换了版本、一句没答的，重新来', () => {
+    const { round: r } = fixHalf(JSON.parse(JSON.stringify({ round, topics: {} }))), at = (x: object, step: 1 | 2 = 2, today = TODAY) => roundLeft(step, today, { round: { ...r!, ...x } }); expect(at({})?.at).toBe(1); expect(at({}, 2, TODAY + 1)).not.toBeNull();
+    expect([at({}, 2, TODAY + 2), at({}, 2, TODAY - 1), at({}, 1), at({ v: '1.0' }), at({ at: 0 })]).toEqual([null, null, null, null, null]);
+  });
+  it('读坏了的当没有，好的那几样留着', () => {
+    for (const x of [null, 1, [], {}, { topics: 1, round: 1 }, { round: { ...round, at: 2 } }, { round: { ...round, list: [{ ...turn, them: { ja: 'あ' } }] } }]) expect(fixHalf(x)).toEqual({ topics: {} });
+    expect(fixHalf({ topics: { a: { at: 1, day: 3, picks: { 0: { swap: 1 }, 1: { alt: -1 }, x: { swap: 0 } } }, b: { at: 'x' } } })).toEqual({ topics: { a: { at: 1, day: 3, picks: { 0: { swap: 1 }, 1: {} } } } });
+  });
 });

@@ -14,6 +14,7 @@ import { work } from '../pages/packs';
 import { answer } from '../review';
 import { spotOf } from '../review/cards';
 import { keep, update, useLearn } from '../store';
+import { useSpend } from '../time';
 import type { Phrase } from '../types';
 import { Btn, Ja, Pix, Task, Zh } from '../ui';
 import { useKeys } from '../ui/keys';
@@ -62,6 +63,8 @@ interface Props {
 }
 export function Walk({ unit, cards, again, onAnswer, strict, onClose, children }: Props) {
   const [list, setList] = useState(cards), [at, setAt] = useState(0), [log, setLog] = useState<{ c: Card; ok: boolean; soft?: boolean }[]>([]), card = list[at] as Card | undefined;
+  // 练一练、试 5 句、寺子屋的题都从这里报练习时间，那几页自己不再挂
+  useSpend(cards[0]?.how === 'say' ? 'say' : 'quiz');
   // 后面两句先读好，点了当场出声
   useEffect(() => { preload(list.slice(at, at + 3).flatMap((c) => [c.them?.recording, c.p.recording, c.soft?.recording, c.reply?.recording].filter((x): x is string => !!x))); }, [list, at]);
   const done = (ok: boolean, soft?: boolean) => {
@@ -93,9 +96,9 @@ export function Path({ n, at, grave, label = words.aria.path }: { n: number; at:
     </div>
   );
 }
-/** 在哪儿：这件事的画，下面写着场合 */
-export const Where = ({ unit, place, at }: { unit: string; place?: string; at?: string }) => (
-  <div className={cx('wk-where', !!place && 'told')}><ScenePic scene={UNITS[unit].scene} unit={unit} clip={at} />{place ? <p><Zh>{place}</Zh></p> : null}</div>
+/** 在哪儿：这件事的画，下面写着场合。name：哪个地方的哪件事，写在场合上面 */
+export const Where = ({ unit, place, at, name }: { unit: string; place?: string; at?: string; name?: string }) => (
+  <div className={cx('wk-where', !!place && 'told')}><ScenePic scene={UNITS[unit].scene} unit={unit} clip={at} />{place ? <p>{name ? <b>{name}</b> : null}<Zh>{place}</Zh></p> : null}</div>
 );
 /** 底下的按钮：外框是 Task 的，每一句自己往里放 */
 export function Foot({ children }: { children: ReactNode }) {
