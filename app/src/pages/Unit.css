@@ -1,5 +1,16 @@
-/* 容易的 ／ 难一点的 */
-.un-level>button{font-size:calc(16.5px*min(var(--fz),1.3))}
+/* 拨难度：左边两个字一行的名字，右边 1 到 5。凸起来的是他拨的；绿三角是点绿键会听到的 */
+.un-dial{display:flex;flex-direction:column;gap:9px}
+.un-pick{display:flex;align-items:center;gap:10px} .un-pick>span{flex:none;width:2.05em;font-size:calc(14.5px*min(var(--fz),1.2));line-height:1.3;font-weight:700} .un-pick>.seg{flex:1;min-width:0}
+.un-pick .seg i{display:inline-flex;align-items:center;gap:4px;font-style:normal;font-size:calc(17px*min(var(--fz),1.3))} .un-pick .seg svg{color:var(--accent)}
+/* 这件事没有的那一档：数字淡下去；拨在上面，格子是空心的，放的那一格垫绿 */
+.un-pick .seg i.none{font-weight:500;opacity:.5}
+.un-pick .seg>[aria-checked=true]:has(.none){background:none;border-style:dashed;box-shadow:none} .un-pick .seg>[aria-checked=true] i.none{font-weight:700;opacity:.8}
+.un-pick .seg>[aria-checked=false]:has(svg){background:var(--light);border-color:var(--mid);color:var(--accent-press)}
+/* 这一档大概什么样：一行，点了放一句，字跟着出来 */
+.un-eg{display:flex;align-items:flex-start;gap:4px;width:100%;min-height:48px;padding:4px 12px 4px 4px;border:1.5px solid var(--line);border-radius:14px;background:var(--card);text-align:left} .un-eg:active{background:#f7e8c6}
+.un-horn{flex:none;display:grid;place-items:center;width:38px;height:38px;border-radius:50%;color:var(--accent)} .un-eg.on .un-horn{background:var(--accent);color:#fff}
+.un-said{flex:1;min-width:0;padding:max(0px,19px - .775em) 0 6px;font-size:calc(15px*var(--fz));line-height:1.55} .un-said>b{display:block;font-weight:600} .un-said>b.un-not{font-weight:500;color:var(--muted)}
+.un-said .ja{display:block;margin-top:5px;font-size:calc(17px*var(--fz));font-weight:600} .un-said .un-cap{margin-top:5px} .un-said .un-cap+.ja{margin-top:0} .un-said small{display:block;font-size:calc(14.5px*var(--fz));line-height:1.45;color:var(--muted)}
 .un-side,.un-main{display:flex;flex-direction:column} .un-side{gap:12px} .un-main{gap:20px;margin-top:20px}
 .un-side>.btn.primary{margin-top:6px;gap:12px;font-size:calc(20px*min(var(--fz),1.3))}
 /* 能试了：像一张票，跟别的卡片不是一个颜色 */
@@ -9,6 +20,8 @@
 .un-say{min-height:60px}
 /* 内容还没读到：行先占着，慢了才看得见灰条 */
 .un-wait i{width:9em;height:14px;border-radius:7px;background:var(--line);animation:fade .3s .5s both}
+/* 一档一行，点了展开；下面跟着这一档的几段 */
+.un-step>.n{font-size:calc(15px*min(var(--fz),1.3))} .un-step>svg{transition:transform .15s} .un-step.on{background:var(--soft)} .un-step.on>svg{transform:rotate(180deg)} .un-step.on+*{border-top:0}
 .un .un-clip{min-height:52px} .un .un-clip b{font-weight:600} .un .un-clip>svg{color:var(--accent)}
 .un-clip.heard b{color:var(--muted);font-weight:500} .un-clip.now{background:var(--light)}
 .un-more{justify-content:center;gap:6px;color:var(--muted);font-weight:600}

@@ -6,10 +6,11 @@ import { FIRST } from '../data/first';
 import type { Unit } from '../types';
 import { pathOf, upOf } from '../world/names';
 import { OTHERS, TOWN } from '../world/town';
-import { allOf, firstOf, pileOf } from '../play/list';
+import { gradeOf, STEPS, type Step } from '../grade';
+import { allOf, firstOf, stepClips, stepIn } from '../play/list';
 import { emptyLearn } from '../store/shape';
-import type { Learn, Pile } from '../types';
-import { beginOf, hasSay, heardIn, muteAt, nobody, onlyQuiz, pilesOf, playable, quizPath, tilesOf } from './place-kit';
+import type { Learn } from '../types';
+import { beginOf, farOf, hasSay, heardIn, muteAt, nobody, onlyQuiz, pilesOf, playable, quizPath, tilesOf } from './place-kit';
 
 const read = (id: string) => JSON.parse(readFileSync(new URL(`../../site/content/${id}.json`, import.meta.url), 'utf8')) as Unit;
 describe('一件事那一页', () => {
@@ -25,28 +26,37 @@ describe('一件事那一页', () => {
   it('对话一段不少；短名都有；长的至少在一件事里找得到', () => {
     const long = new Set<string>();
     for (const h of Object.values(UNITS)) {
-      const x = pilesOf(h.id, 'easy'), of = (long: boolean) => x.filter((p) => (p.name === 'long') === long).flatMap((p) => p.xs);
-      expect(of(false).map((c) => c.id).sort(), h.id).toEqual(h.clips.map((c) => c.id).sort());
-      for (const c of x.flatMap((p) => p.xs)) expect(c.s, c.id).toBeTruthy(); for (const c of of(true)) long.add(c.id);
+      const xs = pilesOf(h.id).flatMap((p) => p.xs), own = new Set(h.clips.map((c) => c.id));
+      expect(xs.map((c) => c.id).sort(), h.id).toEqual([...allOf(h.id)].sort()); expect(xs.filter((c) => own.has(c.id)), h.id).toHaveLength(own.size);
+      for (const c of xs) { expect(c.s, c.id).toBeTruthy(); if (!own.has(c.id)) long.add(c.id); }
     }
     expect(LONGS.filter((l) => !long.has(l.id)).map((l) => l.id)).toEqual([]);
   });
-  it('拨着的那一堆摆在最前，别的由易到难；换一档只换先后，一段不多不少', () => {
-    const names = (u: string, level: Pile) => pilesOf(u, level).map((p) => p.name).join();
-    // 三档的：便利店结账；两档的：炸鸡和咖啡，没有长对话，拨在长对话上，摆最前的是稍难；只有题的，一堆都没有
-    expect((['easy', 'hard', 'long'] as const).map((l) => names('1.1', l))).toEqual(['easy,hard,long', 'hard,easy,long', 'long,easy,hard']);
-    expect((['easy', 'hard', 'long'] as const).map((l) => names('1.2', l))).toEqual(['easy,hard', 'hard,easy', 'hard,easy']); expect(names('0.3', 'long')).toBe('');
-    for (const u of Object.keys(UNITS)) {
-      const ids = (l: Pile) => pilesOf(u, l).flatMap((p) => p.xs.map((c) => c.id));
-      for (const l of ['easy', 'hard', 'long'] as const) { expect([...ids(l)].sort(), u).toEqual([...allOf(u)].sort()); expect(ids(l).slice(0, pileOf(u, l).length), u).toEqual(pileOf(u, l)); }
-    }
+  it('照难度分开，由易到难，没有的那一档不列；一档里的先后就是放的先后', () => {
+    const steps = (u: string) => pilesOf(u).map((p) => p.step).join('');
+    // 五档都有的：便利店结账；没有 5 的：炸鸡和咖啡；从 3 起的：先打电话问；从 4 起的：搬家登记；只有题的，一档都没有
+    expect(['1.1', '1.2', '5.1', '11.2', '0.3'].map(steps)).toEqual(['12345', '123', '345', '45', '']);
+    for (const u of Object.keys(UNITS)) for (const { step, xs } of pilesOf(u)) { expect(xs.length, u).toBeGreaterThan(0); expect(xs.map((c) => c.id), u).toEqual(stepClips(u, step)); expect(xs.every((c) => gradeOf(c.id) === step), u).toBe(true); }
+  });
+  it('名字说的那几段，在自己那一档的最前面', () => {
+    for (const [u, ids] of Object.entries(FIRST)) for (const { step, xs } of pilesOf(u)) { const mine = ids.filter((id) => gradeOf(id) === step); expect(xs.slice(0, mine.length).map((c) => c.id), u).toEqual(mine); }
   });
 });
-it('提到最前面的几段：真有，真在最前面，一段不重；列表、放的先后是同一张单子', () => {
-  for (const [u, ids] of Object.entries(FIRST)) {
-    const x = pilesOf(u, 'easy'), easy = x.find((p) => p.name === 'easy')!.xs, all = x.filter((p) => p.name !== 'long').flatMap((p) => p.xs.map((c) => c.id));
-    expect(easy.slice(0, ids.length).map((c) => c.id), u).toEqual(ids); expect([...all].sort(), u).toEqual(UNITS[u].clips.map((c) => c.id).sort()); expect(easy.slice(ids.length).every((c) => c.lv < 3), u).toBe(true);
-  }
+describe('他拨的、这里放的、写出来的，是同一档', () => {
+  const L = (grade: Step): Learn => ({ ...emptyLearn(), prefs: { ...emptyLearn().prefs, grade } });
+  it('不管拨在几，写着的那一档就是点「开始听」放的那一档；地方页上那一条也是', () => {
+    for (const u of Object.keys(UNITS)) for (const step of STEPS) {
+      const at = stepIn(u, step), first = firstOf(L(step), stepClips(u, step)); if (at === null) { expect(first, u).toBeUndefined(); continue; }
+      expect(gradeOf(first!), `${u} ${step}`).toBe(at); expect(pilesOf(u).some((p) => p.step === at), u).toBe(true);
+      expect(gradeOf(beginOf(L(step), [u], null)!.clip!), `${u} ${step}`).toBe(at);
+    }
+  });
+  it('最低的一档比他拨的高两档以上，格子上写出来，写的就是最低那一档；差一档、有得退的不写', () => {
+    // 先打电话问从 3 起，搬家登记从 4 起，电车和电梯里只有 1 和 4；只有题的不写；一个地方随便听听也一样：银行从 3 起
+    expect([1, 2, 3].map((s) => farOf('5.1', s as Step))).toEqual([3, null, null]); expect([1, 2, 3].map((s) => farOf('11.2', s as Step))).toEqual([4, 4, null]);
+    expect(farOf('3.9', 2)).toBeNull(); expect(farOf('0.3', 1)).toBeNull(); expect([farOf('s16', 1), farOf('s16', 2), farOf('s1', 1)]).toEqual([3, null, null]);
+    for (const u of Object.keys(UNITS)) for (const step of STEPS) { const low = pilesOf(u)[0]?.step; expect(farOf(u, step), `${u} ${step}`).toBe(low && low - step >= 2 ? low : null); }
+  });
 });
 it('每件事都进得去', () => {
   expect([...new Set(SCENES.flatMap((s) => tilesOf(s.no)))].sort()).toEqual([...UNIT_ORDER].sort());
@@ -85,7 +95,7 @@ describe('一件事只摆在一个地方', () => {
 });
 
 describe('从这里开始：放哪一件', () => {
-  const shop = tilesOf(1), temple = tilesOf(0), [a, b, c] = shop, clip = (u: string, i = 0) => pileOf(u, 'easy')[i];
+  const shop = tilesOf(1), temple = tilesOf(0), [a, b, c] = shop, clip = (u: string, i = 0) => stepClips(u, 2)[i];
   const L = (o: Partial<Learn> = {}): Learn => ({ ...emptyLearn(), ...o }), heard = (...ids: string[]): Learn['clips'] => Object.fromEntries(ids.map((id) => [id, { heard: 1, at: 1 }])), done = (...us: string[]) => Object.fromEntries(us.map((u) => [u, 1])), stay = (id: string, at: number) => ({ clip: id, line: 2, at });
   it('新来的，头一件的头一段', () => { expect(beginOf(L(), shop, null)).toEqual({ unit: a, way: 'start', clip: clip(a) }); });
   it('停在半路的先，几件都停着就最近的那件；别的地方停着的不算', () => {
@@ -94,13 +104,13 @@ describe('从这里开始：放哪一件', () => {
     // 掌握了的，又听到一半：还是接着它
     expect(beginOf({ ...l, done: done(c) }, shop, null)?.unit).toBe(c);
   });
-  it('停在另一堆里的不算停在半路：点下去放的不是它', () => {
-    const hard = pileOf(a, 'hard')[1], l = L({ stays: { [`${a}+`]: stay(hard, 5) } });
-    expect(beginOf(l, shop, null)).toMatchObject({ unit: a, way: 'start' }); expect(beginOf({ ...l, prefs: { ...l.prefs, level: 'hard' } }, shop, null)).toEqual({ unit: a, way: 'resume', clip: hard });
+  it('停在另一档里的不算停在半路：点下去放的不是它', () => {
+    const hard = stepClips(a, 3)[1], l = L({ stays: { [`${a}+`]: stay(hard, 5) } });
+    expect(beginOf(l, shop, null)).toMatchObject({ unit: a, way: 'start' }); expect(beginOf({ ...l, prefs: { ...l.prefs, grade: 3 } }, shop, null)).toEqual({ unit: a, way: 'resume', clip: hard });
   });
   it('没停着的，头一件没听过的；掌握了的跳过去', () => { expect(beginOf(L({ clips: heard(clip(a)) }), shop, null)).toEqual({ unit: b, way: 'start', clip: clip(b) }); expect(beginOf(L({ clips: heard(clip(a)), done: done(b) }), shop, null)?.unit).toBe(c); });
   it('都听过了，头一件没掌握的，从它没听过的那段起；都掌握了，没有，停着也没有', () => {
-    const l = L({ clips: heard(...shop.map((u) => clip(u))), done: done(a) }); expect(beginOf(l, shop, null)).toEqual({ unit: b, way: 'start', clip: firstOf(l, pileOf(b, 'easy')) });
+    const l = L({ clips: heard(...shop.map((u) => clip(u))), done: done(a) }); expect(beginOf(l, shop, null)).toEqual({ unit: b, way: 'start', clip: firstOf(l, stepClips(b, 2)) });
     expect(beginOf({ ...l, done: done(...shop), stays: { [a]: stay(clip(a), 5) } }, shop, null)).toBeNull(); expect(beginOf(L(), [], null)).toBeNull();
   });
   it('只有题的，去练；答过一道就往后走，不一直是它；它不打勾', () => {
@@ -110,7 +120,7 @@ describe('从这里开始：放哪一件', () => {
   it('没网，放不出来的往后找；停着的那段没存，也不算；一件都没有，没有', () => {
     const l = L({ stays: { [a]: stay(clip(a, 1), 5) } });
     expect(beginOf(l, shop, new Set())).toBeNull(); expect(beginOf(l, shop, new Set([clip(c)]))).toEqual({ unit: c, way: 'start', clip: clip(c) }); expect(beginOf(l, shop, new Set([clip(a, 1), clip(c)]))?.unit).toBe(a);
-    expect(beginOf(L({ clips: heard(...pileOf(a, 'easy')) }), shop, new Set())).toEqual({ unit: a, way: 'start', clip: clip(a) }); expect(beginOf(L(), temple.filter((u) => onlyQuiz(UNITS[u])), new Set())).toBeNull();
+    expect(beginOf(L({ clips: heard(...stepClips(a, 2)) }), shop, new Set())).toEqual({ unit: a, way: 'start', clip: clip(a) }); expect(beginOf(L(), temple.filter((u) => onlyQuiz(UNITS[u])), new Set())).toBeNull();
   });
   it('听过：听完过一段才算，停在半路、跳过去的不算', () => { expect(heardIn(L({ clips: heard(clip(a)) }), a)).toBe(true); expect(heardIn(L({ clips: heard(clip(a)) }), b)).toBe(false); expect(heardIn({ clips: { [clip(a)]: { heard: 0, at: 1, passed: 1 } } }, a)).toBe(false); });
 });
