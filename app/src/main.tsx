@@ -2,22 +2,26 @@ import { brokenRecord } from './broken'; // 要在第一行：赶在 store 读�
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import './ui/base.css';
-import App, { basics, speaking } from './App';
+import App, { lines, speaking, start, words } from './App';
 import { wake } from './audio';
 import { getHas, getSays, getWords } from './content';
-import { getCourse } from './course';
 import { FLAGS } from './flags';
+import { moveOnce } from './memory/move';
+import { getLines } from './phrases';
 import { deck } from './play/deck';
-import { playClip, playHands, playMix, playUnit } from './play/open';
+import { playClip, playMix, playUnit } from './play/open';
 import { tabs, work } from './pages/packs';
 import { boot, later, soon } from './quiet';
 import { getLearn, setPrefs } from './store';
+import { getVocab } from './vocab';
 
 addEventListener('click', wake, { once: true, capture: true });
 
 boot(); deck.boot();
+// 老课程学过的词先搬进单词，再画页面：不会先看见 0，再跳成几百
+moveOnce();
 // 开发时能在控制台里、测试脚本里直接叫
-if (import.meta.env.DEV) Object.assign(window, { brokenRecord, deck, playUnit, playMix, playClip, playHands, getLearn, setPrefs });
+if (import.meta.env.DEV) Object.assign(window, { brokenRecord, deck, playUnit, playMix, playClip, getLearn, setPrefs });
 createRoot(document.getElementById('root')!).render(<StrictMode><App /></StrictMode>);
 
 // 离线能用：外壳、练过的内容和录音留在本机（tools/sw.template.js）。开发时不开
@@ -31,8 +35,8 @@ if (import.meta.env.PROD && 'serviceWorker' in navigator) {
   // 装的时候会把整个外壳下一遍（晚读的那几页也在里面），所以也等第一段录音出了声
   later(() => sw.register('./sw.js'));
 }
-// 常点的几页（课程、口语、复习、我的）：眼前这页画出来以后就读，小的在前，不过正等着录音的时候让一让
-const near = FLAGS.basics ? [basics.get, speaking.get, tabs.get] : [tabs.get];
+// 常点的几页（单词、句子、口语、复习和我的）：眼前这页画出来以后就读，不过正等着录音的时候让一让。没定过难度的，首页的绿键是「先听几句」，它最先
+const begin = FLAGS.start ? [start.get] : [], near = [...(getLearn().prefs.grade ? [] : begin), ...(FLAGS.words ? [words.get] : []), ...(FLAGS.lines ? [lines.get] : []), speaking.get, tabs.get];
 setTimeout(() => soon(async () => { for (const f of near) await f().catch(() => {}); }), 1_200);
-// 晚读的那几页，还有词典、说法表、反查表、课程的词：先读好，点词时马上有，没网时也有。什么时候算「有空」看 quiet.ts
-for (const f of [...near, work.get, getWords, getSays, getHas, ...(FLAGS.basics ? [getCourse] : [])]) later(f);
+// 晚读的那几页，还有句库、词库、词典、说法表、反查表：先读好，点了马上有，没网时也有。什么时候算「有空」看 quiet.ts
+for (const f of [...near, ...begin, work.get, ...(FLAGS.lines ? [getLines] : []), ...(FLAGS.words ? [getVocab] : []), getWords, getSays, getHas]) later(f);

@@ -1,11 +1,17 @@
-import { useEffect, useLayoutEffect, useState } from 'react';
+import { useEffect, useLayoutEffect, useState, type ComponentProps, type ComponentType, type ReactNode } from 'react';
 import { Search, X } from 'lucide-react';
 import { common } from './copy';
 import { FLAGS } from './flags';
-import { replace, usePath } from './router';
+import { moveOnce } from './memory/move';
+import { pageOf, type Page, type PageName, type Tab } from './moved';
+import { replace, up, usePath } from './router';
 import { stopOthers, usePlaying } from './audio';
-import { useLearn, useLost } from './store';
-import { moved } from './moved';
+import { soon } from './quiet';
+import { fixMem, fixTime, getBase, getLearn, getMem, getTime, joinBackup, joinMem, updateMem, useBase, useLearn, useLost, useMem } from './store';
+import { fixAwards, getAwards, joinAwards, useAwards } from './store/awards';
+import { fixBase, joinBase } from './store/base';
+import { takeTime } from './store/time';
+import type { Learn } from './types';
 import { titleOf } from './title';
 import { IconBtn, Link, Pix, Toaster } from './ui';
 import { Missing } from './pages/ca-kit';
@@ -19,56 +25,45 @@ import Play from './pages/Play';
 import PlacePage from './pages/Place';
 import UnitPage from './pages/Unit';
 import { tabs, work } from './pages/packs';
-import { lazyPage, packOf } from './ui/lazy';
+import { lazyPage, packOf, type Pack } from './ui/lazy';
 import './App.css';
 
-// 首页、地方页、播放页一打开就有；别的几页晚一点读，第一次打开快些
-const Search17 = lazyPage(tabs, 'Search'), Review = lazyPage(tabs, 'Review'), Me = lazyPage(tabs, 'Me'), Downloads = lazyPage(tabs, 'Downloads'), Records = lazyPage(tabs, 'Records'), Known = lazyPage(tabs, 'Known'), SettingsPage = lazyPage(tabs, 'Settings'), Atlas = lazyPage(tabs, 'Atlas');
-const Tell = lazyPage(work, 'Tell'), Talk = lazyPage(work, 'Talk'), Ask = lazyPage(work, 'Ask'), Say = lazyPage(work, 'Say'), Drill = lazyPage(work, 'Drill'), Try = lazyPage(work, 'Try'), BankPage = lazyPage(work, 'Bank'), ReviewGo = lazyPage(tabs, 'ReviewGo'), Detail = lazyPage(work, 'Detail');
-/** 首页上点一下就到的两样，各自一包：并进上面两包的话，头一回点开要多下三四倍。什么时候先读好看 main.tsx */
-export const basics = packOf(() => import('./basics')), speaking = packOf(() => import('./pages/Speak'));
-const Basics = lazyPage(basics, 'Basics'), BasicsWords = lazyPage(basics, 'BasicsWords'), BasicsLesson = lazyPage(basics, 'BasicsLesson'), BasicsGo = lazyPage(basics, 'BasicsGo'), Speak = lazyPage(speaking, 'default');
+/** 首页上点一下就到的几样，各自一包：并进 packs.ts 那两包的话，头一回点开要多下好几倍。什么时候先读好看 main.tsx */
+export const words = packOf(() => import('./vocab/pages')), lines = packOf(() => import('./phrases/pages')), speaking = packOf(() => import('./pages/Speak')), start = packOf(() => import('./grade/pages'));
 
-const TABS = [
-  { to: '/', name: common.tabs.home, icon: FLAGS.atlas ? 'house' : 'map', on: (p: string) => p === '/' || /^\/(scene|unit|search|basics|speak)\b/.test(p) },
-  { to: '/review', name: common.tabs.review, icon: 'notebook', on: (p: string) => p.startsWith('/review') },
-  ...(FLAGS.atlas ? [{ to: '/atlas', name: common.names.atlas, icon: 'map', on: (p: string) => /^\/atlas(?:[/?]|$)/.test(p) }] : []),
-  { to: '/me', name: common.tabs.me, icon: 'satchel', on: (p: string) => /^\/(me|known|records|settings|downloads)/.test(p) },
-];
-/** 开关（flags.ts）关了的几页：旧书签回到原先放入口的那一页，返回时不再经过失效的地址 */
-const shut = (page: string | undefined) => (page === 'atlas' && !FLAGS.atlas ? '/me' : (page === 'basics' || page === 'speak') && !FLAGS.basics ? '/' : null);
-/** 占满整屏、不显示导航的页面 */
-function full(p: string[]) {
-  if (p[0] === 'play') return <Play id={p[1]} line={p[2]} />;
-  if (p[0] === 'tell' && p[1]) return <Tell key={p[1]} id={p[1]} />;
-  if (p[0] === 'talk' && p[1]) return <Talk key={p[1]} id={p[1]} />;
-  if (p[0] === 'ask' && p[1]) return <Ask key={p[1]} id={p[1]} />;
-  if (p[0] === 'say' && p[1]) return <Say key={p[1]} unit={p[1]} />;
-  if (p[0] === 'drill' && p[1]) return <Drill key={p[1]} unit={p[1]} />;
-  if (p[0] === 'try' && p[1]) return <Try key={p[1]} unit={p[1]} />;
-  if (p[0] === 'review' && p[1] === 'go') return <ReviewGo />;
-  if (p[0] === 'detail' && p[1]) return <Detail key={p[1]} id={p[1]} />;
-  if (p[0] === 'speak' && p[1]) return <Speak key={p[1]} part={p[1]} />;
-  if (p[0] === 'basics' && p[1] === 'go') return <BasicsGo />;
-  if (p[0] === 'basics' && p[1] === 'words' && p[2]) return <BasicsWords key={p[2]} id={p[2]} />;
-  if (p[0] === 'basics' && p[1] === 'lesson' && p[2]) return <BasicsLesson key={p[2]} id={p[2]} />;
-  if (p[0] === 'unit' && p[1] && p[2] === 'bank') return <BankPage key={p[1]} id={p[1]} />;
-  return null;
+type Any = ComponentType<any>; // eslint-disable-line @typescript-eslint/no-explicit-any
+interface Screen { draw(at: Page): ReactNode; /** 晚读的：在哪一包里 */ from?: Pack<unknown> }
+/** 一打开就有的 */
+const now = (draw: Screen['draw']): Screen => ({ draw });
+/** 晚一点读的，第一次打开快些。换了哪件事、哪一本，从头画 */
+function late<M extends Record<K, Any>, K extends string>(from: Pack<M>, name: K, props?: (at: Page) => ComponentProps<M[K]>): Screen {
+  const C: Any = lazyPage(from, name);
+  return { from, draw: (at) => <C key={`${at.page}/${at.id}`} {...props?.(at)} /> };
 }
-function normal(p: string[]) {
-  if (p[0] === 'search') return <Search17 />;
-  if (p[0] === 'review') return <Review />;
-  if (p[0] === 'basics') return <Basics />;
-  if (p[0] === 'speak') return <Speak />;
-  if (p[0] === 'me') return <Me />;
-  if (p[0] === 'downloads') return <Downloads />;
-  if (p[0] === 'scene' && p[1]) return <PlacePage key={p[1]} scene={Number(p[1])} />;
-  if (p[0] === 'unit' && p[1]) return <UnitPage key={p[1]} unit={p[1]} />;
-  if (p[0] === 'known') return <Known />;
-  if (p[0] === 'records') return <Records />;
-  if (p[0] === 'settings') return <SettingsPage />;
-  if (p[0] === 'atlas') return <Atlas />;
-  return p.length ? <Missing what={common.noPage} to="/" label={common.toHome} /> : <Home />;
+const id = (at: Page) => ({ id: at.id! }), unit = (at: Page) => ({ unit: at.id! });
+/** 哪一页画什么。地址认成哪一页、占不占满屏、返回去哪，都在 moved.ts */
+const SCREENS: Record<PageName, Screen> = {
+  home: now(() => <Home />), scene: now((at) => <PlacePage key={at.id} scene={Number(at.id)} />), unit: now((at) => <UnitPage key={at.id} unit={at.id!} />), play: now((at) => <Play id={at.id} line={at.line} />),
+  missing: now(() => <Missing what={common.noPage} to="/" label={common.toHome} />),
+  words: late(words, 'Words'), wordsLearn: late(words, 'WordsLearn'), wordsGo: late(words, 'WordsGo'), wordsBook: late(words, 'WordsBook', id),
+  lines: late(lines, 'Lines'), linesLearn: late(lines, 'LinesLearn'), linesGo: late(lines, 'LinesGo'), linesGroup: late(lines, 'LinesGroup', id),
+  speak: late(speaking, 'default'), reply: late(speaking, 'default', () => ({ part: 'reply' })), topic: late(speaking, 'default', () => ({ part: 'topic' })), start: late(start, 'Start'),
+  search: late(tabs, 'Search'), review: late(tabs, 'Review'), reviewGo: late(tabs, 'ReviewGo'), atlas: late(tabs, 'Atlas'), me: late(tabs, 'Me'), known: late(tabs, 'Known'), records: late(tabs, 'Records'), downloads: late(tabs, 'Downloads'), settings: late(tabs, 'Settings'),
+  tell: late(work, 'Tell', id), detail: late(work, 'Detail', id), talk: late(work, 'Talk', id), ask: late(work, 'Ask', id), say: late(work, 'Say', unit), drill: late(work, 'Drill', unit), try: late(work, 'Try', unit), bank: late(work, 'Bank', id),
+};
+
+const TABS: { tab: Tab; to: string; name: string; icon: string }[] = [
+  { tab: 'home', to: '/', name: common.tabs.home, icon: FLAGS.atlas ? 'house' : 'map' },
+  { tab: 'review', to: '/review', name: common.tabs.review, icon: 'notebook' },
+  ...(FLAGS.atlas ? [{ tab: 'atlas' as const, to: '/atlas', name: common.names.atlas, icon: 'map' }] : []),
+  { tab: 'me', to: '/me', name: common.tabs.me, icon: 'satchel' },
+];
+
+/** 占满屏的页自己画顶栏上的叉。它那一包还没读到、没网读不到的时候，叉由这里先给，走得掉 */
+function Out({ from, to }: { from: Pack<unknown>; to: string }) {
+  const [got, set] = useState(!!from.got);
+  useEffect(() => { if (got) return; let on = true; from.get().then(() => { if (on) set(true); }, () => {}); return () => { on = false; }; }, [from, got]);
+  return got ? null : <header className="taskbar"><div><IconBtn up label={common.exit} onClick={() => up(to)}><X size={22} /></IconBtn></div></header>;
 }
 
 /** 记录存不进去：说一次，过一会儿自己收起来。设置页里本来就写着，不用再盖住导出按钮 */
@@ -89,7 +84,7 @@ function LostNote() {
  */
 function Framed({ path }: { path: string }) {
   const wide = (window as { wide?: MediaQueryList }).wide, { playing, loading } = useDeck(), one = usePlaying();
-  const busy = playing || loading || !!one || !!full(path.split('?')[0].split('/').filter(Boolean));
+  const at = pageOf(path), busy = playing || loading || !!one || (at.to === undefined && at.full);
   useEffect(() => {
     if (!wide || busy) return;
     const look = () => { if (wide.matches && !document.querySelector('[role=dialog]') && !document.activeElement?.matches('input,textarea')) location.reload(); };
@@ -100,34 +95,75 @@ function Framed({ path }: { path: string }) {
   return null;
 }
 
+/**
+ * 老课程的词搬进单词。打开时 main.tsx 先搬过一回，再画页面；这里管后来的：恢复了备份、别的设备同步过来、还开着的旧版又学了几个，底子一变就再搬。
+ * 用 layout：赶在画出来之前，不会先看见 0 再跳
+ */
+function useMoved() { const base = useBase(); useLayoutEffect(moveOnce, [base]); }
+
+/* ---------- 云：FLAGS.cloud 开着才有。怎么对、什么时候对，看 cloud/sync.ts；它不认识记录里有什么，拿、合由这里给 ---------- */
+/** 这台设备上的整份，跟备份一个写法。练习时间里「我是哪台」不带：各台不一样，带上就永远对不齐，你推我我推你 */
+function whole() { const { me: _, ...time } = getTime(); return { app: 'kiwari', version: 17, learn: getLearn(), awards: getAwards(), base: getBase(), mem: getMem(), time }; }
+type Whole = ReturnType<typeof whole>;
+let mine: Whole | null = null;
+const pack = () => (mine = whole());
+/**
+ * 把云上的并进这台，再把这台现在的样子交回去。合的规矩都是 store 的，跟恢复备份一样：谁也不丢。
+ * readBackup 要等一下，这里不能等（一等，刚答的那题就没了），所以几样各自并。时间要在记录前面：反过来，别的设备听的会按这台以前听的再记一遍
+ */
+const join = (a: unknown, b: unknown) => {
+  const x = (a === mine ? b : a) as Partial<Whole> | null;
+  // 以后的版本写的，这一版读不全：不碰，等这台更新
+  if (x?.app !== 'kiwari' || !x.learn || Number(x.version) > 17) throw new Error('box');
+  const time = fixTime(x.time), base = fixBase(x.base), stars = fixAwards(x.awards), mem = fixMem(x.mem);
+  if (time) takeTime(time); if (base) joinBase(base); if (stars) joinAwards(stars); if (mem) updateMem((m) => joinMem(m, mem));
+  joinBackup(x.learn as Learn); moveOnce();
+  return pack();
+};
+/** join 里已经并进来了 */
+const open = () => {};
+function Cloud() {
+  const [poke, setPoke] = useState<(() => void) | null>(null), l = useLearn(), mem = useMem(), base = useBase(), stars = useAwards();
+  useEffect(() => {
+    let on = true, off = () => {};
+    // 眼前这页先画出来
+    const t = setTimeout(() => soon(() => { void import('./cloud').then((c) => { if (on) { off = c.follow(pack, open, join); setPoke(() => c.poke); } }, () => {}); }), 1_200);
+    return () => { on = false; clearTimeout(t); off(); };
+  }, []);
+  // 记了东西叫一声。停在哪句、去过哪儿、练了几秒，一段里要变好几回，不为它们跑一趟：切走的时候、隔几分钟，它自己会一起带上
+  useEffect(() => poke?.(), [poke, mem, base, stars, l.clips, l.cards, l.book, l.packs, l.asks, l.tests, l.bank, l.blooms, l.done, l.tries, l.prefs]);
+  return null;
+}
+
 export default function App() {
   const { size } = useLearn().prefs, path = usePath();
+  useMoved();
   useEffect(() => { document.documentElement.dataset.size = String(size); }, [size]);
-  return <><ErrorBoundary at={path} onHome={() => { deck.clear(); replace('/'); }}><Pages /></ErrorBoundary><LostNote /><BrokenNote /><Framed path={path} /></>;
+  return <><ErrorBoundary at={path} onHome={() => { deck.clear(); replace('/'); }}><Pages /></ErrorBoundary><LostNote /><BrokenNote /><Framed path={path} />{FLAGS.cloud ? <Cloud /> : null}</>;
 }
 
 function Pages() {
-  const path = usePath(), parts = path.split('?')[0].split('/').filter(Boolean);
-  const old = shut(parts[0]) ?? moved(path);
-  useEffect(() => { if (old) replace(old); else document.title = titleOf(path); }, [path, old]);
+  const path = usePath(), at = pageOf(path);
+  // 旧版的地址、开关关了的：去它现在在的那一页。用 up：上一页正好就是那儿的，退回去，不会按一次返回还在原地
+  useEffect(() => { if (at.to !== undefined) up(at.to); else document.title = titleOf(path); }, [path, at.to]);
   // 用 layout：要赶在新页面自动放音之前停掉旧的。播放页的对话不停，下面有小播放条
   useLayoutEffect(() => { stopOthers(); scrollTo(0, 0); }, [path]);
-  if (old) return null;
-  const task = full(parts);
-  if (task) return <>{task}<Toaster /></>;
+  if (at.to !== undefined) return null;
+  const { draw, from } = SCREENS[at.page];
+  if (at.full) return <>{from ? <Out key={at.page} from={from} to={at.up ?? '/'} /> : null}{draw(at)}<Toaster /></>;
   const nav = (icon: number) => TABS.map((t) => (
-    <Link key={t.to} to={t.to} aria-current={t.on(path) ? 'page' : undefined}><Pix name={t.icon} size={icon} /><span>{t.name}</span></Link>
+    <Link key={t.to} to={t.to} aria-current={t.tab === at.tab ? 'page' : undefined}><Pix name={t.icon} size={icon} /><span>{t.name}</span></Link>
   ));
   return (
     // 手机上只有首页有这一条；别的页自己写标题，画一直画到顶
-    <div className={parts.length ? 'app inner' : 'app'}>
+    <div className={at.page === 'home' ? 'app' : 'app inner'}>
       <header className="mast"><div>
         <Link className="brand" to="/" aria-label={common.brand}><Pix name="onigiri" size={34} />{common.app}</Link>
         <nav aria-label={common.nav}>{nav(30)}</nav>
         <span className="grow" />
         <Link className="iconbtn up" to="/search" onGo={openSearch} aria-label={common.names.search} title={common.names.search}><Search size={22} /></Link>
       </div></header>
-      {normal(parts)}
+      {draw(at)}
       <div className="bottom"><MiniBar /><nav className="tabbar" aria-label={common.nav}>{nav(34)}</nav></div>
       <Toaster />
     </div>
