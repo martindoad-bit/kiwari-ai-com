@@ -70,10 +70,10 @@ it('话题的反问句带上了，没写的就没有；没有录音的也列进�
   for (const t of data.topics as T[]) { const x = topics.find((y) => y.id === t.id)!; if (!t.back) { expect('back' in x, t.id).toBe(false); continue; } expect(x.back!.zh).toBe(t.back.zh); expect(x.back!.recording || files.has(audioOf(x.back!.ja)), t.id).toBeTruthy(); }
   expect(topics.filter((t) => !t.back).map((t) => t.id)).toEqual(['unwell', 'invite']);
 });
-it('话题：每一轮、连起来的那段、难度都写出来了；老页面还在用的 asks、model 就是每一轮的提示和示范', () => {
+it('话题：每一轮、连起来的那段、难度都写出来了', () => {
   const topics = made.topics as Topic[]; expect(topics).toHaveLength(30); expect(topics.map((t) => t.lv)).toEqual([...topics.map((t) => t.lv)].sort());
   for (const t of topics) {
-    expect(t.turns.length, t.id).toBeGreaterThanOrEqual(2); expect(t.whole.length, t.id).toBeGreaterThanOrEqual(3); expect(t.asks, t.id).toEqual(t.turns.map((r) => r.tip)); expect(t.model, t.id).toEqual(t.turns.map((r) => r.me));
+    expect(t.turns.length, t.id).toBeGreaterThanOrEqual(2); expect(t.whole.length, t.id).toBeGreaterThanOrEqual(3);
     for (const x of [...t.turns.flatMap((r) => [r.them, r.me, ...r.alt]), ...t.whole]) { expect(x.zh, x.ja).toBeTruthy(); expect(x.kana, x.ja).toMatch(/^[ぁ-ゖー、。？]+$/); }
   }
 });
@@ -84,9 +84,9 @@ it('话题的录音：对方和自己在单子里分开写，对话里现成的�
   expect(talk.length).toBeGreaterThan(0); for (const x of talk) expect(who.has(x.ja), x.ja).toBe(true);
   const own = run([audioOf(talk[0].ja)]); expect(own.need.some((n) => n.ja === talk[0].ja)).toBe(false); expect(own.topics.flatMap((x) => x.turns.flatMap((r) => [r.me, ...r.alt])).find((x) => x.ja === talk[0].ja)!.recording).toBe(audioOf(talk[0].ja));
 });
-it('--topics 只写话题那一份，跟全生成的一字不差', () => {
+it('命令行只写话题那一份，跟全读一遍算出来的一字不差', () => {
   const out = mkdtempSync(path.join(tmpdir(), 'topics-')); try {
-    execFileSync(process.execPath, [path.join(import.meta.dirname, 'build-course.mjs'), '--topics', '--out', out]);
+    execFileSync(process.execPath, [path.join(import.meta.dirname, 'build-course.mjs'), '--out', out]);
     expect(readdirSync(out)).toEqual(['topics.json']); expect(JSON.parse(readFileSync(path.join(out, 'topics.json'), 'utf8'))).toEqual(JSON.parse(JSON.stringify(made.topics)));
   } finally { rmSync(out, { recursive: true, force: true }); }
 }, 30_000);

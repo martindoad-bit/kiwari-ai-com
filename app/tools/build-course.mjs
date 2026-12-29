@@ -1,10 +1,10 @@
-// 【系统：话题】把 tools/course/ 里的稿写成 content/ 里的几份：topics.json（聊一个话题）；course.json（目录和 1500 词）、lessons-1…5.json（小节正文）。
-// 后两样 V19 拆完页面就不生成了：那之前默认照旧全写，只要话题的加 --topics。
+// 【系统：话题】把 tools/course/topics.json 写成 content/topics.json（聊一个话题）。
+// 小节和 1500 词的稿留着，不生成：build() 照样读得出来，给 tools/course/check.mjs 查稿、给 --need 列录音用。
 // 稿：words.json 词和分张；lessons/1…5.json 一组一个文件；topics.json 话题。日文带标记 {漢字|かな}，文节之间空半格（换行点，界面上看不见）。怎么写看 tools/course/说明.md。
 // 词的读音、中文从词典（tools/words.json）拿，稿里写了的用稿里的。例句写「1.1-01/3」（第几段/第几句，从 0 数）、「5.1-Q1/2」（问法）、「5.1-Q1/r0」（答法），或者自己写一句 {ja, zh}。对话里的中文离开上文就对不上的，写 {at: 编号, zh: 单独看也对得上的中文}：日文、录音还是那一句的。
 // 要先有 content/编号.json（tools/build-data.mjs 写的）。正文还空着的小节、话题先跳过，目录里也不列。
 // 录音：对话里有一字不差的先用对话里的，没有才用课程自己配的。「听差别」反过来，先用自己配的：两句要是同一个人念，不然听声音就猜得出。话题也反过来，而且对话里有的也列进单子：一个话题从头到尾，对方是一个人，自己是一个人。单子的 who：「dinner」是自己说的，「dinner/them」是对方说的，两个要用不同的声音。
-// 用法：node tools/build-course.mjs [--topics 只要话题的，跟 --need 也能一起用] [--all 目录里连没写正文的也列] [--need 只列还要配哪些录音：日文、读音、文件名，配音照这张单子来，读音以 kana 为准。对话里有、「听差别」还要另配的（speak-course.json 的 also）也在里面] [--out 目录]
+// 用法：node tools/build-course.mjs [--need 不写文件，只列还要配哪些录音：日文、读音、文件名，配音照这张单子来，读音以 kana 为准。对话里有、「听差别」还要另配的（speak-course.json 的 also）也在里面] [--topics 单子里只要话题的] [--out 目录]
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -98,8 +98,7 @@ export function build({ src, lessons, topics, dict, units, says, cast, has }, al
   })));
   const talk = topics.filter((t) => t.turns?.length).map((t) => {
     const me = (x) => sayOf(x, t.id, '', 'talk'), turns = t.turns.map((r) => ({ them: sayOf(r.them, `${t.id}/them`, '', 'talk'), tip: r.tip, me: me(r.me), alt: r.alt.map(me) }));
-    // asks、model：老的「连说三句」还在用，V19 拆完页面就删
-    return { id: t.id, title: t.title, lv: t.lv, turns, swaps: (t.swaps ?? []).map((s) => ({ at: s.at, from: s.from, to: s.to.map((x) => sayOf(x, t.id)) })), whole: t.whole.map(me), ...(t.back ? { back: me(t.back) } : {}), asks: turns.map((r) => r.tip), model: turns.map((r) => r.me) };
+    return { id: t.id, title: t.title, lv: t.lv, turns, swaps: (t.swaps ?? []).map((s) => ({ at: s.at, from: s.from, to: s.to.map((x) => sayOf(x, t.id)) })), whole: t.whole.map(me), ...(t.back ? { back: me(t.back) } : {}) };
   });
   const head = { sets, lessons: (all ? lessons : written).map((l) => ({ id: l.id, g: Number(l.id[0]), title: l.title, point: l.point, words: l.words, ...withClip(l.id) })), topics: (all ? topics : talk).map((t) => ({ id: t.id, title: t.title })) };
   return { course: { head, words }, bodies, topics: talk, bad, need: [...need.values()] };
@@ -121,12 +120,14 @@ export function clipFor(l, units, says = []) {
 }
 
 if (process.argv[1] && import.meta.filename === fs.realpathSync(process.argv[1])) {
-  const arg = process.argv.slice(2), only = arg.includes('--topics'), out = arg.includes('--out') ? path.resolve(arg[arg.indexOf('--out') + 1]) : C, r = build(only ? justTopics(load()) : load(), arg.includes('--all'));
-  if (arg.includes('--need')) console.log(JSON.stringify(r.need, null, 1));
+  const arg = process.argv.slice(2), need = arg.includes('--need'), out = arg.includes('--out') ? path.resolve(arg[arg.indexOf('--out') + 1]) : C;
+  // 写文件只看话题；词、小节只有列录音单子时才看
+  const r = build(need && !arg.includes('--topics') ? load() : justTopics(load()));
+  if (need) console.log(JSON.stringify(r.need, null, 1));
   else {
     fs.mkdirSync(out, { recursive: true });
-    for (const [n, x] of [...(only ? [] : [['course', r.course], ...r.bodies.map((b, i) => [`lessons-${i + 1}`, b])]), ['topics', r.topics]]) fs.writeFileSync(path.join(out, n + '.json'), JSON.stringify(x));
-    console.log(`${only ? '' : `课程　词 ${Object.keys(r.course.words).length}　小节 ${r.bodies.flat().length}　`}话题 ${r.topics.length}　还要配录音的 ${r.need.length} 句`);
+    fs.writeFileSync(path.join(out, 'topics.json'), JSON.stringify(r.topics));
+    console.log(`话题 ${r.topics.length}　还要配录音的 ${r.need.length} 句`);
   }
   if (r.bad.length) { console.error('稿有错：', r.bad.length, r.bad.slice(0, 20)); process.exitCode = 1; }
 }
