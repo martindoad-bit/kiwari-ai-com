@@ -2,7 +2,7 @@
  * 首页，从上到下：练了多久（点了去「我的」）；一张大卡，只答「现在点哪里」；单词、句子、口语，写着今天还有几个；底下是方图，按生活分六组，寺子屋单独一条。不问问题，不替他挑别的。
  * 大卡接着他上次听的，那一件听完、练完了就是下一件（HomeCard.ts 的 cardOf）。头一天、一件都没听过、没定过难度的，是「先听几句」（startOf），底下一行照样能直接去听。
  * 这一页要的数全从手机里的记录算，不等词库、句库、网：一打开就是全的，没有「加载中」。
- * 开关（flags.ts）：time 上面那条，start「先听几句」，words、lines、basics 三个入口。关了哪个，别的照常。
+ * 开关（flags.ts）：time 上面那条，start「先听几句」，words、lines 两个入口。关了哪个，别的照常；口语一直在。
  */
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { ChevronRight } from 'lucide-react';
@@ -39,7 +39,7 @@ export default function Home() {
   const ways = [
     ...(FLAGS.words ? [<Way key="words" to="/words" icon="wen-read" name={common.names.vocab} line={vocab.entry(left.words.fresh, left.words.due)} off={!canWords} />] : []),
     ...(FLAGS.lines ? [<Way key="lines" to="/lines" icon="wen-listen" name={common.names.sentences} line={sentences.entry(left.lines.fresh, left.lines.due)} off={!canLines} />] : []),
-    ...(FLAGS.basics ? [<Way key="speak" to="/speak" icon="huahua-speak" name={common.names.speak} line={sayOf(p, FLAGS.time)} me off={!online && !card} />] : []),
+    <Way key="speak" to="/speak" icon="huahua-speak" name={common.names.speak} line={sayOf(p, FLAGS.time)} me off={!online && !card} />,
   ];
   const spot = (no: number) => <Spot key={no} no={no} off={!!lit && !lit.includes(no)} bloom={blooms[no]} />;
   return (
@@ -48,7 +48,7 @@ export default function Home() {
       {lit ? <p className="hm-off" role="status">{lit.length || card ? home.lit : home.off}</p> : null}
       {FLAGS.time ? <Strip p={p} day={day} /> : null}
       <Top card={card} start={start} online={online} day={day} />
-      {ways.length ? <div className="hm-ways">{ways}</div> : null}
+      <div className="hm-ways">{ways}</div>
       <InstallHint />
       <div className="hm-groups">{GROUPS.map(({ id, places }) => (
         <section key={id} aria-labelledby={`hm-${id}`}><h2 id={`hm-${id}`}>{home.groups[id]}</h2><ul>{places.map((no) => <li key={no}>{spot(no)}</li>)}</ul></section>
@@ -99,7 +99,7 @@ const GO = { start: common.names.start, resume: common.names.resume, drill: comm
 /** 「便利店 · 结账」；一个地方随机播放的，「便利店 · 随机播放」 */
 const titleOf = (k: string) => (UNITS[k] ? nameOf(k) : mixOf(Number(k.slice(1))));
 
-/** 大卡，整块都能点，绿的键一屏就这一个。底下有时多一行（rowOf）：头一天是直接去听的那件；还没定难度的是「先听几句」；有能试新句子的，是它。正在放的时候也在，不然页面会跳 */
+/** 大卡，整块都能点，绿的键一屏就这一个。底下有时多一行（rowOf）：头一天是直接去听的那件；还没定难度的，去找合适的难度；有能试新句子的，是它。正在放的时候也在，不然页面会跳 */
 function Top({ card, start, online, day }: { card: Card | null; start: ReturnType<typeof startOf>; online: boolean; day: number }) {
   const learn = useLearn(), have = useSavedClips(), first = start === 'top', clip = card && !card.here ? card.clip : undefined;
   // 哪件事能试 5 句了。没网的时候，放不出来的不提。cards 给空的：homeHint 里老复习那一半不要，今天要复习几个写在三个入口里
@@ -114,7 +114,7 @@ function Top({ card, start, online, day }: { card: Card | null; start: ReturnTyp
     <div className="box hm-card">
       {main ? <Settle on={first ? 'start' : `${card?.k}/${card?.way}`}><button type="button" className={`hm-go${first ? ' first' : ''}`} onClick={main} data-main>{first ? <First /> : card ? <Talk card={card} /> : null}</button></Settle> : null}
       {row === 'listen' ? card && <Row icon={thing(card.k).icon} onClick={() => listen(card)}>{home.talk.line(GO[card.way], titleOf(card.k))}</Row>
-        : row === 'start' ? <Row icon="huahua-listen" to="/start">{grade.start.title}</Row>
+        : row === 'start' ? <Row icon="huahua-listen" to="/start">{grade.start.row}</Row>
         : row && fresh ? <Row icon={thing(fresh).icon} to={`/try/${fresh}`}>{home.tryNew(thing(fresh).name)}</Row> : null}
     </div>
   );

@@ -60,9 +60,9 @@ describe('方图', () => {
     expect(GROUPS.map((g) => g.id).sort()).toEqual(Object.keys(home.groups).sort());
     const all = [...GROUPS.flatMap((g) => g.places), TEMPLE]; expect(all).toHaveLength(19); expect([...all].sort((a, b) => a - b)).toEqual(SCENES.map((x) => x.no).sort((a, b) => a - b));
   });
-  it('页面上也是：每处一个链接，去对的地方，读屏念得出名字。寺子屋在最下面；没有去课程的', () => {
+  it('页面上也是：每处一个链接，去对的地方，读屏念得出名字。寺子屋在最下面', () => {
     const x = html(); for (const { no } of SCENES) { expect(x.split(`href="#${pathOf(no)}"`).length - 1, spotName(no)).toBe(1); expect(x).toContain(`aria-label="${spotName(no)}"`); }
-    expect(x.match(/<h2/g)).toHaveLength(6); expect(x.lastIndexOf('<h2')).toBeLessThan(x.indexOf(`href="#${pathOf(TEMPLE)}"`)); expect(x).not.toContain('#/basics');
+    expect(x.match(/<h2/g)).toHaveLength(6); expect(x.lastIndexOf('<h2')).toBeLessThan(x.indexOf(`href="#${pathOf(TEMPLE)}"`));
   });
 });
 
@@ -163,7 +163,7 @@ describe('先听几句，看看从哪开始', () => {
   });
   it('跳过了、定了：大卡就是那一件，没有「先听几句」了', () => { set.learn = graded(2, FRESH); expect(big()).toBe(false); expect(row()).toBe(false); expect(card()).toContain(`>${names.start}</span>`); });
   it('没定、可是听过的：大卡接着他听的，它在底下一行。昨天背过单词、还没听过的也一样', () => {
-    set.learn = HALF; expect([big(), row()]).toEqual([false, true]); expect(card()).toContain(`>${names.resume}</span>`);
+    set.learn = HALF; expect([big(), row()]).toEqual([false, true]); expect(card()).toContain(grade.start.row); expect(card()).toContain(`>${names.resume}</span>`);
     set.learn = FRESH; set.time = spent({ 1: { quiz: 300 } }); expect([big(), row()]).toEqual([false, true]); expect(card()).toContain(`>${names.start}</span>`);
     // 今天头一回来，刚背了几个单词：还是头一天
     set.time = spent({ 0: { quiz: 300 } }); expect([big(), row()]).toEqual([true, false]);
@@ -222,8 +222,8 @@ describe('单词、句子、口语', () => {
   });
   it('没网：口语看有没有放得出来的', () => { const off = () => /<a [^>]*class="([^"]*)"[^>]*href="#\/speak"/.exec(html())![1].includes('off'); set.online = false; expect(off()).toBe(true); set.learn = HALF; expect(off()).toBe(false); });
   it('开关一个一个关、全关：关了的不出，别的都在，大卡一直在', () => {
-    const to = { words: '#/words', lines: '#/lines', basics: '#/speak', time: '#/me', start: '#/start' }; set.learn = HALF; set.time = spent({ 0: { hear: 600 } });
+    const to = { words: '#/words', lines: '#/lines', time: '#/me', start: '#/start' }; set.learn = HALF; set.time = spent({ 0: { hear: 600 } });
     for (const k of Object.keys(to) as (keyof typeof to)[]) { set.flags = { [k]: false }; const x = html(); for (const [q, href] of Object.entries(to)) expect(x.includes(`href="${href}"`), `关 ${k}，看 ${q}`).toBe(q !== k); expect(x.match(/data-main/g)).toHaveLength(1); expect(x.match(/<h2/g)).toHaveLength(6); }
-    set.flags = { words: false, lines: false, basics: false, time: false, start: false }; const x = html(); expect(x).not.toContain('hm-ways'); expect(x.match(/data-main/g)).toHaveLength(1); for (const href of Object.values(to)) expect(x).not.toContain(`href="${href}"`);
+    set.flags = { words: false, lines: false, time: false, start: false }; const x = html(); expect(x).toContain('href="#/speak"'); expect(x.match(/hm-way[ "]/g)).toHaveLength(1); expect(x.match(/data-main/g)).toHaveLength(1); for (const href of Object.values(to)) expect(x).not.toContain(`href="${href}"`);
   });
 });
