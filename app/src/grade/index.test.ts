@@ -32,6 +32,9 @@ it('广播、机器的那五句：都是只听的事里的原话，来自五件�
   const xs = STEPS.map((s) => EG_AIR[s]), kind = (at: string) => (catalog.units as unknown as Record<string, { type: string }>)[at.split('-')[0]].type;
   expect(xs.map((x) => kind(x.at))).toEqual(Array(5).fill('只听')); expect(new Set(xs.map((x) => x.at.split('-')[0])).size).toBe(5);
   for (const s of STEPS) { expect(EG_AIR[s].recording).toMatch(/^items\/.+\.mp3$/); expect(EG_AIR[s].zh).toBeTruthy(); expect(EG_AIR[s].ja).not.toBe(EG[s].ja); }
+  // 摆在 grade.alone 那行说明底下，要对得上：1 只说一件事，2 带号码，3 两三件事，4 说了原因，5 几件事带数字
+  const parts = (s: Step) => EG_AIR[s].ja.split('。').filter(Boolean).length;
+  expect([parts(1), parts(2)]).toEqual([1, 1]); expect(EG_AIR[2].ja).toMatch(/\d番/); expect(parts(3)).toBeGreaterThanOrEqual(2); expect(EG_AIR[4].ja).toContain('ため'); expect(parts(5)).toBeGreaterThanOrEqual(2); expect(EG_AIR[5].ja).toMatch(/\d/);
 });
 
 /* ---------- 找起点 ---------- */
