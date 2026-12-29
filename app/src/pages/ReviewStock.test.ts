@@ -32,18 +32,18 @@ it('两样匀着混：各自的先后不动，多的那样多出几个，前二�
   expect(m.slice(0, 20).filter((x) => x[0] === 's')).toHaveLength(4); expect(mixed(a, [])).toEqual(a); expect(mixed([], b)).toEqual(b);
 });
 it('一组二十个，三样都有；写的是几个，做的就是几个；再来一组，做到没有为止', async () => {
-  let l = heard(3), m = box(41, 6); const n = countOf(await stock(l, m), l, m, D); expect(n).toEqual({ words: 41, lines: 9 }); expect(countOf(null, l, m, D)).toEqual(n);
+  let l = heard(3), m = box(41, 6); const n = countOf(await stock(l, m), l, m, D); expect(n).toEqual({ words: 41, lines: 9, own: 3 }); expect(countOf(null, l, m, D)).toEqual(n);
   const seen: string[] = []; let left = 50;
   for (let i = 0; i < 9 && left; i++) {
     const s = await stock(l, m), r = roundOf(s, deal(l, m)); expect(r.qs.length).toBe(Math.min(GROUP, left)); expect(r.left).toBe(left - r.qs.length); if (!i) expect(new Set(r.qs.map((q) => q.id[0]))).toEqual(new Set(['w', 's', 'l'])); left = r.left;
     // 一半答错：错的明天再来，今天不再算
     r.qs.forEach((q, k) => { const g: Grade = k % 2 ? 1 : 3; seen.push(q.id); m = { ...m, items: { ...m.items, [q.id]: next(m.items[q.id], g, D, q.k) } }; l = reviewed(l, q, g, NOW); const x = againOf(s, q, { seed: 'y', can }); expect(x.id).toBe(q.id); expect(x.right.ja.length).toBeGreaterThan(0); });
   }
-  expect(left).toBe(0); expect(new Set(seen).size).toBe(50); expect(countOf(await stock(l, m), l, m, D)).toEqual({ words: 0, lines: 0 });
+  expect(left).toBe(0); expect(new Set(seen).size).toBe(50); expect(countOf(await stock(l, m), l, m, D)).toEqual({ words: 0, lines: 0, own: 0 });
 });
 it('做到一半关掉：剩下的还在，做过的不再来', async () => {
   const l = heard(0); let m = box(25, 0); const r = roundOf(await stock(l, m), deal(l, m)); for (const q of r.qs.slice(0, 7)) m = { ...m, items: { ...m.items, [q.id]: next(m.items[q.id], 3, D, q.k) } };
-  expect(countOf(await stock(l, m), l, m, D)).toEqual({ words: 18, lines: 0 }); const did = new Set(r.qs.slice(0, 7).map((q) => q.id)); expect(roundOf(await stock(l, m), deal(l, m)).qs.some((q) => did.has(q.id))).toBe(false);
+  expect(countOf(await stock(l, m), l, m, D)).toEqual({ words: 18, lines: 0, own: 0 }); const did = new Set(r.qs.slice(0, 7).map((q) => q.id)); expect(roundOf(await stock(l, m), deal(l, m)).qs.some((q) => did.has(q.id))).toBe(false);
 });
 it('只有句子的、只有单词的，都排得出；一个都没有的，是空的', async () => {
   const l = heard(3); expect(roundOf(await stock(l, box(0, 0)), deal(l, box(0, 0)))).toMatchObject({ left: 0, qs: [{}, {}, {}] }); expect(roundOf(await stock(emptyLearn(), box(3, 0)), deal(emptyLearn(), box(3, 0))).qs).toHaveLength(3);
@@ -51,7 +51,7 @@ it('只有句子的、只有单词的，都排得出；一个都没有的，是�
 });
 it('没网：读到哪样做哪样，没读到的算在「今天还剩」里，不当成没有', async () => {
   const l = heard(3), m = box(4, 5), s = await stock(l, m); expect(roundOf({ vocab, lines: null }, deal(l, m))).toMatchObject({ left: 8 }); expect(roundOf({ vocab: null, lines: s.lines }, deal(l, m))).toMatchObject({ left: 4 }); expect(roundOf({ vocab: null, lines: null }, deal(l, m))).toEqual({ qs: [], left: 12, later: 0, did: 0 });
-  const away: Stock = { vocab, lines: { ...base, own: { lines: {}, due: [], cant: [], away: s.lines!.own.due } } }; expect(countOf(away, l, m, D)).toEqual({ words: 4, lines: 8 }); expect(roundOf(away, deal(l, m)).left).toBe(3);
+  const away: Stock = { vocab, lines: { ...base, own: { lines: {}, due: [], cant: [], away: s.lines!.own.due } } }; expect(countOf(away, l, m, D)).toEqual({ words: 4, lines: 8, own: 3 }); expect(roundOf(away, deal(l, m)).left).toBe(3);
 });
 it('手机放不出声的，没有录音的词不考听音', async () => {
   const mute = Object.values(vocab.words).filter((w) => !w.recording).slice(0, 12), m: MemBox = { ...box(0, 0), items: Object.fromEntries(mute.map((w) => [`w:${w.id}`, mem({ tries: [] })])) }, l = emptyLearn(); if (!mute.length) return;
@@ -78,7 +78,7 @@ it.runIf(has)('单子上摆的，跟会考的是同一批：摆着的都来考�
 it.runIf(has)('考说的：头一回看中文选日文；不方便出声、又凑不出错的几句，算在「还剩」里，只剩它们的时候照样交给答题，由它说清', async () => {
   const JA = 'どう違いますか？', u = ['1.6-13', 2] as const; expect(J<Unit>('1.6').clips.find((c) => c.id === u[0])!.lines[u[1]].ja).toBe(JA);
   const only = answer(emptyLearn(), turnKey(...u), { ok: false, kind: 'say', ja: JA, how: 'pick', pace: 'normal' }, NOW - DAY), m = box(0, 0), quiet = (l: Learn, s: Stock) => roundOf(s, { ...deal(l, m), quiet: true, can: () => false });
-  const s = await stock(only, m); expect(countOf(s, only, m, D)).toEqual({ words: 0, lines: 1 }); expect(roundOf(s, deal(only, m)).qs).toMatchObject([{ form: 'say' }]); expect(quiet(only, s)).toMatchObject({ qs: [{ form: 'say' }], left: 0 });
+  const s = await stock(only, m); expect(countOf(s, only, m, D)).toEqual({ words: 0, lines: 1, own: 1 }); expect(roundOf(s, deal(only, m)).qs).toMatchObject([{ form: 'say' }]); expect(quiet(only, s)).toMatchObject({ qs: [{ form: 'say' }], left: 0 });
   const two = unsaid(only, '1.1', 1, NOW - DAY), t = await stock(two, m); expect(roundOf(t, deal(two, m)).qs.map((q) => q.k).sort()).toEqual(['pick', 'say']); expect(quiet(two, t)).toMatchObject({ qs: [{ form: 'pick' }], left: 1 });
 });
 it('200 句里在学的，按是哪句话找得到；没学的不算', () => {

@@ -32,10 +32,11 @@ export const askedOf = (id: string, lines: Lines | null, mem: MemBox): Side | un
 /** 轮到的里头，内容里真有的。没读到的那一样是空的 */
 const inside = ({ vocab, lines }: Stock, t: Todays, mem: MemBox, day: number) => ({ words: vocab ? t.words.filter((id) => Object.hasOwn(vocab.words, idOf(id))) : [], lines: lines ? t.lines.filter((id) => Object.hasOwn(lines.lines, id)) : [], own: lines ? ownOf(lines, mem, day, t.own) : [] });
 
-export interface Count { words: number; lines: number }
+export interface Count { words: number; lines: number; /** lines 里头，他自己收来的几句 */ own: number }
 /** 今天几个单词、几句话。没网取不到的句子也算：今天真该复习它。内容还没读到的那一样照记录数 */
 export function countOf(s: Stock | null, t: Todays, mem: MemBox, day: number): Count {
-  const got = s && inside(s, t, mem, day); return { words: got && s.vocab ? got.words.length : t.words.length, lines: got && s.lines ? got.lines.length + Math.min(t.own, got.own.length + s.lines.own.away.length) : t.lines.length + t.own };
+  const got = s && inside(s, t, mem, day), own = got && s.lines ? Math.min(t.own, got.own.length + s.lines.own.away.length) : t.own;
+  return { words: got && s.vocab ? got.words.length : t.words.length, lines: (got && s.lines ? got.lines.length : t.lines.length) + own, own };
 }
 
 /** 几样匀着混：各自的先后不动（最可能忘了的在前），哪样多，哪样就多出几个 */

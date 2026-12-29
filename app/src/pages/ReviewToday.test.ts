@@ -27,3 +27,7 @@ it('真的记录算出来的：停很久的写一百个和后面几个；今天�
   expect(top(emptyLearn(), box({ ...many(100, { last: D, due: D + 4, tries: [{ day: D, g: 3, k: 'ear' }] }), ...Object.fromEntries(Array.from({ length: 30 }, (_, i) => [`w:后${i}`, mem()])) }))).toEqual({ state: 'done', title: review.today.done, small: [words.next(1), words.later(30)] });
   expect(top(emptyLearn(), box()).state).toBe('empty'); expect(top(lost(emptyLearn(), '1.1-01', 0, NOW), box())).toEqual({ state: 'none', title: words.none, small: [words.next(1)] });
 });
+/** 【文案】合进来以后才跑 */
+it.runIf('today' in words.own)('今天的里头有他自己收来的：紧挨着大字说清几个；没有的不写', () => {
+  const { today } = words.own as unknown as { today(n: number, all: number): string }; expect(topOf({ ...base, words: 10, lines: 10, mins: 4 }, 5).small).toEqual([today(5, 20), words.about(4)]); expect(topOf({ ...base, lines: 5, mins: 1 }).small).toEqual([words.about(1)]);
+});

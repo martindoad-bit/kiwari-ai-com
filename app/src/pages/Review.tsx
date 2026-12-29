@@ -61,7 +61,7 @@ function useStock(learn: Learn, mem: MemBox, day: number) {
 
 export default function Review() {
   const path = usePath(), query = new URLSearchParams(path.split('?')[1] ?? ''), learn = useLearn(), mem = useMem(), day = useDay(), stock = useStock(learn, mem, day), { count } = stock, p = useProgress(count), sound = useSound();
-  const top = topOf(p.due);
+  const top = topOf(p.due, count.own);
   const items = useMemo(() => ownIn(learn, mem, Date.now(), stock.twins), [learn, mem, day, stock.twins]), of = (t: Tab) => items.filter((x) => x.tab === t), lines = of('line'), kept = { word: of('word'), talk: of('talk') }; // eslint-disable-line react-hooks/exhaustive-deps
   const [open, setOpen] = useState<Pick<Own, 'key' | 'line'> & { mem?: string | null } | null>(null), [add, setAdd] = useState<string | null>(() => query.get('add'));
   useKeepScroll();
@@ -142,7 +142,7 @@ function Heaps({ items, tab, when, side, cant, onOpen, ...rest }: List & { items
 
 /** 一段对话的小图：长对话有它自己的，跟播放页一样 */
 const iconOf = (clip: string): string => spotOf(clip, homeOf(clip));
-/** 小签：怎么来的。没过的在前，后来过了的换一句；「不再复习」的不写；手动添加的有自己的一堆，不用写 */
+/** 小签：现在怎么样了（ReviewList.ts 的 ownIn）。还没考过的收藏写「收藏」；「不再复习」的不写；手动添加的有自己的一堆，不用写 */
 function tagOf(x: Own, own: boolean) {
   if (x.off || x.tab !== 'line') return null; const k = x.missed === 'word' ? undefined : x.missed;
   return k ? <em className={cx('ca-lost', x.mended && 'ok')}>{(x.mended ? words.mended : words.tags)[k]}</em> : x.kept && !own ? <em className="ca-lost bare">{common.names.keep}</em> : null;
