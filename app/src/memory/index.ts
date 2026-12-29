@@ -10,9 +10,14 @@
  *   头一回学的那天，几样里最差的一回算数（裁决 138）：学新词一个词当场问三样，头一样对了、后面错了，照错的排。比已经算数的差才重算，从没学过算起；不比它差的，什么都不动。只比分，不看是哪种问法：同一种问法错了再来，【答题】本来就不报。
  * tries 怎么记：差的那回接在后面，前面那回不改不删，都是真答过的。所以那天可以有两三条，算数的是里头最差的，不一定是最后一条：两台设备合起来，先后会乱。
  * 点「蒙的」不另走一条路：【答题】等他离开那一题才报，一题只报一回，点了就报 2，不报 3。报来的 2 跟别的分一样比：今天前面是 3 的，照 2 重算；已经是 1 的，不往回加。
+ *
+ * 词库换了词：拿掉的，【词库】写进 vocab/data.ts 的 GONE。学过它的，记录留着不删（删了，别的设备一同步又回来），数的时候当没有：due、count 不给，搬家也不搬。
+ *   不反过来「只认词库里有的」：词库要另外取，九百 KB，没取到、没网的时候，会把学过的全数成 0。
+ *   自己翻 mem.items 数的，先问 gone。哪天又把它放回词库，从 GONE 里拿出来，学到哪的都还在。
  */
 import { FSRS6_DEFAULT_WEIGHTS, FSRS6_MODEL_BOUNDS as LIMIT, FSRS6Algorithm } from 'ts-fsrs/models/fsrs-6';
 import type { Grade, Mem, MemBox, Try } from '../store';
+import { GONE } from '../vocab/data';
 
 export { daysOf, mark } from './mark';
 
@@ -68,17 +73,19 @@ export function stateOf(m: Mem | undefined): 'new' | 'learning' | 'mastered' {
   const t = m.tries.at(-1); return t && t.day === m.last && t.g > 1 && Math.round(m.s) >= MASTER ? 'mastered' : 'learning';
 }
 
+/** 词库里拿掉了的单词：考不了，也不算学过几个。id 带着 w:；句子、他自己收来的都不是 */
+export const gone = (id: string): boolean => id.startsWith('w:') && GONE.has(id.slice(2));
 /** 忘得差不多了没有：过了几天，跟稳定度比。越大，记得住的把握越小 */
 export const faded = (m: Mem, day: number) => (day - m.last) / (m.s || 1);
-/** 到日子的，最该复习的（最可能忘了的）在前。prefix 是 'w:'、's:' 这样的，'' 是全部。今天答过的、不再复习的不在里面 */
+/** 到日子的，最该复习的（最可能忘了的）在前。prefix 是 'w:'、's:' 这样的，'' 是全部。今天答过的、不再复习的、词库里拿掉了的不在里面 */
 export function due(box: MemBox, prefix: string, day: number): string[] {
-  return Object.entries(box.items).flatMap(([id, x]) => { if (x.off || !id.startsWith(prefix)) return []; const m = sane(x, day); return m.due <= day && !done(m, day) ? [{ id, due: m.due, faded: faded(m, day) }] : []; })
+  return Object.entries(box.items).flatMap(([id, x]) => { if (x.off || !id.startsWith(prefix) || gone(id)) return []; const m = sane(x, day); return m.due <= day && !done(m, day) ? [{ id, due: m.due, faded: faded(m, day) }] : []; })
     .sort((a, b) => b.faded - a.faded || a.due - b.due || (a.id < b.id ? -1 : 1)).map((x) => x.id);
 }
-/** 在学几个、掌握几个。点了「不再复习」的：掌握了的照算，没掌握的不算在学 */
+/** 在学几个、掌握几个。点了「不再复习」的：掌握了的照算，没掌握的不算在学。词库里拿掉了的都不算 */
 export function count(box: MemBox, prefix: string): { learning: number; mastered: number } {
   const n = { learning: 0, mastered: 0 };
-  for (const [id, m] of Object.entries(box.items)) { if (!id.startsWith(prefix)) continue; if (stateOf(m) === 'mastered') n.mastered++; else if (!m.off) n.learning++; }
+  for (const [id, m] of Object.entries(box.items)) { if (!id.startsWith(prefix) || gone(id)) continue; if (stateOf(m) === 'mastered') n.mastered++; else if (!m.off) n.learning++; }
   return n;
 }
 /** 老记录里答过的几次，照日子重放一遍：对了算「会」，错了算「不会」，同一天的认前面那个。一次都没有是 undefined */

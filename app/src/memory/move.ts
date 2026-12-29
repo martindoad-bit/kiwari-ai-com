@@ -3,10 +3,11 @@
  * 从 kiwari.base（store/base.ts）到 kiwari.mem 的 `w:` 那些。kiwari.base 只读，不改不删。
  * 怎么认得搬过了：不另外记，看那个词在新的里头记到了哪天，只补那天以后的。所以叫几次都一样，两个标签页一起开也一样；
  * 退回 V18 又学了几天再回来、还原了 V18 的备份、从另一台设备同步过来，缺的也补得上。要是只记一个「搬过了」，这几样就丢了。
+ * 词库里拿掉了的不搬：考不了，搬过来只会把数撑大。它在 kiwari.base 里还是原样，哪天又放回词库，照样搬得过来。
  */
 import { dayNo } from '../engine/day';
 import { getBase, updateMem, type Base, type Mem, type MemBox, type WordMark } from '../store';
-import { faded, replay, SINCE } from './index';
+import { faded, gone, replay, SINCE } from './index';
 
 /** 说过「认识」的，隔几天考 */
 const KNOWN = 21;
@@ -51,14 +52,14 @@ function lay(xs: One[], load: Map<number, number>, most: number, today: number):
 /** 别堆在一天：停了很久、一百个都到了日子的，摊到往后十来天；一口气点了两百个「认识」的，也不会 21 天后一起来 */
 function spread(got: [string, Mem][], box: MemBox, today: number): [string, Mem][] {
   const mine = new Set(got.map(([id]) => id)), load = new Map<number, number>(), at = (m: Mem) => Math.max(m.due, today);
-  for (const [id, m] of Object.entries(box.items)) if (!m.off && !mine.has(id)) load.set(at(m), (load.get(at(m)) ?? 0) + 1);
+  for (const [id, m] of Object.entries(box.items)) if (!m.off && !mine.has(id) && !gone(id)) load.set(at(m), (load.get(at(m)) ?? 0) + 1);
   const xs = got.filter(([, m]) => !m.off).map(([id, m]): One => ({ id, m, at: at(m) })).sort((a, b) => a.at - b.at);
   let laid: [string, Mem][] | null = null; for (let most = DAILY; !(laid = lay(xs, load, most, today)); most = Math.ceil(most * 1.2)); return [...got.filter(([, m]) => m.off), ...laid];
 }
 /** 搬。纯函数；没有要搬的，给回原来那份。手机没对好时间的这回先不搬，下次打开再说 */
 export function moveWords(base: Base, box: MemBox, today: number): MemBox {
   if (today < SINCE) return box;
-  const got = Object.entries(base.words).flatMap(([id, w]): [string, Mem][] => { const key = `w:${id}`, had = box.items[key], m = carry(w, had, today); return m && m !== had ? [[key, m]] : []; });
+  const got = Object.entries(base.words).flatMap(([id, w]): [string, Mem][] => { const key = `w:${id}`; if (gone(key)) return []; const had = box.items[key], m = carry(w, had, today); return m && m !== had ? [[key, m]] : []; });
   return got.length ? { ...box, items: { ...box.items, ...Object.fromEntries(spread(got, box, today)) } } : box;
 }
 /** 外壳启动的时候叫一次。还原了备份、同步过来以后也可以再叫：没有要搬的，什么都不写 */

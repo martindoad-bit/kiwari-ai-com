@@ -1,8 +1,10 @@
 /** V18 学过的词搬过来：不丢、不从头来、不堆在一天、不搬两遍。老记录的各种样子 */
+import { readFileSync } from 'node:fs';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Base, Lane, Mem, MemBox, WordMark } from '../store';
 import { fixBase } from '../store/base';
 import { fixMem } from '../store/mem';
+import { GONE } from '../vocab/data';
 import { count, due, next, seed, stateOf } from './index';
 import { moveWords } from './move';
 
@@ -81,6 +83,22 @@ describe('别堆在一天', () => {
   it('昨天才错的不让很久没见的挤到后头；已经排在那天的也算进去', () => {
     const b = move({ ...many(100, () => ({ ear: lane(3, D - 5, [D - 60, true], [D - 57, true], [D - 50, true]) })), 错: { ear: lane(0, D, [D - 1, false]) } }); expect(b.items['w:错'].due).toBe(D);
     const busy: MemBox = { ...none, items: Object.fromEntries(Array.from({ length: 10 }, (_, i) => [`s:1-${i}`, { ...one({ ear: lane(1, D, [D - 9, true]) })!, due: D }])) }; expect(Object.entries(move({ 会社: { ear: lane(1, D, [D - 9, true]) } }, busy).items).find(([id]) => id === 'w:会社')![1].due).toBe(D + 1);
+  });
+});
+
+describe('词库里拿掉了的不搬', () => {
+  const cut = [...GONE], right = { ear: lane(1, D, [D - 9, true]) };
+  it('学过的、说过「认识」的、点过「不再复习」的，都不搬；只剩这些，什么都不写', () => {
+    const w: Record<string, WordMark> = { [cut[0]]: right, [cut[1]]: { sift: { yes: true, day: D - 3 } }, [cut[2]]: { off: true } }; expect(move(w)).toBe(none); expect(Object.keys(move({ ...w, 会社: right }).items)).toEqual(['w:会社']);
+  });
+  it('以前搬过来了、别的设备同步来的：那一条不动，也不占别的词的日子', () => {
+    const key = `w:${cut[0]}`, busy: MemBox = { ...none, items: Object.fromEntries(cut.slice(0, 10).map((x) => [`w:${x}`, { ...one(right)!, due: D }])) }, b = move({ 会社: right, [cut[0]]: { ear: lane(2, D + 3, [D - 9, true], [D - 1, false]) } }, busy);
+    expect(b.items[key]).toBe(busy.items[key]); expect(b.items['w:会社'].due).toBeLessThanOrEqual(D); expect(due(b, '', D)).toEqual(['w:会社']);
+  });
+  it('V18 的 1500 个全学过的人：搬过来的个个词库里都有，再学满新的，正好是词库那么多', () => {
+    const old = Object.keys((JSON.parse(readFileSync('tools/course/words.json', 'utf8')) as { words: object }).words), now = Object.keys((JSON.parse(readFileSync('../content/vocab.json', 'utf8')) as { words: object }).words), b = move(Object.fromEntries(old.map((id) => [id, right])));
+    expect(old).toHaveLength(1500); expect(Object.keys(b.items).filter((id) => !now.includes(id.slice(2)))).toEqual([]); expect(Object.keys(b.items)).toHaveLength(1500 - GONE.size);
+    const full: MemBox = { ...b, items: { ...Object.fromEntries(now.map((id) => [`w:${id}`, next(undefined, 3, D, '')])), ...b.items } }; expect(count(full, 'w:').learning + count(full, 'w:').mastered).toBe(now.length);
   });
 });
 

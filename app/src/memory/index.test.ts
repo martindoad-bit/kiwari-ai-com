@@ -3,7 +3,8 @@ import { createEmptyCard, fsrs, type Card } from 'ts-fsrs';
 import { describe, expect, it } from 'vitest';
 import { fixMem, joinMem, type Grade, type Mem, type MemBox } from '../store';
 import { DAY } from '../engine/day';
-import { count, due, gap, next, seed, stateOf } from './index';
+import { GONE } from '../vocab/data';
+import { count, due, gap, gone, next, seed, stateOf } from './index';
 
 const D = 20816;
 const lib = fsrs({ request_retention: 0.9, enable_fuzz: false, enable_short_term: false, maximum_interval: 365 });
@@ -110,6 +111,19 @@ describe('今天要复习的', () => {
   });
   it('数个数：不再复习的，掌握了的照算，没掌握的不算在学', () => {
     const big = mem({ s: 60 }); expect(count(box({ 'w:a': big, 'w:b': { ...big, off: true }, 'w:c': mem({}), 'w:d': mem({ off: true }), 's:1-01': big }), 'w:')).toEqual({ learning: 1, mastered: 2 });
+  });
+});
+
+describe('词库里拿掉了的词', () => {
+  const cut = [...GONE], big = mem({ s: 60 });
+  it('学过的记录还在，可是不来、不算：今天复习八个里有三个拿掉了，就是五个，做完是 0', () => {
+    const left = Array.from({ length: 5 }, (_, i) => `w:词${i}`), items = Object.fromEntries([...left, ...cut.slice(0, 3).map((x) => `w:${x}`)].map((id) => [id, mem({})])); let b = box(items); const was = structuredClone(b);
+    expect(due(b, 'w:', D).sort()).toEqual(left); expect(due(b, '', D)).toHaveLength(5); expect(count(b, 'w:')).toEqual({ learning: 5, mastered: 0 }); expect(b).toEqual(was);
+    for (const id of due(b, 'w:', D)) b = box({ ...b.items, [id]: next(b.items[id], 3, D, 'ear') }); expect(due(b, 'w:', D)).toEqual([]); expect(due(b, 'w:', D + 400)).toHaveLength(5); expect(Object.keys(b.items)).toHaveLength(8);
+  });
+  it('掌握了的、点过「不再复习」的，拿掉了也不算', () => { expect(count(box({ [`w:${cut[0]}`]: big, [`w:${cut[1]}`]: { ...big, off: true }, 'w:会社': big }), 'w:')).toEqual({ learning: 0, mastered: 1 }); });
+  it('只看单词：句子、他自己收来的，写法碰巧一样也不算拿掉；名字里带着它的别的词也不算', () => {
+    const w = cut[0]; expect([`w:${w}`, `s:${w}`, `l:${w}`, `n:${w}`, w, `w:${w}（别的）`, 'w:'].map(gone)).toEqual([true, false, false, false, false, false, false]); expect(due(box({ [`n:${w}`]: mem({}) }), '', D)).toEqual([`n:${w}`]);
   });
 });
 
