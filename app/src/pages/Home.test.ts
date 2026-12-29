@@ -19,7 +19,7 @@ import { mixOf, nameOf, pathOf } from '../world';
 import { thing } from '../world/things';
 import { spotName } from '../world/Town';
 import Home from './Home';
-import { ALL, canPlay, cardOf, GROUPS, leftOf, lineOf, rowOf, sayOf, startOf, stepIs, stripOf, TEMPLE } from './HomeCard';
+import { ALL, canPlay, cardOf, GROUPS, leftOf, lineOf, rowOf, sayOf, speakOpens, startOf, stepIs, stripOf, TEMPLE } from './HomeCard';
 import { beginOf, farOf, tilesOf } from './place-kit';
 
 /** 测试里拨的：谁的记录、有没有网、在放什么、开关 */
@@ -222,7 +222,17 @@ describe('单词、句子、口语', () => {
     for (const t of [names.vocab, names.sentences, names.speak]) expect(ways()).toContain(`<b>${t}</b>`); expect(text(ways())).toContain(vocab.entry(10, 0)); expect(text(ways())).toContain(sentences.entry(5, 0));
     set.mem = box(Object.fromEntries(W.slice(0, 10).map((id) => [`w:${id}`, mem(D, D, D + 2)]))); expect(text(ways())).toContain(vocab.entry(0, 0));
   });
-  it('没网：口语看有没有放得出来的', () => { const off = () => /<a [^>]*class="([^"]*)"[^>]*href="#\/speak"/.exec(html())![1].includes('off'); set.online = false; expect(off()).toBe(true); set.learn = HALF; expect(off()).toBe(false); });
+  it('没网：口语灰不灰不看对话录音存没存；读到话题，或者凑得出一轮听后回答，就打得开', async () => {
+    // 一段都没听过、没存：读过内容之前先不灰
+    set.online = false; expect(ways()).not.toContain('off');
+    const asked: string[] = [], serve = (ok: (f: string) => boolean) => vi.stubGlobal('fetch', async (u: string) => { const f = u.replace('./content/', '').split('?')[0]; asked.push(f); if (!ok(f)) throw new TypeError('Failed to fetch'); return new Response(readFileSync(`../content/${f}`)); });
+    try {
+      // 失败的不记着，所以先试全读不到的
+      serve(() => false); await expect(speakOpens()).rejects.toThrow();
+      serve((f) => f !== 'topics.json'); await expect(speakOpens()).resolves.toBeTruthy();
+      asked.length = 0; serve((f) => f === 'topics.json'); await expect(speakOpens()).resolves.toBeTruthy(); expect(asked).toEqual(['topics.json']);
+    } finally { vi.unstubAllGlobals(); }
+  });
   it('开关一个一个关、全关：关了的不出，别的都在，大卡一直在', () => {
     const to = { words: '#/words', lines: '#/lines', time: '#/me', start: '#/start' }; set.learn = HALF; set.time = spent({ 0: { hear: 600 } });
     for (const k of Object.keys(to) as (keyof typeof to)[]) { set.flags = { [k]: false }; const x = html(); for (const [q, href] of Object.entries(to)) expect(x.includes(`href="${href}"`), `关 ${k}，看 ${q}`).toBe(q !== k); expect(x.match(/data-main/g)).toHaveLength(1); expect(x.match(/<h2/g)).toHaveLength(6); }

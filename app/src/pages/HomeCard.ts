@@ -1,13 +1,15 @@
-/** 首页的几条判断：大卡放哪件事，「先听几句」放哪，练了多久那一条，三个入口还有几个，方图怎么分组。纯函数，测试在 Home.test.ts */
+/** 首页的几条判断：大卡放哪件事，「先听几句」放哪，练了多久那一条，三个入口还有几个，方图怎么分组。除了最底下的 speakOpens，都是纯函数；测试在 Home.test.ts */
 import { UNITS } from '../content';
 import { home, progress as words } from '../copy';
+import { getTopics } from '../course';
 import { headOf } from '../engine';
 import { gradeOf } from '../grade';
 import type { DeckView } from '../play/deck';
 import { stepOf } from '../play/level';
 import { baseOf, firstOf, resumeAt, stayKey, stayOf, stepClips, type Last, type Way } from '../play/list';
 import type { Progress } from '../progress';
-import type { MemBox } from '../store';
+import { replyRound } from '../steps/reply';
+import { getLearn, type MemBox } from '../store';
 import type { Learn } from '../types';
 import { beginOf, heardIn, playable, tilesOf, type Begin } from './place-kit';
 
@@ -100,3 +102,8 @@ export function leftOf(p: Pick<Progress, 'words' | 'lines' | 'today' | 'due'>, s
 export function sayOf({ time }: Pick<Progress, 'time'>, on: boolean): string {
   const now = time.today.say, week = time.week.reduce((n, d) => n + d.say, 0); return !on || !(week > 0) ? home.speak : now > 0 ? words.line(now, 0, 0) : words.line(0, week, 0);
 }
+/**
+ * 没网时「口语」打不打得开，看里面有没有一样做得成（和文桑聊要网，不算）：聊一个话题要话题的内容（tools/sw.template.js 跟单词、句子一起留着）；
+ * 读不到，再照听后回答自己的办法凑一轮，凑得出也算。录音放不放得出来不看：那两页照样打得开。两样都读不到才失败
+ */
+export const speakOpens = (): Promise<unknown> => getTopics().catch(() => replyRound(getLearn(), ''));

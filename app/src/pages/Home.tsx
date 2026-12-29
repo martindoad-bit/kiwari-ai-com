@@ -27,7 +27,7 @@ import { mixOf, nameOf, pathOf, ScenePic } from '../world';
 import { useOnline, useSavedScenes } from '../world/saved';
 import { thing } from '../world/things';
 import { Flowers, Sign, spotName } from '../world/Town';
-import { canPlay, cardOf, GROUPS, leftOf, lineOf, rowOf, sayOf, startOf, stepIs, stripOf, TEMPLE, type Card } from './HomeCard';
+import { canPlay, cardOf, GROUPS, leftOf, lineOf, rowOf, sayOf, speakOpens, startOf, stepIs, stripOf, TEMPLE, type Card } from './HomeCard';
 import './Home.css';
 
 export default function Home() {
@@ -35,11 +35,11 @@ export default function Home() {
   // 放着的时候 v 一直在变：只看用得到的几样，不每次从头挑
   const { src, ids, at, playing, before, dial } = v, card = useMemo(() => cardOf(learn, { src, ids, at, playing, before, dial }, online ? null : have), [learn, src, ids, at, playing, before, dial, online, have]), left = leftOf(p, mem.set);
   const start = FLAGS.start ? startOf(learn, { online, heard: !!card && !card.first, before: p.time.total.all > p.time.today.all }) : null;
-  const canWords = useOpens(getVocab, online, FLAGS.words), canLines = useOpens(getLines, online, FLAGS.lines);
+  const canWords = useOpens(getVocab, online, FLAGS.words), canLines = useOpens(getLines, online, FLAGS.lines), canSpeak = useOpens(speakOpens, online, true);
   const ways = [
     ...(FLAGS.words ? [<Way key="words" to="/words" icon="wen-read" name={common.names.vocab} line={vocab.entry(left.words.fresh, left.words.due)} off={!canWords} />] : []),
     ...(FLAGS.lines ? [<Way key="lines" to="/lines" icon="wen-listen" name={common.names.sentences} line={sentences.entry(left.lines.fresh, left.lines.due)} off={!canLines} />] : []),
-    <Way key="speak" to="/speak" icon="huahua-speak" name={common.names.speak} line={sayOf(p, FLAGS.time)} me off={!online && !card} />,
+    <Way key="speak" to="/speak" icon="huahua-speak" name={common.names.speak} line={sayOf(p, FLAGS.time)} me off={!canSpeak} />,
   ];
   const spot = (no: number) => <Spot key={no} no={no} off={!!lit && !lit.includes(no)} bloom={blooms[no]} />;
   return (
