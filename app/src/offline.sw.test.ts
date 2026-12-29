@@ -1,7 +1,7 @@
 /**
  * tools/sw.template.js 真的跑一遍：仓库和网是假的，接请求的那段是模板里原样的字。
- * 守四件事：配图用同一个名字换了，老用户不用改版本号就看得到；录音那条路没变（存着的一直用，Range 照切）；
- * 课程的声音挤不掉别的；打开过课程的，没网、刚更新过，都打得开。
+ * 守五件事：配图用同一个名字换了，老用户不用改版本号就看得到；录音那条路没变（存着的一直用，Range 照切）；
+ * 单词、句子的声音挤不掉别的；单词、句子、话题没点开过，没网、网慢、刚更新过，也都打得开；云的请求一样都不碰、不存。
  */
 import fs from 'node:fs';
 import { afterEach, expect, it, vi } from 'vitest';
@@ -41,9 +41,7 @@ function boot() {
     return f ? new Response(f.body, { status: f.status ?? 200, headers: { 'Content-Type': f.type ?? (url.endsWith('.mp3') ? 'audio/mpeg' : 'image/webp') } }) : new Response('<html>', { status: 404, headers: { 'Content-Type': 'text/html' } });
   };
   const src = fs.readFileSync('tools/sw.template.js', 'utf8').replace('__VERSION__', 't').replace('__FILES__', '[]').replace('__LATER__', '[]').replace('__CONTENT__', '1');
-  /** 告诉页面的话 */
-  const told: unknown[] = [];
-  new Function('self', 'caches', 'fetch', 'location', 'registration', src)({ addEventListener: (t: string, f: (e: unknown) => void) => { on[t] = f; }, clients: { claim: async () => {}, get: async (id: string) => (id === 'page' ? { postMessage: (x: unknown) => told.push(x) } : undefined) } }, caches, fetch, { origin: new URL(ROOT).origin }, { scope: ROOT });
+  new Function('self', 'caches', 'fetch', 'location', 'registration', src)({ addEventListener: (t: string, f: (e: unknown) => void) => { on[t] = f; }, clients: { claim: async () => {}, } }, caches, fetch, { origin: new URL(ROOT).origin }, { scope: ROOT });
   /** 页面要一个文件。等背后的事也做完再回来；背后的事出了错，这里会跟着错 */
   const get = async (f: string, headers: Record<string, string> = {}) => {
     const waits: unknown[] = []; let res: Promise<Response> | undefined;
@@ -54,7 +52,7 @@ function boot() {
   };
   const slow = (i: () => void, o: () => void) => { hooks.in = i; hooks.out = o; return { off: () => { hooks.in = hooks.out = undefined; } }; };
   const activate = async () => { const waits: unknown[] = []; on.activate({ waitUntil: (p: unknown) => { waits.push(p); } }); await Promise.all(waits); };
-  return { get, activate, told, asked, state, box, slow, fire: (e: unknown) => on.fetch(e), has: (n: string) => boxes.has(n), put: (f: string, body: string, more: Partial<File> = {}) => net.set(at(f), { body, ...more }) };
+  return { get, activate, asked, state, box, slow, fire: (e: unknown) => on.fetch(e), has: (n: string) => boxes.has(n), put: (f: string, body: string, more: Partial<File> = {}) => net.set(at(f), { body, ...more }) };
 }
 
 it('配图用同一个名字换了：这一次还是存着的，下一次就是新的；退回旧图也一样；仓库里始终一份', async () => {
@@ -152,8 +150,8 @@ it('「存到手机」自己去取的（带 X-Save）：不插手，也不在背
   expect(touched).toBe(0); expect(sw.asked).toEqual([]);
 });
 
-/* ---------- 课程的声音多，别的不能因此没了 ---------- */
-it('单句的录音和整段的、配图各数各的：课程学得再多，挤掉的也只是最早的单句', async () => {
+/* ---------- 单词、句子的声音多，别的不能因此没了 ---------- */
+it('单句的录音和整段的、配图各数各的：单词学得再多，挤掉的也只是最早的单句', async () => {
   const sw = boot(), m = sw.box(MEDIA);
   for (let i = 0; i < 500; i++) m.fill(`audio/full/d-${i}.mp3`, 'x', 'audio/mpeg');
   for (let i = 0; i < 300; i++) m.fill(`art/p-${i}.webp`, 'x');
@@ -166,49 +164,90 @@ it('单句的录音和整段的、配图各数各的：课程学得再多，挤�
   sw.put('audio/full/new.mp3', '新的一段'); await sw.get('audio/full/new.mp3');
   expect(await m.read('audio/full/d-0.mp3')).toBeUndefined(); expect(m.m.size).toBe(5800);
 });
-it('一节课几十条一起来：都留下，不一条数一遍', async () => {
+it('几十条一起来：都留下，不一条数一遍', async () => {
   const sw = boot(), m = sw.box(MEDIA), names = Array.from({ length: 30 }, (_, i) => `audio/items/cc/${i}.mp3`); for (const f of names) sw.put(f, f);
   await Promise.all(names.map((f) => sw.get(f)));
   for (const f of names) expect(await m.read(f)).toBe(f); expect(m.counted).toBeLessThan(10);
 });
 
-/* ---------- 打开过课程的 ---------- */
-const DATA = 'k15-data', COURSE = ['course', 'lessons-1', 'lessons-2', 'lessons-3', 'lessons-4', 'lessons-5', 'topics'], json = (n: string, v = 1) => `content/${n}.json?v=${v}`;
+/* ---------- 内容 ---------- */
+const DATA = 'k15-data', DAILY = ['vocab', 'phrases', 'topics'], json = (n: string, v = 1) => `content/${n}.json?v=${v}`, type = 'application/json';
+/** 装好的，网上有这几样；存了的几样写在 kept 里 */
+const ready = (more: string[] = [], kept: string[] = []) => { const sw = boot(); for (const n of [...DAILY, ...more]) sw.put(json(n), n, { type }); for (const n of kept) sw.box(DATA).fill(json(n), n, type); return sw; };
 afterEach(() => { vi.useRealTimers(); });
-it('打开过一次课程，没网时每一组、说三句都读得到；留好了告诉那一页；已经有的不重下', async () => {
-  const sw = boot(); for (const n of COURSE) sw.put(json(n), n, { type: 'application/json' });
-  await sw.get(json('course')); expect(sw.told).toEqual(['course']); expect(sw.asked).toEqual(COURSE.map((n) => json(n)));
-  sw.asked.length = 0; await sw.get(json('course')); expect(sw.asked).toEqual([json('course')]);
-  sw.state.offline = true; for (const n of COURSE) expect((await sw.get(json(n))).body).toBe(n);
-  expect(sw.told.length).toBe(2);
+it('单词、句子、话题没点开过也留下了：读到随便哪样内容，背后就把三样补齐，补过的不再下；没网三样都打得开', async () => {
+  const sw = ready(['1.1', '1.2']); await sw.get(json('1.1')); expect(sw.asked).toEqual(['1.1', ...DAILY].map((n) => json(n)));
+  sw.asked.length = 0; await sw.get(json('1.2')); expect(sw.asked).toEqual([json('1.2')]);
+  sw.state.offline = true; for (const n of DAILY) expect((await sw.get(json(n))).body).toBe(n);
 });
-it('整个课程下载过的：打开时不在平时的仓库里再存一遍正文', async () => {
-  const sw = boot(), s = sw.box(SAVED); for (const n of COURSE) { sw.put(json(n), n, { type: 'application/json' }); s.fill(json(n), n, 'application/json'); }
-  await sw.get(json('course')); expect(sw.asked).toEqual([json('course')]);
+it('页面自己正在读的，不另外再下一份；补到一半断了网，下回接着补', async () => {
+  const sw = ready(['words']); await Promise.all(['words', 'vocab', 'phrases'].map((n) => sw.get(json(n))));
+  for (const n of ['words', ...DAILY]) expect(sw.asked.filter((f) => f === json(n)), n).toHaveLength(1);
+  const cut = ready(['1.1', '1.2']); cut.put(json('phrases'), '', { status: 503, type }); await cut.get(json('1.1')); expect(await cut.box(DATA).read(json('phrases'))).toBeUndefined();
+  cut.put(json('phrases'), 'phrases', { type }); await cut.get(json('1.2')); for (const n of DAILY) expect(await cut.box(DATA).read(json(n))).toBe(n);
+});
+it('整份下载过的：不在平时的仓库里再存一遍', async () => {
+  const sw = ready(['1.1']), s = sw.box(SAVED); for (const n of DAILY) s.fill(json(n), n, type);
+  await sw.get(json('1.1')); expect(sw.asked).toEqual([json('1.1')]);
+});
+it('以前留下的课程正文：三样都齐了才丢；别的内容不动', async () => {
+  const old = ['course', 'lessons-1', 'lessons-5'], sw = ready(['1.1']), d = sw.box(DATA); for (const n of [...old, '5.3', 'words']) d.fill(json(n, 0), n, type);
+  sw.put(json('topics'), '', { status: 503, type }); await sw.get(json('1.1')); for (const n of old) expect(await d.read(json(n, 0)), n).toBe(n);
+  sw.put(json('topics'), 'topics', { type }); await sw.get(json('1.1')); for (const n of old) expect(await d.read(json(n, 0)), n).toBeUndefined(); for (const n of ['5.3', 'words']) expect(await d.read(json(n, 0)), n).toBe(n);
 });
 it('听过长对话的，细节题也留着；别的内容照旧，要哪个取哪个', async () => {
-  const sw = boot(); for (const n of ['long', 'details', '1.1']) sw.put(json(n), n, { type: 'application/json' });
+  const sw = ready(['long', 'details', '1.1'], DAILY);
   await sw.get(json('1.1')); expect(sw.asked).toEqual([json('1.1')]);
-  await sw.get(json('long')); sw.state.offline = true; expect((await sw.get(json('details'))).body).toBe('details'); expect(sw.told).toEqual([]);
+  await sw.get(json('long')); sw.state.offline = true; expect((await sw.get(json('details'))).body).toBe('details');
+});
+it('版本号一样的，存着的先给，网再慢也不等；背后取来的不一样，下一次就是新的，始终一份', async () => {
+  const sw = ready(['1.1'], [...DAILY, '1.1']), d = sw.box(DATA); sw.put(json('vocab'), '改过的', { type });
+  let come = () => {}; sw.state.slow = new Promise((ok) => { come = ok; });
+  // 网一直不回来：当场就有
+  const one = sw.get(json('vocab')), quick = await new Promise<string>((ok) => { sw.fire({ clientId: 'page', request: new Request(at(json('1.1'))), respondWith: (p: Promise<Response>) => { void p.then(text).then(ok); }, waitUntil: () => {} }); }); expect(quick).toBe('1.1');
+  come(); expect((await one).body).toBe('vocab'); sw.state.slow = undefined; expect((await sw.get(json('vocab'))).body).toBe('改过的'); expect((await d.keys()).filter((k) => k.url.includes('vocab'))).toHaveLength(1);
 });
 it('刚更新完、还没再打开过就没网了：给上一版的；有网了换成新的，旧的才丢，始终一份', async () => {
-  const sw = boot(), d = sw.box(DATA).fill(json('lessons-2', 0), '旧的', 'application/json'); await sw.activate();
-  sw.state.offline = true; expect((await sw.get(json('lessons-2'))).body).toBe('旧的');
-  sw.state.offline = false; sw.put(json('lessons-2'), '新的', { type: 'application/json' }); expect((await sw.get(json('lessons-2'))).body).toBe('新的');
-  expect((await d.keys()).map((k) => k.url)).toEqual([at(json('lessons-2'))]);
+  const sw = boot(), d = sw.box(DATA).fill(json('vocab', 0), '旧的', type); await sw.activate();
+  sw.state.offline = true; expect((await sw.get(json('vocab'))).body).toBe('旧的');
+  sw.state.offline = false; sw.put(json('vocab'), '新的', { type }); expect((await sw.get(json('vocab'))).body).toBe('新的');
+  expect((await d.keys()).map((k) => k.url)).toEqual([at(json('vocab'))]);
   // 正开着旧页面的人要的是旧网址：给他，但是不拿它盖掉新的
-  sw.put(json('lessons-2', 0), '旧的', { type: 'application/json' }); expect((await sw.get(json('lessons-2', 0))).body).toBe('旧的'); expect(await d.read(json('lessons-2'))).toBe('新的');
+  sw.put(json('vocab', 0), '旧的', { type }); expect((await sw.get(json('vocab', 0))).body).toBe('旧的'); expect(await d.read(json('vocab'))).toBe('新的');
 });
 it('下载过的和上一版的都有：给下载的，它的声音才一定在', async () => {
-  const sw = boot(); sw.box(DATA).fill(json('1.1', 0), '以前看过的', 'application/json'); sw.box(SAVED).fill(json('1.1', 0), '下载的', 'application/json');
+  const sw = boot(); sw.box(DATA).fill(json('1.1', 0), '以前看过的', type); sw.box(SAVED).fill(json('1.1', 0), '下载的', type);
   sw.state.offline = true; expect((await sw.get(json('1.1'))).body).toBe('下载的');
 });
-it('网慢：等不及先给上一版的，新的到了照样存下；一份都没有的一直等', async () => {
+it('网慢：等不及先给上一版的，新的到了照样存下；一份都没有的多等一会儿', async () => {
   vi.useFakeTimers({ toFake: ['setTimeout'] });
-  const sw = boot(), d = sw.box(DATA).fill(json('1.1', 0), '旧的', 'application/json'); for (const n of ['1.1', '1.2']) sw.put(json(n), '新的', { type: 'application/json' });
+  const sw = ready(['1.1', '1.2'], DAILY), d = sw.box(DATA).fill(json('1.1', 0), '旧的', type);
   let come = () => {}; sw.state.slow = new Promise((ok) => { come = ok; });
   const had = sw.get(json('1.1')), none = sw.get(json('1.2')); let got = ''; void none.then((x) => { got = x.body; });
   await vi.advanceTimersByTimeAsync(9000); expect([await d.read(json('1.1', 0)), got]).toEqual(['旧的', '']);
-  come(); expect((await had).body).toBe('旧的'); expect((await none).body).toBe('新的');
-  expect((await d.keys()).map((k) => k.url).sort()).toEqual([at(json('1.1')), at(json('1.2'))]); expect(sw.asked.length).toBe(2);
+  come(); expect((await had).body).toBe('旧的'); expect((await none).body).toBe('1.2');
+  expect((await d.keys()).map((k) => k.url).filter((u) => /1\.\d\.json/.test(u)).sort()).toEqual([at(json('1.1')), at(json('1.2'))]); expect(sw.asked.length).toBe(2);
+});
+it('有信号、连不过来：没存过的等十来秒就算没网，接着要的不再一样一样等到头；存过的当场就有；网一通，照常', async () => {
+  vi.useFakeTimers({ toFake: ['setTimeout', 'Date'] });
+  const sw = ready(['1.1', '1.2', '1.3', '1.4'], [...DAILY, '1.4']); let come = () => {}; sw.state.slow = new Promise((ok) => { come = ok; });
+  /** 页面要一个，不等背后的事。多久有结果 */
+  const ask = (n: string) => { const t = Date.now(); return new Promise<string>((ok) => { sw.fire({ request: new Request(at(json(n))), respondWith: (p: Promise<Response>) => { void p.then(text, () => '没网').then((x) => ok(`${x} ${Math.round((Date.now() - t) / 1000)}`)); }, waitUntil: (p: Promise<unknown>) => { void p.catch(() => {}); } }); }); };
+  const go = async (n: string) => { const x = ask(n); await vi.advanceTimersByTimeAsync(20_000); return x; };
+  expect(await go('1.4')).toBe('1.4 0'); expect(await go('1.1')).toBe('没网 12'); expect(await go('1.2')).toBe('没网 3');
+  come(); sw.state.slow = undefined; await vi.advanceTimersByTimeAsync(100); expect(await sw.box(DATA).read(json('1.1'))).toBe('1.1');
+  expect(await go('1.3')).toBe('1.3 0');
+});
+
+/* ---------- 云 ---------- */
+it('云的请求不插手、不存：别处的地址、POST、带凭据的、写着 no-store 的，哪怕跟网站放在一个地址上', async () => {
+  const sw = boot(); let touched = 0; const go = (r: Request) => sw.fire({ request: r, respondWith: () => { touched++; }, waitUntil: () => { touched++; } });
+  const token = { Authorization: 'Bearer x' }, CLOUD = 'https://cloud.test';
+  for (const home of [CLOUD, ROOT.slice(0, -1)]) {
+    for (const p of ['/login', '/verify', '/hear', '/logout', '/forget']) go(new Request(home + p, { method: 'POST', body: '{}' }));
+    go(new Request(`${home}/box`, { headers: token })); go(new Request(`${home}/box`, { cache: 'no-store' })); go(new Request(`${home}/box`, { method: 'PUT', body: '{}', headers: token }));
+  }
+  await new Promise((ok) => setTimeout(ok, 5)); expect(touched).toBe(0); expect(sw.asked).toEqual([]); for (const n of [DATA, MEDIA, SAVED]) expect(sw.has(n)).toBe(false);
+  // 云那头发的请求真是这么写的（src/cloud/call.ts）
+  expect(fs.readFileSync('src/cloud/call.ts', 'utf8')).toMatch(/cache: 'no-store'/);
 });
