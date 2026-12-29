@@ -43,7 +43,7 @@ describe('200 句，每种问法', () => {
     for (const [id, xs] of Object.entries(LOOSE)) { const l = all.lines[id]; expect(xs.every((x) => l.gap.opts.slice(1).includes(x)), id).toBe(true); for (const s of ['a', 'b', 'c', 'd']) expect(ask(id, all, box(id, good(1)), s)!.blocks!.filter((b) => !l.blocks.includes(b)).some((b) => xs.some((x) => b === l.blocks.find((y) => y.includes(l.gap.ja))!.replace(l.gap.ja, x))), id).toBe(false); }
   });
   it('他要说的一百句，稿子跟念的那天一样。不一样了：把改过的句子混进去的块、同一组的别的句子再念一遍，看中文是不是也说得通，改 tables.ts 的 LOOSE、SAME，再换这个印', () => {
-    expect(createHash('sha256').update(all.groups.map((g) => g.lines.filter((id) => all.lines[id].side === 'me').map((id) => { const l = all.lines[id]; return [id, l.ja, l.zh, l.blocks.join('|'), l.gap.opts.join('|')].join(); }).join()).join()).digest('hex').slice(0, 8)).toBe('8e67581d');
+    expect(createHash('sha256').update(all.groups.map((g) => g.lines.filter((id) => all.lines[id].side === 'me').map((id) => { const l = all.lines[id]; return [id, l.ja, l.zh, l.blocks.join('|'), l.gap.opts.join('|')].join(); }).join()).join()).digest('hex').slice(0, 8)).toBe('b84fb8a7');
   });
   it('对的不老在一个位置', () => { const n = [0, 0, 0, 0]; for (const id of ids('them')) n[learn([id], all, 'a')[0].opts!.findIndex((o) => o.right)]++; expect(Math.min(...n)).toBeGreaterThan(12); });
 });
@@ -60,6 +60,10 @@ describe('哪天问哪样', () => {
     expect(learn([me], all, 'a')[1].blocks).toEqual(all.lines[me].blocks); expect(at(me, [3]).blocks).toHaveLength(all.lines[me].blocks.length + 2);
   });
   it('模糊的原地再来，错了往下掉，到了顶又错的从第三级来', () => { expect(at(them, [1]).k).toBe('mean'); expect(at(them, [2]).opts!.some((o) => o.ruby)).toBe(true); expect(at(me, [3, 3]).k).toBe('say'); expect(at(me, [3, 3, 2]).k).toBe('say'); expect(at(me, [3, 3, 1]).k).toBe('build'); expect(at(me, [3, 1, 1]).k).toBe('pick'); });
+  it('学的那天头一样对了、后一样错了模糊了：下回还从后一样来，提示不减', () => {
+    const day1 = (id: string, a: Grade, b: Grade) => ask(id, all, { items: { [id]: { ...mem([a]), tries: [{ day: 1, g: a, k: '' }, { day: 1, g: b, k: '' }] } }, set: { words: 10, lines: 5 } }, 'x')!;
+    for (const g of [1, 2] as const) { expect(day1(them, 3, g).k).toBe('gap'); expect(day1(them, 3, g).opts!.some((o) => o.ruby)).toBe(true); expect(day1(me, 3, g).blocks).toEqual(all.lines[me].blocks); } expect(day1(them, 2, 1).k).toBe('mean'); expect(day1(me, 2, 1).k).toBe('pick');
+  });
   it('不方便出声的，说出来换成拼句', () => { expect(at(me, [3, 3], all, true)).toMatchObject({ k: 'build', form: 'build' }); expect(at(me, [3, 3]).blocks!.length).toBeGreaterThan(2); });
   it('答错了换个问法，往容易的换；没有这一句是 null', () => { expect(['back', 'gap', 'mean'].map((k) => again({ id: them, k }, all, 'x')!.k)).toEqual(['gap', 'mean', 'gap']); expect(['say', 'build', 'pick'].map((k) => again({ id: me, k }, all, 'x')!.k)).toEqual(['build', 'pick', 'build']); expect(ask('l:9.9-99/0', all, box('', []), 'x')).toBeNull(); expect(again({ id: them, k: '' }, all, 'x')).toBeNull(); });
   it('自己收来的：意思、补空轮着来；空猜得出来的，会不会只看听意思；只有一样的只问那样', () => {

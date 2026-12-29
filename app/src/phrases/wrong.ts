@@ -47,12 +47,22 @@ function three<T>(xs: readonly T[], ok: (a: T, b: T) => boolean): T[] {
   for (let i = 0; i < xs.length - 1; i++) { const out = [xs[i]]; for (let j = i + 1; j < xs.length && out.length < 3; j++) if (out.every((o) => ok(o, xs[j]))) out.push(xs[j]); if (out.length > 1) return out; }
   return [];
 }
+/** 像样的几句：问的配问的，长短差不多，离得够远，最像的在前 */
+function fits(t: Told, from: readonly Told[], r: () => number, seen: Set<string>): { c: Told; s: number }[] {
+  const len = size(t);
+  return from.filter((c) => { const n = size(c), key = sense(c).key; if (!n || seen.has(key) || asks(c.zh) !== asks(t.zh) || (Math.abs(n - len) > 3 && (n > len * 1.6 || n < len * 0.6)) || !far(t, c)) return false; seen.add(key); return true; })
+    .map((c) => ({ c, s: odd(t, c) + r() * 0.35 })).sort((a, b) => a.s - b.s);
+}
 /** 错的意思，三个；凑不齐给两个；两个都没有，是空的。pool 同一件事里的；more 不够的时候再从这里补 */
 export function meanings(t: Told, pool: readonly Told[], seed: string, more: readonly Told[] = []): string[] {
-  const len = size(t), r = dice(seed), seen = new Set<string>(), s = sense(t); if (!(s.core.size + s.kinds.size)) return [];
-  const fits = (from: readonly Told[]) => from.filter((c) => { const n = size(c), key = sense(c).key; if (!n || seen.has(key) || asks(c.zh) !== asks(t.zh) || (Math.abs(n - len) > 3 && (n > len * 1.6 || n < len * 0.6)) || !far(t, c)) return false; seen.add(key); return true; })
-    .map((c) => ({ c, s: odd(t, c) + r() * 0.35 })).sort((a, b) => a.s - b.s);
-  const mine = fits(pool), out = three(mine, (x, y) => far(x.c, y.c)); return (out.length > 2 ? out : three([...mine, ...fits(more)], (x, y) => far(x.c, y.c))).map((x) => tidy(x.c.zh));
+  const r = dice(seed), seen = new Set<string>(), s = sense(t); if (!(s.core.size + s.kinds.size)) return [];
+  const mine = fits(t, pool, r, seen), ok = (x: { c: Told }, y: { c: Told }) => far(x.c, y.c), out = three(mine, ok); return (out.length > 2 ? out : three([...mine, ...fits(t, more, r, seen)], ok)).map((x) => tidy(x.c.zh));
+}
+/** 看中文选日文，错的几句：他说的话里挑，规矩跟上面一样。日文谁也不套着谁：「お願いします」「はい、お願いします」只差一声はい。两个都凑不出的，才从 any 里拿 */
+export function sayings(t: Told, pool: readonly Told[], seed: string, more: readonly Told[] = [], any: readonly Told[] = []): Told[] {
+  const r = dice(seed), seen = new Set<string>(), s = sense(t), me = bare(t.ja); if (!(s.core.size + s.kinds.size)) return [];
+  const apartIn = (a: string, b: string) => !a.includes(b) && !b.includes(a), of = (from: readonly Told[]) => fits(t, from.filter((c) => c.ja && apartIn(bare(c.ja), me)), r, seen), ok = (x: { c: Told }, y: { c: Told }) => far(x.c, y.c) && apartIn(bare(x.c.ja), bare(y.c.ja));
+  let xs = of(pool), out = three(xs, ok); if (out.length < 3) out = three(xs = [...xs, ...of(more)], ok); if (!out.length) out = three([...xs, ...of(any)], ok); return out.map((x) => x.c);
 }
 /** 场合有没有把意思说出来：「你烧到 38 度」，问的正好是「我发烧了」。说出来了，就不给看 */
 export function spills(where: string, zh: string, not: readonly string[]): boolean {
