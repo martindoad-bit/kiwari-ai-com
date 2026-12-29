@@ -5,7 +5,7 @@
   "type": "module",
   "sideEffects": ["*.css", "src/main.tsx"],
   "scripts": {
-    "data": "node tools/build-data.mjs && node tools/build-course.mjs && node tools/turns.mjs && node tools/leads.mjs && node tools/offline-size.mjs",
+    "data": "node tools/build-data.mjs && node tools/build-vocab.mjs && node tools/build-phrases.mjs && node tools/build-course.mjs && node tools/turns.mjs && node tools/leads.mjs && node tools/build-grade.mjs && node tools/offline-size.mjs",
     "dev": "vite --port 5189 --host 127.0.0.1",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
