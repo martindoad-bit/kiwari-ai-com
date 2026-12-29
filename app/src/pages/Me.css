@@ -1,4 +1,38 @@
 .me-pic{width:100%;aspect-ratio:615/300;object-fit:cover;object-position:50% 60%;margin:-4px 0 18px;border:2px solid var(--wood);border-radius:18px;box-shadow:var(--box);background:var(--light)}
-.me .li{min-height:66px} .me .li>svg{color:var(--muted)}
+.me nav .li{min-height:66px} .me .li>svg{flex:none;color:var(--muted)}
 /* 手机那张图在画布里偏右，挪回来跟下面几张对齐 */
 .me button.li>.pix{transform:translateX(-4px)}
+
+/* 四块之间一样宽的空。听、口语、做题三种颜色：绿、橙是 App 里的，蓝是另配的，色盲也分得开（dataviz 的检查过了），旁边都写着名字 */
+.me-look{--hear:var(--accent);--say:var(--me);--quiz:#5a7fc9;display:flex;flex-direction:column;gap:20px;margin-bottom:24px} .me-look .ca-h2{margin:0 4px 8px}
+/* 一条进度：深的是到了的，浅的是学过的 */
+.me-bar{position:relative;display:block;height:10px;margin-top:8px;border-radius:5px;overflow:hidden;background:var(--soft);box-shadow:inset 0 1px var(--edge)} .me-bar i{position:absolute;inset:0 auto 0 0;min-width:4px;border-radius:0 4px 4px 0} .me-bar .known{background:var(--accent)} .me-bar .seen{background:#a9cd9d} .me-bar i[style*="width: 0%"]{display:none}
+
+/* 今天、这周 */
+.mt-pic{width:100%;aspect-ratio:615/270;object-fit:cover;object-position:50% 60%;border-bottom:2px solid var(--wood);background:var(--light)}
+.mt-in{padding:14px 16px 13px} .mt-in .btn{min-height:calc(50px*var(--tap));margin:12px 0 3px;font-size:calc(17px*var(--tap))} .mt-none{font-size:calc(19px*min(var(--fz),1.2));font-weight:700;line-height:1.4}
+.mt-now{display:flex;flex-wrap:wrap;align-items:baseline;gap:0 9px;font-size:calc(17px*min(var(--fz),1.2));font-weight:700;line-height:1.2} .mt-big{display:inline-flex;flex-wrap:wrap;align-items:baseline;gap:0 5px} .mt-big b{font-size:calc(42px*min(var(--fz),1.16));font-weight:800;line-height:1.1;letter-spacing:-.5px}
+.mt-few{padding:6px 0;font-size:calc(23px*min(var(--fz),1.16))}
+.mt-bar{display:flex;gap:2px;height:14px;margin-top:9px;border-radius:7px;overflow:hidden} .mt-bar i{flex:1 1 0;min-width:5px}
+:is(.mt-bar i,.mt-dot).hear{background:var(--hear)} :is(.mt-bar i,.mt-dot).say{background:var(--say)} :is(.mt-bar i,.mt-dot).quiz{background:var(--quiz)}
+.mt-what{display:grid;grid-template-columns:repeat(3,auto);justify-content:space-between;gap:4px 10px;margin-top:9px;font-size:calc(14px*var(--fz));line-height:1.4} .mt-what span{display:flex;align-items:center;gap:6px;color:var(--muted)} .mt-what b{display:block;font-size:calc(15px*var(--fz));font-weight:700}
+.mt-dot{flex:none;width:10px;height:10px;border-radius:3px}
+.mt-week{margin-top:13px;padding-top:11px;border-top:1.5px dashed var(--dash)} .mt-none~.mt-week{margin-top:14px} .mt-week h3{font-size:calc(14px*var(--fz));font-weight:600;line-height:1.3;color:var(--muted)}
+.mt-week ul{display:grid;grid-template-columns:repeat(7,1fr)}
+/* 从底下往上长，数字坐在柱子头上 */
+.mt-week li{display:flex;flex-direction:column;justify-content:flex-end;align-items:center;min-height:108px;font-size:calc(13px*min(var(--fz),1.16));line-height:1.45;color:var(--muted)} .mt-week li>span{font-weight:600;font-variant-numeric:tabular-nums}
+.mt-week li>i{flex:none;width:22px;height:3px;border-radius:2px;background:var(--line)} .mt-week li>i.on{border-radius:5px 5px 0 0;background:var(--mid)} .mt-week .today>i.on{background:var(--accent)}
+.mt-week li>b{margin-top:4px;font-weight:600} .mt-week .today{color:var(--ink)} .mt-week .today>b{font-weight:800}
+
+/* 一共、下一栋 */
+.mt-one{white-space:nowrap}
+.mt-total{display:flex;align-items:center;gap:13px;padding:12px 12px 12px 13px} .mt-total>svg{flex:none;color:var(--muted)} .mt-total:active{background:#f7e8c6}
+.mt-tx{flex:1;min-width:0} .mt-tx b,.mt-sum b{display:block;font-size:calc(16.5px*var(--fz));font-weight:700;line-height:1.4} .mt-tx small{display:block;margin-top:2px;font-size:calc(14px*var(--fz));line-height:1.45;color:var(--muted)} .mt-fresh{display:block;font-size:calc(15px*var(--fz));font-weight:700;line-height:1.4;color:var(--accent)}
+.mt-lot{position:relative;flex:none;width:min(92px,23vw);aspect-ratio:1;border:2px solid var(--wood);border-radius:14px;overflow:hidden;background:var(--light)} .mt-lot img{position:absolute;max-width:none} .mt-lot img:last-child{left:50%;translate:-50% 0} .mt-lot .soon{opacity:.78;filter:grayscale(.75) brightness(1.12)}
+
+/* 学到哪了、今天练了什么 */
+.md-top{display:flex;align-items:center;justify-content:space-between;margin-bottom:4px} .me-look .md-top .ca-h2{margin-bottom:0} .md-top .iconbtn{color:var(--muted)}
+.md-help{margin:0 4px 10px;font-size:calc(14.5px*var(--fz));line-height:1.6;color:var(--muted)}
+.md-got{padding-top:12px;padding-bottom:12px} .md-got b{display:block} .md-got .md-about{display:block;font-size:calc(14px*var(--fz));line-height:1.4;color:var(--muted)}
+.md-key{display:flex;flex-wrap:wrap;gap:2px 16px;margin-top:6px;font-size:calc(14px*var(--fz));line-height:1.45;color:var(--ink);font-variant-numeric:tabular-nums} .md-key>span{display:inline-flex;align-items:center;gap:6px;white-space:nowrap} .md-key i{flex:none;width:10px;height:10px;border-radius:3px;background:var(--soft);box-shadow:inset 0 0 0 1px var(--edge)} .md-key .known{background:var(--accent);box-shadow:none} .md-key .seen{background:#a9cd9d;box-shadow:none}
+.md-did{flex-wrap:wrap;gap:0 14px;min-height:54px} .md-did:active{background:none} .md-did b{flex:1 0 auto} .md-did>span{font-size:calc(15px*var(--fz));line-height:1.45;color:var(--ink)} .md-did small{flex:1 0 100%;font-size:calc(14px*var(--fz));line-height:1.45;color:var(--muted)}

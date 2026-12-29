@@ -1,0 +1,57 @@
+/** 「我的」中间两块：学到哪了（单词、句子、对话）、今天练了什么 */
+import { useEffect, useState } from 'react';
+import { ChevronRight, CircleHelp } from 'lucide-react';
+import { common, progress as words } from '../copy';
+import { getTopics } from '../course';
+import { FLAGS } from '../flags';
+import { homeOf } from '../play/list';
+import type { Bar, Progress } from '../progress';
+import { IconBtn, Link, Zh } from '../ui';
+import { unitName } from './ca-kit';
+import { rowsOf } from './MeKit';
+
+const { names } = common;
+
+/** 条画成两截：深的是已掌握，浅的到学过的。两个数一起写：头一个多星期怎么练，已掌握都是 0（progress/sum.ts 的 Bar） */
+function Got({ to, name, about, bar }: { to: string; name: string; about?: string; bar: Bar }) {
+  const { known, learning, seen, all } = bar, wide = (n: number) => `${(n / all) * 100}%`;
+  return (
+    <Link className="li md-got" to={to}>
+      <span className="grow">
+        <b>{name}</b>{about ? <small className="md-about"><Zh>{about}</Zh></small> : null}
+        <span className="me-bar" aria-hidden="true">{seen ? <><i className="seen" style={{ width: wide(seen) }} /><i className="known" style={{ width: wide(known) }} /></> : null}</span>
+        <span className="md-key">{seen ? <><span><i className="known" aria-hidden="true" />{words.known(known, all)}</span><span><i className="seen" aria-hidden="true" />{names.learning} {learning}</span></> : <span><i aria-hidden="true" />{names.unseen} {all}</span>}</span>
+      </span><ChevronRight size={20} aria-hidden="true" />
+    </Link>
+  );
+}
+export function Learned({ p }: { p: Progress }) {
+  const [open, set] = useState(false);
+  return (
+    <section>
+      <div className="md-top"><h2 className="ca-h2">{words.title}</h2><IconBtn label={names.known} aria-expanded={open} onClick={() => set(!open)}><CircleHelp size={20} /></IconBtn></div>
+      {open ? <p className="md-help"><Zh>{words.about}</Zh></p> : null}
+      <div className="box">
+        {FLAGS.words ? <Got to="/words" name={names.vocab} bar={p.words} /> : null}
+        {FLAGS.lines ? <Got to="/lines" name={names.sentences} bar={p.lines} /> : null}
+        <Got to="/" name={words.things.name} about={words.things.about} bar={p.things} />
+      </div>
+    </section>
+  );
+}
+
+/** 聊过的话题叫什么：名字在内容里，今天聊过才读。没读到就先不写那一行 */
+function useTopicNames(ids: string[]) {
+  const [names, set] = useState<ReadonlyMap<string, string>>(new Map()), any = ids.length > 0;
+  useEffect(() => { let on = true; if (any) getTopics().then((xs) => { if (on) set(new Map(xs.map((x) => [x.id, x.title]))); }, () => {}); return () => { on = false; }; }, [any]);
+  return names;
+}
+export function TodayDid({ p }: { p: Progress }) {
+  const topics = useTopicNames(p.today.topics), rows = rowsOf(p.today, p.time.today, { clip: (id) => unitName(homeOf(id)), topic: (id) => topics.get(id) });
+  return rows.length ? (
+    <section>
+      <h2 className="ca-h2">{words.today.title}</h2>
+      <ul className="box">{rows.map((r) => <li key={r.k} className="li md-did"><b>{r.name}</b><span>{r.did}</span>{r.sub ? <small><Zh>{r.sub}</Zh></small> : null}</li>)}</ul>
+    </section>
+  ) : null;
+}
