@@ -36,12 +36,12 @@ export function turnAt({ k, hold, want, got, has }: Now, went: Went): Turn | nul
   const to = turnTo({ step: want, steps: has, ...went }), real = to && stepIn(k, to); if (!to || !real) return null;
   const up = real > got; return (up ? real > hold : real < hold) ? { to, up } : null;
 }
-/** 段尾那一排两头的键：往容易的、往难的。lit 是请他换的，另一头就不出了；不然是他自己说「太难」「太简单」。刚没听懂、答错的，不摆「太简单」。两头都没有，整排不出 */
+/** 段尾那一排两头的键：往容易的、往难的。lit 是请他换的，另一头就不出了；不然是他自己说「太难」「太简单」。刚没听懂、答错的，不摆「太简单」；可是这儿没有更容易的了，就还摆着：两头都不摆，整排不见，他换不了难度。只有一档的，整排不出 */
 export interface Key { to: Step; lit: boolean }
 export function keysAt(now: Now, went: Went): { easier: Key | null; harder: Key | null } {
   const turn = turnAt(now, went), { easier, harder } = sidesOf(now), own = (to: Step | null) => to && { to, lit: false };
   if (turn) { const key = { to: turn.to, lit: true }; return turn.up ? { easier: null, harder: key } : { easier: key, harder: null }; }
-  return { easier: own(easier), harder: went.misses > 0 || went.wrong ? null : own(harder) };
+  return { easier: own(easier), harder: easier && (went.misses > 0 || went.wrong) ? null : own(harder) };
 }
 /** 这一段是不是这一处现在放的那一档：「连着答对几段」只数它们，在 2 档答对的，不能拿来说 3 档也听懂了 */
 export const inStep = (k: string, want: Step) => { const got = stepIn(k, want); return (clip: string) => gradeOf(clip) === got; };

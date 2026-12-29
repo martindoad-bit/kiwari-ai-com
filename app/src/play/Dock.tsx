@@ -16,6 +16,7 @@ import { DialEnd, type Dialing } from './Dial';
 import { isMade, unitAt } from './list';
 import { atEnd, nowOf, type Main } from './now';
 import { MODES, playOf, wayOf, type Mode, type Play as How } from './steps';
+import { wentOn } from './went';
 import './Dock.css';
 
 const MAIN: Record<Main, { icon: typeof Play; name: string }> = {
@@ -67,7 +68,7 @@ const Ring = ({ secs }: { secs: number }) => <i className="push" style={{ '--ms'
 /**
  * 一段放完：「没听懂」还在原来的地方，说的是刚放完的；右边是绿的「下一段」，底下是再来一遍、换你说。
  * 听一件事的时候，「下一段」上有一圈在走，走完自己接下去（deck 里的 linger）。
- * 上面多一排「太难｜难度 2｜太简单」（Dial.tsx）：点了就是拨那个开关，马上从那一档里放起，后面一直是那一档。连着答对两段、这一档放完了，请他「难一点」；没听懂、答错了，请他「简单点」（pages/PlayPiles.ts）。
+ * 上面多一排「太难｜难度 2｜太简单」（Dial.tsx）：点了就是拨那个开关，马上从那一档里放起，后面一直是那一档。连着答对两段，或者这一档放完了、最近答的又对得够多（went.ts，裁决 141），请他「难一点」；没听懂、答错了，请他「简单点」（pages/PlayPiles.ts）。
  * 正在问一句的时候（After.tsx）也是这两排，那一圈就是等他答的倒数；上面那一排不出，答完再说。最后几秒他还没答，「下一段」亮成绿的：要走了。
  * 拨着的这一档一段不剩了，这件事就放完了：绿的是练一练，下一件写在旁边，不自己接。循环开着、后面没有了的，绿的是「再来一遍」。
  */
@@ -83,7 +84,7 @@ function End({ v, d, how, ask }: { v: DeckView; d: Dialing | null; how: How; ask
   const pair = (to ? [main === 'again' ? mine : again, next] : [main === 'again' ? null : again, main === 'next' ? null : next, mine]).filter(Boolean).slice(0, 2);
   return (
     <>
-      {d && !ask.asking ? <DialEnd d={d} went={{ misses: v.misses, done, streak: ask.streak, wrong: ask.wrong }} by={ask.onNext} /> : null}
+      {d && !ask.asking ? <DialEnd d={d} went={wentOn(getLearn(), unit, { misses: v.misses, done, streak: ask.streak, wrong: ask.wrong })} by={ask.onNext} /> : null}
       <div className="pl-keys pl-end">
         <Btn small onClick={ask.onLost}>{common.names.lost}</Btn>
         <Settle on={`${main}/${ask.choosing}`}><Btn kind={ask.choosing && !v.leaving ? 'secondary' : 'primary'} className="pl-main" onClick={main === 'drill' ? () => go(`/drill/${unit}`) : main === 'next' ? onward : deck.restart}>
