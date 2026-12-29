@@ -1,5 +1,5 @@
 /**
- * 首页，从上到下：练了多久（点了去「我的」）；一张大卡，只答「现在点哪里」；单词、句子、口语，写着今天还有几个；底下是方图，按生活分六组，寺子屋单独一条。不问问题，不替他挑别的。
+ * 首页，从上到下：学过课程的人升级后有一张说明卡（HomeNews.tsx，点掉就没有了）；练了多久（点了去「我的」）；一张大卡，只答「现在点哪里」；单词、句子、口语，写着今天还有几个；底下是方图，按生活分六组，寺子屋单独一条。不问问题，不替他挑别的。
  * 大卡接着他上次听的，那一件听完、练完了就是下一件（HomeCard.ts 的 cardOf）。头一天、一件都没听过、没定过难度的，是「先听几句」（startOf），底下一行照样能直接去听。
  * 这一页要的数全从手机里的记录算，不等词库、句库、网：一打开就是全的，没有「加载中」。
  * 开关（flags.ts）：time 上面那条（图鉴里有新盖好的房子，它底下多一行；towns 关了不出），start「先听几句」，words、lines 两个入口。关了哪个，别的照常；口语一直在。
@@ -29,6 +29,7 @@ import { useOnline, useSavedScenes } from '../world/saved';
 import { thing } from '../world/things';
 import { Flowers, Sign, spotName } from '../world/Town';
 import { builtNews, canPlay, cardOf, GROUPS, leftOf, lineOf, rowOf, sayOf, speakOpens, startOf, stepIs, stripOf, TEMPLE, type Card } from './HomeCard';
+import News, { useNews } from './HomeNews';
 import './Home.css';
 
 export default function Home() {
@@ -37,6 +38,7 @@ export default function Home() {
   const { src, ids, at, playing, before, dial } = v, card = useMemo(() => cardOf(learn, { src, ids, at, playing, before, dial }, online ? null : have), [learn, src, ids, at, playing, before, dial, online, have]), left = leftOf(p, mem.set);
   const start = FLAGS.start ? startOf(learn, { online, heard: !!card && !card.first, before: p.time.total.all > p.time.today.all }) : null;
   const canWords = useOpens(getVocab, online, FLAGS.words), canLines = useOpens(getLines, online, FLAGS.lines), canSpeak = useOpens(speakOpens, online, true);
+  const [news, closeCard] = useNews();
   const ways = [
     ...(FLAGS.words ? [<Way key="words" to="/words" icon="wen-read" name={common.names.vocab} line={vocab.entry(left.words.fresh, left.words.due)} off={!canWords} />] : []),
     ...(FLAGS.lines ? [<Way key="lines" to="/lines" icon="wen-listen" name={common.names.sentences} line={sentences.entry(left.lines.fresh, left.lines.due)} off={!canLines} />] : []),
@@ -44,9 +46,10 @@ export default function Home() {
   ];
   const spot = (no: number) => <Spot key={no} no={no} off={!!lit && !lit.includes(no)} bloom={blooms[no]} />;
   return (
-    <main className="page wide hm">
+    <main className={`page wide hm${news ? ' with-news' : ''}`}>
       <h1 className="vh">{common.app}</h1>
       {lit ? <p className="hm-off" role="status">{lit.length || card ? home.lit : home.off}</p> : null}
+      {news ? <News onClose={closeCard} /> : null}
       {FLAGS.time ? <Strip p={p} day={day} /> : null}
       <Top card={card} start={start} online={online} day={day} />
       <div className="hm-ways">{ways}</div>

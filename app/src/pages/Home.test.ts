@@ -4,7 +4,7 @@ import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { SCENES, UNITS } from '../content';
-import { common, grade, home, play, progress as words, sentences, towns, vocab } from '../copy';
+import { common, grade, home, play, progress as words, sentences, towns, update, vocab } from '../copy';
 import { headOf } from '../engine';
 import { DAY, dayNo } from '../engine/day';
 import { gradeOf } from '../grade';
@@ -20,12 +20,13 @@ import { thing } from '../world/things';
 import { spotName } from '../world/Town';
 import Home from './Home';
 import { ALL, builtNews, canPlay, cardOf, GROUPS, leftOf, lineOf, rowOf, sayOf, speakOpens, startOf, stepIs, stripOf, TEMPLE } from './HomeCard';
+import { closeNews, newsClosed, tookCourse } from './HomeNews';
 import { beginOf, farOf, tilesOf } from './place-kit';
 
 /** 测试里拨的：谁的记录、有没有网、在放什么、开关 */
-const set = vi.hoisted(() => ({ learn: null as unknown, mem: null as unknown, time: null as unknown, online: true, deck: null as unknown, flags: {} as Record<string, boolean>, seen: [] as string[] }));
+const set = vi.hoisted(() => ({ learn: null as unknown, mem: null as unknown, time: null as unknown, online: true, deck: null as unknown, flags: {} as Record<string, boolean>, seen: [] as string[], base: null as unknown }));
 vi.mock('../flags', async (real) => { const m = await real<typeof import('../flags')>(); return { ...m, FLAGS: new Proxy(m.FLAGS, { get: (t, k) => set.flags[k as string] ?? t[k as keyof typeof t] }) }; });
-vi.mock('../store', async (real) => ({ ...(await real<typeof import('../store')>()), useLearn: () => set.learn, useMem: () => set.mem, useTime: () => set.time }));
+vi.mock('../store', async (real) => ({ ...(await real<typeof import('../store')>()), useLearn: () => set.learn, useMem: () => set.mem, useTime: () => set.time, useBase: () => set.base }));
 vi.mock('../progress', async (real) => { const m = await real<typeof import('../progress')>(); return { ...m, /* 图鉴记着看过的几栋 */ seenHouses: () => set.seen, useProgress: (got?: Parameters<typeof m.progress>[2]) => m.progress({ learn: set.learn as Learn, mem: set.mem as MemBox, time: set.time as TimeBox, base: BASE }, Date.now(), got) }; });
 vi.mock('../world/saved', async (real) => ({ ...(await real<typeof import('../world/saved')>()), useOnline: () => set.online, useSavedScenes: () => [] }));
 vi.mock('../play/deck', async (real) => ({ ...(await real<typeof import('../play/deck')>()), useDeck: () => set.deck }));
@@ -51,7 +52,7 @@ const mem = (from: number, last: number, on: number, o: Partial<Mem> = {}): Mem 
 
 const bare = (x: string) => x.replace(/<wbr\/?>/g, ''), html = () => bare(renderToStaticMarkup(createElement(Home))), text = (x: string) => x.replace(/<[^>]+>/g, '');
 const card = () => /class="box hm-card"[^]*?(?=class="hm-ways"|class="hm-groups")/.exec(html())?.[0] ?? '', ways = () => /class="hm-ways"[^]*?(?=class="hm-groups")/.exec(html())?.[0] ?? '';
-beforeEach(() => { set.learn = FRESH; set.mem = box(); set.time = spent({}); set.online = true; set.deck = none; set.flags = {}; set.seen = []; });
+beforeEach(() => { set.learn = FRESH; set.mem = box(); set.time = spent({}); set.online = true; set.deck = none; set.flags = {}; set.seen = []; set.base = BASE; });
 
 describe('方图', () => {
   it('19 个地方每个正好一次，一组三个，寺子屋不在组里', () => {
@@ -257,5 +258,22 @@ describe('单词、句子、口语', () => {
     const to = { words: '#/words', lines: '#/lines', time: '#/me', start: '#/start' }; set.learn = HALF; set.time = spent({ 0: { hear: 600 } });
     for (const k of Object.keys(to) as (keyof typeof to)[]) { set.flags = { [k]: false }; const x = html(); for (const [q, href] of Object.entries(to)) expect(x.includes(`href="${href}"`), `关 ${k}，看 ${q}`).toBe(q !== k); expect(x.match(/data-main/g)).toHaveLength(1); expect(x.match(/<h2/g)).toHaveLength(6); }
     set.flags = { words: false, lines: false, time: false, start: false }; const x = html(); expect(x).toContain('href="#/speak"'); expect(x.match(/hm-way[ "]/g)).toHaveLength(1); expect(x.match(/data-main/g)).toHaveLength(1); for (const href of Object.values(to)) expect(x).not.toContain(`href="${href}"`);
+  });
+});
+
+describe('升级后的说明卡', () => {
+  const course: Base = { ...BASE, words: { 会社: { ear: { step: 1, due: D, tried: [{ day: D - 3, ok: true }] } } } }, moved = box({ 'w:会社': mem(D - 3, D - 3, D) });
+  it('只给课程里的词搬过来了的人：新来的、只在 V19 背单词聊话题的、只在课程里点过不认识的，都不出', () => {
+    expect(tookCourse(course, moved)).toBe(true);
+    expect([tookCourse(BASE, box()), tookCourse({ words: {} }, moved), tookCourse(course, box())]).toEqual([false, false, false]);
+    expect(html()).not.toContain('hm-news'); set.mem = moved; expect(html()).not.toContain('hm-news');
+  });
+  it('在最上面；绿键还是一个，是大卡的；点掉、存储坏了都不报错，收掉就不再出', () => {
+    set.base = course; set.mem = moved; const x = html();
+    for (const t of [update.title, update.about, update.go, update.ok]) expect(text(x)).toContain(t);
+    expect(x.indexOf('hm-news')).toBeLessThan(x.indexOf('hm-card')); expect(x).toContain('href="#/words"'); expect(x.match(/btn primary/g)).toHaveLength(1); expect(x.match(/data-main/g)).toHaveLength(1);
+    const broken = () => { throw new Error('quota'); };
+    vi.stubGlobal('localStorage', { getItem: broken, setItem: broken });
+    try { expect(newsClosed()).toBe(false); expect(closeNews).not.toThrow(); expect(newsClosed()).toBe(true); expect(html()).not.toContain('hm-news'); } finally { vi.unstubAllGlobals(); }
   });
 });
