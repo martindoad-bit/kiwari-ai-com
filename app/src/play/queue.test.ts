@@ -1,7 +1,26 @@
 import { describe, expect, it } from 'vitest';
 import { LONGS, SCENES } from '../content';
-import { pileOf, queueOf, stayKey } from './list';
-import { fixSaved } from './queue';
+import { gradeOf, STEPS } from '../grade';
+import { allOf, levelOf, pileOf, queueOf, stayKey, stepClips } from './list';
+import { fixSaved, readSaved } from './queue';
+
+describe('存着的「正在放什么」，读成 1 到 5 档', () => {
+  const [clip] = stepClips('5.3', 3), now = { src: { by: 'unit', unit: '5.3', level: 3 }, id: clip, line: 4, t: 9 };
+  it('这一版存的原样回来；拨的那一档这件事没有、放着退到的，也原样', () => {
+    for (const x of [now, { ...now, end: true, peek: true, before: { src: { by: 'mix', scene: 1, level: 2 }, id: stepClips('s1', 2)[3], line: 1, live: true } }, { src: { by: 'unit', unit: '1.9', level: 2 }, id: stepClips('1.9', 2)[1], line: 2, t: 1 }]) expect(readSaved(x)).toEqual(x);
+  });
+  it('旧版存的 easy、hard、long 换成档：停着的那一段、那一句、那件事、那个地方都还在，单子里找得到它', () => {
+    for (const { no, units } of SCENES) for (const u of units) for (const id of allOf(u)) for (const src of [{ by: 'unit', unit: u, level: levelOf(id) }, { by: 'mix', scene: no, level: levelOf(id) }, { by: 'unit', unit: u }]) {
+      const x = readSaved({ src, id, line: 5, t: 1 })!; expect([x.id, x.line], `${u} ${id}`).toEqual([id, 5]); expect(x.src).toMatchObject(src.by === 'mix' ? { by: 'mix', scene: no } : { by: 'unit', unit: u }); if (x.src.by !== 'made') expect(STEPS).toContain(x.src.level); expect(queueOf(x.src)).toContain(id);
+    }
+    const id = pileOf('1.1', 'easy').find((x) => gradeOf(x) === 3)!; expect(readSaved({ src: { by: 'unit', unit: '1.1', level: 'easy' }, id, line: 2, t: 1 })?.src).toEqual({ by: 'unit', unit: '1.1', level: 3 });
+  });
+  it('坏的：没写、写错拨在哪的，看这一段是几档；认不出的当没有', () => {
+    for (const level of [undefined, 0, 6, 'x', null]) expect(readSaved({ ...now, src: { ...now.src, level } })).toEqual(now);
+    expect([null, 3, {}, { id: '9.9-99' }, { ids: [] }].map(readSaved)).toEqual(Array(5).fill(null)); expect(readSaved({ ...now, before: { id: 'x' } })).toEqual(now); expect(readSaved({ id: 'hands/x', line: 2, t: 1 })?.src).toEqual({ by: 'made' });
+  });
+});
+/* ---------- 老的三堆【页面换完就删】 ---------- */
 
 const ok = { src: { by: 'unit', unit: '5.3', level: 'easy' }, id: '5.3-02', line: 4, t: 9 };
 describe('存着的「正在放什么」', () => {
