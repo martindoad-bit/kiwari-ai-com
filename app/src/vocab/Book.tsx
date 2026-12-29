@@ -9,6 +9,7 @@ import { common, due, review, vocab as words } from '../copy';
 import { stateOf } from '../memory';
 import { Empty, Top, useKeepScroll, useKept } from '../pages/ca-kit';
 import { playClip } from '../play/open';
+import { useProgress } from '../progress';
 import { backOf, Bar, SetTag, StateTag, useDay, useSound, type Sound } from '../quiz';
 import { back, go } from '../router';
 import { PaceBtn } from '../steps/Bits';
@@ -36,7 +37,7 @@ function Page({ id, all }: { id: string; all: Vocab }) {
   useKeepScroll();
   const b = useMem(), day = useDay(), sound = useSound(), [only, setOnly] = useKept<Only>('vcOnly', 'all'), [open, setOpen] = useState<Word | null>(null);
   const r = books(b, all, stateOf).find((x) => x.id === id)!, sets = useMemo(() => setsOf(b, all, id, stateOf), [b, all, id]), fresh = news(b, all, day).length, settle = useSettle(`${r.on}/${fresh}`);
-  const learn = (more: boolean) => { wake(sets.flatMap((s) => s.words.map((x) => x.word)).slice(0, 20)); go(more ? '/words/learn?more=1' : '/words/learn'); }, extra = extraFor(b, all, day).n;
+  const learn = (more: boolean) => { wake(sets.flatMap((s) => s.words.map((x) => x.word)).slice(0, 20)); go(more ? '/words/learn?more=1' : '/words/learn'); }, extra = extraFor(b, all, day).n, /** 有到日子的，先复习：学新的不是绿的（裁决 140） */ old = useProgress().due.words > 0;
   /** 点进来先画头一组，马上看得见；别的接着画。返回回来的一次画全，好卷到原来的地方 */
   const [full, setFull] = useKept('vcFull', false); useEffect(() => { if (!full) startTransition(() => setFull(true)); }, []); // eslint-disable-line react-hooks/exhaustive-deps
   /** 一行上点了什么。一直是同一个：放一个词的时候，别的一百多行不用重画 */
@@ -50,7 +51,7 @@ function Page({ id, all }: { id: string; all: Vocab }) {
       <div className="vc-line"><span>{words.books.seen(r.seen, r.all)}</span><SetTag on={r.on} done={r.done} /></div>
       <Bar seen={r.seen} mastered={r.mastered} all={r.all} />
       {r.done ? null : !r.on ? <Btn big wide kind="primary" data-main onClick={() => updateMem((x) => ({ ...x, set: { ...x.set, book: id } }))}>{words.books.use}</Btn>
-        : fresh ? <Btn big wide kind="primary" data-main onClick={() => learn(false)}>{words.learn(fresh)}</Btn> : <Btn big wide onClick={() => learn(true)}>{words.extra(extra)}</Btn>}
+        : fresh ? <Btn big wide kind={old ? 'secondary' : 'primary'} data-main={!old || undefined} onClick={() => learn(false)}>{words.learn(fresh)}</Btn> : <Btn big wide onClick={() => learn(true)}>{words.extra(extra)}</Btn>}
     </div>
     <div className="vc-tabs"><Seg<Only> label={T.label} value={only} options={TABS.map(([v, name]) => ({ v, name: <>{name}<small>{many(v)}</small></>, label: `${name} ${many(v)}` }))} onPick={setOnly} /></div>
     {(full ? shown : shown.slice(0, 1)).map((s) => (

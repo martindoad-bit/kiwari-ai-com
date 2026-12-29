@@ -19,7 +19,7 @@ import { Btn, Ja, Pix, Task, Zh, type Along } from '../ui';
 import { useKeys } from '../ui/keys';
 import { useSettle } from '../ui/settle';
 import { again, keyOf, type Q, type Saying, type Vocab, type Word } from '.';
-import { allAsked, answered, check, extraFor, finish, leave, nextWord, open, questions, restOf, resume, unseen, type Group } from './group';
+import { allAsked, answered, check, extraFor, finish, leave, missedOf, nextWord, open, questions, restOf, resume, unseen, type Group } from './group';
 import { cx, useVocab, wake, WordFace } from './parts';
 
 const close = () => back('/words');
@@ -48,6 +48,7 @@ function Walk({ all }: { all: Vocab }) {
   const on = !!g && (g.quiz || (!w && g.ids.length > 0)), sure = !!g && g.ids.every((id) => quiet || sound.can(all.words[id]) !== null);
   /** 这一组要考的。开考那一刻定下来，答着不重算 */
   const qs = useMemo(() => (on && sure ? questions(g!, all, { can }) : null), [on, sure, g?.seed]); // eslint-disable-line react-hooks/exhaustive-deps
+  const missed = useMemo(() => (g && qs ? missedOf(g, getMem(), today()) : []), [qs]); // eslint-disable-line react-hooks/exhaustive-deps
   const start = () => { const b = getMem(), day = today(), x = open(b, all, day, now.current?.goal ?? b.set.words); put(x); setW(x && nextWord(x, b, all, day)); };
   // 上次刚好考完就关了的：没有要考的了，接着看下几个
   useEffect(() => { if (qs && !qs.length) start(); }, [qs]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -57,7 +58,7 @@ function Walk({ all }: { all: Vocab }) {
   const rest = restOf(g.goal, mem, all, today());
   if (on) {
     if (!qs?.length) return <Task title={words.run.learn} onClose={close}>{null}</Task>;
-    return <Run key={g.seed} title={words.run.learn} qs={qs} kana={kana} left={rest.more ? 0 : rest.n} onClose={close} onMore={unseen(mem, all, today()).length ? start : undefined}
+    return <Run key={g.seed} title={words.run.learn} qs={qs} missed={missed} kana={kana} left={rest.more ? 0 : rest.n} onClose={close} onMore={unseen(mem, all, today()).length ? start : undefined}
       gap={(q, x) => daysOf(q.id, x)} again={(q) => again(q, all, `${g.seed}/${q.k}`, { can }) ?? q}
       onGrade={(q, x) => { mark(q.id, x, q.k); const y = answered({ ...now.current!, quiz: true }, q); put(y, allAsked(y, qs)); }} />;
   }
