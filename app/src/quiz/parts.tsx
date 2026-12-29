@@ -6,7 +6,7 @@ import { common, quiz as words } from '../copy';
 import { Wave } from '../steps/Bits';
 import { Btn, Ja, Pix, Zh } from '../ui';
 import { picking } from '../ui/pick';
-import { useSettle } from '../ui/settle';
+import { settled, useSettle } from '../ui/settle';
 import { plainOf } from '../ui/text';
 import { judge, SLOW, stopwatch, whyShaky } from './judge';
 import { Mute } from './kit';
@@ -128,6 +128,17 @@ export function Answer({ q, sound, kana, k = 'r' }: { q: Q; sound: Sound; kana: 
 /** 答对了自己往下走：声音放完以后再停这么久，看得完，也来得及点「蒙对的」；声音一直放不完的，最多等这么久（毫秒） */
 const REST = 4000, MOST = 10000;
 const wait = (ms: number) => new Promise<void>((ok) => { setTimeout(ok, ms); });
+/**
+ * 答对了，开始自己往下走。onRun 声音放完、绿键上开始走；onNext 走完了；onHalt 他碰了屏幕、切出去了，停下来等他。返回的函数收摊。
+ * 刚答完 0.4 秒里碰的不算：那一下点「继续」本来就不接（ui/settle.tsx），要是还把它停住，他什么也没点着，又得再点一次
+ */
+export function onward(doc: Pick<Document, 'hidden' | 'addEventListener' | 'removeEventListener'>, heard: Promise<unknown>, { onRun, onNext, onHalt }: { onRun(): void; onNext(): void; onHalt(): void }): () => void {
+  let on = true, t: ReturnType<typeof setTimeout> | undefined; const from = performance.now();
+  void Promise.race([heard, wait(MOST)]).then(() => { if (on) { onRun(); t = setTimeout(onNext, REST); } });
+  const touch = () => { if (settled(from, performance.now())) onHalt(); }, away = () => { if (doc.hidden) onHalt(); };
+  doc.addEventListener('pointerdown', touch, true); doc.addEventListener('visibilitychange', away);
+  return () => { on = false; clearTimeout(t); doc.removeEventListener('pointerdown', touch, true); doc.removeEventListener('visibilitychange', away); };
+}
 
 export interface Result { ok: boolean; /** 点了「蒙对的」：选对了，打 1 分 */ g: Grade; /** null：还没定，不写 */ days: number | null; /** 2 分是为什么 */ why?: ReturnType<typeof whyShaky> }
 /** 选的、拼的共用：对没对 → 记几分 → 放一遍（不方便出声的不放）→ 对了自己往下走，绿键上看得见在走；错了等他。走着的时候碰一下屏幕哪儿都行、切出去，就停下来等他 */
@@ -145,11 +156,8 @@ export function useResult({ q, sound, quiet, nth, onGrade, onNext }: FormProps) 
   /** 「蒙对的」：就是不会（裁决 139），改成 1 分，这一组里再问。停下来让他看 */
   const guess = () => { if (res) { set({ ...res, g: 1, days: onGrade(1) }); setStay(true); } };
   useEffect(() => {
-    if (!going) return; let on = true, t: ReturnType<typeof setTimeout> | undefined;
-    void Promise.race([heard.current, wait(MOST)]).then(() => { if (on) { setRun(true); t = setTimeout(() => next.current(), REST); } });
-    const halt = () => setStay(true), away = () => { if (document.hidden) halt(); };
-    document.addEventListener('pointerdown', halt, true); document.addEventListener('visibilitychange', away);
-    return () => { on = false; clearTimeout(t); setRun(false); document.removeEventListener('pointerdown', halt, true); document.removeEventListener('visibilitychange', away); };
+    if (!going) return;
+    const off = onward(document, heard.current, { onRun: () => setRun(true), onNext: () => next.current(), onHalt: () => setStay(true) }); return () => { off(); setRun(false); };
   }, [going]);
   return { clock, res, going, /** 绿键上走多久（毫秒）；没在走是 0 */ run: going && run ? REST : 0, stay: () => { if (going) setStay(true); }, tell, guess, canGuess: !!res?.ok && res.g > 1 && nth === 1 };
 }

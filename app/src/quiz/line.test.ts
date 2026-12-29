@@ -1,11 +1,11 @@
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { quiz as words } from '../copy';
 import { APART, deal, fixed, hush, left, past, returns, step, tally, TIMES, type Log, type Round } from './line';
 import { shape, SLOW, whyShaky } from './judge';
 import { Over } from './Over';
-import { Verdict, type Result } from './parts';
+import { onward, Verdict, type Result } from './parts';
 import type { Sound } from './sound';
 import { GROUP, type Grade, type Q } from './types';
 
@@ -101,4 +101,17 @@ it('揭晓那一行：蒙对的写不算答对、还会再问；想得久、慢�
   const guessed = see({ g: 1, days: 1 }); expect(guessed).toContain(told.guessed); expect(guessed).toContain(words.back(1)); expect(guessed).toContain(words.soon); expect(guessed).not.toContain(words.right); expect(guessed).toContain('class="no"');
   expect(see({ g: 2, why: whyShaky(2, false) })).toContain(told.long(SLOW)); expect(see({ g: 2, why: whyShaky(2, true) })).toContain(told.slowed);
   expect(see({})).not.toContain('<small'); expect(whyShaky(3, true)).toBeNull(); expect(see({ ok: false, g: 1, days: 1 }, false)).not.toContain('<small');
+});
+
+describe('答对了自己往下走', () => {
+  /** 放一秒的声音；at 是第几毫秒做什么。返回什么时候开始走、走完、停住 */
+  const walk = async (at: Record<number, 'touch' | 'away'>, last = 9000) => {
+    vi.useFakeTimers(); const doc = Object.assign(new EventTarget(), { hidden: false }), seen: Record<string, number> = {}, note = (k: string) => () => { seen[k] ??= performance.now() - t0; }, t0 = performance.now();
+    const off = onward(doc as unknown as Document, new Promise((ok) => { setTimeout(ok, 1000); }), { onRun: note('run'), onNext: note('next'), onHalt: () => { note('halt')(); off(); } });
+    for (const [ms, how] of Object.entries(at)) { await vi.advanceTimersByTimeAsync(Number(ms) - (performance.now() - t0)); doc.hidden = how === 'away'; doc.dispatchEvent(new Event(how === 'away' ? 'visibilitychange' : 'pointerdown')); }
+    await vi.advanceTimersByTimeAsync(last); off(); vi.useRealTimers(); return seen;
+  };
+  it('声音放完再走四秒', async () => { expect(await walk({})).toEqual({ run: 1000, next: 5000 }); });
+  it('刚答完 0.4 秒里碰的（点「继续」没接住的那一下）不算，照样往下走', async () => { expect(await walk({ 350: 'touch' })).toEqual({ run: 1000, next: 5000 }); expect(await walk({ 100: 'touch', 399: 'touch' })).toEqual({ run: 1000, next: 5000 }); });
+  it('过了那一会儿再碰、切出去的，停下来等他', async () => { expect(await walk({ 400: 'touch' })).toEqual({ halt: 400 }); expect(await walk({ 350: 'touch', 3000: 'touch' })).toEqual({ run: 1000, halt: 3000 }); expect(await walk({ 200: 'away' })).toEqual({ halt: 200 }); });
 });
