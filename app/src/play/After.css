@@ -11,6 +11,8 @@
 .af-opts .btn:disabled{background:var(--cream);border-color:var(--pen);color:var(--ink);box-shadow:var(--up)}
 .af-opts .btn[data-mark=right]{background:var(--light);border-color:var(--accent);color:var(--accent-press)} .af-opts .btn[data-mark=wrong]{background:var(--warm-soft);border-color:var(--warm);color:var(--warm)} .af-opts .btn[data-mark=rest]{opacity:.5}
 .af:not(.sober) .btn[data-mark=right]{animation:af-pop .28s} @keyframes af-pop{40%{transform:scale(1.025)}}
+/* 不答，要接下一段了：整张淡下去，眼睛落到底下亮起来的「下一段」。碰一下就回来，淡着的时候也照样选得了 */
+.af{transition:opacity .4s} .af.going{opacity:.42}
 /* 结果 */
 /* 空着的时候也留在那儿，不然读屏不念新出来的；只是不占地方 */
 .af>[role=status]:empty{position:absolute} .af.open>[role=status]{animation:fade .2s}

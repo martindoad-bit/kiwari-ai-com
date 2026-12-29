@@ -5,5 +5,5 @@
 .pm-timer{flex-wrap:wrap;gap:8px 13px;padding-block:12px} .pm-timer:active{background:none} .pm-timer .seg{flex:1 0 100%} .pm-timer .seg>button{font-size:14.5px;flex:1 1 auto}
 .pm-kana:active{background:none} .pm-kana>button{display:grid;place-items:center;min-width:60px;min-height:46px;margin-right:-4px}
 /* 眼睛按下去的小面板 */
-.pm-out{position:fixed;inset:0;z-index:30} .pm-text{position:absolute;top:calc(62px + env(safe-area-inset-top));right:max(14px,calc(50% - 346px));width:min(332px,100% - 28px);padding:12px 12px 4px;box-shadow:var(--box),var(--float);animation:fade .14s;outline:0} .pm-text .li{border-top:0;padding:4px 6px;min-height:54px}
-@media(min-width:781px) and (min-height:901px){.pm-text{top:calc((100dvh - min(900px,100dvh - 64px))/2 + 62px)}}
+.pm-out{position:fixed;inset:0;z-index:30} .pm-drop{position:absolute;top:calc(62px + env(safe-area-inset-top));box-shadow:var(--box),var(--float);animation:fade .14s;outline:0} .pm-text{right:max(14px,calc(50% - 346px));width:min(332px,100% - 28px);padding:12px 12px 4px} .pm-text .li{border-top:0;padding:4px 6px;min-height:54px}
+@media(min-width:781px) and (min-height:901px){.pm-drop{top:calc((100dvh - min(900px,100dvh - 64px))/2 + 62px)}}

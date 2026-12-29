@@ -3,11 +3,13 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { AlarmClock, ChevronLeft, Ellipsis, Eye, EyeOff } from 'lucide-react';
 import { common, play, title } from '../copy';
 import { headOf } from '../engine';
+import { gradeOf } from '../grade';
 import { deck, nowId, useDeck } from '../play/deck';
 import { AfterCard, Recap, RecapDock, ToDetail, useAfter, useDetail } from '../play/After';
+import { DialFell, DialKey, DialMoved, DialPanel, useDial, type Dialing } from '../play/Dial';
 import Dock, { setHow, setMode } from '../play/Dock';
 import Lines from '../play/Lines';
-import { homeOf, isMade, levelOf, queueOf } from '../play/list';
+import { homeOf, isMade, queueOf } from '../play/list';
 import ListSheet from '../play/ListSheet';
 import { useTurn } from '../play/Turn';
 import { MoreMenu, nextShow, showNow, TextPanel } from '../play/Menu';
@@ -17,6 +19,7 @@ import { whereOf } from '../play/title';
 import { back, layer, replace, up } from '../router';
 import { Clauses, useLeave } from '../steps/practice';
 import { getLearn, useLearn } from '../store';
+import { useSpend } from '../time';
 import type { Clip } from '../types';
 import { Btn, Failed, IconBtn, Loading, Pix } from '../ui';
 import { useKeys } from '../ui/keys';
@@ -33,7 +36,7 @@ export default function Play({ id, line }: { id?: string; line?: string }) {
   const bad = !!id && !headOf(id);
   useLayoutEffect(() => {
     if (!id || bad) return;
-    const n = line !== undefined && /^\d+$/.test(line) ? Number(line) : undefined, unit = homeOf(id), src = { by: 'unit', unit, level: levelOf(id) } as const, ids = queueOf(src);
+    const n = line !== undefined && /^\d+$/.test(line) ? Number(line) : undefined, unit = homeOf(id), src = { by: 'unit', unit, level: gradeOf(id) } as const, ids = queueOf(src);
     // 正好就是现在这一段、也没说第几句：别打断它
     if (nowId(deck.view) !== id || n !== undefined) deck.open(src, ids, ids.indexOf(id), { line: n, play: navigator.userActivation?.isActive ?? false });
     replace('/play');
@@ -51,8 +54,10 @@ const Nothing = ({ text = play.nothing }: { text?: string }) => (
 );
 
 function Playing() {
-  const v = useDeck(), id = nowId(v)!, name = whereOf(v), note = useSkipped(v.skipped), { show } = useLearn().prefs, a = useAfter(v), { quiz } = a, turning = useTurn(v), detail = useDetail(v), must = mustPick(turning.stage);
-  const [pop, setPop] = useState<'text' | 'more' | 'list' | null>(null), shut = () => setPop(null);
+  const v = useDeck(), id = nowId(v)!, name = whereOf(v), note = useSkipped(v.skipped), { show, way } = useLearn().prefs, d = useDial(v), a = useAfter(v), { quiz } = a, turning = useTurn(v), detail = useDetail(v), must = mustPick(turning.stage);
+  const [pop, setPop] = useState<'text' | 'more' | 'list' | 'dial' | null>(null), shut = () => setPop(null);
+  // 跟读、换你说的来回，算开口（裁决 130）；停在段尾、一句都没有「你」的广播、复习的连续播放，还是听
+  useSpend(playOf(way).mode !== 'listen' && !v.ended && !isMade(id) && v.clip?.lines.some((l) => l.isMe) ? 'say' : null);
   // 去别的页面，点出去听的那一段就到此为止；去「复述」、听力题不算，还要回来
   useLeave(() => { if (!/^#\/(play|tell|talk|detail)\b/.test(location.hash)) deck.leave(); });
   // 点出去听别的时，按返回（左上角、手机的返回）是回到刚才那里，不是离开这一页
@@ -81,30 +86,30 @@ function Playing() {
     <div className="task pl" onClickCapture={(e) => { if (e.detail && !document.querySelector('[role=dialog]')) { const b = document.activeElement; if (b instanceof HTMLElement && b.matches('button,a,[role=button]')) b.blur(); } }}>
       <header className="pl-top">
         <IconBtn up label={common.back} onClick={leave}><ChevronLeft size={24} /></IconBtn>
-        <h1>{name}</h1>
+        <div className="pl-name"><h1>{name}</h1>{d ? <DialKey d={d} onOpen={() => setPop('dial')} /> : null}</div>
         {isMade(id) ? null : <IconBtn up label={play.text.name} aria-haspopup="dialog" onClick={() => setPop('text')}>{showNow(show) === 'none' ? <EyeOff size={22} /> : <Eye size={22} />}</IconBtn>}
         <IconBtn up label={isMade(id) ? play.menu.timer : play.more} aria-haspopup="dialog" onClick={() => setPop('more')}>{isMade(id) ? <AlarmClock size={22} /> : <Ellipsis size={22} />}</IconBtn>
       </header>
       <main className="pl-body"><div>
-        {a.recap ? <Recap a={a} rows={a.recap} /> : v.clip ? <><Stage key={v.clip.id} clip={v.clip} /><Lines key={`${v.clip.id}/${v.visit}`} clip={v.clip} asked={quiz?.after.line ?? null} sealed={a.sealed} turning={turning} after={quiz ? <AfterCard key={quiz.key} a={a} v={v} /> : null} head={detail ? <ToDetail id={detail} /> : null} /></>
+        {a.recap ? <Recap a={a} rows={a.recap} /> : v.clip ? <><Stage key={v.clip.id} clip={v.clip} d={d} /><Lines key={`${v.clip.id}/${v.visit}`} clip={v.clip} asked={quiz?.after.line ?? null} sealed={a.sealed} turning={turning} after={quiz ? <AfterCard key={quiz.key} a={a} v={v} /> : null} head={detail ? <ToDetail id={detail} /> : null} /></>
           : v.bad === 'failed' ? <Failed retry={deck.reload} text={navigator.onLine ? undefined : common.offline.clip} />
           : v.bad ? <div className="pl-lost"><p>{common.noClip}</p><Btn onClick={() => replace('/')}>{common.toHome}</Btn></div>
           : <div className="pl-wait"><Loading text={v.offline && !v.weak ? play.now.offline : undefined} /></div>}
       </div></main>
-      {a.recap ? <RecapDock onMore={more} onLeave={() => up('/')} /> : <Dock v={v} note={note} must={must} ask={{ asking: v.asking !== null, choosing: a.choosing, streak: a.streak, wrong: a.wrong, onLost: a.lost, onNext: next }} />}
-      {pop === 'text' ? <TextPanel onClose={shut} /> : pop === 'more' ? <MoreMenu v={v} title={name} onList={() => setPop('list')} onClose={shut} /> : pop === 'list' ? <ListSheet onClose={shut} /> : null}
+      {a.recap ? <RecapDock onMore={more} onLeave={() => up('/')} /> : <Dock v={v} d={d} note={d?.moved ? <DialMoved m={d.moved} /> : note ? <span>{note}</span> : null} must={must} ask={{ asking: v.asking !== null, choosing: a.choosing, streak: a.streak, wrong: a.wrong, onLost: a.lost, onNext: next }} />}
+      {pop === 'text' ? <TextPanel onClose={shut} /> : pop === 'dial' ? d && !d.fixed ? <DialPanel d={d} onClose={shut} /> : null : pop === 'more' ? <MoreMenu v={v} title={name} onList={() => setPop('list')} onClose={shut} /> : pop === 'list' ? <ListSheet onClose={shut} /> : null}
     </div>
   );
 }
 
 /** 在哪儿、什么场合。放之前就看得见。没有对得上的画，就放这件事的小图；没网、小图也读不到，就只有字 */
-function Stage({ clip }: { clip: Clip }) {
+function Stage({ clip, d }: { clip: Clip; d: Dialing | null }) {
   const url = isMade(clip.id) ? null : clipArt(clip), [bad, setBad] = useState(0), art = url && !bad;
   if (!clip.scene) return null;
   return (
     <section className={`box pl-stage${art ? '' : ' plain'}`} onErrorCapture={() => setBad(art ? 1 : 2)}>
       {art ? <img className="art" src={url} alt="" style={{ objectPosition: `50% ${FOCUS[/([\w-]+)\.webp$/.exec(url)?.[1] ?? ''] ?? 50}%` }} /> : bad < 2 ? <Pix name={spotOf(clip.id, homeOf(clip.id))} size={46} /> : null}
-      <p><Clauses seg={clip.seg ?? clip.scene} /></p>
+      <p><Clauses seg={clip.seg ?? clip.scene} />{d ? <DialFell d={d} /> : null}</p>
     </section>
   );
 }

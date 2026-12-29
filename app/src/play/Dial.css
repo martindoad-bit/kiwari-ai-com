@@ -1,0 +1,24 @@
+/* 播放页上的难度。拨的那一条（.gd-pick）跟一件事那一页的 .un-pick 是一个样子，改一边另一边跟着改 */
+/* 顶上：名字底下一行，按得到的连名字一起算上 */
+.pl-name{flex:1;min-width:0;position:relative;text-align:center}
+.gd-key{display:inline-flex;align-items:center;gap:2px;min-height:20px;font-size:calc(14px*min(var(--fz),1.16));line-height:1.4;font-weight:700;color:var(--muted);white-space:nowrap} button.gd-key{color:var(--accent-press)} button.gd-key::before{content:'';position:absolute;inset:-6px 0} .gd-key svg{flex:none;margin-right:-4px}
+/* 掉下来的那一块 */
+.gd{left:50%;width:min(420px,100% - 28px);margin-left:calc(min(420px,100% - 28px)/-2);padding:12px 12px 10px}
+.gd-pick{display:flex;align-items:center;gap:10px} .gd-pick>span{flex:none;width:2.05em;font-size:calc(14.5px*min(var(--fz),1.2));line-height:1.3;font-weight:700} .gd-pick>.seg{flex:1;min-width:0}
+.gd-pick .seg i{display:inline-flex;align-items:center;gap:4px;font-style:normal;font-size:calc(17px*min(var(--fz),1.3))} .gd-pick .seg svg{color:var(--accent)}
+/* 这件事没有的那一档：数字淡下去；拨在上面，格子是空心的，放着的那一格垫绿 */
+.gd-pick .seg i.none{font-weight:500;opacity:.5}
+.gd-pick .seg>[aria-checked=true]:has(.none){background:none;border-style:dashed;box-shadow:none} .gd-pick .seg>[aria-checked=true] i.none{font-weight:700;opacity:.8}
+.gd-pick .seg>[aria-checked=false]:has(svg){background:var(--light);border-color:var(--mid);color:var(--accent-press)}
+.gd-what{padding:9px 4px 0;font-size:calc(15px*var(--fz));line-height:1.55} .gd-what:empty{display:none} .gd-what>*{display:block} .gd-what b{font-weight:600} .gd-what small{font-size:inherit;color:var(--muted)} :is(.gd-what,.gd-fell) .gd-bit{display:inline-block}
+/* 场合底下 */
+.pl-stage p>.gd-fell{display:block;text-wrap:wrap;margin-top:3px;font-size:calc(14px*min(var(--fz),1.16));font-weight:500;color:var(--muted)}
+/* 一段放完那一排：跟三种放法、拨难度的那一条是一家，凹进去的一条，凸起来的是刚放完的几档，两头点一下就换。请他换的那一个，亮着 */
+.gd-end{margin-bottom:11px;animation:fade .2s} .gd-end>*{flex:1 1 0;min-width:0}
+.gd-end>b{display:grid;place-items:center;min-height:44px;border-radius:11px;border:1.5px solid var(--pen);background:#fff7dc;box-shadow:inset 0 2px #fffce7,0 2px 0 #cb9e67,0 3px 0 #67442b;font-size:calc(15px*min(var(--fz),1.24));font-weight:700;line-height:1.2;white-space:nowrap}
+.pl-dock .gd-end>button{font-size:calc(16px*min(var(--fz),1.24))} .pl-dock .gd-end>button.lit{background:var(--light);border-color:var(--accent);color:var(--accent-press)} .gd-end>button:active{background:var(--soft)}
+/* 换了以后的一条，跟复习里「不再复习」的那一条是一家 */
+.pl-note .gd-moved{display:flex;align-items:center;gap:6px;min-height:48px;padding:0 6px 0 18px;border:1.6px solid var(--wood);border-radius:16px;background:var(--card);color:var(--ink);box-shadow:var(--box);font-size:calc(15px*min(var(--fz),1.16));pointer-events:auto} .gd-moved button{flex:none;min-height:44px;padding:0 12px;font-weight:700;color:var(--accent)}
+@media(max-height:719px){.pl-dock .gd-end{margin-bottom:8px;padding:2px 3px 4px}}
+/* 手机横过来：跟「再来一遍、换你说」排成一行，不多占一排的高 */
+@media(max-height:480px) and (min-width:600px){.pl-dock>div:has(.gd-end){display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);column-gap:9px;width:min(100% - 28px,640px)} .pl-dock>div>:is(.pl-line,.pl-keys){grid-column:1/-1} .pl-dock .gd-end{order:2;margin-bottom:0;align-self:start} .pl-dock>div:has(.gd-end)>.pl-pair{order:3}}

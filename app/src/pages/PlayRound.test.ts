@@ -1,6 +1,7 @@
 /** 一段放完问一句（裁决 106）：什么时候问、连着答对几段、五句停一下、走开多久重新数 */
 import { describe, expect, it } from 'vitest';
-import { turnFor } from '../play/level';
+import { STEPS } from '../grade';
+import { turnTo } from '../play/level';
 import { AWAY, canAsk, enter, flowsOn, FULL, isFull, leave, opened, streakOf, tally, turnOver, type Round } from './PlayRound';
 
 const NOW = Date.UTC(2026, 11, 27), p = { ja: '袋は？', zh: '袋子呢？', kana: 'ふくろは？' };
@@ -11,9 +12,9 @@ describe('连着答对几段', () => {
   it('答对一段加一，没对的清零；没答的不来这里，不算也不断', () => {
     expect(streakOf(run(['a', true], ['b', true]), '1.1')).toBe(2); expect(streakOf(run(['a', true], ['b', false]), '1.1')).toBe(0); expect(streakOf(run(['a', false], ['b', true], ['c', true]), '1.1')).toBe(2);
   });
-  it('同一段再来一遍又答对，还是一段：凑不出「难一点」', () => { const r = said(said(start(), 'a', true, 0), 'a', true, 2); expect(streakOf(r, '1.1')).toBe(1); expect(turnFor({ level: 'easy', misses: 0, done: false, streak: streakOf(r, '1.1'), wrong: false })).toBeNull(); });
-  it('只数现在放的这一堆里的：别的堆里答对的不算，也不断', () => { const r = run(['e1', true], ['e2', true], ['h1', true]); expect([streakOf(r, '1.1', (c) => c[0] === 'e'), streakOf(r, '1.1', (c) => c[0] === 'h'), streakOf(said(r, 'h2', false), '1.1', (c) => c[0] === 'e')]).toEqual([2, 1, 0]); });
-  it('连着两段，给「难一点」；换了一件事，从头数', () => { const r = run(['a', true], ['b', true]), of = (u: string) => turnFor({ level: 'easy', misses: 0, done: false, streak: streakOf(r, u), wrong: false }); expect([of('1.1'), of('1.2')]).toEqual(['hard', null]); expect(streakOf(null, '1.1')).toBe(0); });
+  it('同一段再来一遍又答对，还是一段：凑不出「难一点」', () => { const r = said(said(start(), 'a', true, 0), 'a', true, 2); expect(streakOf(r, '1.1')).toBe(1); expect(turnTo({ step: 2, steps: STEPS, misses: 0, done: false, streak: streakOf(r, '1.1'), wrong: false })).toBeNull(); });
+  it('只数现在放的这一档里的：别的档里答对的不算，也不断', () => { const r = run(['e1', true], ['e2', true], ['h1', true]); expect([streakOf(r, '1.1', (c) => c[0] === 'e'), streakOf(r, '1.1', (c) => c[0] === 'h'), streakOf(said(r, 'h2', false), '1.1', (c) => c[0] === 'e')]).toEqual([2, 1, 0]); });
+  it('连着两段，给「难一点」；换了一件事，从头数', () => { const r = run(['a', true], ['b', true]), of = (u: string) => turnTo({ step: 2, steps: STEPS, misses: 0, done: false, streak: streakOf(r, u), wrong: false }); expect([of('1.1'), of('1.2')]).toEqual([3, null]); expect(streakOf(null, '1.1')).toBe(0); });
 });
 describe('五句停一下', () => {
   const four = () => run(['a', true], ['b', false], ['c', true], ['d', true]);

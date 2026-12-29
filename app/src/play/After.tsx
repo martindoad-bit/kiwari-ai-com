@@ -1,5 +1,6 @@
 /**
  * 一段放完，问一句（docs/裁决.md 106）：把对方的一句再放一遍，「对方在说什么」，三选一。答满五句，下一段换成一张小结。
+ * 不答的不给答案，到时候自己接下一段（裁决 131）：最后几秒这张卡淡下去，底下「下一段」亮起来（Dock.tsx）；碰一下就停，卡又回来。
  * 问哪句、怎么出题在 steps/after.ts，声音和倒数在 deck.ts，数数在 pages/PlayRound.ts；这里只把它们接起来，摆出来。
  */
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
@@ -7,7 +8,7 @@ import { Check, ChevronRight, ListChecks, Volume2, X } from 'lucide-react';
 import { getUnit } from '../content';
 import { common, phrases, play as words, review } from '../copy';
 import { isLong } from '../engine';
-import { inPile } from '../pages/PlayPiles';
+import { inStep, keyAt } from '../pages/PlayPiles';
 import { enter, flowsOn, canAsk, isFull, leave, opened, streakOf, tally, turnOver, type Round, type Row } from '../pages/PlayRound';
 import { calm } from '../quiet';
 import { answer, askKey } from '../review';
@@ -21,6 +22,7 @@ import { Btn, Ja, Link, Zh } from '../ui';
 import { SETTLE, useSettle } from '../ui/settle';
 import { grave } from '../world';
 import { deck, nowId, type DeckView } from './deck';
+import { stepOf } from './level';
 import { homeOf, isMade, unitAt } from './list';
 import { lostNow } from './lost';
 import { atEnd } from './now';
@@ -38,7 +40,6 @@ export interface Quiz {
   /** 哪一段、第几次放：换了段、从头再来，就不是它了 */ key: string; clip: Clip; after: After;
   /** 选了第几个。null 还没答 */ picked: number | null;
   /** 换成结果了 */ open: boolean;
-  /** 等到头他也没答，答案给他看了：不记，不算听懂，也不算没听懂（裁决 108） */ given: boolean;
   /** 那句真的进了复习 */ saved: boolean;
 }
 let quiz: Quiz | null = null, round: Round | null = null;
@@ -46,10 +47,8 @@ const subs = new Set<() => void>(), sub = (f: () => void) => { subs.add(f); retu
 const put = (x: Partial<Quiz>) => { if (quiz) { quiz = { ...quiz, ...x }; subs.forEach((f) => f()); } };
 const keyOf = (v: DeckView) => `${nowId(v)}/${v.visit}`;
 const okOf = (q: Quiz) => q.picked !== null && !!q.after.quiz.opts[q.picked]?.right;
-/** 播放器说：等到头了，给他看答案 */
-const gaveOf = (v: DeckView) => !!(v as DeckView & { gave?: boolean }).gave;
-/** 眼下这一段的。没答就往下走了、点了别的句子的，这一题就没有了；答案给他看过的，还留着 */
-const nowQuiz = (v: DeckView) => (quiz && quiz.key === keyOf(v) && (v.asking !== null || quiz.picked !== null || quiz.given) ? quiz : null);
+/** 眼下这一段的。没答就往下走了、点了别的句子的，这一题就没有了 */
+const nowQuiz = (v: DeckView) => (quiz && quiz.key === keyOf(v) && (v.asking !== null || quiz.picked !== null) ? quiz : null);
 
 /** 出题的脚本和题库不小，等第一段录音出了声再读 */
 let make: typeof import('../steps/after') | null = null;
@@ -92,17 +91,13 @@ export function useAfter(v: DeckView): Asking {
       const d = from.current, x = deck.view; if (!make || !d || !canAsk({ ready: d.unit.id === homeOf(clip.id), sheet: !!document.querySelector('[role=dialog]'), long: isLong(clip.id) })) return null;
       round = enter(round, unitAt(x.src, x.ids, x.at), Date.now());
       const after = make.afterOf(getLearn(), clip, d.unit, String(Date.now()), d.mates, round.last); if (!after || opened(seenIn(clip.id), after.line)) return null;
-      round = { ...round, last: after.ask }; poked.current = false; quiz = { key: keyOf(x), clip, after, picked: null, open: false, given: false, saved: false };
+      round = { ...round, last: after.ask }; poked.current = false; quiz = { key: keyOf(x), clip, after, picked: null, open: false, saved: false };
       return after.line;
     };
     const away = () => { round = document.hidden ? leave(round, Date.now()) : round && enter(round, round.unit, Date.now()); };
     away(); document.addEventListener('visibilitychange', away);
     return () => { deck.asker = null; document.removeEventListener('visibilitychange', away); round = leave(round, Date.now()); };
   }, []);
-
-  // 记在这一题上：他停下来、又点着听一遍的时候，答案还在
-  const gave = v.asking !== null && gaveOf(v);
-  useEffect(() => { if (gave && quiz?.picked === null) put({ given: true }); }, [gave]);
 
   /** 答完了，接着走还是停着 */
   const done = (x: Quiz) => deck.answered(flowsOn({ ok: okOf(x), full: isFull(round, round?.unit ?? ''), poked: poked.current }));
@@ -124,12 +119,10 @@ export function useAfter(v: DeckView): Asking {
     return () => { clearTimeout(timer); if (mine() && !quiz!.open) { put({ open: true }); setTimeout(() => done(x)); } };
   }, [q?.key, q?.picked]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const given = gave || !!q?.given, open = !!q && (q.open || (given && q.picked === null));
   return {
-    // 没答的这一段，不给「难一点」
-    quiz: q && open !== q.open ? { ...q, open } : q, sealed: v.asking !== null && !open, choosing: v.asking !== null && !given && q?.picked === null, streak: given && q?.picked === null ? 0 : streakOf(round, unit, inPile(unit, getLearn().prefs.level)), wrong: !!q && q.picked !== null && !okOf(q), full: isFull(round, unit), recap, ear,
+    quiz: q, sealed: v.asking !== null && !q?.open, choosing: v.asking !== null && q?.picked === null, streak: streakOf(round, unit, inStep(keyAt(v.src, unit), stepOf(getLearn().prefs))), wrong: !!q && q.picked !== null && !okOf(q), full: isFull(round, unit), recap, ear,
     choose: (i) => {
-      const x = nowQuiz(deck.view); if (!x || x.picked !== null || x.given || gaveOf(deck.view) || deck.view.asking === null || !x.after.quiz.opts[i]) return;
+      const x = nowQuiz(deck.view); if (!x || x.picked !== null || deck.view.asking === null || !x.after.quiz.opts[i]) return;
       const { opts, kind } = x.after.quiz, ok = opts[i].right; poked.current = false; at.current = performance.now(); deck.holdAsk();
       picked(askKey(x.after.ask), { ok, kind, at: `${x.clip.id}/${x.after.line}` });
       put({ picked: i }); mark(x, ok);
@@ -176,7 +169,7 @@ export function AfterCard({ a, v }: { a: Asking; v: DeckView }) {
   const box = useShow(open ? 'told' : 'ask'), settle = useSettle(open), loud = v.playing && v.phase === 'line' && v.line === after.line;
   const hear = () => { if (loud) deck.pause(); else deck.only(after.line); };
   return (
-    <section ref={box} className={cx('box af', open && 'open', sober && 'sober')} {...settle}>
+    <section ref={box} className={cx('box af', open && 'open', v.leaving && 'going', sober && 'sober')} {...settle}>
       {open ? null : <>
         <button type="button" data-again className={cx('af-say', loud && 'on')} aria-label={common.replay} disabled={picked !== null} onClick={deck.replayAsked}><Horn /><Wave ja={line.ja} on={loud} /></button>
         <h2 id="af-q"><Zh>{stem ?? phrases.saying}</Zh></h2>

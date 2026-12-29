@@ -24,23 +24,26 @@ export const nextShow = (s: Show) => setShow(SHOWS[(SHOWS.indexOf(showNow(s)) + 
 export const Switch = ({ on, name, icon: Icon, onClick }: { on: boolean; name: string; icon?: LucideIcon; onClick(): void }) => (
   <button type="button" className="li pm-row" role="switch" aria-checked={on} onClick={onClick}>{Icon ? <Icon size={22} aria-hidden="true" /> : null}<b className="grow">{name}</b><i className="pm-sw" aria-hidden="true" /></button>
 );
-/** 贴着按钮掉下来的小面板：拨的时候看得见对话跟着变。按返回、点外面、按 Esc 都关 */
-export function TextPanel({ onClose }: { onClose(): void }) {
-  const { prefs } = useLearn(), box = useRef<HTMLDivElement>(null), shut = useRef(onClose); shut.current = onClose;
+/** 贴着顶上掉下来的小面板：拨的时候看得见对话跟着变。按返回、点外面、按 Esc 都关 */
+export function Drop({ label, className, onClose, children }: { label: string; className?: string; onClose(): void; children: ReactNode }) {
+  const box = useRef<HTMLDivElement>(null), shut = useRef(onClose); shut.current = onClose;
   const off = useRef<(() => void) | null>(null), here = useRef(true);
   useEffect(() => {
     here.current = true; off.current ??= layer(() => { off.current = null; shut.current(); }); box.current?.focus();
     const key = (e: KeyboardEvent) => { if (e.key === 'Escape') { e.preventDefault(); shut.current(); } }; addEventListener('keydown', key);
     return () => { removeEventListener('keydown', key); here.current = false; queueMicrotask(() => { if (!here.current) { off.current?.(); off.current = null; } }); };
   }, []);
+  return <div className="pm-out" onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}><div className={`box pm-drop${className ? ` ${className}` : ''}`} role="dialog" aria-label={label} tabIndex={-1} ref={box}>{children}</div></div>;
+}
+/** 眼睛：字给到哪 */
+export function TextPanel({ onClose }: { onClose(): void }) {
+  const { prefs } = useLearn();
   return (
-    <div className="pm-out" onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}>
-      <div className="box pm-text" role="dialog" aria-label={play.text.name} tabIndex={-1} ref={box}>
-        <Seg label={play.text.name} value={showNow(prefs.show)} options={SHOWS.map((s) => ({ v: s, name: play.text[s] }))} onPick={setShow} />
-        {/* 只有开关本身能点：想点外面关掉的人，碰到这一行不会把读音弄没 */}
-        <div className="li pm-row pm-kana"><b className="grow">{play.text.kana}</b><button type="button" role="switch" aria-checked={prefs.kana} aria-label={play.text.kana} onClick={() => setPrefs({ kana: !prefs.kana })}><i className="pm-sw" aria-hidden="true" /></button></div>
-      </div>
-    </div>
+    <Drop label={play.text.name} className="pm-text" onClose={onClose}>
+      <Seg label={play.text.name} value={showNow(prefs.show)} options={SHOWS.map((s) => ({ v: s, name: play.text[s] }))} onPick={setShow} />
+      {/* 只有开关本身能点：想点外面关掉的人，碰到这一行不会把读音弄没 */}
+      <div className="li pm-row pm-kana"><b className="grow">{play.text.kana}</b><button type="button" role="switch" aria-checked={prefs.kana} aria-label={play.text.kana} onClick={() => setPrefs({ kana: !prefs.kana })}><i className="pm-sw" aria-hidden="true" /></button></div>
+    </Drop>
   );
 }
 

@@ -1,10 +1,9 @@
 /** 播放页底下：句子条（旁边是「⋯」里开着的几样，点了就关）；没听懂、上一句、放、下一句、快慢；听、跟读、换你说。一段放完，底下两排换成接下来做什么 */
-import { useRef, useState, type CSSProperties, type PointerEvent } from 'react';
+import { useRef, useState, type CSSProperties, type PointerEvent, type ReactNode } from 'react';
 import { AlarmClock, Headphones, Hourglass, LoaderCircle, Mic, Pause, Play, Repeat, RotateCcw, SkipForward, StepBack, StepForward } from 'lucide-react';
 import { turnPace } from '../audio/pace';
 import { UNITS } from '../content';
 import { common, play } from '../copy';
-import { turnAt } from '../pages/PlayPiles';
 import { go } from '../router';
 import { getLearn, setPrefs, useLearn } from '../store';
 import type { Line } from '../types';
@@ -13,6 +12,7 @@ import { PaceMark } from '../ui/PaceMark';
 import { Settle } from '../ui/settle';
 import { thing } from '../world/things';
 import { deck, type DeckView } from './deck';
+import { DialEnd, type Dialing } from './Dial';
 import { isMade, unitAt } from './list';
 import { atEnd, nowOf, type Main } from './now';
 import { MODES, playOf, wayOf, type Mode, type Play as How } from './steps';
@@ -29,11 +29,11 @@ export const setMode = (mode: Mode) => setHow({ mode });
 
 /** 一段放完问的那一句（After.tsx）。asking 还没答完；choosing 正等着他选，绿的先让开；onLost 「没听懂」；onNext 往下走，答满五句的先去看小结 */
 interface Asked { asking: boolean; choosing: boolean; streak: number; wrong: boolean; onLost(): void; onNext(go: () => void): void }
-export default function Dock({ v, note, must, ask }: { v: DeckView; /** 自己跳过去了：说一声，过一会儿自己没有 */ note: string; /** 轮到你，得先选一句（Turn.tsx）：「说完了」不给点 */ must: boolean; ask: Asked }) {
-  const { prefs } = useLearn(), { clip } = v, how = playOf(prefs.way), hands = !!clip && isMade(clip.id), /** 广播、通知：里面没有「你」的话，「换你说」点了什么也不会发生，不摆 */ alone = !!clip && !clip.lines.some((l) => l.isMe), now = nowOf(v, deck.hasNext()), main = MAIN[now.main], word = now.main === 'said', said = now.note || note;
+export default function Dock({ v, d, note, must, ask }: { v: DeckView; /** 难度。复习的连续播放没有 */ d: Dialing | null; /** 自己跳过去了、换了难度：说一声，过一会儿自己没有 */ note: ReactNode; /** 轮到你，得先选一句（Turn.tsx）：「说完了」不给点 */ must: boolean; ask: Asked }) {
+  const { prefs } = useLearn(), { clip } = v, how = playOf(prefs.way), hands = !!clip && isMade(clip.id), /** 广播、通知：里面没有「你」的话，「换你说」点了什么也不会发生，不摆 */ alone = !!clip && !clip.lines.some((l) => l.isMe), now = nowOf(v, deck.hasNext()), main = MAIN[now.main], word = now.main === 'said', said = now.note ? <span>{now.note}</span> : note;
   return (
     <footer className="pl-dock">
-      <p className="pl-note" role="status">{said ? <span>{said}</span> : null}</p>
+      <p className="pl-note" role="status">{said}</p>
       <div>
         <div className="pl-line">
           <Strip lines={clip?.lines ?? []} now={clip ? v.line : null} played={v.furthest} />
@@ -42,7 +42,7 @@ export default function Dock({ v, note, must, ask }: { v: DeckView; /** 自己�
           {v.timer !== null ? <IconBtn label={play.menu.timer} aria-pressed onClick={() => deck.setTimer(null)}><AlarmClock size={19} /></IconBtn> : null}
         </div>
         {/* 两套按钮换过来的时候，绿的换了意思的时候，都等一等再接点按。「没听懂」不等：两套里位置、意思都一样，人又常常慢半拍才按 */}
-        {atEnd(v) ? <End v={v} how={how} ask={ask} /> : <><div className="pl-keys">
+        {atEnd(v) ? <End v={v} d={d} how={how} ask={ask} /> : <><div className="pl-keys">
           <Btn small disabled={!clip} onClick={ask.onLost}>{common.names.lost}</Btn>
           <Settle>
             <IconBtn up label={common.prevLine} disabled={!clip} onClick={deck.back}><StepBack size={23} fill="currentColor" /></IconBtn>
@@ -67,14 +67,14 @@ const Ring = ({ secs }: { secs: number }) => <i className="push" style={{ '--ms'
 /**
  * 一段放完：「没听懂」还在原来的地方，说的是刚放完的；右边是绿的「下一段」，底下是再来一遍、换你说。
  * 听一件事的时候，「下一段」上有一圈在走，走完自己接下去（deck 里的 linger）。
- * 中间有时多一个「简单点」「难一点」「长对话」（pages/PlayPiles.ts）：点了就是拨那个开关，马上从那一堆里放起，后面一直是那一堆。
- * 正在问一句的时候（After.tsx）也是这一排，那一圈就是等他答的倒数；中间那个不出，答完再说。
- * 拨着的这一堆一段不剩了，这件事就放完了：绿的是练一练，下一件写在旁边，不自己接。循环开着、后面没有了的，绿的是「再来一遍」。
+ * 上面多一排「太难｜难度 2｜太简单」（Dial.tsx）：点了就是拨那个开关，马上从那一档里放起，后面一直是那一档。连着答对两段、这一档放完了，请他「难一点」；没听懂、答错了，请他「简单点」（pages/PlayPiles.ts）。
+ * 正在问一句的时候（After.tsx）也是这两排，那一圈就是等他答的倒数；上面那一排不出，答完再说。最后几秒他还没答，「下一段」亮成绿的：要走了。
+ * 拨着的这一档一段不剩了，这件事就放完了：绿的是练一练，下一件写在旁边，不自己接。循环开着、后面没有了的，绿的是「再来一遍」。
  */
-function End({ v, how, ask }: { v: DeckView; how: How; ask: Asked }) {
-  const t = play.end, clip = v.clip!, { level } = useLearn().prefs, role = how.mode === 'role', two = clip.lines.some((l) => l.isMe);
+function End({ v, d, how, ask }: { v: DeckView; d: Dialing | null; how: How; ask: Asked }) {
+  const t = play.end, clip = v.clip!, role = how.mode === 'role', two = clip.lines.some((l) => l.isMe);
   const more = !v.before && deck.hasMore(), step = deck.ahead(), done = !v.before && step.done, unit = unitAt(v.src, v.ids, v.at), after = unitAt(step.src, step.ids, step.to), to = done && more && after !== unit ? after : null;
-  const main = greenOf(v, how), turn = v.before || ask.asking ? null : turnAt({ unit, clip: clip.id, level, misses: v.misses, done, streak: ask.streak, wrong: ask.wrong }), onward = () => ask.onNext(deck.next);
+  const main = greenOf(v, how), onward = () => ask.onNext(deck.next);
   const as = (m: Mode) => () => { setMode(m); deck.restart(); };
   const again = <Btn key="again" onClick={deck.restart}><RotateCcw size={20} aria-hidden="true" />{t.again}</Btn>;
   const next = to ? <Btn key="next" onClick={() => ask.onNext(deck.nextThing)}><span className="pl-to"><i>{t.thing}</i><i>{thing(to).name}</i></span></Btn> : more && !done ? <Btn key="next" onClick={onward}><SkipForward size={20} fill="currentColor" aria-hidden="true" />{t.next}</Btn> : null;
@@ -83,10 +83,10 @@ function End({ v, how, ask }: { v: DeckView; how: How; ask: Asked }) {
   const pair = (to ? [main === 'again' ? mine : again, next] : [main === 'again' ? null : again, main === 'next' ? null : next, mine]).filter(Boolean).slice(0, 2);
   return (
     <>
-      <div className={`pl-keys pl-end${turn ? ' three' : ''}`}>
+      {d && !ask.asking ? <DialEnd d={d} went={{ misses: v.misses, done, streak: ask.streak, wrong: ask.wrong }} by={ask.onNext} /> : null}
+      <div className="pl-keys pl-end">
         <Btn small onClick={ask.onLost}>{common.names.lost}</Btn>
-        {turn ? <Settle on={turn.to}><Btn small onClick={() => { setPrefs({ level: turn.to }); onward(); }}>{t[turn.name]}</Btn></Settle> : null}
-        <Settle on={`${main}/${ask.choosing}`}><Btn kind={ask.choosing ? 'secondary' : 'primary'} className="pl-main" onClick={main === 'drill' ? () => go(`/drill/${unit}`) : main === 'next' ? onward : deck.restart}>
+        <Settle on={`${main}/${ask.choosing}`}><Btn kind={ask.choosing && !v.leaving ? 'secondary' : 'primary'} className="pl-main" onClick={main === 'drill' ? () => go(`/drill/${unit}`) : main === 'next' ? onward : deck.restart}>
           {v.phase === 'rest' && v.playing ? <Ring key={v.hush} secs={v.hush} /> : null}
           {main === 'next' ? <SkipForward size={22} fill="currentColor" aria-hidden="true" /> : main === 'again' ? <RotateCcw size={22} aria-hidden="true" /> : null}{t[main]}
         </Btn></Settle>

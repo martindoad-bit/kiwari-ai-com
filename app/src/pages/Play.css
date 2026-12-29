@@ -1,5 +1,5 @@
 .pl-top{flex:none;display:flex;align-items:center;gap:9px;width:min(100% - 32px,680px);margin:0 auto;padding:calc(9px + env(safe-area-inset-top)) 0 11px;min-height:64px} .pl-top .iconbtn{flex:none;font-size:17px}
-.pl-top h1{flex:1;min-width:0;margin:0;text-align:center;font-size:calc(17px*min(var(--fz),1.16));line-height:1.35;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pl-top h1{margin:0;font-size:calc(17px*min(var(--fz),1.16));line-height:1.35;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .pl-body{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;scroll-padding:12px 0 24px} .pl-body>div{width:min(100% - 32px,680px);min-height:100%;margin:0 auto;padding:2px 0 26px}
 /* 一张画，底下写着场合 */
 .pl-stage{margin-bottom:18px} .pl-stage .art{width:100%;height:clamp(104px,18dvh,170px);object-fit:cover;border-bottom:2px solid var(--wood)}
