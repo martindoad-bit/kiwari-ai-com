@@ -1,0 +1,59 @@
+/** 难度：查表、每档的例子、找起点。算得对不对（标尺）在 tools/build-grade.test.ts */
+import { expect, it } from 'vitest';
+import leads from '../data/leads.json';
+import catalog from '../data/catalog.json';
+import { askGrade, EG, gradeOf, landing, leadGrade, nextStart, shift, startAt, STEPS, type Answer, type Step } from '.';
+import { CLIPS, LONGS } from './table';
+
+const units = catalog.units as unknown as Record<string, { clips: { id: string }[] }>, ids = Object.values(units).flatMap((u) => u.clips.map((c) => c.id));
+const count = (xs: Step[]) => STEPS.map((s) => xs.filter((x) => x === s).length);
+
+it('目录里的每一段都有档：短的查得到，长的也查得到', () => {
+  const none = ids.filter((id) => { const [u, n] = id.split('-'); return !Number(CLIPS[u]?.[Number(n) - 1]); });
+  expect(none).toEqual([]);
+  expect(catalog.longs.filter((l) => !(l.id in LONGS)).map((l) => l.id)).toEqual([]);
+});
+it('每档都够多：全部里没有哪一档少于一成；结账 1 到 4 都有；长对话都在 4、5', () => {
+  const all = [...ids, ...catalog.longs.map((l) => l.id)], n = count(all.map(gradeOf));
+  for (const x of n) expect(x, n.join(' ')).toBeGreaterThanOrEqual(all.length * 0.1);
+  const pay = count(units['1.1'].clips.map((c) => gradeOf(c.id))); expect(pay.slice(0, 4).every(Boolean), pay.join(' ')).toBe(true);
+  expect(catalog.longs.filter((l) => gradeOf(l.id) < 4).map((l) => l.id)).toEqual([]);
+});
+it('问法、「你要怎么说」前面的那句也有档；表里没有的当中间那档，他先开口的是 null', () => {
+  expect(askGrade('1.1-Q1', 0)).toBe(1);
+  expect(askGrade('1.1-Q99', 0)).toBe(3); expect(askGrade('9.9-Q1', 3)).toBe(3); expect(gradeOf('9.9-01')).toBe(3); expect(gradeOf('')).toBe(3);
+  expect(Object.keys(leads).filter((k) => !leadGrade(k))).toEqual([]);
+  for (const [k, v] of Object.entries(leads as Record<string, string>)) if (v.includes('-Q')) { const [a, i] = v.split('/'); expect(leadGrade(k), k).toBe(askGrade(a, Number(i))); }
+  expect(leadGrade('3.1-say/9')).toBeNull();
+});
+it('挪一档：到头了就不动', () => { expect(STEPS.map((s) => shift(s, -1))).toEqual([1, 1, 2, 3, 4]); expect(STEPS.map((s) => shift(s, 1))).toEqual([2, 3, 4, 5, 5]); });
+it('每档一句例子，有字有录音', () => { expect(Object.keys(EG)).toEqual(['1', '2', '3', '4', '5']); for (const s of STEPS) { expect(EG[s].ja).toBeTruthy(); expect(EG[s].recording).toMatch(/^items\/.+\.mp3$/); } });
+
+/* ---------- 找起点 ---------- */
+it('题：每档四道，一道四个选项，只有一个对，不重样，长短差不多；对的那个四个位置都有', () => {
+  const qs = startAt(); expect(count(qs.map((q) => q.step))).toEqual([4, 4, 4, 4, 4]);
+  expect(new Set(qs.map((q) => q.id)).size).toBe(qs.length); expect(new Set(qs.map((q) => q.id.split('.')[0])).size).toBeGreaterThanOrEqual(8);
+  for (const q of qs) {
+    expect(q.opts.length, q.id).toBe(4); expect(q.opts.filter((o) => o.right).length, q.id).toBe(1); expect(new Set(q.opts.map((o) => o.zh)).size, q.id).toBe(4);
+    expect(q.where && q.hear.recording, q.id).toBeTruthy();
+    // 对的不能一眼看着最长或者最短
+    const n = q.opts.map((o) => o.zh.length), ok = q.opts.find((o) => o.right)!.zh.length, ng = q.opts.filter((o) => !o.right).map((o) => o.zh.length); expect(Math.max(...n) - Math.min(...n), q.id).toBeLessThanOrEqual(7); expect(ok - Math.max(...ng), q.id).toBeLessThanOrEqual(3); expect(Math.min(...ng) - ok, q.id).toBeLessThanOrEqual(3);
+  }
+  for (const s of STEPS) expect(new Set(qs.filter((q) => q.step === s).map((q) => q.opts.findIndex((o) => o.right))).size, `${s} 档`).toBeGreaterThanOrEqual(3);
+});
+/** 照 can 答到底：can 说这一档的题他对不对 */
+const walk = (can: (s: Step) => boolean, seed = 0) => { const as: Answer[] = [], path: Step[] = []; for (;;) { const x = nextStart(as, seed); if ('at' in x) return { at: x.at, path, as }; path.push(x.q.step); as.push({ id: x.q.id, ok: can(x.q.step) }); if (as.length > 20) throw new Error('停不下来'); } };
+it('从 2 档起，对了往上，错了往下；到几档为止都听得懂的人，就落在几档', () => {
+  expect(walk(() => true).path.slice(0, 4)).toEqual([2, 3, 4, 5]); expect(walk(() => false).path.slice(0, 2)).toEqual([2, 1]);
+  for (const u of STEPS) for (const seed of [0, 1, 2, 3, 7]) { const r = walk((s) => s <= u, seed); expect(r.at, `${u} 档的人 ${r.path.join('')}`).toBe(u); expect(r.path.length).toBeLessThanOrEqual(10); expect(new Set(r.as.map((a) => a.id)).size).toBe(r.as.length); }
+  expect(walk(() => false).at).toBe(1); expect(landing([])).toBe(2);
+});
+it('会蒙对、会失手的人，十回有九回落在差不超过一档的地方；一般八到十句', () => {
+  let s = 20261229; const rnd = () => (s = (s * 16807) % 2147483647) / 2147483647, told: string[] = [];
+  for (const u of STEPS) {
+    let near = 0, hit = 0, n = 0; const M = 600;
+    for (let i = 0; i < M; i++) { const r = walk((x) => rnd() < (x < u ? 0.95 : x === u ? 0.85 : x === u + 1 ? 0.45 : 0.28), i); n += r.path.length; if (r.at === u) hit++; if (Math.abs(r.at - u) <= 1) near++; }
+    told.push(`${u} 档：正好 ${Math.round(hit / M * 100)}%，差一档以内 ${Math.round(near / M * 100)}%，${(n / M).toFixed(1)} 句`); expect(near / M, told.at(-1)).toBeGreaterThan(0.9); expect(hit / M, told.at(-1)).toBeGreaterThan(0.55); expect(n / M).toBeLessThanOrEqual(10);
+  }
+});
+it('答过的里面有已经拿掉的题，照样接着问，不会断', () => { const x = nextStart([{ id: '没有这一句/0', ok: true }]); expect('q' in x && x.q.step).toBe(2); });
