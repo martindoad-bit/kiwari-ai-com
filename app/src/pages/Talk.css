@@ -22,6 +22,9 @@
 .tk-foot{display:flex;flex-direction:column;gap:9px} .tk-foot form{display:grid;grid-template-columns:auto 1fr auto;gap:9px;align-items:end} .tk-foot .iconbtn.up{width:50px;height:50px} .tk-foot .iconbtn.up[aria-pressed=true]{background:var(--light)}
 .tk-in{display:flex;align-items:flex-end;min-width:0;padding:2px 3px;border:2px solid var(--wood);border-radius:15px;background:#fffdf4} .tk-in:focus-within,.tk-in.on{border-color:var(--accent)}
 .tk-in textarea{flex:1;min-width:0;min-height:44px;max-height:132px;padding:9px 4px 9px 11px;border:0;outline:0;background:none;resize:none;font:inherit;font-size:calc(17px*var(--fz));line-height:1.5;color:var(--ink)}
-.tk-in .iconbtn{flex:none;color:var(--accent)} .tk-in .hot{background:var(--warm-soft);color:var(--warm)} .tk-send{width:54px;min-height:50px;padding:0} .taskfoot .tk-send::after{display:none}
-.tk-note{font-size:calc(14px*var(--fz));line-height:1.45;color:var(--muted)}
+/* 麦克风：平常是绿的；在听是橙红的实心，一圈一圈往外；还在开、在认，转圈 */
+.tk-in .tk-mic{flex:none;width:50px;min-height:46px;background:var(--light);color:var(--accent)} .tk-in .tk-mic.hot{background:var(--warm);color:#fff;animation:tk-live 1.5s ease-out infinite} @keyframes tk-live{from{box-shadow:0 0 0 0 #a8391b73}to{box-shadow:0 0 0 9px #a8391b00}}
+.tk-mic .lucide-loader-circle{animation:tk-spin .9s linear infinite} @keyframes tk-spin{to{transform:rotate(1turn)}}
+ .tk-send{width:54px;min-height:50px;padding:0} .taskfoot .tk-send::after{display:none}
+.tk-note{font-size:calc(14px*var(--fz));line-height:1.45;color:var(--muted)} .tk-note.now{font-size:calc(15px*var(--fz));font-weight:700;color:var(--ink)} .tk-note.bad{font-size:calc(15px*var(--fz));font-weight:700;color:var(--warm)}
 .tk-hint{display:grid;gap:8px;justify-items:start;padding:11px 14px;border-radius:15px;background:var(--light)} .tk-hint>p{font-size:calc(17px*var(--fz));font-weight:700;line-height:1.5} .tk-hint .wen-line{width:100%}

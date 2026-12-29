@@ -6,7 +6,8 @@
 /* 你讲的。小于 16px 的框，iPhone 一点就把整页放大 */
 .tl-write{display:flex;flex-direction:column;gap:9px}
 .tl-write textarea{display:block;width:100%;min-height:132px;resize:none;overflow:hidden;padding:12px 15px;border:1.8px solid var(--pen);border-radius:16px;background:#fffcf1;color:var(--ink);font:inherit;font-size:calc(18px*var(--fz));line-height:1.75} .tl-write textarea.on{border-color:var(--me);background:var(--me-soft)} .tl-write textarea:focus{outline:0;border-color:var(--accent)}
-.tl-note{font-size:calc(14px*var(--fz));line-height:1.5;color:var(--muted)} .tl-note.bad{color:var(--warm)}
+.tl-note{font-size:calc(14px*var(--fz));line-height:1.5;color:var(--muted)} .tl-note.bad{color:var(--warm)} .tl-note.bad,.tl-note.now{font-size:calc(15px*var(--fz));font-weight:700} .tl-note.now{color:var(--ink)}
+.tl-spin{animation:tl-spin .9s linear infinite} @keyframes tl-spin{to{transform:rotate(1turn)}}
 .tl-tools{display:flex;flex-wrap:wrap;gap:9px} .tl-tools:empty{display:none}
 /* 文桑看过以后。又改了几个字的，淡下去：说的是改之前的 */
 .tl-ai{display:flex;flex-direction:column;gap:12px;scroll-margin-top:12px} .tl-ai.old{opacity:.5} .tl-ai h3,.tl-last h3{font-size:calc(15px*var(--fz));font-weight:700;color:var(--muted);margin-top:6px}

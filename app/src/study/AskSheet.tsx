@@ -5,14 +5,13 @@ import { agreed, askAbout, whyOf, type About, type AiError, type AskKind, type P
 import { asked, ROWS, type Row } from '../ai/box';
 import { bare, flat } from '../ai/ja';
 import { clipIdea, freeIdea } from '../ai/note';
-import { Badge, Consent, soberAt, Line, Oops, Prose, Rec, Say, Signed, useAboveKeys, useHush, Waiting, WenFace } from '../ai/parts';
+import { Badge, Consent, cx, soberAt, Line, Oops, Prose, Rec, Say, Signed, useAboveKeys, useHush, Waiting, WenFace } from '../ai/parts';
 import { rateNow } from '../audio';
 import { ai } from '../copy';
 import { addNote, dropNote, editNote, inBook } from '../engine';
 import { lineNote, ownNote, type NewNote } from '../notes';
 import { KeepIcon } from '../pages/ca-kit';
 import { deck } from '../play/deck';
-import { cx } from '../steps/practice';
 import { keep, update, useLearn } from '../store';
 import { IconBtn, Sheet, who, Zh } from '../ui';
 import { Tap } from '../ui/Tap';

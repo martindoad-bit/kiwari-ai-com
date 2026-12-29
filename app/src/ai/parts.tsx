@@ -1,9 +1,11 @@
-/** 文桑的界面零件：头像、小牌、发出去之前说清、在等、没答上来、AI 写的一句日文 */
-import { Fragment, useEffect, useRef, type ReactNode, type RefObject } from 'react';
+/** 文桑的界面零件：头像、小牌、发出去之前说清、在等、没答上来、AI 写的一句日文；麦克风那一头（useEar） */
+import { Fragment, useEffect, useRef, useState, useSyncExternalStore, type ReactNode, type RefObject } from 'react';
 import { Square, Volume2 } from 'lucide-react';
-import { hush, playOne, say, stopAll, useCanSay, usePlaying, useSaying, whyFailed } from '../audio';
-import { ai, common } from '../copy';
+import { earOf, hush, playOne, say, stopAll, useCanSay, useDictation, usePlaying, useSaying, whyFailed, type Dictation } from '../audio';
+import { canHear, hear, useCloud, type Why } from '../cloud';
+import { ai, common, voice } from '../copy';
 import { sceneNoOf } from '../engine';
+import { FLAGS } from '../flags';
 import { useLearn } from '../store';
 import { grave as sober } from '../world';
 import { Btn, Ja, toast, Zh } from '../ui';
@@ -15,7 +17,7 @@ import { pieces, voiceOf, type Ja as JaText } from './ja';
 import type { Fix } from './read';
 import './parts.css';
 
-const cx = (...a: (string | false | null | undefined)[]) => a.filter(Boolean).join(' ');
+export const cx = (...a: (string | false | null | undefined)[]) => a.filter(Boolean).join(' ');
 
 /** 名字旁边的小牌：一眼看出是 AI */
 export const Badge = () => <i className="wen-ai">{ai.badge}</i>;
@@ -92,7 +94,61 @@ export function useAboveKeys(ref: RefObject<HTMLElement | null>, outer: string, 
 }
 /** 框跟着字长高，不用在小框里翻 */
 export function useGrow(box: RefObject<HTMLTextAreaElement | null>, text: string) {
-  useEffect(() => { const b = box.current; if (b) { b.style.height = 'auto'; b.style.height = `${b.scrollHeight + 2}px`; } }, [text]); // eslint-disable-line react-hooks/exhaustive-deps
+  // 量之前先缩一下，整页会跟着往上跳：滚到哪，量完放回哪
+  useEffect(() => { const b = box.current; if (!b) return; const page = b.closest('.taskbody'), y = page?.scrollTop ?? 0; b.style.height = 'auto'; b.style.height = `${b.scrollHeight + 2}px`; if (page && page.scrollTop !== y) page.scrollTop = y; }, [text]); // eslint-disable-line react-hooks/exhaustive-deps
 }
+
+/* ---------- 说话变成字：和文桑聊、复述共用 ---------- */
+
+/** 说过一次「声音会交给谁」就不再说。换了一家在听，再说一次 */
+const TOLD = { phone: 'kiwari.wen.mic', cloud: 'kiwari.wen.mic.cloud' };
+const has = (k: string) => { try { return localStorage.getItem(k) === '1'; } catch { return false; } };
+const onNet = (f: () => void) => { addEventListener('online', f); addEventListener('offline', f); return () => { removeEventListener('online', f); removeEventListener('offline', f); }; };
+/** 开麦开了这么久（毫秒）还没好，多半是他在看「允许用麦克风」。平常半秒就好，不闪这一句 */
+const ASK = 700;
+/** 这次打开网页以后，麦克风开成过没有：开成过就不是在等他点允许 */
+let heardOnce = false;
+const allowed = async () => { try { return heardOnce || (await navigator.permissions.query({ name: 'microphone' as PermissionName })).state === 'granted'; } catch { return heardOnce; } };
+
+export interface Ear extends Dictation {
+  /** 按钮现在是哪个意思：idle 点了开始说 ／ on 点了说完 ／ wait 在认。给 Settle 用 */
+  phase: 'idle' | 'on' | 'wait';
+  /** 写给他看的一句：在听、在认、没听到……没什么要说的是 null */
+  line: string | null;
+  /** 那一句是没弄成 */
+  bad: boolean;
+  /** 声音交给谁：Apple、Google、Microsoft，走云的是 Cloudflare */
+  by: string;
+  /** 交给这一家，以前写给他看过 */
+  told: boolean;
+}
+/** 写给他看的那一句。why：录音传上去没成，云说的原因；asking：八成在等他点允许。没连上网和没听到是两回事，份用完了、那边没弄好也不能说成没网 */
+export function lineOf({ state, error }: Pick<Dictation, 'state' | 'error'>, why: Why | null, asking: boolean, words: { denied: string; failed: string }): string | null {
+  if (error === 'denied') return words.denied;
+  if (error) return state !== 'unheard' || (why && why !== 'net') ? words.failed : why ? voice.net : voice.none;
+  return state === 'listening' ? voice.on : state === 'thinking' ? voice.wait : state === 'opening' && asking ? common.mic.asking : null;
+}
+/** 登录了走云，不然走手机自带的。words 两页各有各的 */
+export function useEar(words: { denied: string; failed: string }, longest?: number): Ear {
+  useCloud();
+  const net = useSyncExternalStore(onNet, () => navigator.onLine !== false), why = useRef<Why | null>(null), [asking, setAsking] = useState(false);
+  const dict = useDictation({ longest, hear: FLAGS.cloud && canHear() ? async (blob, signal) => { const g = await hear(blob, signal); why.current = g.ok ? null : g.why; return g; } : undefined });
+  const { state, error, via } = dict;
+  if (state === 'listening') heardOnce = true;
+  // 没听到的那一刻有没有网，记住：网后来通了，刚才那句还是因为没网
+  if (state === 'unheard' && !net) why.current ??= 'net';
+  useEffect(() => {
+    if (state !== 'opening') return;
+    let gone = false; const t = setTimeout(() => void allowed().then((ok) => { if (!gone && !ok) setAsking(true); }), ASK);
+    return () => { gone = true; clearTimeout(t); setAsking(false); };
+  }, [state]);
+  return {
+    ...dict, bad: !!error, by: via === 'cloud' ? 'Cloudflare' : earOf(), told: has(TOLD[via]),
+    phase: !dict.on ? 'idle' : state === 'thinking' ? 'wait' : 'on',
+    line: lineOf(dict, why.current, asking, words),
+    start: () => { why.current = null; try { localStorage.setItem(TOLD[via], '1'); } catch { /* 下次再写一遍 */ } dict.start(); },
+  };
+}
+
 /** 离开页面、关掉弹层：别念了 */
 export const useHush = () => useEffect(() => () => hush(), []);

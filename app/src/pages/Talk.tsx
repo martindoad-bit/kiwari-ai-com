@@ -3,15 +3,15 @@
  * 今天聊的，回来接着；聊的只存在这台设备上。第一次开始之前，说清楚会发给谁。
  */
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { ArrowUp, Languages, Lightbulb, Mic, PenLine, RotateCcw, Shuffle, Sparkles, Square, Volume2, VolumeX } from 'lucide-react';
+import { ArrowUp, Languages, Lightbulb, LoaderCircle, Mic, PenLine, RotateCcw, Shuffle, Sparkles, Square, Volume2, VolumeX } from 'lucide-react';
 import { agree, agreed, AiError, talkHint, talkNext, talkReview, whyOf, type Eg, type Said, type TalkSet, type TalkWay } from '../ai';
 import { cutAt, talks, type Talk as Session } from '../ai/box';
 import { voiceOf, type Ja as JaText } from '../ai/ja';
 import { clipIdea, freeIdea } from '../ai/note';
-import { Badge, Fixes, graveAt, soberAt, Line, Oops, Signed, useAboveKeys, useGrow, Waiting, WenFace } from '../ai/parts';
+import { Badge, Fixes, graveAt, soberAt, Line, Oops, Signed, useAboveKeys, useEar, useGrow, Waiting, WenFace, type Ear } from '../ai/parts';
 import { roleOf, spanOf, youFirst } from '../ai/role';
-import { earOf, hush, readyToSay, say, stopAll, useCanSay, useDictation, useSaying } from '../audio';
-import { ai, common, talk } from '../copy';
+import { hush, readyToSay, say, stopAll, useCanSay, useSaying } from '../audio';
+import { ai, common, talk, voice as words } from '../copy';
 import { UNITS, unitOf } from '../content';
 import { dayNo, sceneNoOf } from '../engine';
 import { deck } from '../play/deck';
@@ -20,6 +20,7 @@ import { Clauses, cx } from '../steps/practice';
 import { getLearn, useLearn } from '../store';
 import type { Clip } from '../types';
 import { Btn, Failed, IconBtn, Ja, Loading, Pix, Task, Zh } from '../ui';
+import { Settle } from '../ui/settle';
 import { useClip } from '../useContent';
 import { ScenePic } from '../world';
 import { homeOf as partOf } from '../world/cast';
@@ -28,8 +29,10 @@ import { clipFor, lookOf, outOf } from './TalkFrom';
 import '../steps/trip.css';
 import './Talk.css';
 
-/** 念不念出来；说过一次「声音会传出去」就不再说 */
-const MUTE = 'kiwari.wen.mute', TOLD = 'kiwari.wen.mic';
+/** 念不念出来 */
+const MUTE = 'kiwari.wen.mute';
+/** 他说完以后，隔这么久（毫秒）再念留着的那一句：麦克风刚关，让声音通道缓一下 */
+const TURN = 400;
 const has = (k: string) => { try { return localStorage.getItem(k) === '1'; } catch { return false; } };
 const set = (k: string, on: boolean) => { try { if (on) localStorage.setItem(k, '1'); else localStorage.removeItem(k); } catch { /* 下次还是默认的 */ } };
 const today = () => dayNo(Date.now());
@@ -58,39 +61,59 @@ function Chat({ clip, out, onOther }: { clip: Clip; out(): void; onOther?: () =>
   /** 正在等对方那一句；没答上来是 AiError */
   const [wait, setWait] = useState<'wait' | AiError | null>(null), [seeing, setSeeing] = useState<'wait' | AiError | null>(null);
   const [text, setText] = useState(''), [hint, setHint] = useState<{ eg?: Eg; e?: AiError; ja?: boolean } | null>(null), [on, setOn] = useState<number | null>(null), [zh, setZh] = useState<ReadonlySet<number>>(new Set());
-  const dict = useDictation(), hearing = useRef(false), base = useRef(''), ctl = useRef<AbortController | null>(null), side = useRef<AbortController | null>(null);
+  // 练习时间（src/time）合进来以后，这里加一行：useSpend(t ? 'say' : null);
+  const dict = useEar({ denied: talk.micDenied, failed: talk.micFailed }), hearing = useRef(false), base = useRef(''), ctl = useRef<AbortController | null>(null), side = useRef<AbortController | null>(null);
   const box = useRef<HTMLTextAreaElement>(null), foot = useRef<HTMLDivElement>(null), end = useRef<HTMLDivElement>(null), voice = useRef(aloud); voice.current = aloud;
-  const usual: TalkWay = useMemo(() => (roleOf(clip, 'scene', talk.stand).extra ? 'on' : 'scene'), [clip]), now = setOf(clip, t?.way ?? usual, t?.what), log = t?.log ?? [], busy = wait === 'wait', mine = log.filter((x) => x.by === 'me').length, over = !!log.at(-1)?.end;
+  /** 他正说着，对方的回答来了：先留着，等他说完再念 */
+  const held = useRef<Said | null>(null), talking = useRef(false), saying = useRef<string | null>(null); talking.current = dict.on; saying.current = useSaying();
+  /** 对方道别的时候，他正说着、框里还有字：框留着，让他把这句说完发出去 */
+  const [stay, setStay] = useState(false), draft = useRef(''); draft.current = text;
+  const usual: TalkWay = useMemo(() => (roleOf(clip, 'scene', talk.stand).extra ? 'on' : 'scene'), [clip]), now = setOf(clip, t?.way ?? usual, t?.what), log = t?.log ?? [], busy = wait === 'wait', mine = log.filter((x) => x.by === 'me').length, ended = !!log.at(-1)?.end, over = ended && !stay;
+  // 走云的，字要等认完才来：这时候发出去，他刚说的就丢了
+  const canSend = !!text.trim() && !busy && !(dict.on && dict.via === 'cloud');
 
   useEffect(() => () => { ctl.current?.abort(); side.current?.abort(); }, []);
   // 说的话接在已经写好的后面。发出去以后才到的字不要了
   useEffect(() => { if (hearing.current && dict.text) setText(base.current + dict.text); }, [dict.text]);
+  useEffect(() => {
+    if (dict.on || !held.current) return;
+    const id = setTimeout(() => { const x = held.current; held.current = null; if (x && voice.current && !saying.current && document.visibilityState === 'visible') void say(voiceOf(jaOf(x)), x.ja); }, TURN);
+    return () => clearTimeout(id);
+  }, [dict.on]);
   useGrow(box, text);
+  // 说得长：框里跟着露出刚说的那几个字；框长高了，对方那句也别被盖住。他自己往上翻着看的不动
+  useEffect(() => {
+    const b = box.current, log = end.current?.closest('.taskbody'); if (!dict.on || !b || !log) return;
+    b.scrollTop = b.scrollHeight; if (log.scrollHeight - log.scrollTop - log.clientHeight < 160) toEnd();
+  }, [text, dict.on]);
   const toEnd = (smooth?: boolean) => end.current?.scrollIntoView({ block: 'end', behavior: smooth && !matchMedia('(prefers-reduced-motion:reduce)').matches ? 'smooth' : 'auto' });
-  useLayoutEffect(() => { if (t) toEnd(true); }, [log.length, wait, seeing, t?.seen, hint]); // eslint-disable-line react-hooks/exhaustive-deps
+  useLayoutEffect(() => { if (t) toEnd(true); }, [log.length, wait, seeing, t?.seen, hint, !dict.line]); // eslint-disable-line react-hooks/exhaustive-deps
   useAboveKeys(foot, '.task', () => toEnd());
 
   const keepIt = (x: Session) => { setT(x); talks.put(clip.id, x); };
   const next = (x: Session) => {
-    const c = new AbortController(); ctl.current?.abort(); side.current?.abort(); ctl.current = c;
+    const c = new AbortController(); ctl.current?.abort(); side.current?.abort(); ctl.current = c; held.current = null;
     setWait('wait'); setHint(null); setSeeing((s) => (s === 'wait' ? null : s));
     talkNext(setOf(clip, x.way, x.what), x.log, c.signal).then((r) => {
       if (c.signal.aborted) return;
-      const { end: done, ...line } = r; keepIt({ ...x, log: [...x.log, { by: 'wen', ...line, ...(done ? { end: true as const } : {}) }] });
-      setWait(null); setOn(null); if (voice.current) say(voiceOf(r), r.ja);
+      const { end: done, ...line } = r, said: Said = { by: 'wen', ...line, ...(done ? { end: true as const } : {}) }; keepIt({ ...x, log: [...x.log, said] });
+      setStay(!!done && (talking.current || !!draft.current.trim()));
+      setWait(null); setOn(null); if (voice.current) { if (talking.current) held.current = said; else say(voiceOf(r), r.ja); }
     }, (e: unknown) => { if (!c.signal.aborted) setWait(whyOf(e)); });
   };
-  /** 手上正在等的、正在念的，都放下 */
-  const quiet = () => { ctl.current?.abort(); side.current?.abort(); hush(); setWait(null); setSeeing(null); setHint(null); setOn(null); setZh(new Set()); };
+  /** 框里要换成别的字了：正在听的放下，不然他下一个字一到，又写回来 */
+  const deaf = () => { hearing.current = false; if (dict.on) dict.clear(); };
+  /** 手上正在等的、正在念的、正在听的，都放下 */
+  const quiet = () => { deaf(); ctl.current?.abort(); side.current?.abort(); held.current = null; setStay(false); hush(); setWait(null); setSeeing(null); setHint(null); setOn(null); setZh(new Set()); };
   const begin = (what?: string) => {
     agree(); readyToSay(); quiet(); setText('');
     const x: Session = { way: what ? 'own' : usual, ...(what ? { what } : {}), lv: clip.lv, log: [] }; setT(x);
     if (!youFirst(clip, x.way, roleOf(clip, x.way, talk.stand))) next(x);
   };
-  const speak = () => { hush(); set(TOLD, true); base.current = text && !/[\s。！？]$/.test(text) ? `${text} ` : text; dict.clear(); hearing.current = true; dict.start(); };
+  const speak = () => { hush(); base.current = text && !/[\s。！？]$/.test(text) ? `${text} ` : text; dict.clear(); hearing.current = true; dict.start(); };
   const send = () => {
-    const ja = text.trim(); if (!ja || busy || !t) return;
-    readyToSay(); hearing.current = false; if (dict.on) dict.stop(); dict.clear(); hush(); setText(''); if (matchMedia('(pointer:coarse)').matches) box.current?.blur();
+    const ja = text.trim(); if (!canSend || !t) return;
+    hearing.current = false; dict.clear(); hush(); readyToSay(); setText(''); if (matchMedia('(pointer:coarse)').matches) box.current?.blur();
     const x: Session = { ...t, log: [...t.log, { by: 'me', ja }] }; keepIt(x); next(x);
   };
   /** 重说这一句：它和后面的都收回，字放回框里 */
@@ -112,15 +135,16 @@ function Chat({ clip, out, onOther }: { clip: Clip; out(): void; onOther?: () =>
     <Task title={talk.as(name)} sub={ai.badge} onClose={out} closeIcon="back" right={right} foot={
       <div className="tk-foot" ref={foot}>
         {over ? <div className={mine > 1 && !t.seen ? 'pair' : undefined}>{mine > 1 && !t.seen ? <Btn onClick={look} disabled={seeing === 'wait'}>{talk.see}</Btn> : null}<Btn wide kind="primary" onClick={() => begin(t.what)}>{talk.again}</Btn></div> : <>
-          {hint ? <Hint x={hint} onJa={() => setHint({ ...hint, ja: true })} onUse={(ja) => { setText(ja); setHint(null); box.current?.focus(); }} onStop={noTip} onRetry={tip} /> : null}
-          {dict.error ? <p className="tk-note" role="alert">{dict.error === 'denied' ? talk.micDenied : talk.micFailed}</p> : dict.can && !has(TOLD) ? <p className="tk-note"><Zh>{talk.micNote(earOf())}</Zh></p> : null}
+          {hint ? <Hint x={hint} onJa={() => setHint({ ...hint, ja: true })} onUse={(ja) => { deaf(); setText(ja); setHint(null); box.current?.focus(); }} onStop={noTip} onRetry={tip} /> : null}
+          {dict.line ? <p className={cx('tk-note', dict.bad ? 'bad' : 'now')} role={dict.bad ? 'alert' : 'status'}><Zh>{dict.line}</Zh></p> : null}
+          {dict.can && !dict.on && !dict.told ? <p className="tk-note"><Zh>{talk.micNote(dict.by)}</Zh></p> : null}
           <form onSubmit={(e) => { e.preventDefault(); send(); }}>
             <IconBtn up label={talk.hint} aria-pressed={!!hint} disabled={busy} onClick={hint ? noTip : tip}><Lightbulb size={22} /></IconBtn>
             <div className={cx('tk-in', dict.on && 'on')}>
-              <textarea aria-label={talk.label} ref={box} lang="ja" rows={1} maxLength={200} enterKeyHint="send" value={text} readOnly={dict.on} onChange={(e) => setText(e.target.value.replace(/\n/g, ''))} onKeyDown={(e) => { if (e.key === 'Enter' && !e.nativeEvent.isComposing) { e.preventDefault(); e.stopPropagation(); send(); } }} />
-              {dict.can ? <IconBtn label={dict.on ? talk.micOff : talk.mic} aria-pressed={dict.on} className={dict.on ? 'hot' : undefined} onClick={() => (dict.on ? dict.stop() : speak())}>{dict.on ? <Square size={18} fill="currentColor" /> : <Mic size={22} />}</IconBtn> : null}
+              <textarea aria-label={talk.label} ref={box} lang="ja" rows={1} maxLength={200} enterKeyHint="send" value={text} readOnly={dict.on} onChange={(e) => { if (dict.bad) dict.clear(); setText(e.target.value.replace(/\n/g, '')); }} onKeyDown={(e) => { if (e.key === 'Enter' && !e.nativeEvent.isComposing) { e.preventDefault(); e.stopPropagation(); send(); } }} />
+              {dict.can ? <Settle on={dict.phase}><MicBtn dict={dict} onStart={speak} /></Settle> : null}
             </div>
-            <button type="submit" className="btn primary tk-send" aria-label={talk.send} disabled={!text.trim() || busy}><ArrowUp size={24} aria-hidden="true" /></button>
+            <button type="submit" className="btn primary tk-send" aria-label={talk.send} disabled={!canSend}><ArrowUp size={24} aria-hidden="true" /></button>
           </form>
         </>}
       </div>
@@ -134,15 +158,21 @@ function Chat({ clip, out, onOther }: { clip: Clip; out(): void; onOther?: () =>
             {t.seen?.at === i + 1 ? <Seen fixes={t.seen.fixes} clip={clip} /> : null}
           </div>
         ))}
-        {!log.length && !wait ? <p className="tk-over">{talk.first}</p> : over && !t.seen ? <p className="tk-over">{talk.over}</p> : null}
+        {!log.length && !wait ? <p className="tk-over">{talk.first}</p> : ended && !t.seen ? <p className="tk-over">{talk.over}</p> : null}
         {busy ? <div className="tk-them"><WenFace grave={soberAt(clip.id)} /><Waiting text={talk.waiting} onStop={() => { ctl.current?.abort(); setWait(null); }} /></div>
           : wait instanceof AiError ? <Oops e={wait} onRetry={() => next(t)} /> : (last?.by === 'me' || (!last && !youFirst(clip, t.way, now.role))) ? <Oops e={new AiError('broken')} onRetry={() => next(t)} /> : null}
         {seeing === 'wait' ? <Waiting text={talk.seeing} onStop={() => { side.current?.abort(); setSeeing(null); }} /> : seeing ? <Oops e={seeing} onRetry={look} /> : null}
-        {!over && log.length > 2 && !busy ? <div className="tk-tools">{mine > 1 && t.seen?.at !== log.length ? <button type="button" disabled={seeing === 'wait'} onClick={look}><Sparkles size={17} aria-hidden="true" />{talk.see}</button> : null}<button type="button" onClick={() => begin(t.what)}><RotateCcw size={17} aria-hidden="true" />{talk.again}</button></div> : null}
+        {!over && (log.length > 2 || ended) && !busy ? <div className="tk-tools">{mine > 1 && t.seen?.at !== log.length ? <button type="button" disabled={seeing === 'wait'} onClick={look}><Sparkles size={17} aria-hidden="true" />{talk.see}</button> : null}<button type="button" onClick={() => begin(t.what)}><RotateCcw size={17} aria-hidden="true" />{talk.again}</button></div> : null}
       </div>
       <div ref={end} className="tk-end" />
     </Task>
   );
+}
+
+/** 麦克风：点一下开始说，再点一下说完。在听的、在认的、还在开的，样子各不一样 */
+function MicBtn({ dict, onStart }: { dict: Ear; onStart(): void }) {
+  const live = dict.state === 'listening', name = dict.phase === 'wait' ? words.wait : dict.on ? talk.micOff : talk.mic;
+  return <IconBtn label={name} aria-pressed={dict.on} className={cx('tk-mic', live && 'hot')} onClick={() => (dict.on ? dict.stop() : onStart())}>{live ? <Square size={19} fill="currentColor" /> : dict.on ? <LoaderCircle size={23} /> : <Mic size={24} />}</IconBtn>;
 }
 
 /** 开始之前：在哪儿、什么事，一个绿的「开始」。没用过文桑的，按下去之前说清楚 */
