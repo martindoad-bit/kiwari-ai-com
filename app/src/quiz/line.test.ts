@@ -1,0 +1,31 @@
+import { describe, expect, it } from 'vitest';
+import { APART, deal, hush, left, returns, step, TIMES, type Round } from './line';
+import { GROUP, type Grade, type Q } from './types';
+
+const q = (id: string, k = 'ear', o: Partial<Q> = {}): Q => ({ id, k, form: 'pick', ask: '', right: { ja: id, zh: '', kana: '' }, opts: [{ zh: 'x' }, { zh: 'y', right: true }], ...o });
+const many = (n: number) => Array.from({ length: n }, (_, i) => q(`w:${i}`)), turn = { ear: 'zh', zh: 'read', read: 'ear' } as Record<string, string>, again = (x: Q): Q => q(x.id, turn[x.k]);
+const go = (r: Round, ...gs: Grade[]) => gs.reduce((x, g) => step(x, g, g, again, false), r), ids = (r: Round) => r.line.map((s) => `${s.q.id.slice(2)}${s.q.k}${s.nth}`);
+
+describe('一组', () => {
+  it('最多 20 题，多给的不出；缺东西的不出', () => { expect(deal(many(33), false).count).toBe(GROUP); expect(deal([q('w:0'), q('w:1', 'ear', { opts: [] })], false).count).toBe(1); });
+  it('答对了走开，还剩的少一个；模糊也算对', () => { const r = go(deal(many(5), false), 3, 2); expect(left(r)).toBe(3); expect(r.log.map((l) => l.g)).toEqual([3, 2]); });
+  it('答错了，隔三题换个问法再来，还剩几个不减', () => {
+    const r = go(deal(many(6), false), 1); expect(ids(r)).toEqual(['1ear1', '2ear1', '3ear1', '0zh2', '4ear1', '5ear1']); expect(APART).toBe(3); expect(left(r)).toBe(6);
+  });
+  it('后面不够三题，排到最后；只剩它自己，接着就来', () => { expect(ids(go(deal(many(2), false), 1))).toEqual(['1ear1', '0zh2']); expect(ids(go(deal(many(1), false), 1))).toEqual(['0zh2']); });
+  it('再来答对了就走开；一直错，最多问三回，每回换一种问法', () => {
+    expect(go(deal(many(1), false), 1, 3).line).toEqual([]);
+    const two = go(deal(many(1), false), 1, 1); expect(ids(two)).toEqual(['0read3']); expect(returns(two.line[0])).toBe(false); expect(TIMES).toBe(3); expect(go(two, 1).line).toEqual([]);
+  });
+  it('记的、最后数的，都是头一回的', () => { const r = go(deal(many(1), false), 1, 3); expect(r.log).toEqual([{ no: 0, q: q('w:0'), g: 1, days: 1 }]); });
+  it('换出来的问法出不了，就用原来的再问', () => { const r = step(deal(many(1), false), 1, 1, (x) => ({ ...x, k: 'zh', opts: [] }), false); expect(ids(r)).toEqual(['0ear2']); });
+  it('全错也走得完：20 题最多 60 回', () => { let r = deal(many(20), false), n = 0; while (r.line.length && n < 999) { r = go(r, 1); n++; } expect(n).toBe(60); expect(r.log.length).toBe(20); });
+  it('做完了再叫一次，不出事', () => { const r = go(deal(many(1), false), 3); expect(go(r, 3)).toBe(r); });
+});
+
+describe('不方便出声', () => {
+  const say = (id: string, blocks?: string[]) => q(id, 'say', { form: 'say', opts: undefined, blocks, right: { ja: '袋は', zh: '', kana: '' } });
+  it('没有块的拿掉，这一组少一个；有块的、选的留着', () => { const r = hush(deal([say('s:1'), say('s:2', ['袋', 'は']), q('w:3')], false)); expect(r.line.map((s) => s.q.id)).toEqual(['s:2', 'w:3']); expect(r.count).toBe(2); expect(r.log).toEqual([]); });
+  it('答过一回、还要再来的拿掉，总数不减：它答过了', () => { const r = hush(step(deal([say('s:1'), q('w:3')], false), 1, 1, (x) => x, false)); expect(r.line.length).toBe(1); expect(r.count).toBe(2); expect(r.log.length).toBe(1); });
+  it('一开始就不方便出声，也一样；全拿掉了就是空的一组', () => { expect(deal([say('s:1'), say('s:2', ['袋', 'は'])], true).count).toBe(1); expect(deal([say('s:1')], true)).toEqual({ line: [], count: 0, log: [] }); });
+});

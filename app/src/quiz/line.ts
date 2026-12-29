@@ -1,0 +1,38 @@
+// 【系统：答题】
+/** 一组怎么排队：答过的走开，错了的隔几题换个问法再来。纯函数，测试在 line.test.ts */
+import { shape } from './judge';
+import { GROUP, type Grade, type Q } from './types';
+
+/** 错了的，中间隔几题再来 */
+export const APART = 3;
+/** 一道题在一组里最多问几回，头一回也算 */
+export const TIMES = 3;
+
+export interface Slot { /** 这一组的第几样，从 0 起 */ no: number; /** 第几回问，从 1 起 */ nth: number; q: Q }
+/** 头一回答的：记的、最后数的都是它 */
+export interface Log { no: number; q: Q; g: Grade; days: number }
+export interface Round { /** 还要答的，头一个就是手上这道 */ line: Slot[]; count: number; log: Log[] }
+
+export function deal(qs: Q[], quiet: boolean): Round {
+  const line = qs.slice(0, GROUP).flatMap((q, no): Slot[] => (shape(q, quiet) ? [{ no, nth: 1, q }] : []));
+  return { line, count: line.length, log: [] };
+}
+/** 还剩几样。错了的还要再来，不减 */
+export const left = (r: Round): number => new Set(r.line.map((s) => s.no)).size;
+/** 答错了，这一组里还会不会再问 */
+export const returns = (s: Slot): boolean => s.nth < TIMES;
+
+/** 手上这道答完了，往下走 */
+export function step(r: Round, g: Grade, days: number, again: (q: Q) => Q, quiet: boolean): Round {
+  const [now, ...rest] = r.line; if (!now) return r;
+  const log = now.nth === 1 ? [...r.log, { no: now.no, q: now.q, g, days }] : r.log;
+  if (g > 1 || !returns(now)) return { ...r, line: rest, log };
+  // 换出来的问法出不了，就还用原来的
+  const other = again(now.q), next: Slot = { no: now.no, nth: now.nth + 1, q: shape(other, quiet) ? other : now.q };
+  return { ...r, line: [...rest.slice(0, APART), next, ...rest.slice(APART)], log };
+}
+/** 点了「不方便出声」：改不成拼句的几道拿掉。一回都没答过的，这一组就当没有它 */
+export function hush(r: Round): Round {
+  const line = r.line.filter((s) => shape(s.q, true)), gone = r.line.filter((s) => s.nth === 1 && !shape(s.q, true));
+  return { ...r, line, count: r.count - gone.length };
+}

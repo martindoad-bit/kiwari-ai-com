@@ -1,0 +1,34 @@
+// 【系统：答题】四选一。1–4 选，0 不知道／蒙的，空格再放一遍，回车继续
+import { useState } from 'react';
+import { Check, X } from 'lucide-react';
+import { Btn, Ja, Zh } from '../ui';
+import { useKeys } from '../ui/keys';
+import { After, Answer, Face, Foot, useCard, useCue, useFit, useResult, Verdict, type FormProps, type Told } from './parts';
+import { words } from './words';
+
+export function Pick(p: FormProps & { told: Told }) {
+  const { q, sound, kana, nth, more, sealed, onNext } = p, opts = q.opts!, r = useResult(p), cue = useCue(q, sound, r.clock), { res } = r, [at, setAt] = useState<number | null>(null), fit = useFit(!!res);
+  /** -1：不知道 */
+  const choose = (i: number) => { if (res || i >= opts.length) return; setAt(i); r.tell(!!opts[i]?.right, cue.slowed.current); };
+  const guess = r.canGuess && !sealed ? r.guess : null, on = `${!!res}/${!!guess}`, card = useCard(r, fit, on);
+  useKeys({
+    ' ': () => { if (!res) void cue.hear(); else { r.stay(); void sound.play('r', q.right); } },
+    ...Object.fromEntries(opts.map((_, i) => [String(i + 1), () => choose(i)])), 0: () => (res ? guess?.() : choose(-1)),
+  });
+  return (
+    <div className="qz-card" ref={fit.ref} {...card}>
+      {res ? <Answer q={q} sound={sound} kana={kana} /> : <Face q={q} cue={cue} sound={sound} kana={kana} nth={nth} told={p.told} />}
+      <Verdict ask={q.ask} res={res} unknown={at === -1} soon={more} />
+      <div className="qz-opts" data-short={opts.every((o) => [...(o.ja ?? o.zh ?? '')].length <= 5) || undefined} role="group" aria-label={q.ask}>{opts.map((o, i) => {
+        const mark = !res ? undefined : o.right ? 'right' : i === at ? 'wrong' : 'rest';
+        return (
+          <button key={i} type="button" className="btn secondary qz-opt" data-mark={mark} disabled={!!res} onClick={() => choose(i)}>
+            <span>{o.ja ? <Ja p={{ ja: o.ja, ruby: o.ruby }} kana={kana} /> : null}{o.zh && (!o.ja || res) ? <span className={o.ja ? 'zh' : undefined}><Zh>{o.zh}</Zh></span> : null}</span>
+            {mark === 'right' ? <Check size={22} aria-label={words.aria.right} /> : mark === 'wrong' ? <X size={22} aria-label={words.aria.wrong} /> : null}
+          </button>
+        );
+      })}</div>
+      <Foot on={on}>{res ? <After guess={guess} onNext={onNext} /> : <Btn big wide onClick={() => choose(-1)}>{words.unknown}</Btn>}</Foot>
+    </div>
+  );
+}
