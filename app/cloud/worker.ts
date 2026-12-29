@@ -94,7 +94,7 @@ async function login(req: Request, env: Env) {
     env.DB.prepare('INSERT INTO codes (who, hash, until) VALUES (?1, ?2, ?3) ON CONFLICT (who) DO UPDATE SET hash = ?2, until = ?3, tries = 0').bind(who, await mac(env, `code ${who} ${code}`), now + CODE),
   ]);
   try {
-    await env.EMAIL.send({ from: { email: env.FROM, name: env.NAME }, to: email, subject: `${env.NAME}的登录验证码`, text: `验证码：${code}\n\n十分钟内有效，只能用一次。\n不是你在登录的话，不用管这封信。` });
+    await env.EMAIL.send({ from: { email: env.FROM, name: env.NAME }, to: email, subject: `${env.NAME}登录验证码`, text: `验证码：${code}\n\n10 分钟内有效，只能用一次。不要告诉别人。\n不是你要登录的话，不用管这封信：没有验证码，别人登录不了。` });
   } catch (e) {
     await env.DB.prepare('DELETE FROM codes WHERE who = ?').bind(who).run();
     const why = String((e as { code?: unknown }).code ?? 'unknown');
