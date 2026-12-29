@@ -209,7 +209,7 @@ def engine():
     d = pyopenjtalk.OPEN_JTALK_DICT_DIR
     return Synthesizer(ort, OpenJtalk(d.decode() if isinstance(d, bytes) else str(d)), cpu_num_threads=int(os.environ.get('SPEAK_THREADS', 2)))
 # 问句末尾：引擎给几个人翘得太轻，听着像平的。最后一拍抬高多少、拉长几倍（翘的那一下跟着抬）、至少抬到多高：不到那个高度，声音不理，照样往下掉。青山怎么抬都往下掉，句句问话的人别用他
-LIFT = {'玄野': (.15, 1.4), '剣崎': (.2, 1.4), '青山喜': (.42, 1.4, 4.9), 'リツ': (.2, 1.3, 5.55)}
+LIFT = {'玄野': (.15, 1.4), '剣崎': (.2, 1.4), '青山喜': (.42, 1.4, 5.1), 'リツ': (.2, 1.3, 5.55)}
 _loaded = set()
 def ready(vvm):
     from voicevox_core.blocking import VoiceModelFile
@@ -314,7 +314,7 @@ def course(a):
     for g in range(1, 6):
         for l in read(f'{T}/lessons/{g}.json'):
             for h in l.get('hear') or []: tie(bare(h['say']['ja']), bare(h['vs']['ja']))
-    words = {w for s in read(f'{T}/words.json')['sets'] for w in s['words']}; plus = opt('speak-course.json', {}); own = {top(k): v for k, v in plus.get('voices', {}).items()}; out = [*plus.get('also', [])]
+    words = {w for s in read(f'{T}/words.json')['sets'] for w in s['words']}; plus = opt('speak-course.json', {}); own = {top(k): v for k, v in plus.get('voices', {}).items()}; out = [] if a.again else [*plus.get('also', [])] # --again 只重配单子上的
     for x in read(a.file):
         if x.get('word') or x['who'] in words: out.append({**x, 'voice': '词', 'slow': True}); continue
         k = top(x['ja']) if re.match(r'\d', x['who']) or x['who'].endswith('的例句') else x['who']
