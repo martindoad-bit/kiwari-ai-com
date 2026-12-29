@@ -59,24 +59,24 @@ describe('今天练了什么', () => {
   it('只跟文桑聊了几句，记录里只有时间：不说今天没练', () => { expect(of().today.none).toBe(true); expect(of({ time: time({ [D - 1]: 600 }) }).today.none).toBe(true); expect(of({ time: time({ [D]: 20 }) }).today.none).toBe(false); });
 });
 
-describe('今天要复习几个', () => {
+describe('今天要复习几个（封顶、自己收来的，在 cap.test.ts）', () => {
+  const L = emptyLearn();
   /** n 个今天到日子的 */
   const many = (n: number, p: string, m = mem([D - 3, 3])) => Object.fromEntries(Array.from({ length: n }, (_, i) => [`${p}${i}`, m]));
-  it('单词、句子各几个，自己收来的算句子；大约几分钟，答错重来的也算', () => {
-    const d = dueOf(box({ ...many(40, 'w:'), ...many(8, 's:'), ...many(2, 'l:1.1-01/') }), D); expect([d.words, d.lines, d.state]).toEqual([40, 10, 'due']);
+  it('单词、句子各几个；大约几分钟，答错重来的也算', () => {
+    const d = dueOf(L, box({ ...many(40, 'w:'), ...many(10, 's:') }), D); expect([d.words, d.lines, d.later, d.state]).toEqual([40, 10, 0, 'due']);
     // 40 × 5 + 10 × 12 = 320 秒，多两成不到
-    expect(d.mins).toBe(6); expect(dueOf(box(many(40, 'w:')), D).mins).toBe(4); expect(dueOf(box(many(1, 'w:')), D).mins).toBe(1);
+    expect(d.mins).toBe(6); expect(dueOf(L, box(many(40, 'w:')), D).mins).toBe(4); expect(dueOf(L, box(many(1, 'w:')), D).mins).toBe(1);
   });
   it('老答错的人，写的时间长一些，最多两倍出头', () => {
-    const at = (g: Grade) => dueOf(box(many(120, 'w:', mem([D - 9, 3], [D - 7, g], [D - 5, g], [D - 2, g]))), D, { words: 120 }).mins; expect([at(3), at(1)]).toEqual([10, 21]);
+    const at = (...ts: [number, Grade][]) => dueOf(L, box(many(100, 'w:', mem(...ts))), D).mins; expect([at([D - 30, 3], [D - 27, 3]), at([D - 9, 3], [D - 7, 1], [D - 5, 1], [D - 2, 1])]).toEqual([9, 18]);
   });
-  it('照规则数好的传进来，就用它的：收来了还没考过的句子，记录里没有', () => { const d = dueOf(box(many(3, 'w:')), D, { words: 2, lines: 4 }); expect([d.words, d.lines]).toEqual([2, 4]); expect(dueOf(box(), D, { lines: 1 })).toMatchObject({ state: 'due', mins: 1 }); });
   it('没有要复习的：做完了 ／ 没到日子 ／ 什么都没学过。最早哪天来，不看不再复习的', () => {
     const later = mem([D - 1, 3]), off: Mem = { ...later, due: D + 1, off: true };
-    expect(dueOf(box({ 'w:a': mem([D - 2, 3], [D, 1]), 'w:b': later }), D)).toMatchObject({ state: 'done', mins: 0, next: 1 });
-    expect(dueOf(box({ 'w:b': later, 'w:c': off }), D)).toMatchObject({ state: 'none', next: later.due - D });
+    expect(dueOf(L, box({ 'w:a': mem([D - 2, 3], [D, 1]), 'w:b': later }), D)).toMatchObject({ state: 'done', mins: 0, next: 1 });
+    expect(dueOf(L, box({ 'w:b': later, 'w:c': off }), D)).toMatchObject({ state: 'none', next: later.due - D });
     // 今天只学了新的：不算复习过
-    expect(dueOf(box({ 'w:a': mem([D, 3]) }), D).state).toBe('none'); expect(dueOf(box(), D)).toEqual({ words: 0, lines: 0, mins: 0, state: 'empty', next: null });
+    expect(dueOf(L, box({ 'w:a': mem([D, 3]) }), D).state).toBe('none'); expect(dueOf(L, box(), D)).toEqual({ words: 0, lines: 0, later: 0, mins: 0, state: 'empty', next: null });
   });
 });
 
@@ -111,7 +111,7 @@ describe('useProgress', () => {
     const subs: ((f: () => void) => () => void)[] = [], doc = new EventTarget(); vi.stubGlobal('document', doc);
     vi.doMock('react', async (real) => ({ ...(await real<typeof import('react')>()), useSyncExternalStore: (sub: (f: () => void) => () => void, get: () => unknown) => { subs.push(sub); return get(); }, useMemo: (f: () => unknown) => f() }));
     vi.resetModules(); const { useProgress } = await import('./index'), { updateMem } = await import('../store');
-    updateMem(() => box({ 'w:a': mem([D - 1, 3]) })); const p = useProgress({ lines: 3 }); expect([p.words.seen, p.due.lines]).toEqual([1, 3]);
+    updateMem(() => box({ 'w:a': mem([D - 1, 3]), 's:1-01': mem([D - 9, 3]) })); const p = useProgress({ lines: 0 }); expect([p.words.seen, p.due.lines, useProgress().due.lines]).toEqual([1, 0, 1]);
     const f = vi.fn(), off = subs.at(-1)!(f); doc.dispatchEvent(new Event('visibilitychange')); off(); doc.dispatchEvent(new Event('visibilitychange')); expect(f).toHaveBeenCalledTimes(1); vi.unstubAllGlobals();
   });
 });

@@ -3,10 +3,11 @@
 import { UNIT_ORDER, unitOf } from '../content';
 import { headOf } from '../engine';
 import { dayNo } from '../engine/day';
-import { count, due } from '../memory';
+import { count } from '../memory';
 import { allOf } from '../play/list';
 import type { Base, Mem, MemBox } from '../store';
 import type { Learn } from '../types';
+import { nextOf, todays, type Mine } from './cap';
 
 /** 一共几个。词库、句库在 content/ 里，九百 KB，不为一个数去读；对不上了测试会报 */
 export const ALL = { words: 2000, lines: 200, things: UNIT_ORDER.length };
@@ -71,21 +72,23 @@ function missRate(mem: MemBox, day: number): number {
   for (const m of Object.values(mem.items)) for (const t of m.tries) if (t.day > day - LATELY && t.day > m.from) { n++; if (t.g === 1) miss++; }
   return miss / n;
 }
-/** 照出题的规则数出来的，今天该复习几个（vocab 的 dues、phrases 的 dues 加 getOwn 的 due）。复习页一定要传：收来了还没考过的句子，记录里看不出来 */
+/** 内容读到以后数出来的：出不了题的几句去掉了。只往少里改，比封顶的多的不认，所以给不给都不会超过一百 */
 export interface Got { words?: number; lines?: number }
 export interface Due {
+  /** 今天还要复习几个，封过顶的（cap.ts 的 todays）。他自己收来的算在 lines 里 */
   words: number; lines: number;
+  /** 也到了日子，排到后面几天的，一共几个 */
+  later: number;
   /** 大约几分钟，答错了重来的也算。一个都没有是 0，有就至少 1 */
   mins: number;
-  /** due 有要复习的 ／ done 今天复习过，做完了 ／ none 有学过的，今天没有到日子的 ／ empty 一个单词、一句话都没学过 */
+  /** due 有要复习的 ／ done 今天复习过，做完了 ／ none 有学过的，今天没有到日子的 ／ empty 一个单词、一句话都没学过，也没收来的 */
   state: 'due' | 'done' | 'none' | 'empty';
   /** 往后最早的哪天来：离今天几天。都不再来了是 null */
   next: number | null;
 }
-export function dueOf(mem: MemBox, day: number, got: Got = {}): Due {
-  const of = (...ps: string[]) => ps.reduce((n, p) => n + due(mem, p, day).length, 0), words = got.words ?? of('w:'), lines = got.lines ?? of('s:', 'l:', 'n:');
+export function dueOf(learn: Mine, mem: MemBox, day: number, got: Got = {}): Due {
+  const t = todays(learn, mem, day), words = Math.min(t.words.length, got.words ?? Infinity), lines = Math.min(t.lines.length + t.own, got.lines ?? Infinity), n = words + lines, next = nextOf(learn, mem, day, t.later);
   // 答错的这一组里再来，直到对：头一回错了几成，后面就多几回
-  const secs = (words * SECS.word + lines * SECS.line) * (1 + missRate(mem, day) / RIGHT), items = Object.values(mem.items);
-  const later = items.filter((m) => !m.off && m.due > day).map((m) => m.due - day);
-  return { words, lines, mins: words + lines ? Math.max(1, Math.round(secs / 60)) : 0, state: words + lines ? 'due' : did(mem, day, () => true).again ? 'done' : items.length ? 'none' : 'empty', next: later.length ? later.reduce((a, b) => Math.min(a, b)) : null };
+  const secs = (words * SECS.word + lines * SECS.line) * (1 + missRate(mem, day) / RIGHT);
+  return { words, lines, later: t.later, mins: n ? Math.max(1, Math.round(secs / 60)) : 0, state: n ? 'due' : t.did ? 'done' : next !== null || Object.keys(mem.items).length ? 'none' : 'empty', next };
 }
