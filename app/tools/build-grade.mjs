@@ -13,7 +13,7 @@
 //   快、吵　快的乘 1.06，慢的乘 0.88，吵的乘 1.04。录音本身快慢几乎一样（每秒九拍上下），播放时才拨，所以不多算
 //   老的四档 人念过标的，说的是意不意外、绕不绕。只当半个意见：每差一档加减 3 拍（问法 3.5 拍，那边标的本来就是听）
 // 一段 = 最难的一句占八成，几句平均占两成；对方每多说一句（三句以上）加 0.6 拍；长对话要一直跟着听，再加 6 拍。
-// 各占多少，是跟人先标好的一百来段对出来的（tools/grade/ruler.json）。最管用的是长短，别的都是小修正。
+// 各占多少，是跟先标好的一百零四段对出来的（tools/grade/ruler.json）。最管用的是长短，别的都是小修正。
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -21,7 +21,7 @@ import { fileURLToPath } from 'node:url';
 const ROOT = path.resolve(import.meta.dirname, '..'), C = path.join(ROOT, 'site/content');
 const read = (p) => JSON.parse(fs.readFileSync(p, 'utf8')), opt = (p) => (fs.existsSync(p) ? read(p) : null);
 
-/** 各占多少。改一个数，全 App 的档都要重算：改完跑 tools/build-grade.test.ts，跟人标的那六十段对一对 */
+/** 各占多少。改一个数，全 App 的档都要重算：改完跑 tools/build-grade.test.ts，跟先标好的那六十段对一对 */
 export const W = { run: 0.2, word: 2, name: 0.5, more: 2.5, num: 1, polite: 2, short: 2, fast: 1.06, slow: 0.88, noisy: 1.04, old: 3, oldAsk: 3.5, worst: 0.8, many: 0.6, long: 6 };
 /** 套话、刚说过一遍的，拍数只算这么多 */
 const EASE = 0.3;
@@ -133,7 +133,7 @@ export const SAYS: Record<string, string> = ${obj(by.SAYS)};
 `;
 }
 
-/** 跟人标的对一对：差一档的、差两档以上的 */
+/** 跟先标好的对一对：差一档的、差两档以上的 */
 export function against(clips, labels) { const d = Object.entries(labels).map(([id, x]) => [id, x.step ?? x, clips[id]]).filter(([, a, b]) => a !== b); return { one: d.filter(([, a, b]) => Math.abs(a - b) === 1), more: d.filter(([, a, b]) => !(Math.abs(a - b) === 1)) }; }
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {

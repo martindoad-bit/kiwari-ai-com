@@ -1,4 +1,4 @@
-/** 难度算得对不对：跟人先标的那六十段比；表是不是最新的 */
+/** 难度算得对不对：跟先标好的那六十段比（怎么标的写在 grade/ruler.json 的说明里）；表是不是最新的 */
 import { readFileSync } from 'node:fs';
 import { beforeAll, expect, it } from 'vitest';
 // @ts-expect-error 没有类型的脚本
