@@ -3,8 +3,6 @@ import { UNITS } from '../content';
 import { home, progress as words } from '../copy';
 import { headOf } from '../engine';
 import { gradeOf } from '../grade';
-import { due } from '../memory';
-import { ownCount } from '../phrases';
 import type { DeckView } from '../play/deck';
 import { stepOf } from '../play/level';
 import { baseOf, firstOf, resumeAt, stayKey, stayOf, stepClips, type Last, type Way } from '../play/list';
@@ -91,15 +89,13 @@ export function stripOf({ time, week }: Pick<Progress, 'time' | 'week'>, today: 
 /** 今天还有几个：fresh 新的，due 要复习的 */
 export interface Left { fresh: number; due: number }
 /**
- * 只看记录就算得出，不用取词库、句库（九百多 KB）：一打开就有数，没网也有。跟 vocab、phrases 的 news、dues 数出来的一样（有测试）。
+ * 只看记录就算得出，不用取词库、句库（九百多 KB）：一打开就有数，没网也有。新的跟 vocab、phrases 的 news 一样多；要复习的是【进度】封过顶的，一天最多一百个（裁决 136），跟 todays 一样多（都有测试）。
  * 新的：每天几个，减去今天学过的；剩下没学过的不够，就是剩下的几个
  */
 export function leftOf(p: Pick<Progress, 'words' | 'lines' | 'today' | 'due'>, set: MemBox['set']): { words: Left; lines: Left } {
   const of = (k: 'words' | 'lines'): Left => ({ fresh: Math.max(0, Math.min(set[k] - p.today[k].fresh, p[k].all - p[k].seen)), due: p.due[k] });
   return { words: of('words'), lines: of('lines') };
 }
-/** 今天要复习几句：200 句里到日子的，加上他自己收来的（没听懂、收藏、手动添加）。跟句子页、复习页是同一个数 */
-export const linesDue = (learn: Pick<Learn, 'cards' | 'book'>, mem: MemBox, day: number): number => due(mem, 's:', day).length + ownCount(learn, mem, day);
 /** 口语下面那行：今天开口练了多久；今天没有，写这周的；都没有，写它是什么。time：练习时间的开关 */
 export function sayOf({ time }: Pick<Progress, 'time'>, on: boolean): string {
   const now = time.today.say, week = time.week.reduce((n, d) => n + d.say, 0); return !on || !(week > 0) ? home.speak : now > 0 ? words.line(now, 0, 0) : words.line(0, week, 0);

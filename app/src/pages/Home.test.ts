@@ -8,19 +8,18 @@ import { common, grade, home, play, progress as words, sentences, vocab } from '
 import { headOf } from '../engine';
 import { DAY, dayNo } from '../engine/day';
 import { gradeOf } from '../grade';
-import { due } from '../memory';
 import { allOf, firstOf, queueOf, resumeAt, stepClips } from '../play/list';
-import { dues as lineDues, news as lineNews, type Phrases } from '../phrases';
-import { progress } from '../progress';
+import { news as lineNews, type Phrases } from '../phrases';
+import { MOST, progress, todays } from '../progress';
 import type { Base, Mem, MemBox, TimeBox } from '../store';
 import { emptyLearn } from '../store/shape';
 import type { Learn } from '../types';
-import { dues, news, type Vocab } from '../vocab';
+import { idOf, news, type Vocab } from '../vocab';
 import { mixOf, nameOf, pathOf } from '../world';
 import { thing } from '../world/things';
 import { spotName } from '../world/Town';
 import Home from './Home';
-import { ALL, canPlay, cardOf, GROUPS, leftOf, lineOf, linesDue, rowOf, sayOf, startOf, stepIs, stripOf, TEMPLE } from './HomeCard';
+import { ALL, canPlay, cardOf, GROUPS, leftOf, lineOf, rowOf, sayOf, startOf, stepIs, stripOf, TEMPLE } from './HomeCard';
 import { beginOf, farOf, tilesOf } from './place-kit';
 
 /** 测试里拨的：谁的记录、有没有网、在放什么、开关 */
@@ -198,18 +197,21 @@ describe('练了多久', () => {
 
 describe('单词、句子、口语', () => {
   const read = (f: string) => JSON.parse(readFileSync(`../content/${f}.json`, 'utf8')), V = read('vocab') as Vocab, L = read('phrases') as Phrases, W = V.books.flatMap((b) => b.sets.flatMap((x) => x.words)), S = L.groups.flatMap((g) => g.lines);
-  const p = (m: MemBox, learn = FRESH) => progress({ learn, mem: m, time: spent({}), base: BASE }, T, { lines: linesDue(learn, m, D) });
-  it('不取词库、句库算出来的，跟取了内容数出来的一样：新来的、学到一半的、学完今天的、快学完的、一天调多调少的', () => {
+  const p = (m: MemBox, learn = FRESH) => progress({ learn, mem: m, time: spent({}), base: BASE }, T);
+  it('不取词库、句库算出来的，新的跟取了内容数出来的一样，要复习的跟 todays 一样，一天最多一百个：新来的、学到一半的、学完今天的、快学完的、一天调多调少的', () => {
     const some = (n: number, ids: string[], pre: string, f: (i: number) => Mem) => Object.fromEntries(ids.slice(0, n).map((id, i) => [pre + id, f(i)]));
     const mixedUp = (i: number) => (i % 5 === 0 ? mem(D, D, D + 2) : i % 5 === 1 ? mem(D, D, D + 21, { easy: true }) : i % 5 === 2 ? mem(D - 3, D - 1, D) : i % 5 === 3 ? mem(D - 9, D - 4, D - 2) : mem(D - 3, D - 1, D + 4, i % 2 ? { off: true } : {}));
     for (const o of [{}, { words: 5, lines: 10 }, { words: 50, lines: 0 }]) for (const [w, l] of [[0, 0], [7, 3], [30, 20], [60, 40], [W.length - 3, S.length - 2], [W.length, S.length]]) {
       const m = box({ ...some(w, W, 'w:', mixedUp), ...some(l, S, '', mixedUp) }, o), x = leftOf(p(m), m.set);
-      expect(x, `${w} ${l}`).toEqual({ words: { fresh: news(m, V, D).length, due: dues(m, V, D, due).length }, lines: { fresh: lineNews(m, L, D).length, due: lineDues(m, L, D).length } });
+      const t = todays(FRESH, m, D); expect(x, `${w} ${l}`).toEqual({ words: { fresh: news(m, V, D).length, due: t.words.length }, lines: { fresh: lineNews(m, L, D).length, due: t.lines.length + t.own } });
+      expect(x.words.due + x.lines.due).toBeLessThanOrEqual(MOST); if (w > 1000) expect(t.later).toBeGreaterThan(0);
+      // 数进去的，词库、句库里都真有
+      expect([...t.words.filter((id) => !V.words[idOf(id)]), ...t.lines.filter((id) => !L.lines[id])]).toEqual([]);
     }
   });
   it('他自己收来的句子，也算在要复习的句子里', () => {
     const l = make({ cards: { [`m:${two[0]}/1`]: { from: 'lost', at: T - 3 * DAY, due: 0, tried: [{ day: D - 3, ok: false, how: 'ear', pace: 'normal', kind: 'hear' }] } } as unknown as Learn['cards'] });
-    expect(linesDue(FRESH, box(), D)).toBe(0); expect(linesDue(l, box(), D)).toBe(1); expect(leftOf(p(box(), l), box().set).lines).toEqual({ fresh: 5, due: 1 });
+    expect(leftOf(p(box()), box().set).lines).toEqual({ fresh: 5, due: 0 }); expect(leftOf(p(box(), l), box().set).lines).toEqual({ fresh: 5, due: 1 });
   });
   it('口语：今天练了多久，今天没有写这周的，都没有写它是什么；练习时间关了，也写它是什么', () => {
     const say = (today: number, before: number, on = true) => { const w = Array.from({ length: 7 }, (_, i) => ({ day: i, hear: 0, quiz: 0, all: 0, say: i === 3 ? today : i === 1 ? before : 0 })); return sayOf({ time: { today: w[3], week: w, days: 0, total: w[3] } }, on); };

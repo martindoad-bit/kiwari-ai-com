@@ -27,11 +27,11 @@ import { mixOf, nameOf, pathOf, ScenePic } from '../world';
 import { useOnline, useSavedScenes } from '../world/saved';
 import { thing } from '../world/things';
 import { Flowers, Sign, spotName } from '../world/Town';
-import { canPlay, cardOf, GROUPS, leftOf, lineOf, linesDue, rowOf, sayOf, startOf, stepIs, stripOf, TEMPLE, type Card } from './HomeCard';
+import { canPlay, cardOf, GROUPS, leftOf, lineOf, rowOf, sayOf, startOf, stepIs, stripOf, TEMPLE, type Card } from './HomeCard';
 import './Home.css';
 
 export default function Home() {
-  const learn = useLearn(), mem = useMem(), day = dayNo(Date.now()), dues = useMemo(() => linesDue(learn, mem, day), [learn, mem, day]), p = useProgress({ lines: dues }), v = useDeck(), online = useOnline(), saved = useSavedScenes(), have = useSavedClips(), lit = online ? null : saved, blooms = useMemo(() => bloomsOf(learn), [learn]);
+  const learn = useLearn(), mem = useMem(), day = dayNo(Date.now()), p = useProgress(), v = useDeck(), online = useOnline(), saved = useSavedScenes(), have = useSavedClips(), lit = online ? null : saved, blooms = useMemo(() => bloomsOf(learn), [learn]);
   // 放着的时候 v 一直在变：只看用得到的几样，不每次从头挑
   const { src, ids, at, playing, before, dial } = v, card = useMemo(() => cardOf(learn, { src, ids, at, playing, before, dial }, online ? null : have), [learn, src, ids, at, playing, before, dial, online, have]), left = leftOf(p, mem.set);
   const start = FLAGS.start ? startOf(learn, { online, heard: !!card && !card.first, before: p.time.total.all > p.time.today.all }) : null;
