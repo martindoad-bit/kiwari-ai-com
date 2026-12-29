@@ -12,7 +12,7 @@ import { emptyLearn } from '../store/shape';
 import type { Clip, Learn, Unit } from '../types';
 import type { Vocab } from '../vocab';
 import { ownIn } from './ReviewList';
-import { againOf, askedOf, countOf as count, mixed, roundOf, twinsOf, type Stock } from './ReviewStock';
+import { againOf, askedOf, countOf as count, mixed, roundOf, type Stock } from './ReviewStock';
 
 vi.setConfig({ testTimeout: 60000 });
 const J = <T>(f: string): T => { const p = `../content/${f}.json`; if (!existsSync(p)) throw new Error(f); return JSON.parse(readFileSync(p, 'utf8')); };
@@ -81,7 +81,6 @@ it.runIf(has)('考说的：头一回看中文选日文；不方便出声、又�
   const s = await stock(only, m); expect(countOf(s, only, m, D)).toEqual({ words: 0, lines: 1, own: 1 }); expect(roundOf(s, deal(only, m)).qs).toMatchObject([{ form: 'say' }]); expect(quiet(only, s)).toMatchObject({ qs: [{ form: 'say' }], left: 0 });
   const two = unsaid(only, '1.1', 1, NOW - DAY), t = await stock(two, m); expect(roundOf(t, deal(two, m)).qs.map((q) => q.k).sort()).toEqual(['pick', 'say']); expect(quiet(two, t)).toMatchObject({ qs: [{ form: 'pick' }], left: 1 });
 });
-it('200 句里在学的，按是哪句话找得到；没学的不算', () => {
-  const l = base.lines[LINES.find((id) => base.lines[id].side === 'me')!], m: MemBox = { ...box(0, 0), items: { [l.id]: mem() } }, lines = { ...base, own: { lines: {}, due: [], cant: [], away: [] } };
-  expect([...twinsOf(lines, m).values()]).toEqual([{ id: l.id, side: 'say' }]); expect(twinsOf(lines, box(0, 0)).size).toBe(0); expect(twinsOf(null, m).size).toBe(0); expect(askedOf(l.id, lines, m)).toBe('say');
+it('今天考听还是考说，单子上照它盖住那一头；没读到的不知道', () => {
+  const l = base.lines[LINES.find((id) => base.lines[id].side === 'me')!], m: MemBox = { ...box(0, 0), items: { [l.id]: mem() } }, lines = { ...base, own: { lines: {}, due: [], cant: [], away: [] } }; expect(askedOf(l.id, lines, m)).toBe('say'); expect(askedOf(l.id, null, m)).toBeUndefined();
 });

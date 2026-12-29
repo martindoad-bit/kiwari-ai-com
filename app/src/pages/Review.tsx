@@ -30,9 +30,9 @@ import { spotOf } from '../world/things';
 import { cx, useKept, useKeepScroll } from './ca-kit';
 import ReviewAdd from './ReviewAdd';
 import ReviewItem from './ReviewItem';
-import { ownIn, whenOf, type Own, type Side, type Twins } from './ReviewList';
+import { ownIn, whenOf, type Own, type Side } from './ReviewList';
 import { isBare } from './ReviewOwn';
-import { askedOf, countOf, ownOf, stockOf, twinsOf, type Count } from './ReviewStock';
+import { askedOf, countOf, ownOf, stockOf, type Count } from './ReviewStock';
 import { topOf, type Top } from './ReviewToday';
 import './Review.css';
 
@@ -40,7 +40,7 @@ import './Review.css';
 const FEW = 5;
 /** 等这么久内容还没读到（毫秒），就先照记录写 */
 const SLOW = 1000;
-interface Seen { learn: Learn; mem: MemBox; day: number; count: Count; vocab: Vocab | null; /** 今天来的句子，考听还是考说 */ today: ReadonlyMap<string, Side | undefined>; soon: ReadonlySet<string>; cant: ReadonlySet<string>; twins: Twins }
+interface Seen { learn: Learn; mem: MemBox; day: number; count: Count; vocab: Vocab | null; /** 今天来的句子，考听还是考说 */ today: ReadonlyMap<string, Side | undefined>; soon: ReadonlySet<string>; cant: ReadonlySet<string>; /** 句子读到了，哪天来数得准 */ read: boolean }
 const NONE: ReadonlySet<string> = new Set(), NIL: ReadonlyMap<string, Side> = new Map();
 /** 上一回看到的：做完一组回来，不用从头等 */
 let last: Seen | null = null;
@@ -50,20 +50,20 @@ function useStock(learn: Learn, mem: MemBox, day: number) {
   useEffect(() => {
     let on = true; const read = async () => {
       const [a, b] = await Promise.all([stockOf(learn, mem, day), stockOf(learn, mem, day + 1)]), has = (s: typeof a, at: number, n: number, not = NONE) => new Set(s.lines ? [...ownOf(s.lines, mem, at, Infinity), ...s.lines.own.away].filter((id) => !not.has(id)).slice(0, n) : []), first = has(a, day, now.own), then = todays(learn, mem, day + 1);
-      if (on) setSeen(last = { learn, mem, day, count: countOf(a, now, mem, day), vocab: a.vocab, today: new Map([...now.lines, ...first].map((id) => [id, askedOf(id, a.lines, mem)])), soon: new Set([...then.lines, ...has(b, day + 1, then.own, first)]), cant: new Set(a.lines?.own.cant), twins: twinsOf(a.lines, mem) });
+      if (on) setSeen(last = { learn, mem, day, count: countOf(a, now, mem, day), vocab: a.vocab, today: new Map([...now.lines, ...first].map((id) => [id, askedOf(id, a.lines, mem)])), soon: new Set([...then.lines, ...has(b, day + 1, then.own, first)]), cant: new Set(a.lines?.own.cant), read: !!a.lines && !!b.lines });
     }, again = () => void read(); void read(); addEventListener('online', again); return () => { on = false; removeEventListener('online', again); };
   }, [learn, mem, day, now]);
   useEffect(() => { const t = setTimeout(() => setSlow(true), SLOW); return () => clearTimeout(t); }, []);
   const sure = seen?.learn === learn && seen.mem === mem && seen.day === day ? seen : null;
   // 照记录数的只会多、不会少：它说没有，就是没有
-  return { count: sure?.count ?? rough, sure: !!sure || slow || !(rough.words + rough.lines), known: !!seen || slow, today: seen?.today ?? NIL, soon: seen?.soon ?? NONE, cant: seen?.cant ?? NONE, twins: seen?.twins, vocab: seen?.vocab ?? null };
+  return { count: sure?.count ?? rough, sure: !!sure || slow || !(rough.words + rough.lines), known: !!seen || slow, today: seen?.today ?? NIL, soon: seen?.soon ?? NONE, cant: seen?.cant ?? NONE, read: !!seen?.read, vocab: seen?.vocab ?? null };
 }
 
 export default function Review() {
   const path = usePath(), query = new URLSearchParams(path.split('?')[1] ?? ''), learn = useLearn(), mem = useMem(), day = useDay(), stock = useStock(learn, mem, day), { count } = stock, p = useProgress(count), sound = useSound();
   const top = topOf(p.due, count.own);
-  const items = useMemo(() => ownIn(learn, mem, Date.now(), stock.twins), [learn, mem, day, stock.twins]), of = (t: Tab) => items.filter((x) => x.tab === t), lines = of('line'), kept = { word: of('word'), talk: of('talk') }; // eslint-disable-line react-hooks/exhaustive-deps
-  const [open, setOpen] = useState<Pick<Own, 'key' | 'line'> & { mem?: string | null } | null>(null), [add, setAdd] = useState<string | null>(() => query.get('add'));
+  const items = useMemo(() => ownIn(learn, mem, Date.now()), [learn, mem, day]), of = (t: Tab) => items.filter((x) => x.tab === t), lines = of('line'), kept = { word: of('word'), talk: of('talk') }; // eslint-disable-line react-hooks/exhaustive-deps
+  const [open, setOpen] = useState<Pick<Own, 'key' | 'line'> | null>(null), [add, setAdd] = useState<string | null>(() => query.get('add'));
   useKeepScroll();
   useEffect(() => { if (query.has('add')) replace('/review'); }, []); // eslint-disable-line react-hooks/exhaustive-deps
   /** 哪天再来：句子照它自己；收藏的词，在 2000 个里、学过的才有，单词关了的不来 */
@@ -71,7 +71,7 @@ export default function Review() {
     if (x.off || x.tab === 'talk') return null; if (x.tab === 'line') return whenOf(x.mem, mem, day, stock.today, stock.soon); if (!FLAGS.words) return null;
     const n = noteOf(learn, x.key), w = n && stock.vocab && find(stock.vocab, { id: n.id.replace(/^w:/, ''), read: n.read ?? n.ja, zh: n.zh }), m = w && mem.items[keyOf(w.id)]; return m && !m.off ? Math.max(0, m.due - day) : null;
   };
-  const list = { sound, known: stock.known, when, side: (x: Own) => (x.mem && stock.today.get(x.mem)) || x.side, cant: (x: Own) => !!x.mem && stock.cant.has(x.mem), onOpen: (x: Own) => { sound.stop(); setOpen(x); } };
+  const list = { sound, known: stock.known, when, side: (x: Own) => (x.mem && stock.today.get(x.mem)) || x.side, none: (x: Own) => (!x.mem || x.off || mem.items[x.mem]?.off ? '' : stock.cant.has(x.mem) ? today.own.cant : stock.read ? today.own.wait : ''), onOpen: (x: Own) => { sound.stop(); setOpen(x); } };
   return (
     <main className="page rv">
       <header className="rv-top"><h1>{words.title}</h1></header>
@@ -83,7 +83,7 @@ export default function Review() {
       </section>
       {(['word', 'talk'] as const).map((t) => (kept[t].length ? <section key={t}><h2 className="rv-name">{words.tabs[t]}</h2><Heaps items={kept[t]} tab={t} {...list} /></section> : null))}
       {add !== null ? <ReviewAdd ja={add} onClose={() => setAdd(null)} onOpen={(k) => { setAdd(null); setOpen({ key: k }); }} /> : null}
-      {open ? <ReviewItem key={`${open.key} ${open.line}`} id={open.key} line={open.line} mem={open.mem} onClose={() => setOpen(null)} onOpen={(key) => setOpen({ key })} /> : null}
+      {open ? <ReviewItem key={`${open.key} ${open.line}`} id={open.key} line={open.line} onClose={() => setOpen(null)} onOpen={(key) => setOpen({ key })} /> : null}
     </main>
   );
 }
@@ -122,9 +122,9 @@ function useText(line: string | undefined): Voice | null {
 }
 const titleOf = (h: Pick<Heap, 'scene' | 'unit'>) => (h.scene === null ? words.mine : nameAt(h.scene, h.unit));
 
-interface List { sound: Sound; known: boolean; when(x: Own): number | null; /** 考听还是考说 */ side(x: Own): Side; /** 出不了选择题，不会来考 */ cant(x: Own): boolean; onOpen(x: Own): void }
+interface List { sound: Sound; known: boolean; when(x: Own): number | null; /** 考听还是考说 */ side(x: Own): Side; /** 没有日子的写什么：出不了题的，还在排队的（一天先来十句）；不来的、还没数好的不写 */ none(x: Own): string; onOpen(x: Own): void }
 /** 一样东西的几件事，一件一堆，名字点了收起、打开。先打开哪几堆，照 review/list.ts */
-function Heaps({ items, tab, when, side, cant, onOpen, ...rest }: List & { items: Own[]; tab: Tab }) {
+function Heaps({ items, tab, when, side, none, onOpen, ...rest }: List & { items: Own[]; tab: Tab }) {
   const [all, setAll] = useKept<string[]>(`rvAll-${tab}`, []), [flip, setFlip] = useKept<string[]>(`rvFlip-${tab}`, []), heaps = useMemo(() => heapsIn(items, tab), [items, tab]);
   const turn = (h: string) => setFlip(flip.includes(h) ? flip.filter((x) => x !== h) : [...flip, h]);
   return <>{heaps.map((h) => {
@@ -132,7 +132,7 @@ function Heaps({ items, tab, when, side, cant, onOpen, ...rest }: List & { items
     return (
       <section key={h.id} className={cx('rv-heap', on && 'on')}><h3><button type="button" aria-expanded={on} onClick={() => turn(h.id)}><span><Zh>{name}</Zh></span><ChevronDown size={20} aria-hidden="true" /></button></h3>
         {on ? <div className="box">
-          {xs.map((x, i) => <Row key={x.id} x={x} {...rest} when={when(x)} side={side(x)} cant={cant(x)} label={words.aria.row(name, i + 1)} onOpen={() => onOpen(x)} />)}
+          {xs.map((x, i) => <Row key={x.id} x={x} {...rest} when={when(x)} side={side(x)} none={none(x)} label={words.aria.row(name, i + 1)} onOpen={() => onOpen(x)} />)}
           {more ? <button type="button" className="rv-more" onClick={() => setAll([...all, h.id])}>{common.showMore}</button> : null}
         </div> : null}
       </section>
@@ -151,7 +151,7 @@ function tagOf(x: Own, own: boolean) {
  * 一条：点喇叭放，点别处打开。右边是哪天再来，今天的不把答案写出来：考听的不写中文，考说的只写中文；还不知道哪天的那一下也不写，不先闪一下。
  * 日文还没有的（isBare）只有中文，写着未填日文，没有喇叭
  */
-function Row({ x, sound, known, when, side, cant, label, onOpen }: { x: Own; sound: Sound; known: boolean; when: number | null; side: Side; cant: boolean; label: string; onOpen(): void }) {
+function Row({ x, sound, known, when, side, none, label, onOpen }: { x: Own; sound: Sound; known: boolean; when: number | null; side: Side; none: string; label: string; onOpen(): void }) {
   const learn = useLearn(), k = `rv:${x.id}`, on = sound.on(k), talk = x.tab === 'talk', head = talk ? headOf(idOf(x.key)) : undefined;
   const n = x.key[0] === 'n' && !x.line ? noteOf(learn, x.key) : undefined, bare = !!n && isBare(n), far = useText(x.line), face = n && n.kind !== 'line' ? plainFace(n) : null;
   const text: Pick<Voice, 'ja' | 'zh' | 'ruby'> | null = face ? { ja: face.ja, zh: face.zh ?? '', ruby: rubyOf(n!) } : n ? { ja: n.ja, zh: n.zh, ...(n.ruby ? { ruby: n.ruby } : {}) } : far;
@@ -169,7 +169,7 @@ function Row({ x, sound, known, when, side, cant, label, onOpen }: { x: Own; sou
         {head ? <b className="grow"><Zh>{head.s ?? head.title}</Zh></b> : !text ? <Wave ja={'あ'.repeat(x.len)} on={on} />
           : bare ? <b className="grow"><Zh>{text.zh}</Zh>{tag}</b>
           : <span className="grow rv-text">{/* 自己收的词、说法，一律标读音：记的就是怎么念 */}{say ? <b><Zh>{text.zh}</Zh></b> : <Ja p={text} kana={learn.prefs.kana || !!face} />}{zh || tag || n?.where ? <small>{zh ? <Zh>{zh}</Zh> : null}{n?.where ? <span className="rv-where"><Zh>{n.where}</Zh></span> : null}{tag}</small> : null}</span>}
-        {when !== null ? <em className="rv-day" data-now={when === 0 || undefined}>{quiz.day(when)}</em> : cant ? <em className="rv-day">{today.own.cant}</em> : null}
+        {when !== null || none ? <em className="rv-day" data-now={when === 0 || undefined}>{when === null ? none : when ? quiz.day(when) : today.own.now}</em> : null}
       </button>
     </div>
   );

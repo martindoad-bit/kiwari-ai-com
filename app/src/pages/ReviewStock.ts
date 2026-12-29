@@ -6,12 +6,10 @@ import type { Saying as Said } from '../quiz';
 import { GROUP, type Q } from '../quiz';
 import { todays, type Todays } from '../progress';
 import { ask as askLine, dues as duesOfLines, getLines, getOwn, again as againLine, type All, type Own } from '../phrases';
-import { FLAGS } from '../flags';
-import { bare } from '../review/cards';
 import type { MemBox } from '../store';
 import type { Learn } from '../types';
 import { again as againWord, ask as askWord, getVocab, idOf, type Vocab } from '../vocab';
-import { sideOf, type Side, type Twins } from './ReviewList';
+import { sideOf, type Side } from './ReviewList';
 
 type Mine = Pick<Learn, 'cards' | 'book'>;
 export type Lines = All & { own: Own };
@@ -25,8 +23,6 @@ export async function stockOf(learn: Mine, mem: MemBox, day: number): Promise<St
 const isWord = (id: string) => id.startsWith('w:');
 /** 他自己收来的，今天来的那几句，照先后 */
 export const ownOf = (lines: Lines, mem: MemBox, day: number, n: number): string[] => duesOfLines(mem, lines, day).filter((id) => !id.startsWith('s:')).slice(0, n);
-/** 200 句里已经在学的，是哪句话：他收来的跟它一字不差，就不另外考（phrases/own.ts 的 TWIN），单子上写它哪天来 */
-export const twinsOf = (lines: Lines | null, mem: MemBox): Twins => new Map(lines && FLAGS.lines ? Object.values(lines.lines).filter((l) => Object.hasOwn(mem.items, l.id)).map((l) => [bare(l.ja), { id: l.id, side: l.side === 'me' ? 'say' as const : 'ear' as const }]) : []);
 /** 今天考听还是考说：单子上盖住哪一头照它。还没读到的、出不了题的不知道 */
 export const askedOf = (id: string, lines: Lines | null, mem: MemBox): Side | undefined => { const q = lines && askLine(id, lines, mem, ''); return q ? sideOf(q.k) : undefined; };
 /** 轮到的里头，内容里真有的。没读到的那一样是空的 */
