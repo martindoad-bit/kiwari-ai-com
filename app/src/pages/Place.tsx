@@ -37,8 +37,8 @@ function Page({ no }: { no: number }) {
       <PlaceTop scene={no} name={signOf(no)} up="/" />
       {begin ? <Settle on={`${begin.unit}/${begin.way}`}><Start b={begin} /></Settle> : null}
       <ul className={cx('tiles', shape)}>{units.map((u) => { const t = thing(u), done = unitState(learn, u).done, far = farOf(u, step); return (
-        <li key={u}><Link className={cx('btn secondary tile', off.has(u) && 'off')} to={`/unit/${u}`} aria-label={done ? [words.doneOf(t.name), far && grade.name(far)].filter(Boolean).join(' ') : undefined} onPointerDown={() => void getUnit(u).catch(() => {})}>
-          <Pix name={t.icon} size={shape ? 64 : 48} /><span><Zh>{t.name}</Zh></span>{far ? <small className="pc-far">{grade.name(far)}</small> : null}{done ? <Blossom id={u} size={28} className="bloom" /> : heardIn(learn, u) ? <i className="pc-heard"><Check size={13} strokeWidth={3.6} aria-hidden="true" /><span className="vh">{words.heard}</span></i> : null}
+        <li key={u}><Link className={cx('btn secondary tile', off.has(u) && 'off')} to={`/unit/${u}`} aria-label={done ? [words.doneOf(t.name), far && grade.from(far)].filter(Boolean).join(' ') : undefined} onPointerDown={() => void getUnit(u).catch(() => {})}>
+          <Pix name={t.icon} size={shape ? 64 : 48} /><span><Zh>{t.name}</Zh></span>{far ? <small className="pc-far">{grade.from(far)}</small> : null}{done ? <Blossom id={u} size={28} className="bloom" /> : heardIn(learn, u) ? <i className="pc-heard"><Check size={13} strokeWidth={3.6} aria-hidden="true" /><span className="vh">{words.heard}</span></i> : null}
         </Link></li>
       ); })}</ul>
       <div className="pc-foot">

@@ -20,9 +20,9 @@
 .pc .tile>.pix[style*=hidden],.pc-mix .pix[style*=hidden]{display:none}
 /* 听过的：角上一个小勾，淡淡的，让着樱花 */
 .pc-heard{position:absolute;top:6px;right:6px;display:grid;place-items:center;width:19px;height:19px;border-radius:50%;background:var(--light);color:var(--mid)}
-/* 比他拨的高两档以上：格子上沿挂一个小牌，写着点进去是几档 */
+/* 比他拨的高两档以上：格子上沿挂一个小牌，写着从几档起。勾和樱花让到牌子下面 */
 .pc-far{padding:1px 8px 2px;border:1.5px solid var(--pen);border-radius:8px;background:var(--warm-soft);color:var(--warm);font-size:min(12.5px*min(var(--fz),1.3),4vw);line-height:1.35;font-weight:700;white-space:nowrap}
-.pc .tile>.pc-far{position:absolute;top:-10px;left:6px} .pc-tx .pc-far{align-self:flex-start;margin-top:3px;font-size:min(13px*min(var(--fz),1.3),4.2vw);line-height:1.35;color:var(--warm)}
+.pc .tile>.pc-far{position:absolute;top:-10px;left:6px} .pc .tile>.pc-far~:is(.pc-heard,.bloom){top:16px} .pc-tx .pc-far{align-self:flex-start;margin-top:3px;font-size:min(13px*min(var(--fz),1.3),4.2vw);line-height:1.35;color:var(--warm)}
 /* 熟了：角上一枝樱花 */
 .pc .bloom{position:absolute;top:4px;right:4px}
 .pc .tile.off{opacity:.55}

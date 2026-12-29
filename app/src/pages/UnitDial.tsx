@@ -5,9 +5,9 @@
  */
 import { Play, Volume2 } from 'lucide-react';
 import { Fragment } from 'react';
-import { UNITS } from '../content';
+import { UNITS, unitOf } from '../content';
 import { grade } from '../copy';
-import { EG, STEPS, type Step } from '../grade';
+import { EG, EG_AIR, STEPS, type Step } from '../grade';
 import { stepOf } from '../play/level';
 import { stepIn, stepsFor } from '../play/list';
 import { setPrefs, useLearn } from '../store';
@@ -19,9 +19,10 @@ import './Unit.css';
 
 export function UnitDial({ unit }: { unit: string }) {
   const { prefs } = useLearn(), want = stepOf(prefs), has = stepsFor(unit), got = stepIn(unit, want), [open, setOpen] = useKept('un-eg', false), ear = useEar(); if (!got) return null;
-  // 只听的几件（广播、机器、叫号、体检）不用他开口，「对方问一句，你答一句」不是真的：只写几档，听那一句
-  const none = nobody(UNITS[unit]), lines = [want === got ? null : grade.instead(want, got), none ? (want === got ? grade.name(got) : null) : grade.steps[got]];
-  const eg = EG[got], key = `eg/${got}`, on = ear.on(key);
+  // 只听的几件（广播、机器、叫号、体检）不用他开口，「对方问一句，你答一句」不是真的：说法、例句都另有一套
+  const alone = nobody(UNITS[unit]), eg = (alone ? EG_AIR : EG)[got], key = `eg/${eg.at}`, on = ear.on(key);
+  // 例句正好就是这件事里的，不写「别的……」
+  const cap = !alone ? grade.eg : unitOf(eg.at) === unit ? null : grade.egAlone;
   const pick = (to: Step) => { if (on) ear.stop(); setPrefs({ grade: to }); setOpen(true); };
   return (
     <div className="un-dial">
@@ -30,8 +31,8 @@ export function UnitDial({ unit }: { unit: string }) {
       </div>
       <button type="button" className={cx('un-eg', on && 'on')} aria-expanded={open} onClick={() => { setOpen(true); if (on) ear.stop(); else void ear.play(key, eg); }}>
         <span className="un-horn"><Volume2 size={20} aria-hidden="true" /></span>
-        <span className="un-said" aria-live="polite">{lines[0] ? <b className="un-not"><Zh>{lines[0]}</Zh></b> : null}{lines[1] ? <b><Zh>{lines[1]}</Zh></b> : null}
-          {open ? <Fragment key={got}>{none ? null : <small className="un-cap"><Zh>{grade.eg}</Zh></small>}<Ja p={eg} kana={prefs.kana} /><small><Zh>{eg.zh}</Zh></small></Fragment> : null}</span>
+        <span className="un-said" aria-live="polite">{want === got ? null : <b className="un-not"><Zh>{grade.instead(want, got)}</Zh></b>}<b><Zh>{(alone ? grade.alone : grade.steps)[got]}</Zh></b>
+          {open ? <Fragment key={got}>{cap ? <small className="un-cap"><Zh>{cap}</Zh></small> : null}<Ja p={eg} kana={prefs.kana} /><small><Zh>{eg.zh}</Zh></small></Fragment> : null}</span>
       </button>
     </div>
   );
