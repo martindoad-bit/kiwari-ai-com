@@ -3,18 +3,18 @@
  * 听后回答照难度出，所以那一张上就拨得了难度，看得见这一档对方大概怎么说（SpeakGrade.tsx）；做到一半的，绿键写「继续」。话题那一行写着上次聊的是哪个。
  * 走法：SpeakReply.tsx、SpeakTopic.tsx；对方说一句他答一句的样子两边共用，在 SpeakTurn.tsx；要算的都在 SpeakKit.ts；停在半路的存在 SpeakHalf.ts。
  */
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { ChevronRight } from 'lucide-react';
 import { Badge } from '../ai/parts';
-import { getUnit } from '../content';
+import { useCanSay } from '../audio';
 import { getTopics, type Topic } from '../course';
 import { quiz, review, speak, talk, title as titles, topic } from '../copy';
 import { heardClips } from '../engine';
 import { dayNo } from '../engine/day';
 import { homeOf } from '../play/list';
-import { calm } from '../quiet';
+import { calm, soon } from '../quiet';
 import { go } from '../router';
-import { stepFor, unitsFor } from '../steps/reply';
+import { stepFor } from '../steps/reply';
 import { getLearn, useLearn } from '../store';
 import { getBase } from '../store/base';
 import { Btn, Link, Pix, Zh } from '../ui';
@@ -22,6 +22,7 @@ import { Missing, Top } from './ca-kit';
 import { GradeDial } from './SpeakGrade';
 import { roundLeft, topicsLeft } from './SpeakHalf';
 import { dayOf, lastTopic } from './SpeakKit';
+import { bring, prepare } from './SpeakNext';
 import Replies from './SpeakReply';
 import TopicPage, { restOf } from './SpeakTopic';
 import './Speak.css';
@@ -34,9 +35,9 @@ export default function Speak({ part }: { /** 地址里 /speak/ 后面那一截�
 }
 
 function Home() {
-  const learn = useLearn(), step = stepFor(learn), today = dayNo(Date.now()), left = roundLeft(step, today), [topics, setTopics] = useState<Topic[] | null>(null);
-  // 点了当场就能开口：要的内容先读着。读不到不要紧，进去了会再读
-  useEffect(() => { calm(() => Promise.all(unitsFor(getLearn(), step).map(getUnit))).catch(() => {}); }, [step]);
+  const learn = useLearn(), step = stepFor(learn), today = dayNo(Date.now()), left = roundLeft(step, today), [topics, setTopics] = useState<Topic[] | null>(null), can = useCanSay(), dialed = useRef(step);
+  // 点了当场就能开口：这一轮先备着；停在半路的，先取眼前那一句。来回拨难度的时候，停下来了才备。正等着对话出声的，让它先
+  useEffect(() => { const t = setTimeout(() => soon(() => { if (left) bring([left.list[left.at].them.recording!, left.list[left.at].p.recording!]); else void prepare(step, can).catch(() => {}); }), dialed.current === step ? 0 : 600); dialed.current = step; return () => clearTimeout(t); }, [step]); // eslint-disable-line react-hooks/exhaustive-deps
   // 聊过的，那一行要写上次是哪个：马上读，不然字会换一下
   useEffect(() => { let on = true; (Object.keys({ ...getBase().topics, ...topicsLeft() }).length ? getTopics() : calm(getTopics)).then((xs) => { if (on) setTopics(xs); }, () => {}); return () => { on = false; }; }, []);
   /** 和文桑聊哪件事：最近听的那件 */

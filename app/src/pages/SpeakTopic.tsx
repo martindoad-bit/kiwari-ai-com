@@ -5,7 +5,7 @@
  */
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Check, ChevronRight, Lightbulb, Mic, Volume2 } from 'lucide-react';
-import { preload, readyToSay, useRecorder, type Recorder } from '../audio';
+import { readyToSay, useRecorder, type Recorder } from '../audio';
 import { getTopics, type Saying, type Topic } from '../course';
 import { common, practice, quiz, reply, review, speak, talk, title as titles, topic as words } from '../copy';
 import { dayNo } from '../engine/day';
@@ -26,6 +26,7 @@ import { Settle } from '../ui/settle';
 import { Missing } from './ca-kit';
 import { keepTopic, topicsLeft, type Talked } from './SpeakHalf';
 import { clock, cutAt, dayOf, mineOf, nextTopic, secsOf, spoke, swapIn, wholeOf, type Pick1, type Picks } from './SpeakKit';
+import { bring } from './SpeakNext';
 import Compare from './SpeakRecord';
 import { AskFoot, Block, MyTurn, RecordRow, see, Them, useExchange, useVoice } from './SpeakTurn';
 
@@ -73,7 +74,7 @@ function Talk({ t, close }: { t: Topic; close(): void }) {
   useSpend(quiet ? 'quiz' : 'say');
   // 对话还放着的，停下：声音底下没法开口
   useEffect(() => { deck.pause(); }, []);
-  useEffect(() => { preload([...t.turns.slice(at, at + 2).flatMap((x) => [x.them, x.me, ...x.alt]), ...(at + 2 >= n ? t.whole : [])].flatMap((p) => p.recording ?? [])); }, [t, at, n]);
+  useEffect(() => { bring([...t.turns.slice(at, at + 2).flatMap((x) => [x.them, x.me, ...x.alt]), ...(at + 2 >= n ? t.whole : [])].flatMap((p) => p.recording ?? [])); }, [t, at, n]);
   const put = (x: Partial<Talked>) => { const next = { ...box, ...x, day: today() }; setBox(next); keepTopic(t.id, next); };
   /** 走完了：下回从头聊，换过的词还留着。这一屏还停在这儿，所以不动 box */
   const done = (loud: boolean) => { keepTopic(t.id, { at: 0, picks, day: today() }); if (loud) updateBase((b) => saidTopic(b, t.id, Date.now())); };

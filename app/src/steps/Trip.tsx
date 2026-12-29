@@ -88,17 +88,17 @@ export function Walk({ unit, cards, again, onAnswer, strict, onClose, children }
 const allRight = (hows: Set<Card['how']>): string => (hows.size > 1 || hows.has('read') ? review.allRight.read : hows.has('say') ? review.allRight.say : review.allRight.ear);
 
 /** 走到哪了：一条石子路，小人在走。看病、出事的不放小人。口语、听力题也用它 */
-export function Path({ n, at, grave, label = words.aria.path }: { n: number; at: number; grave: boolean; /** 读屏：第几句。听力题写第几题 */ label?: (n: number) => string }) {
+export function Path({ n, at, grave, hold, label = words.aria.path }: { n: number; at: number; grave: boolean; /** 小人先不画，地方留着：网慢的时候让录音先到 */ hold?: boolean; /** 读屏：第几句。听力题写第几题 */ label?: (n: number) => string }) {
   return (
     <div className={cx('wk-path', grave && 'grave')} role="img" aria-label={label(at + 1)}>
       {Array.from({ length: n }, (_, i) => <i key={i} className={cx(i < at && 'past', i === at && 'here')} />)}
-      {grave ? null : <span style={{ left: `${((at + 0.5) / n) * 100}%` }}><Pix key={at} name="huahua" size={38} /></span>}
+      {grave || hold ? null : <span style={{ left: `${((at + 0.5) / n) * 100}%` }}><Pix key={at} name="huahua" size={38} /></span>}
     </div>
   );
 }
-/** 在哪儿：这件事的画，下面写着场合。name：哪个地方的哪件事，写在场合上面 */
-export const Where = ({ unit, place, at, name }: { unit: string; place?: string; at?: string; name?: string }) => (
-  <div className={cx('wk-where', !!place && 'told')}><ScenePic scene={UNITS[unit].scene} unit={unit} clip={at} />{place ? <p>{name ? <b>{name}</b> : null}<Zh>{place}</Zh></p> : null}</div>
+/** 在哪儿：这件事的画，下面写着场合。name：哪个地方的哪件事，写在场合上面。hold：画先不取，地方留着 */
+export const Where = ({ unit, place, at, name, hold }: { unit: string; place?: string; at?: string; name?: string; hold?: boolean }) => (
+  <div className={cx('wk-where', !!place && 'told')}>{hold ? <span className="sp" aria-hidden="true" /> : <ScenePic scene={UNITS[unit].scene} unit={unit} clip={at} />}{place ? <p>{name ? <b>{name}</b> : null}<Zh>{place}</Zh></p> : null}</div>
 );
 /** 底下的按钮：外框是 Task 的，每一句自己往里放 */
 export function Foot({ children }: { children: ReactNode }) {

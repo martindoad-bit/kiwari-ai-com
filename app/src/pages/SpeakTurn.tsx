@@ -3,7 +3,7 @@
  * 答不上来的两条路：没听懂对方的，点「没听懂」，字和中文出来，慢放一遍；想不出怎么说的，先给中文提示，还是他说，再不行才听示范。
  * 不方便出声的，在心里说：什么都不自己响，对方那句直接写成字，点喇叭才放。放不出声音的，也把字写出来，照样轮到他。不听他说了什么，也不替他判。
  */
-import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { MessageCircle, Mic, Volume2 } from 'lucide-react';
 import { BLOCKED, canSay, rateNow, say, useRecorder, whyFailed } from '../audio';
 import { common, practice, quiz, reply, review, speak, talk } from '../copy';
@@ -15,6 +15,7 @@ import { Mine, Text } from '../steps/Trip';
 import type { Phrase } from '../types';
 import { Btn, Pix, toast, Zh } from '../ui';
 import { useSettle } from '../ui/settle';
+import { arrived, coming } from './SpeakNext';
 import Compare from './SpeakRecord';
 
 const { names } = common;
@@ -24,14 +25,20 @@ export type Heard = 'done' | 'cut' | 'stay' | 'mute';
 
 /** 放一句。有录音放录音，没有的手机念。有的手机过一会儿才把日语语音列出来，等它一下；有的念完了不说一声，怎么也该念完了，就当念完 */
 export function useVoice() {
-  const ear = useEar(), now = useRef(ear); now.current = ear;
+  const raw = useEar(), now = useRef(raw), order = useRef(0); now.current = raw;
+  // 还在等录音的那一下，也要停得掉：点了别的、走了，等到了也不放
+  const ear = useMemo((): Ear => ({ ...raw, play: (...a) => { order.current++; return raw.play(...a); }, stop: () => { order.current++; raw.stop(); } }), [raw]);
+  useEffect(() => () => { order.current++; }, []);
   const play = async (key: string, p: Phrase, slow?: boolean): Promise<Heard> => {
+    const n = ++order.current;
     if (p.recording) {
-      if (await now.current.play(key, p, { slow, quiet: true })) return 'done'; const why = whyFailed(); if (!why) return 'cut'; if (why !== common.sound.failed) { toast(why); return 'stay'; }
-      // 录音没读到（网断了）：手机念得了就念
-      if (!(await canSay())) { toast(why); return 'mute'; }
+      // 正在取的，等它到了再放：边取边放，慢网上同一条要取两份
+      const here = !coming(p.recording) || await arrived(p.recording); if (n !== order.current) return 'cut';
+      if (here) { if (await now.current.play(key, p, { slow, quiet: true })) return 'done'; const why = whyFailed(); if (!why) return 'cut'; if (why !== common.sound.failed) { toast(why); return 'stay'; } }
+      // 录音没读到（网断了、等不来）：手机念得了就念
+      if (!(await canSay())) { toast(common.sound.failed); return 'mute'; }
     }
-    if (!(await canSay())) return 'mute';
+    if (!(await canSay())) return 'mute'; if (n !== order.current) return 'cut';
     // 还没碰过屏幕的页面（刷新、从书签进来），手机不出声也不说一声
     if ((navigator as { userActivation?: { hasBeenActive: boolean } }).userActivation?.hasBeenActive === false) { toast(BLOCKED); return 'stay'; }
     return (await Promise.race([say(spoken(p), key, 0.9 * rateNow() * (slow ? 0.8 : 1)), wait(4000 + p.ja.length * 400)])) ? 'done' : 'cut';
@@ -61,7 +68,7 @@ export function useExchange({ them, p, k = 'me', look, secs, onLost }: { them: P
   useEffect(() => { alive.current = true; const t = setTimeout(() => { if (!turn.current) { if (isQuiet()) start(); else ask(); } }, look * 1000); return () => { alive.current = false; clearTimeout(t); ear.stop(); }; }, []); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { if (phase !== 'me') return; const t = setTimeout(() => setPhase('due'), secs * 1000); return () => clearTimeout(t); }, [phase, round]); // eslint-disable-line react-hooks/exhaustive-deps
   // 说到一半点了不方便出声：正在响的停了，对方那句换成字，往下走。又能出声了，不替他重放
-  useEffect(() => { if (!quiet || open) return; setTold(true); if (phase === 'them') { turn.current++; start(); } }, [quiet]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (!quiet || open) return; setTold(true); if (phase === 'them') { turn.current++; ear.stop(); start(); } }, [quiet]); // eslint-disable-line react-hooks/exhaustive-deps
   const model = () => { if (open) return; turn.current++; setPhase('model'); if (!isQuiet()) void play(k, p); };
   return {
     phase, open, mine: phase === 'me' || due, told, hinted, mute, round, secs, ear, ask, model, settle,

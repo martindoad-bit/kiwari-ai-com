@@ -16,6 +16,8 @@
 /* 矮的屏幕：「开始」挪到拨难度的下面，不翻就看得见；例句在它底下 */
 @media(max-height:700px){.sk-first{gap:11px} .sk-first>.sk-dial{display:contents} .sk-first>.btn{order:1} .sk-first .sk-like{order:2;margin-top:3px}}
 
+/* 网慢，下一轮的录音还在路上：底下那排房子先不取 */
+.sk-plain .wk-over::after{background:none}
 /* 一轮做完：太难、太简单 */
 .sk-shift{display:flex;align-items:center;gap:10px 12px;flex-wrap:wrap;padding:11px 14px 13px;overflow:visible} .sk-shift>p{flex:1 1 9.5em;min-width:0} .sk-shift small{display:block;font-size:calc(14px*var(--fz));line-height:1.4;color:var(--muted)} .sk-shift b{font-size:calc(18px*var(--fz));font-weight:700} .sk-shift p>span{display:block;font-size:calc(14.5px*var(--fz));line-height:1.45;color:var(--muted)}
 .sk-shift>div{flex:none;display:flex;gap:8px} .sk-shift.moved{background:var(--light)}
