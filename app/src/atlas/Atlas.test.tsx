@@ -71,6 +71,7 @@ beforeEach(() => {
   data = new Map(); wrote = []; hist = null;
   vi.useFakeTimers({ now: T });
   vi.stubGlobal('localStorage', { getItem: (k: string) => data.get(k) ?? null, removeItem: (k: string) => { wrote.push(k); data.delete(k); }, setItem: (k: string, v: string) => { wrote.push(k); data.set(k, v); } });
+  vi.stubGlobal('location', { hash: '#/atlas' });
   vi.stubGlobal('history', { get state() { return hist; }, replaceState: (s: Record<string, unknown>) => { hist = s; } });
 });
 afterEach(() => { vi.useRealTimers(); vi.unstubAllGlobals(); vi.doUnmock('react'); });

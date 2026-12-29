@@ -57,3 +57,33 @@
 }
 @media(min-width:781px){.atlas{--at-rest:calc(244px + var(--at-hint))}}
 @media(prefers-reduced-motion:reduce){.at-map,.at-spot>img.new{animation:none}.at-fog.lift,.at-spot>img.old{display:none}.at-spot{transition:none}}
+
+/* ---------- 两条新街（Town.tsx）。上面老三条街的样子一条都不改 ---------- */
+/* 五条街名：照字的长短分宽窄。矮屏、窄屏上地图收窄了，名字放不下，这一条自己占到页边 */
+.at-five{align-self:center;width:max(100%,min(100vw - 32px,340px))}
+.at-five>button{flex:1 0 auto;padding:0 1px;font-size:clamp(13.5px,4.2vw,15px)}
+
+/* 正在盖的一栋：淡的是盖好以后的样子，实的从地基往上长 */
+.at-spot>img.plan,.at-pic .plan{opacity:.42;filter:grayscale(1) brightness(1.35)}
+.at-sign>svg{width:1.05em;height:1.05em;flex:none}
+.at-sign.going{border-style:dashed;box-shadow:none;color:var(--muted)}
+/* 新盖好的：从地基上弹起来；名牌换成橙的，动画没看到也认得出 */
+.at-sign.fresh{background:var(--me-soft);border-color:var(--me-ink);color:var(--me-ink)}
+.at-spot>img.risen{transform-origin:50% 90%;animation:at-rise .6s cubic-bezier(.3,1.5,.5,1) both}
+@keyframes at-rise{from{opacity:0;transform:scale(.9,.25)}45%{opacity:1}}
+/* 还没轮到的街：颜色退掉一层，地和路都看得清。不是雾 */
+.at-town.later .at-land{filter:saturate(.42) brightness(1.06)}
+
+/* 地图底下的一块木牌：还差多久、怎么盖。压在画好的路口上，不占地图外面的地方，几条街就一样大 */
+.at-board{position:absolute;z-index:3;left:50%;bottom:1.6%;translate:-50% 0;width:max-content;max-width:95%;padding:.25em .7em .32em;border:1.5px solid var(--wood);border-radius:.7em;background:var(--cream);box-shadow:0 2px var(--rim);font-size:calc(clamp(13px,4.1cqw,16px)*min(var(--fz),1.16));line-height:1.4;font-weight:700;text-align:center;text-wrap:balance;pointer-events:none}
+.at-board .sub{font-size:.86em;font-weight:400;color:var(--muted)}
+@container (max-width:270px){.at-town.low .at-board .sub{display:none}}
+@container (max-width:330px){html:is([data-size='1'],[data-size='2']) .at-town.low .at-board .sub{display:none}}
+
+/* 卡：街上那块地的近景 */
+.at-pic.plot{position:relative;overflow:hidden;border:1.5px solid var(--edge)}
+.at-pic.plot .ground{position:absolute;max-width:none;height:auto;object-fit:fill}
+.at-pic.plot .on,.at-pic.plot .on img{position:absolute;inset:0}
+.at-spent{margin:8px 0 0;font-size:calc(14px*var(--fz));color:var(--muted)}
+.at-spent div{display:flex;justify-content:space-between;gap:12px;padding:3px 0} .at-spent dd{margin:0}
+@media(prefers-reduced-motion:reduce){.at-spot>img.risen{animation:none}}
