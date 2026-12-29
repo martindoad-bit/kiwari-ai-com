@@ -1,5 +1,5 @@
 // 【系统：答题】三种题共用的：题面、揭晓的卡、底下的按钮、答完以后怎么走
-import { Fragment, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import { Fragment, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { Check, Turtle, Volume2, X } from 'lucide-react';
 import { common, quiz as words } from '../copy';
@@ -52,7 +52,7 @@ export interface Told { by: string | null }
 
 /**
  * 题面的声音：一出来就放，放完了才开始数他想了几秒。
- * mute：听不到，题面摆出假名。none 没有录音、手机也不会念；failed 这一回没读到，还能再点；quiet 不方便出声，点喇叭照样响
+ * mute：听不到，题面摆出假名；补空的摆中文（judge.ts 的 unheard）。none 没有录音、手机也不会念；failed 这一回没读到，还能再点；quiet 不方便出声，点喇叭照样响
  */
 export function useCue({ q, sound, quiet }: FormProps, { clock, res }: ReturnType<typeof useResult>) {
   const p = q.hear, can = p ? sound.can(p) : true, [failed, setFailed] = useState(false), slowed = useRef(false);
@@ -79,7 +79,7 @@ export function Face({ q, cue, sound, kana, nth, told, children }: { q: Q; cue: 
         <button type="button" className="qz-slow" onClick={() => void cue.hear(true)}><Turtle size={20} aria-hidden="true" />{words.slow}</button>
       </div> : null}
       {hear && !cue.mute && sound.phone(hear) ? <small className="qz-small">{common.sound.phone}</small> : null}
-      {hear && cue.mute ? <><p className={cx('qz-big', long(hear.kana) && 'long')} lang="ja">{hear.kana}</p>{cue.mute === 'quiet' ? null : <small className="qz-small">{words.read}</small>}</> : null}
+      {hear && cue.mute && !text ? <><p className={cx('qz-big', long(hear.kana) && 'long')} lang="ja">{hear.kana}</p>{cue.mute === 'quiet' ? null : <small className="qz-small">{words.read}</small>}</> : null}
       {text ? <p className={cx('qz-big', long(text.ja) && 'long')}><Text p={text} kana={kana} /></p> : null}
       {zh ? <p className={cx('qz-zh', !!(text || hear) && 'hint')}><Zh>{zh}</Zh></p> : null}
       {children}
@@ -125,14 +125,14 @@ export function Answer({ q, sound, kana, k = 'r' }: { q: Q; sound: Sound; kana: 
 }
 
 /* ---------- 答完以后 ---------- */
-/** 答对了，最少停这么久才往下走；声音长的等它放完，可是不超过这么久（毫秒） */
-const LEAST = 1200, MOST = 6000;
+/** 答对了自己往下走：声音放完以后再停这么久，看得完，也来得及点「蒙对的」；声音一直放不完的，最多等这么久（毫秒） */
+const REST = 4000, MOST = 10000;
 const wait = (ms: number) => new Promise<void>((ok) => { setTimeout(ok, ms); });
 
-export interface Result { ok: boolean; g: Grade; /** null：还没定，不写 */ days: number | null }
-/** 选的、拼的共用：对没对 → 记几分 → 放一遍（不方便出声的不放）→ 对了自己往下走，错了等他。答对的时候碰一下屏幕，就停下来等他 */
+export interface Result { ok: boolean; /** 点了「蒙对的」：选对了，打 1 分 */ g: Grade; /** null：还没定，不写 */ days: number | null }
+/** 选的、拼的共用：对没对 → 记几分 → 放一遍（不方便出声的不放）→ 对了自己往下走，绿键上看得见在走；错了等他。走着的时候碰一下屏幕哪儿都行、切出去，就停下来等他 */
 export function useResult({ q, sound, quiet, nth, onGrade, onNext }: FormProps) {
-  const [clock] = useState(() => stopwatch(() => performance.now())), [res, set] = useState<Result | null>(null), [stay, setStay] = useState(false), heard = useRef<Promise<unknown>>(Promise.resolve()), next = useRef(onNext); next.current = onNext;
+  const [clock] = useState(() => stopwatch(() => performance.now())), [res, set] = useState<Result | null>(null), [stay, setStay] = useState(false), [run, setRun] = useState(false), heard = useRef<Promise<unknown>>(Promise.resolve()), next = useRef(onNext); next.current = onNext;
   const going = !!res?.ok && !stay;
   // 切到别的 App、锁屏的那一会儿不算他在想
   useEffect(() => { const look = () => { if (document.hidden) clock.rest(); else clock.go(); }; document.addEventListener('visibilitychange', look); return () => document.removeEventListener('visibilitychange', look); }, [clock]);
@@ -142,14 +142,16 @@ export function useResult({ q, sound, quiet, nth, onGrade, onNext }: FormProps) 
     set({ ok, g, days: onGrade(g) });
     if (!quiet && sound.can(q.right)) heard.current = sound.play('r', q.right, { auto: true });
   };
-  /** 「蒙的」：改成模糊，停下来让他看 */
-  const guess = () => { if (res) { set({ ...res, g: 2, days: onGrade(2) }); setStay(true); } };
+  /** 「蒙对的」：就是不会（裁决 139），改成 1 分，这一组里再问。停下来让他看 */
+  const guess = () => { if (res) { set({ ...res, g: 1, days: onGrade(1) }); setStay(true); } };
   useEffect(() => {
-    if (!going) return; let on = true;
-    void Promise.all([wait(LEAST), Promise.race([heard.current, wait(MOST)])]).then(() => { if (on) next.current(); });
-    return () => { on = false; };
+    if (!going) return; let on = true, t: ReturnType<typeof setTimeout> | undefined;
+    void Promise.race([heard.current, wait(MOST)]).then(() => { if (on) { setRun(true); t = setTimeout(() => next.current(), REST); } });
+    const halt = () => setStay(true), away = () => { if (document.hidden) halt(); };
+    document.addEventListener('pointerdown', halt, true); document.addEventListener('visibilitychange', away);
+    return () => { on = false; clearTimeout(t); setRun(false); document.removeEventListener('pointerdown', halt, true); document.removeEventListener('visibilitychange', away); };
   }, [going]);
-  return { clock, res, going, stay: () => { if (going) setStay(true); }, tell, guess, canGuess: !!res && res.g === 3 && nth === 1 };
+  return { clock, res, going, /** 绿键上走多久（毫秒）；没在走是 0 */ run: going && run ? REST : 0, stay: () => { if (going) setStay(true); }, tell, guess, canGuess: !!res?.ok && res.g > 1 && nth === 1 };
 }
 
 /** 问的那句话；答完了，原地换成对没对、几天后再来（定了才写） */
@@ -158,21 +160,21 @@ export function Verdict({ ask, res, unknown, soon }: { ask: string; res: Result 
     <div className="qz-ask" role="status">
       {!res ? <p><Zh>{ask}</Zh></p> : <p className={res.ok ? 'ok' : 'no'}>
         <i aria-hidden="true">{res.ok ? <Check /> : <X />}</i>
-        <b>{!res.ok ? (unknown ? words.unsaid : words.wrong) : res.g === 2 ? words.shaky : words.right}</b>
+        <b>{!res.ok ? (unknown ? words.unsaid : words.wrong) : res.g === 1 ? words.guess : res.g === 2 ? words.shaky : words.right}</b>
         {res.days === null ? null : <span>{words.back(res.days)}</span>}
-        {!res.ok && soon ? <small>{words.soon}</small> : null}
+        {res.g === 1 && soon ? <small>{words.soon}</small> : null}
       </p>}
     </div>
   );
 }
-export const After = ({ guess, onNext }: { guess: (() => void) | null; onNext(): void }) => (
-  <div className={guess ? 'qz-two' : undefined}>{guess ? <Btn big onClick={guess}>{words.guess}</Btn> : null}<Btn big wide kind="primary" data-main onClick={onNext}>{words.next}</Btn></div>
+export const After = ({ guess, run, onNext }: { guess: (() => void) | null; /** 自己往下走，还有多久：一层浅色从左推到右，跟播放页的「下一段」一个样子 */ run: number; onNext(): void }) => (
+  <div className={guess ? 'qz-two' : undefined}>{guess ? <Btn big onClick={guess}>{words.guess}</Btn> : null}<Btn big wide kind="primary" data-main onClick={onNext}>{run ? <i className="push" style={{ '--ms': `${run}ms` } as CSSProperties} aria-hidden="true" /> : null}<span>{words.next}</span></Btn></div>
 );
 
 /**
  * 屏幕小、字又大，装不下的时候怎么让。画之前就量好，不会跳一下。
  * snug 问的时候就装不下。1：图不出，短的选项排成两列，四个都看得见；2：还不行（四个选项都是整句），题面和选项的字小一号，最小也不小于平常的。
- * tight 揭晓以后装不下：答对的先不出例句（马上就走了），答错的收起不相干的选项
+ * tight 揭晓以后装不下：答对了正在走的先不出例句（碰一下停住了才出），答错的收起不相干的选项
  */
 export function useFit(told: boolean, /** 题面多出假名了（放不出声音、不方便出声），重新量 */ mute: unknown) {
   const ref = useRef<HTMLDivElement>(null), [snug, setSnug] = useState(0), [tight, setTight] = useState(false);
@@ -181,8 +183,8 @@ export function useFit(told: boolean, /** 题面多出假名了（放不出声�
   useLayoutEffect(() => { if (told && over()) setTight(true); }, [told]);
   return { ref, snug, tight };
 }
-/** 卡的外框：现在是哪一屏（样式照着它变）；答对了正要走的时候，手指一落下就停住，点到「蒙的」才来得及 */
-export function useCard({ res, going, stay }: ReturnType<typeof useResult>, { snug, tight }: Pick<ReturnType<typeof useFit>, 'snug' | 'tight'>, on: string) {
+/** 卡的外框：现在是哪一屏（样式照着它变） */
+export function useCard({ going }: ReturnType<typeof useResult>, { snug, tight }: Pick<ReturnType<typeof useFit>, 'snug' | 'tight'>, on: string) {
   const settle = useSettle(on);
-  return { ...settle, 'data-snug': snug || undefined, 'data-tight': tight || undefined, 'data-going': going || undefined, onPointerDownCapture: () => { settle.onPointerDownCapture(); if (res) stay(); } };
+  return { ...settle, 'data-snug': snug || undefined, 'data-tight': tight || undefined, 'data-going': going || undefined };
 }

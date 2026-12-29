@@ -28,7 +28,7 @@ export function Build(p: FormProps & { told: Told; onLoud?(): void }) {
         {res ? res.ok ? <Check size={22} aria-label={words.aria.right} /> : <X size={22} aria-label={words.aria.wrong} /> : null}
       </div>}
       {res ? null : <div className="qz-pool" role="group" aria-label={words.aria.pool}>{tiles.map((t, i) => <button key={i} type="button" className="qz-tile" lang="ja" disabled={put.includes(i)} onClick={() => add(i)}>{t}</button>)}</div>}
-      <Foot on={on}>{res ? <After guess={guess} onNext={onNext} /> : <div className="qz-two"><Btn big onClick={unknown}>{words.unknown}</Btn><Btn big wide kind="primary" data-main disabled={!full} onClick={check}>{words.check}</Btn></div>}</Foot>
+      <Foot on={on}>{res ? <After guess={guess} run={r.run} onNext={onNext} /> : <div className="qz-two"><Btn big onClick={unknown}>{words.unknown}</Btn><Btn big wide kind="primary" data-main disabled={!full} onClick={check}>{words.check}</Btn></div>}</Foot>
     </div>
   );
 }

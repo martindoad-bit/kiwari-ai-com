@@ -56,6 +56,11 @@ it('做完怎么数：同一个词一组里问了几样，单子上只算一个�
   expect(tally([])).toEqual([]);
 });
 
+it('点了「蒙对的」（1 分，裁决 139）：隔几题再问，再答对也还在「需要再练」，明天来', () => {
+  const r = go(deal(many(5), false), 1); expect(ids(r)[3]).toBe('0zh2'); expect(left(r)).toBe(5);
+  const end = go(r, 3, 3, 3, 3, 3); expect(end.line).toEqual([]); expect(tally(end.log).filter((l) => l.g === 1).map((l) => [l.q.id, l.days])).toEqual([['w:0', 1]]);
+});
+
 it('开始之前就错过一回的（说「认识」、当场考没对）：三样都答对了，也列进「需要再练」，明天来，总数不变', () => {
   const l = (no: number, id: string, g: Grade, days: number) => ({ no, q: q(id, `k${no}`), g, days }), log = [l(0, 'w:a', 3, 1), l(1, 'w:b', 3, 3), l(2, 'w:a', 3, 1), l(3, 'w:b', 3, 3)], seen = (...m: string[]) => tally(log, m).map((x) => [x.q.id, x.g, x.days]);
   expect(seen('w:a')).toEqual([['w:a', 1, 1], ['w:b', 3, 3]]); expect(seen()).toEqual([['w:a', 3, 1], ['w:b', 3, 3]]);

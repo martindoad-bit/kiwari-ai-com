@@ -53,7 +53,7 @@ function Walk({ title, qs, again, gap, onGrade, onMore, left, missed, kana = tru
     const m = mark.current; if (m?.sent) return shown(m.g, m.days);
     if (slot.nth > 1) { const days = round.log.find((l) => l.no === slot.no)?.days ?? 1; mark.current = { q, g, days, sent: true }; return shown(g, days); }
     const days = gap(q, g); mark.current = { q, g, days, sent: false };
-    if (g < 3) send();
+    if (g === 1) send();
     return shown(g, days);
   };
   const next = () => { const m = mark.current; if (!m) return; send(); mark.current = null; setSealed(false); setHeld(null); sound.stop(); setRound(step(round, m.g, m.days, again, quiet)); };

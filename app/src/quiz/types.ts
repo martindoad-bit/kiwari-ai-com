@@ -3,7 +3,7 @@ import type { Grade } from '../store';
 
 /** 一句、一个词：ja 没有标记；ruby 是 {漢字|かな}；recording 没有就由手机念 */
 export interface Saying { ja: string; zh: string; kana: string; ruby?: string; recording?: string }
-/** 1 不会 2 模糊 3 会 4 太简单（4 只在学新词点「认识」的时候用，这里不打） */
+/** 1 不会（点了「蒙对的」也是，裁决 139）2 模糊 3 会 4 太简单（4 只在学新词点「认识」的时候用，这里不打） */
 export type { Grade };
 
 /**
@@ -14,7 +14,7 @@ export interface Opt { ja?: string; ruby?: string; full?: { ja: string; ruby?: s
 
 /**
  * 一道题。题面是 hear、text、zh 里有的那几样，都给就都出：
- *   只有 hear　听一声，字盖着。放不出来的手机改出假名（不出汉字：看见汉字就懂了，不是听懂的）
+ *   只有 hear　听一声，字盖着。放不出来的手机改出假名（不出汉字：看见汉字就懂了，不是听懂的）。hear 跟挖了空的 text 一起给的，不出假名，出 right 的中文（judge.ts 的 unheard）
  *   text　　　看着日文。考读音的别带 ruby，带了就把答案标出来了。要挖空的，在 ja、ruby 里把那一截写成 BLANK
  *   zh　　　　看着中文；跟 text 一起给的，是小字的提示
  */
@@ -51,7 +51,7 @@ export interface RunProps {
   again(q: Q): Q;
   /** 这么答，几天后再来。只算，不记（记忆曲线的 gap） */
   gap(q: Q, g: Grade): number;
-  /** 记下来。一道题只叫一回，记头一回答的：1、2 当场叫；3 等他离开这题再叫，免得他点「蒙的」 */
+  /** 记下来。一道题只叫一回，记头一回答的：1 当场叫；2、3 等他离开这题再叫，他点了「蒙对的」就改成 1 */
   onGrade(q: Q, g: Grade): void;
   /** 做完了，再来一组：叫了以后换一份 qs（或者换 key）。没有的不出这个按钮 */
   onMore?(): void;

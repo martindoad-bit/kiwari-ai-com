@@ -3,11 +3,12 @@ import { useState } from 'react';
 import { Check, X } from 'lucide-react';
 import { Btn, Ja, Zh } from '../ui';
 import { useKeys } from '../ui/keys';
+import { unheard } from './judge';
 import { After, Answer, cx, Face, Foot, long, Loud, useCard, useCue, useFit, useResult, Verdict, type FormProps, type Told } from './parts';
 import { quiz as words } from '../copy';
 
 export function Pick(p: FormProps & { told: Told; onLoud?(): void }) {
-  const { q, sound, kana, nth, more, sealed, onNext } = p, opts = q.opts!, r = useResult(p), cue = useCue(p, r), { res } = r, [at, setAt] = useState<number | null>(null), fit = useFit(!!res, cue.mute);
+  const { sound, kana, nth, more, sealed, onNext } = p, r = useResult(p), cue = useCue(p, r), q = cue.mute ? unheard(p.q) : p.q, opts = q.opts!, { res } = r, [at, setAt] = useState<number | null>(null), fit = useFit(!!res, cue.mute);
   /** -1：不知道 */
   const choose = (i: number) => { if (res || i >= opts.length) return; setAt(i); r.tell(!!opts[i]?.right, cue.slowed.current); };
   const guess = r.canGuess && !sealed ? r.guess : null, on = `${!!res}/${!!guess}`, card = useCard(r, fit, on);
@@ -28,7 +29,7 @@ export function Pick(p: FormProps & { told: Told; onLoud?(): void }) {
           </button>
         );
       })}</div>
-      <Foot on={on}>{res ? <After guess={guess} onNext={onNext} /> : <Btn big wide onClick={() => choose(-1)}>{words.unknown}</Btn>}</Foot>
+      <Foot on={on}>{res ? <After guess={guess} run={r.run} onNext={onNext} /> : <Btn big wide onClick={() => choose(-1)}>{words.unknown}</Btn>}</Foot>
     </div>
   );
 }

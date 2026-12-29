@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { built, exact, fits, judge, scramble, shape, stopwatch } from './judge';
-import { sentences } from '../copy';
-import type { Q, Saying } from './types';
+import { built, exact, fits, judge, scramble, shape, stopwatch, unheard } from './judge';
+import { sentences, vocab } from '../copy';
+import { BLANK, type Q, type Saying } from './types';
 
 const s = (ja: string): Saying => ({ ja, zh: '', kana: '' }), q = (o: Partial<Q>): Q => ({ id: 's:1-01', k: 'mean', form: 'pick', ask: '', right: s('袋はいりません。'), ...o });
 const blocks = ['袋', 'は', 'いりません'];
@@ -53,6 +53,12 @@ describe('这道题现在怎么出', () => {
     expect(shape({ ...say, blocks }, true)!.form).toBe('build'); expect(shape({ ...say, blocks: ['袋'] }, true)!.form).toBe('pick');
     // 选项凑不齐的，跟没有一样：跳过去
     expect(shape({ ...say, opts: opts.slice(1) }, true)).toBeNull(); expect(shape({ ...say, opts: opts.slice(0, 1) }, true)).toBeNull(); expect(shape({ ...say, opts: [] }, true)).toBeNull();
+  });
+  it('听不到声音：听着补空的，只给挖了空的句子和中文，问的那句话跟着换；别的听的题照旧', () => {
+    const right = { ja: '袋はいりますか？', zh: '要袋子吗？', kana: 'ふくろはいりますか？' }, gap = q({ k: 'gap', ask: sentences.ask.gap, hear: right, text: { ...right, ja: `${BLANK}はいりますか？` }, right, opts: [{ ja: '袋', ruby: '{袋|ふくろ}', right: true }, { ja: 'お箸', full: { ja: 'お箸', ruby: 'お{箸|はし}' } }, { ja: 'カード' }] });
+    // 有汉字的选项先写假名，揭晓再换回来：看着中文，认字就选得出
+    expect(unheard(gap)).toEqual({ ...gap, zh: '要袋子吗？', ask: vocab.ask.gap, opts: [{ ja: 'ふくろ', full: { ja: '袋', ruby: '{袋|ふくろ}' }, right: true }, { ja: 'おはし', full: { ja: 'お箸', ruby: 'お{箸|はし}' } }, { ja: 'カード' }] }); expect(unheard({ ...gap, zh: '提示' }).zh).toBe('提示');
+    for (const x of [q({ hear: right }), q({ k: 'zh', zh: '袋子' }), q({ k: 'gap', text: gap.text, zh: '要袋子吗？' })]) expect(unheard(x)).toBe(x);
   });
   it('缺东西的题不出，不把人卡在那儿', () => {
     expect(shape(q({}), false)).toBeNull(); expect(shape(q({ opts: [{ zh: '一' }, { zh: '二' }] }), false)).toBeNull(); expect(shape(q({ form: 'build', blocks: ['袋'] }), false)).toBeNull();
