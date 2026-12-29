@@ -17,13 +17,10 @@ import { cx, useKept } from './ca-kit';
 import { nobody } from './place-kit';
 import './Unit.css';
 
-/** 「这里没有难度 2 的对话，放的是难度 3」。文案那边正在加，合进来就直接叫 grade.instead */
-const { instead } = grade as { instead?: (want: number, got: number) => string };
-
 export function UnitDial({ unit }: { unit: string }) {
   const { prefs } = useLearn(), want = stepOf(prefs), has = stepsFor(unit), got = stepIn(unit, want), [open, setOpen] = useKept('un-eg', false), ear = useEar(); if (!got) return null;
-  // 广播和机器没有「对方」，「对方问一句，你答一句」不是真的：只写几档，听那一句
-  const none = nobody(UNITS[unit]), lines = [want === got ? null : instead?.(want, got) ?? grade.name(got), none ? (want === got ? grade.name(got) : null) : grade.steps[got]];
+  // 只听的几件（广播、机器、叫号、体检）不用他开口，「对方问一句，你答一句」不是真的：只写几档，听那一句
+  const none = nobody(UNITS[unit]), lines = [want === got ? null : grade.instead(want, got), none ? (want === got ? grade.name(got) : null) : grade.steps[got]];
   const eg = EG[got], key = `eg/${got}`, on = ear.on(key);
   const pick = (to: Step) => { if (on) ear.stop(); setPrefs({ grade: to }); setOpen(true); };
   return (

@@ -1,7 +1,7 @@
 /** 地方、一件事两页的几条规则。纯函数，测试在 place-kit.test.ts */
 import { SCENES, UNITS, unitOf } from '../content';
 import { headOf } from '../engine';
-import type { Step } from '../grade';
+import { gradeOf, type Step } from '../grade';
 import { stepOf } from '../play/level';
 import { allOf, firstOf, stayOf, stepClips, stepIn, stepsFor } from '../play/list';
 import { unitState } from '../review';
@@ -44,20 +44,22 @@ export const heardIn = (learn: Pick<Learn, 'clips'>, unit: string): boolean => a
 /** 碰过：听过；只有题的，答过一道。它没有「听过」，不打勾，可也不能老当成没开始 */
 const begun = (learn: Learn, unit: string): boolean => heardIn(learn, unit) || (onlyQuiz(UNITS[unit]) && Object.keys(learn.bank).some((k) => unitOf(k) === unit));
 
-/** 「从这里开始」是哪件事。way 键上写什么；clip 点了会放哪一段，只有题的没有 */
-export interface Begin { unit: string; way: 'resume' | 'start' | 'drill'; clip?: string }
+/** 先学哪件。way 键上写什么；clip 点了会放哪一段，step 那一段几档，far 比他拨的高两档以上（挂牌）：只有题的，这三样都没有 */
+export interface Begin { unit: string; way: 'resume' | 'start' | 'drill'; clip?: string; step?: Step; far?: true }
 /**
- * 画下面那一条放哪件（docs/裁决.md 112）：停在半路的，最近的那件 → 头一件没听过的 → 头一件没掌握的。都掌握了，没有。
- * 停没停、从哪段起，看的是拨着的那一档（没有的，看退到的那一档），跟点下去真放的（play/open 的 playUnit）是同一段。
- * have：没网的时候，存着的几段；有网是 null。没网只挑点下去真放得出的：存着的，或者听过的
+ * 先学哪件（docs/裁决.md 112、134）。地方页画下面那一条、首页的大卡都从这里挑，别处不另外算。
+ * units：从哪几件里挑，全 App 随便哪几件都行，先后就是推的先后；have：没网的时候，存着的几段，有网不写。拨在几档自己从 learn 里拿。
+ * 停在半路的，最近的那件 → 没听过的里头，够得着的头一件（最低一档不超过他拨的加一；只有题的不分档，算够得着）→ 没听过的头一件 → 没掌握的头一件。都掌握了、没网一件都放不出，null。
+ * 停没停、从哪段起，看的是拨着的那一档（没有的，看退到的那一档），跟点下去真放的（play/open 的 playUnit）是同一段。没网只挑点下去真放得出的：存着的，或者听过的
  */
-export function beginOf(learn: Learn, units: string[], have: ReadonlySet<string> | null): Begin | null {
-  const done = (u: string) => unitState(learn, u).done, step = stepOf(learn.prefs); if (units.every(done)) return null;
-  const all = units.flatMap((unit): (Begin & { at: number })[] => {
-    if (onlyQuiz(UNITS[unit])) return have ? [] : [{ unit, way: 'drill', at: 0 }];
-    const stay = stayOf(learn, unit, step), clip = stay?.clip ?? firstOf(learn, stepClips(unit, step));
-    return clip && (!have || have.has(clip) || learn.clips[clip]?.heard) ? [{ unit, way: stay ? 'resume' : 'start', clip, at: stay?.at ?? 0 }] : [];
-  });
-  const x = all.filter((o) => o.way === 'resume').sort((a, b) => b.at - a.at)[0] ?? all.find((o) => !begun(learn, o.unit) && !done(o.unit)) ?? all.find((o) => !done(o.unit));
-  return x ? { unit: x.unit, way: x.way, clip: x.clip } : null;
+export function beginOf(learn: Learn, units: readonly string[], have: ReadonlySet<string> | null = null): Begin | null {
+  const done = (u: string) => unitState(learn, u).done, step = stepOf(learn.prefs), left = units.filter((u) => !done(u)); if (!left.length) return null;
+  const can = (clip: string) => !have || have.has(clip) || !!learn.clips[clip]?.heard, quiz = (u: string) => onlyQuiz(UNITS[u]);
+  const play = (unit: string, way: 'resume' | 'start', clip: string): Begin => ({ unit, way, clip, step: gradeOf(clip), ...(farOf(unit, step) ? { far: true } : {}) });
+  // 停在半路的，掌握了的也算
+  const stays = new Map(units.flatMap((u) => { const s = quiz(u) ? undefined : stayOf(learn, u, step); return s ? [[u, s] as const] : []; }));
+  const [late] = [...stays].filter(([, s]) => can(s.clip)).sort((a, b) => b[1].at - a[1].at); if (late) return play(late[0], 'resume', late[1].clip);
+  // 一件一件看，看到头一件放得出来的就停：全 App 的件数一起算不慢。停着、可是放不出来的（没网），不从别的段起
+  const first = (us: string[]): Begin | null => { for (const u of us) { if (quiz(u)) { if (have) continue; return { unit: u, way: 'drill' }; } const clip = stays.has(u) ? undefined : firstOf(learn, stepClips(u, step)); if (clip && can(clip)) return play(u, 'start', clip); } return null; };
+  const fresh = left.filter((u) => !begun(learn, u)); return first(fresh.filter((u) => !farOf(u, step))) ?? first(fresh) ?? first(left);
 }

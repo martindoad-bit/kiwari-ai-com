@@ -4,7 +4,6 @@ import { Check } from 'lucide-react';
 import { SCENES, soloIn, getUnit } from '../content';
 import { common, grade, place as words } from '../copy';
 import { headOf } from '../engine';
-import { gradeOf, type Step } from '../grade';
 import { useSavedClips } from '../offline';
 import { deck } from '../play/deck';
 import { stepOf } from '../play/level';
@@ -36,7 +35,7 @@ function Page({ no }: { no: number }) {
   return (
     <main className="page wide pc">
       <PlaceTop scene={no} name={signOf(no)} up="/" />
-      {begin ? <Settle on={`${begin.unit}/${begin.way}`}><Start b={begin} step={step} /></Settle> : null}
+      {begin ? <Settle on={`${begin.unit}/${begin.way}`}><Start b={begin} /></Settle> : null}
       <ul className={cx('tiles', shape)}>{units.map((u) => { const t = thing(u), done = unitState(learn, u).done, far = farOf(u, step); return (
         <li key={u}><Link className={cx('btn secondary tile', off.has(u) && 'off')} to={`/unit/${u}`} aria-label={done ? [words.doneOf(t.name), far && grade.name(far)].filter(Boolean).join(' ') : undefined} onPointerDown={() => void getUnit(u).catch(() => {})}>
           <Pix name={t.icon} size={shape ? 64 : 48} /><span><Zh>{t.name}</Zh></span>{far ? <small className="pc-far">{grade.name(far)}</small> : null}{done ? <Blossom id={u} size={28} className="bloom" /> : heardIn(learn, u) ? <i className="pc-heard"><Check size={13} strokeWidth={3.6} aria-hidden="true" /><span className="vh">{words.heard}</span></i> : null}
@@ -52,15 +51,15 @@ function Page({ no }: { no: number }) {
 
 const GO = { start: common.names.start, resume: common.names.resume, drill: words.start };
 /** 画下面那一条：从哪件事开始，点了会听到几档。整条都能点，点了在点击里直接放，跟首页的大卡一样；只有题的，去做题，没有几档 */
-function Start({ b, step }: { b: Begin; /** 他拨在几档 */ step: Step }) {
-  const { unit, way, clip } = b, t = thing(unit), at = way === 'resume' && clip ? headOf(clip)?.s : undefined, start = () => { if (way === 'drill') go(quizPath(unit)); else playUnit(unit); };
+function Start({ b }: { b: Begin }) {
+  const { unit, way, clip, step, far } = b, t = thing(unit), at = way === 'resume' && clip ? headOf(clip)?.s : undefined, start = () => { if (way === 'drill') go(quizPath(unit)); else playUnit(unit); };
   useKeys({ Enter: start });
   // 点了马上出声：要放的那段先读好
   useEffect(() => { if (!clip) return; const x = setTimeout(() => deck.warm(clip), 250); return () => clearTimeout(x); }, [clip]);
   return (
     <button type="button" className="box pc-go" onClick={start} data-main>
       <Pix key={t.icon} name={t.icon} size={48} />
-      <span className="pc-tx">{at ? null : <small>{words.begin}</small>}<b><Zh>{t.name}</Zh></b>{at ? <small><Zh>{at}</Zh></small> : null}{clip ? <small className={farOf(unit, step) ? 'pc-far' : undefined}>{grade.name(gradeOf(clip))}</small> : null}</span>
+      <span className="pc-tx">{at ? null : <small>{words.begin}</small>}<b><Zh>{t.name}</Zh></b>{at ? <small><Zh>{at}</Zh></small> : null}{step ? <small className={far ? 'pc-far' : undefined}>{grade.name(step)}</small> : null}</span>
       <span className="btn primary">{GO[way]}</span>
     </button>
   );
