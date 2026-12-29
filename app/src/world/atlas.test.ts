@@ -1,14 +1,15 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { SCENES, UNITS } from '../content';
+import { towns } from '../copy';
 import pictures from '../data/pictures.json';
-import { AREAS, areaOf, FOG, lookOf, OFF_MAP, picUrl, spotOf } from './atlas';
+import { AREAS, areaOf, FOG, lookOf, OFF_MAP, picUrl, spotOf, TOWNS } from './atlas';
 import { pathOf } from './names';
 
 const ART = new URL('../../site/art/', import.meta.url);
-const spots = AREAS.flatMap((a) => a.spots), places = SCENES.map((s) => String(s.no));
-/** 用到的图：底图；图块（房子、每一档外观、雾） */
-const lands = AREAS.map((a) => a.pic), tiles = [...new Set([FOG, ...spots.flatMap((s) => [s.pic, ...s.levels ?? []])])];
+const spots = AREAS.flatMap((a) => a.spots), houses = TOWNS.flatMap((t) => t.spots), places = SCENES.map((s) => String(s.no));
+/** 用到的图：底图；图块（房子、每一档外观、雾），两条新街的也算 */
+const lands = [...AREAS, ...TOWNS].map((a) => a.pic), tiles = [...new Set([FOG, ...spots.flatMap((s) => [s.pic, ...s.levels ?? []]), ...houses.map((h) => h.pic)])];
 /** 一张 webp 多宽多高、带不带透明、多大。三种写法都认：VP8X（带透明的）、VP8（不带的）、VP8L（无损的） */
 function shape(pic: string): { w: number; h: number; alpha: boolean; bytes: number } {
   const b = readFileSync(new URL(`${pic}.webp`, ART)), kind = b.toString('latin1', 12, 16), bytes = b.length;
@@ -26,7 +27,7 @@ describe('图鉴的地图', () => {
     for (const s of spots) expect(places, s.place).toContain(s.place);
     expect(new Set(spots.map((s) => s.place)).size).toBe(spots.length);
   });
-  it('v4 的实装地点和图一一对应，便利店在樱川左上，演示街区不占位', () => {
+  it('v4 的实装地点和图一一对应，便利店在樱川左上', () => {
     const rows = AREAS.map((area) => area.spots.map((s) => [s.place, s.pic.slice(2)].join(':')));
     expect(rows).toEqual([
       ['1:store-1', '2:diner', '15:salon', '17:pharmacy', '9:izakaya', '16:bank'],
@@ -49,8 +50,20 @@ describe('图鉴的地图', () => {
     }
     expect(spotOf('99')).toBeUndefined(); expect(spotOf('constructor')).toBeUndefined();
   });
+  it('两条新街：各五栋，照盖的先后；不是地方，按地方查不到；每一栋都有名字和样子，写了的也都有房子', () => {
+    expect(TOWNS.map((t) => [t.id, t.pic, ...t.spots.map((h) => h.id)])).toEqual([
+      ['snow', 'm-snow', 'tram', 'hotel', 'cafe', 'cable', 'souvenir'],
+      ['fuji', 'm-fuji', 'onsen', 'matcha', 'dango', 'kimono', 'florist'],
+    ]);
+    for (const h of houses) { expect(h.pic).toBe(`m-${h.id}`); expect(h).not.toHaveProperty('place'); expect(spotOf(h.id), h.id).toBeUndefined(); expect(areaOf(h.id), h.id).toBeUndefined(); }
+    expect(houses.map((h) => h.id).sort()).toEqual(Object.keys(towns.houses).sort()); expect(TOWNS.map((t) => t.id)).toEqual(Object.keys(towns.names));
+  });
+  it('新街的五栋跟樱川的前五处站在同一个地方，一样大；第六块空着', () => {
+    const old = AREAS[0].spots.map((s) => [s.x, s.base]);
+    for (const t of TOWNS) { expect(t.spots.map((h) => [h.x, h.base]), t.id).toEqual(old.slice(0, 5)); for (const h of t.spots) expect(h.width, h.id).toBe(spotOf('2')!.width); }
+  });
   it('数字都是百分比；图块整个落在底图里，同一片的互相不压着', () => {
-    for (const a of AREAS) {
+    for (const a of [...AREAS, ...TOWNS]) {
       for (const s of a.spots) {
         for (const n of [s.x, s.base, s.width]) { expect(n, s.pic).toBeGreaterThan(0); expect(n, s.pic).toBeLessThan(100); }
         const { l, r, t, b } = boxOf(s); expect(Math.min(l, t), s.pic).toBeGreaterThanOrEqual(0); expect(Math.max(r, b), s.pic).toBeLessThanOrEqual(100);
