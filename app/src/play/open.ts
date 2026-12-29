@@ -51,5 +51,3 @@ export function playClip(id: string, line?: number) {
   if (location.hash.startsWith('#/play')) { deck.open(src, [id], 0, { line, aside: true }); return; }
   start(src, unit, [], { clip: id, line, peek: true });
 }
-/** 复习的「连着放」拆了。【main.tsx 第 11、20 行不拿它了就删】 */
-export const playHands = undefined;

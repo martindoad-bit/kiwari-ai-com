@@ -22,7 +22,7 @@ export function reveal(id: string, line: number, what: 'ja' | 'zh') {
 export const coverAll = () => put([]);
 
 /** 现在这一句露着什么。role 换你说：还没轮到的你的话，不管「字」拨在哪都盖着，不然答案就在眼前；轮到了只给中文。echo 跟读：空着给你说的那几秒，亮出日文，不然不知道在跟什么；过了照原来的 */
-export function faceOf(o: { show: Show; mode: Mode; /** 不看了。【Lines.tsx 不传就删】 */ twice?: boolean; lines: Ctx['lines']; i: number; at: { line: number; phase: string; round: number }; seen: Pick<Seen, 'ja' | 'zh'> }): { ja: boolean; zh: boolean } {
+export function faceOf(o: { show: Show; mode: Mode; lines: Ctx['lines']; i: number; at: { line: number; phase: string; round: number }; seen: Pick<Seen, 'ja' | 'zh'> }): { ja: boolean; zh: boolean } {
   const { show, mode, lines, i, at, seen } = o, ja = seen.ja.includes(i), zh = seen.zh.includes(i);
   if (mode === 'role' && yours(lines, i)) return i > at.line ? { ja: false, zh: false } : i === at.line && at.phase === 'turn' ? { ja: false, zh: true } : { ja: true, zh: true };
   return { ja: ja || show !== 'none' || (i === at.line && at.phase === 'echo'), zh: zh || show === 'zh' || show === 'cn' };
