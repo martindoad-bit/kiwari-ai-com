@@ -3,15 +3,13 @@
  * 没有画面，可是 .ts 归【句子】，所以写成 .tsx。今天学哪几句、怎么问，都问【句子】；这里只管一组走到哪了。
  * 一组：一句一句看完，再考，每句两样。考过一回的马上记进学习记录，就不再是新的了。所以停在哪都算数：没考到的，下次还是新的。
  */
-import { learn, news, type Phrases, type Q } from '.';
+import { learn, learned, news, type Phrases, type Q } from '.';
 import type { MemBox } from '../store';
 
 /** 看几句考一回。五句十道题，一分多钟 */
 export const FEW = 5;
 /** 学够了还想学，一份几句：照他每天的，最多十句 */
 export const extraOf = (box: MemBox): number => Math.min(10, box.set.lines || FEW);
-/** 今天学了几句新的。跟【句子】的 news 里数的一样 */
-export const learned = (box: MemBox, day: number): number => Object.entries(box.items).filter(([id, m]) => id.startsWith('s:') && m.n > 0 && m.from === day && !m.easy).length;
 /** 只在一组里找新的。没写哪一组、没有这一组，就是全部 */
 export const scopeOf = (all: Phrases, from?: string): Phrases => { const g = from === undefined ? undefined : all.groups.find((x) => x.id === from); return g ? { ...all, groups: [g] } : all; };
 /** 一句都没学过的，照先后。跟每天几句没关系 */

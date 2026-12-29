@@ -8,7 +8,7 @@ import { ChevronRight, Info } from 'lucide-react';
 import { preload, readyToSay } from '../audio';
 import { common, due as dueCopy, progress, quiz, sentences as words } from '../copy';
 import { cx, Top, useKeepScroll } from '../pages/ca-kit';
-import { Bar, QuietBtn, SetTag, useDay, useQuiet } from '../quiz';
+import { Bar, GROUP, QuietBtn, SetTag, useDay, useQuiet } from '../quiz';
 import { go } from '../router';
 import { updateMem, useMem, type MemBox } from '../store';
 import { Btn, Link, Pix, Seg, Sheet, Zh } from '../ui';
@@ -16,7 +16,7 @@ import { useKeys } from '../ui/keys';
 import { useSettle } from '../ui/settle';
 import { news, shelves, type Phrases, type Shelf, type Tally } from '.';
 import { extraOf, restOf, resume, unseen } from './group';
-import { SideLine, useDueCount, useLines } from './parts';
+import { SideLine, useCount, useLines } from './parts';
 
 const { study } = common;
 export const seenOf = (t: Tally): number => t.learning + t.mastered;
@@ -28,16 +28,14 @@ export function Lines() {
 
 function Page({ all }: { all: Phrases }) {
   useKeepScroll();
-  const b = useMem(), day = useDay(), { groups, them, me } = useMemo(() => shelves(b, all), [b, all]), { due: old, cant } = useDueCount(all, b, day), [daily, setDaily] = useState(false);
+  const b = useMem(), day = useDay(), { groups, them, me } = useMemo(() => shelves(b, all), [b, all]), { due: old, over, next: later, cant } = useCount(all, b, day), [daily, setDaily] = useState(false);
   const total = them.all + me.all, seen = seenOf(them) + seenOf(me), half = resume(b, all, day);
   // 点了马上就有：头几句的声音先读好
   const next = useMemo(() => unseen(b, all, day).slice(0, 3).join(), [b, all, day]);
   useEffect(() => { const t = setTimeout(() => preload(next.split(',').flatMap((id) => all.lines[id]?.recording ?? [])), 250); return () => clearTimeout(t); }, [next]); // eslint-disable-line react-hooks/exhaustive-deps
-  /** 往后最早的哪天来，离今天几天。没有是无穷 */
-  const later = useMemo(() => Math.min(...Object.entries(b.items).flatMap(([id, m]) => (!id.startsWith('w:') && !m.off && m.due > day ? [m.due - day] : []))), [b, day]);
   return <>
-    <Today later={later} groups={groups} at={half ? groups.find((g) => g.lines.some((l) => l.id === half.ids[0])) : groups.find((g) => g.now)} fresh={news(b, all, day).length} old={old} half={half && restOf(half, b, all, day)} extra={Math.min(extraOf(b), total - seen)}
-      onLearn={(more) => go(more ? '/lines/learn?more=1' : '/lines/learn')} onReview={() => { readyToSay(); go('/lines/go'); }} />
+    <Today later={later} groups={groups} at={half ? groups.find((g) => g.lines.some((l) => l.id === half.ids[0])) : groups.find((g) => g.now)} fresh={news(b, all, day).length} old={old} over={over} half={half && restOf(half, b, all, day)} extra={Math.min(extraOf(b), total - seen)}
+      onLearn={(more) => go(more ? '/lines/learn?more=1' : '/lines/learn')} onReview={(more) => { readyToSay(); go(more ? '/lines/go?more=1' : '/lines/go'); }} />
     {cant ? <p className="sen-cant"><Zh>{words.cant(cant)}</Zh></p> : null}
     <div className="box sen-far"><Far them={them} me={me} />{total > seen ? <button type="button" className="li" onClick={() => setDaily(true)}><span className="grow"><b>{words.daily.title}</b></span><span className="n">{words.daily.each(b.set.lines)}</span><ChevronRight size={20} aria-hidden="true" /></button> : null}</div>
     <h2 className="sen-h2">{words.sets}</h2>
@@ -47,19 +45,21 @@ function Page({ all }: { all: Phrases }) {
 }
 
 /** 今天。上次一组学到一半的，绿的是「继续学」 */
-export function Today({ later, groups, at, fresh, old, half, extra, onLearn, onReview }: { /** 离下一个要复习的几天，没有是无穷 */ later: number; groups: Shelf[]; /** 正学着哪一组：学到一半的，是那一组；不然是头一组还有没学过的 */ at?: Shelf; fresh: number; old: number; /** 上次一组学到一半：除了看过的，今天还有几句。没有学到一半的是 null */ half: number | null; /** 再来一份几句，0 是没有没学过的了 */ extra: number; onLearn(more?: boolean): void; onReview(): void }) {
-  const learning = half !== null || fresh > 0, main = learning ? () => onLearn() : old ? onReview : null, any = groups.some((g) => seenOf(g) > 0), settle = useSettle(`${learning}/${!!old}`), [quiet, turn] = useQuiet();
+export function Today({ later, groups, at, fresh, old, over, half, extra, onLearn, onReview }: { /** 离下一个要复习的几天，没有是 null */ later: number | null; groups: Shelf[]; /** 正学着哪一组：学到一半的，是那一组；不然是头一组还有没学过的 */ at?: Shelf; fresh: number; old: number; /** 也到了日子，今天排不下，往后几天来的 */ over: number; /** 上次一组学到一半：除了看过的，今天还有几句。没有学到一半的是 null */ half: number | null; /** 再来一份几句，0 是没有没学过的了 */ extra: number; onLearn(more?: boolean): void; onReview(more?: boolean): void }) {
+  const learning = half !== null || fresh > 0, main = learning ? () => onLearn() : old ? () => onReview() : null, any = groups.some((g) => seenOf(g) > 0), settle = useSettle(`${learning}/${!!old}`), [quiet, turn] = useQuiet();
   useKeys({ Enter: main });
   return (
     <div className="box sen-today" {...settle}>
       <div className="sen-now"><Pix name={learning ? 'wen-listen' : 'wen-done'} size={88} /><div>
         {learning && at ? <><small>{study.on}</small><h2><Zh>{at.name}</Zh></h2><p>{half ? quiz.over.left(half) : study.seen(seenOf(at), at.all)}</p></>
-          : <><h2><Zh>{any && groups.every((g) => seenOf(g) === g.all) ? words.all(groups.reduce((n, g) => n + g.all, 0)) : old ? words.enough : words.entry(0, 0)}</Zh></h2>{!old && later < Infinity ? <p>{dueCopy.next(later)}</p> : null}</>}
+          : <><h2><Zh>{any && groups.every((g) => seenOf(g) === g.all) ? words.all(groups.reduce((n, g) => n + g.all, 0)) : old ? words.enough : words.entry(0, 0)}</Zh></h2>{!old && later !== null ? <p>{dueCopy.next(later)}</p> : null}{!old && over ? <p><Zh>{dueCopy.later(over)}</Zh></p> : null}</>}
       </div></div>
       {learning ? <Btn big wide kind="primary" data-main onClick={() => onLearn()}>{half !== null ? study.more : words.learn(fresh)}</Btn> : null}
-      {old ? <Btn big={!learning} wide kind={learning ? 'secondary' : 'primary'} data-main={!learning || undefined} onClick={onReview}>{words.review(old)}</Btn> : null}
+      {old ? <Btn big={!learning} wide kind={learning ? 'secondary' : 'primary'} data-main={!learning || undefined} onClick={() => onReview()}>{words.review(old)}</Btn> : null}
+      {over && (old || learning) ? <p className="sen-none"><Zh>{dueCopy.later(over)}</Zh></p> : null}
+      {!learning && !old && over ? <Btn wide onClick={() => onReview(true)}>{words.review(Math.min(over, GROUP))}</Btn> : null}
       {!learning && extra ? <Btn wide onClick={() => onLearn(true)}>{words.extra(extra)}</Btn> : null}
-      {!old && any && learning ? <p className="sen-none">{words.none}</p> : null}
+      {!old && !over && any && learning ? <p className="sen-none">{words.none}</p> : null}
       {main ? <QuietBtn on={quiet} turn={turn} /> : null}
     </div>
   );

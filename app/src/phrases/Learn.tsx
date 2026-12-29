@@ -18,8 +18,8 @@ import { useSpend } from '../time';
 import { Btn, Ja, Pix, Task, Zh, type Along } from '../ui';
 import { useKeys } from '../ui/keys';
 import { useSettle } from '../ui/settle';
-import { again, type Line, type Phrases } from '.';
-import { answered, extraOf, forget, learned, leave, open, questions, restOf, resume, unseen, type Group } from './group';
+import { again, learned, type Line, type Phrases } from '.';
+import { answered, extraOf, forget, leave, open, questions, restOf, resume, unseen, type Group } from './group';
 import { SideLine, SlowBtn, useLines } from './parts';
 
 const close = () => back('/lines');

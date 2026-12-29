@@ -1,10 +1,12 @@
 // 【系统：页·句子】四页共用的：读句库、他自己收来的句子、一句话的样子。先读 docs/系统.md。
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { Ear, MessageCircle, Turtle, Volume2 } from 'lucide-react';
 import { common, quiz, sentences as words } from '../copy';
 import { cx } from '../pages/ca-kit';
+import { dueOf, todays, useProgress } from '../progress';
 import type { Sound } from '../quiz';
 import { getLearn, getMem, useLearn, type MemBox } from '../store';
+import type { Learn } from '../types';
 import { Failed, Ja, Loading, Zh } from '../ui';
 import { picking } from '../ui/pick';
 import { useOnline } from '../world/saved';
@@ -21,19 +23,23 @@ export function useLines(): { all: Phrases | null; wait: ReactNode } {
 }
 
 /* ---------- 要复习的 ---------- */
-/** 今天答过了。own 是排这一组的时候备的，答完不会自己少 */
-const did = (b: MemBox, id: string, day: number) => { const m = b.items[id]; return !!m && m.n > 0 && m.last >= day; };
-/** 今天要复习的，最可能忘了的在前：200 句里到日子的，和他自己收来的 */
-export const queue = (b: MemBox, all: All, day: number): string[] => dues(b, all, day).filter((id) => !did(b, id, day));
-/**
- * 今天要复习几句，跟首页、复习页是同一个数。他自己收来的先照记录数，题备好了再照备好的写：里头可能有考不了的，不减掉，这个数就一直下不去。
- * 备好了，点进去也不用等
- */
-export function useDueCount(all: Phrases, b: MemBox, day: number): { due: number; /** 出不了题的几句 */ cant: number } {
+type Mine = Pick<Learn, 'cards' | 'book'>;
+/** 今天轮到的几句，最可能忘了的在前。一天最多一百个，单词、句子合着算，那是【进度】的 todays 定的：200 句里轮到哪几句；他自己收来的，从头拿 own 句 */
+export function queue(learn: Mine, b: MemBox, all: All, day: number): string[] {
+  const t = todays(learn, b, day), xs = dues(b, all, day), on = new Set([...t.lines, ...xs.filter((id) => !id.startsWith('s:')).slice(0, t.own)]); return xs.filter((id) => on.has(id));
+}
+export interface Count { /** 今天要复习几句，跟首页、复习页是同一个数 */ due: number; /** 也到了日子，排到后面几天的几句。todays 的 later 连单词一起数，这一页只说句子，另数 */ over: number; /** 往后最早哪天又有，离今天几天；没有是 null */ next: number | null; /** 他自己收来的，出不了题的几句 */ cant: number }
+/** own 是备好的题，还没备好是 null：先照记录数。没网取不到的照样算：没考，不是没有 */
+export function countOf(learn: Mine, b: MemBox, all: Phrases, own: Own | null, day: number): Omit<Count, 'cant'> {
+  const t = todays(learn, b, day), away = own?.away.length ?? 0, full = own ? { ...all, own } : all, now = queue(learn, b, full, day), mine = now.filter((id) => !id.startsWith('s:')).length;
+  const due = now.length - mine + Math.min(t.own, own ? mine + away : t.own), over = Math.max(0, dues(b, full, day).length + (own ? away : ownCount(learn, b, day)) - due);
+  const only = { ...b, items: Object.fromEntries(Object.entries(b.items).filter(([id]) => !id.startsWith('w:'))) }; return { due, over, next: over ? 1 : dueOf(learn, only, day).next };
+}
+/** 他自己收来的，题先备着：点进去不用等 */
+export function useCount(all: Phrases, b: MemBox, day: number): Count {
   const learn = useLearn(), n = ownCount(learn, b, day), [own, set] = useState<Own | null>(null);
   useEffect(() => { let on = true; set(null); if (n) void getOwn(getLearn(), getMem(), day, all).then((x) => { if (on) set(x); }); return () => { on = false; }; }, [all, day]); // eslint-disable-line react-hooks/exhaustive-deps
-  // 没网取不到的照样算：没考，不是没有
-  return own ? { due: queue(b, { ...all, own }, day).length + own.away.length, cant: own.cant.length } : { due: queue(b, all, day).length + n, cant: 0 };
+  const x = useMemo(() => countOf(learn, b, all, own, day), [learn, b, all, own, day]), { due } = useProgress({ lines: x.due }); return { ...x, due: due.lines, cant: own?.cant.length ?? 0 };
 }
 
 /* ---------- 一句话 ---------- */

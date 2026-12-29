@@ -7,10 +7,11 @@ import { common, due as dueCopy, quiz, sentences as words } from '../copy';
 import { next } from '../memory';
 import type { Grade, Mem, MemBox } from '../store';
 import type { Unit } from '../types';
-import { shelves, type Phrases } from '.';
-import { answered, extraOf, FEW, forget, learned, leave, open, questions, restOf, resume, scopeOf, unseen, type Group } from './group';
+import { learned, shelves, type Own, type Phrases } from '.';
+import { answered, extraOf, FEW, forget, leave, open, questions, restOf, resume, scopeOf, unseen, type Group } from './group';
 import { Far, Today } from './Home';
-import { queue } from './parts';
+import { MOST } from '../progress';
+import { countOf, queue } from './parts';
 import { clipOf } from './Set';
 
 const all = JSON.parse(readFileSync('../content/phrases.json', 'utf8')) as Phrases, DAY = 20820, IDS = all.groups.flatMap((g) => g.lines);
@@ -53,13 +54,26 @@ describe('学到一半', () => {
   });
 });
 
-it('复习的一组答着答着，还剩几个跟着少：他自己收来的今天答过了，也不再算', () => {
-  const own = { lines: {}, due: ['l:1.1-01/0', 'n:u1'], cant: [], away: [] }, b = box({ [IDS[0]]: mem({ due: DAY }) }), full = { ...all, own };
-  expect(queue(b, full, DAY)).toEqual([IDS[0], 'l:1.1-01/0', 'n:u1']); expect(queue(mark(mark(b, 'n:u1', 1), IDS[0], 3), full, DAY)).toEqual(['l:1.1-01/0']);
+describe('今天复习几句', () => {
+  const NONE = { cards: {}, book: [] }, own = (due: string[], away: string[] = []): Own => ({ lines: {}, due, cant: [], away }), note = (id: string) => ({ id, kind: 'line' as const, ja: `${id}です。`, zh: id, own: true as const, again: 0, at: (DAY - 5) * 86400000, from: { clip: '', line: 0, ja: '', zh: '', recording: '' } });
+  const old = (n: number, x: Partial<Mem> = {}) => Object.fromEntries(IDS.slice(0, n).map((id) => [id, mem({ due: DAY, ...x })])), words = (n: number, x: Partial<Mem> = {}) => Object.fromEntries(Array.from({ length: n }, (_, i) => [`w:${i}`, mem({ due: DAY, ...x })]));
+  it('答着答着，还剩几个跟着少：他自己收来的今天答过了，也不再算', () => {
+    const book = ['u1', 'u2'].map(note), learn = { cards: {}, book }, full = { ...all, own: own(['n:u1', 'n:u2']) }, b = box(old(1));
+    expect(queue(learn, b, full, DAY)).toEqual([IDS[0], 'n:u1', 'n:u2']); expect(queue(learn, mark(mark(b, 'n:u1', 1), IDS[0], 3), full, DAY)).toEqual(['n:u2']); expect(countOf(learn, b, all, null, DAY).due).toBe(3); expect(countOf(learn, b, all, own(['n:u1', 'n:u2']), DAY).due).toBe(3);
+  });
+  it('一天最多一百个，跟单词合着算；排到后面几天的只数句子，不把单词也说成句子', () => {
+    const b = box({ ...words(200, { s: 3 }), ...old(40, { s: 9 }) }), x = countOf(NONE, b, all, null, DAY); expect(queue(NONE, b, all, DAY)).toHaveLength(x.due); expect(x.due + x.over).toBe(40); expect(x.over).toBeGreaterThan(0); expect(x.next).toBe(1);
+    const y = countOf(NONE, box({ ...words(5), ...old(40) }), all, null, DAY); expect([y.due, y.over]).toEqual([40, 0]);
+  });
+  it('一百个做完了，今天的就完成了，剩下的照实写在后面', () => {
+    const b = box({ ...words(MOST, { due: DAY + 9, last: DAY, tries: [{ day: DAY, g: 3, k: 'ear' }] }), ...old(14) }); expect(queue(NONE, b, all, DAY)).toEqual([]); expect(countOf(NONE, b, all, null, DAY)).toEqual({ due: 0, over: 14, next: 1 });
+  });
+  it('哪天又有，只看句子：单词明天来的不算；没学过句子的，说不出哪天', () => { expect(countOf(NONE, box({ ...words(3, { due: DAY + 1 }), ...old(2, { due: DAY + 4 }) }), all, null, DAY)).toEqual({ due: 0, over: 0, next: 4 }); expect(countOf(NONE, box(words(3, { due: DAY + 1 })), all, null, DAY).next).toBeNull(); });
+  it('没网取不到的照样算进今天的：没考，不是没有', () => { const learn = { cards: {}, book: [note('u1')] }; expect(countOf(learn, box(), all, own([], ['n:u1']), DAY)).toMatchObject({ due: 1, over: 0 }); });
 });
 
 describe('今天那张卡', () => {
-  const no = () => {}, show = (b: MemBox, p: Partial<Parameters<typeof Today>[0]>) => { const { groups } = shelves(b, all), html = renderToStaticMarkup(createElement(Today, { groups, at: groups.find((g) => g.now), fresh: 0, old: 0, half: null, extra: 5, later: Infinity, onLearn: no, onReview: no, ...p })); return { text: html.replace(/<[^>]*>/g, ''), green: (html.match(/btn primary/g) ?? []).length }; };
+  const no = () => {}, show = (b: MemBox, p: Partial<Parameters<typeof Today>[0]>) => { const { groups } = shelves(b, all), html = renderToStaticMarkup(createElement(Today, { groups, at: groups.find((g) => g.now), fresh: 0, old: 0, over: 0, half: null, extra: 5, later: null, onLearn: no, onReview: no, ...p })); return { text: html.replace(/<[^>]*>/g, ''), green: (html.match(/btn primary/g) ?? []).length }; };
   const some = box(Object.fromEntries(IDS.slice(0, 20).map((id) => [id, mem()]))), full = box(Object.fromEntries(IDS.map((id) => [id, mem()])));
   it('第一天：从哪一组学起、学几句，不提复习', () => { const { text, green } = show(box(), { fresh: 5 }); expect(text).toContain(all.groups[0].name); expect(text).toContain(words.learn(5)); expect(text).not.toContain('复习'); expect(green).toBe(1); });
   it('绿的只有一个：有新的是学新的，学完了是复习；都做完了没有绿的，写着哪天再来，还想学也有得点', () => {
@@ -70,6 +84,11 @@ describe('今天那张卡', () => {
   });
   it('学到一半的是「继续学」，写的是正学着的那一组；只剩几道没考的，不写「还剩 0 个」', () => {
     const at = shelves(some, all).groups.find((g) => g.id === '17')!, x = show(some, { fresh: 5, half: 3, at }).text; for (const w of [at.name, quiz.over.left(3), common.study.more]) expect(x).toContain(w); expect(show(some, { half: 0 }).text).not.toMatch(/还剩 0/);
+  });
+  it('排到后面几天的，几句照实写；今天的做完了，还想做也有得点，不是绿的', () => {
+    const a = show(some, { fresh: 5, old: 7, over: 14 }); expect(a.text).toContain(dueCopy.later(14)); expect(a.green).toBe(1);
+    const b = show(some, { over: 34, later: 1 }); expect(b.green).toBe(0); for (const x of [dueCopy.next(1), dueCopy.later(34), words.review(20)]) expect(b.text).toContain(x);
+    const c = show(some, { fresh: 5, over: 14 }).text; expect(c).toContain(dueCopy.later(14)); expect(c).not.toContain(words.none);
   });
   it('200 句都学过了，不再给「再学」', () => { const { text } = show(full, { extra: 0, old: 5 }); expect(text).toContain(words.all(200)); expect(text).toContain(words.review(5)); expect(text).not.toContain('再学'); });
   it('学到哪了：两个数都写，一开始就是 0', () => { const { them, me } = shelves(box(), all), text = renderToStaticMarkup(createElement(Far, { them, me })).replace(/<[^>]*>/g, ''); expect(text).toContain(words.known(0, 200)); expect(text).toContain(common.study.seen(0, 200)); });
