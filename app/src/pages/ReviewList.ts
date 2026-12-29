@@ -5,7 +5,7 @@ import { answered, bare, fateOf, idOf, noteOf, spotOf, topicOf, wonAs, zhOnly } 
 import { FROM } from '../review/from';
 import { homeUnit, unitIn } from '../review/group';
 import { itemsIn, type Item } from '../review/list';
-import type { MemBox } from '../store';
+import type { Mem, MemBox } from '../store';
 import type { Learn } from '../types';
 
 /** 单子上的一条，在 kiwari.mem 里记成什么：l:1.1-01/2 内容里的一句，n:… 手动添加的（phrases/own.ts 是这么记的）。词、说法、对话没有 */
@@ -46,6 +46,8 @@ function placesIn(learn: Learn, mem: MemBox): Map<string, string> {
   for (const [key, c] of Object.entries(learn.cards)) if (key[0] === 'm' && c.ja && !c.off && c.tried.some((t) => !t.ok)) add(c.ja, `l:${idOf(key)}`, false);
   return new Map([...by].map(([ja, xs]) => [ja, xs.sort((a, b) => last(b.id) - last(a.id) || Number(b.note) - Number(a.note) || (a.id < b.id ? -1 : 1))[0].id]));
 }
+/** 最近那天答的。一天里有几回的，听最差的：哪天再来是照它排的（memory/index.ts），两台设备合起来的先后也会乱 */
+const lately = (m: Mem): Mem['tries'][number] | undefined => { const ts = m.tries.filter((t) => t.day === m.last); return ts.length ? ts.reduce((a, b) => (b.g <= a.g ? b : a)) : m.tries.at(-1); };
 /** 换了一天又过了的几句，itemsIn 里第二天就没有了 */
 function wonIn(learn: Learn): Item[] {
   return Object.entries(learn.cards).flatMap(([key, c]) => (c.off || key[0] === 'c' ? [] : fateOf(learn, key).flatMap((x): Item[] => {
@@ -57,7 +59,7 @@ function wonIn(learn: Learn): Item[] {
 /**
  * 句子有四种：没听懂的、没说出来的（换你说选错的也是，裁决 137）、收藏的、手动添加的，跟会考的是同一批（phrases/own.ts 的 mineIn）。一字不差的几处，又没听懂又没说出来的，都是一条。
  * 小签只说一件事：现在怎么样了，跟右边哪天再来对得上。
- *   复习里考过的　照最近一回的打分（mem 的 tries）：答对了、没答对；自己说的那种题，写他自己按的：说出来了、没说出来。别处练的不算：日子不跟着变。
+ *   复习里考过的　照最近一回的打分（mem 的 tries）：答对了、没答对（蒙对的也是，裁决 139）；自己说的那种题，写他自己按的：说出来了、没说出来。别处练的不算：日子不跟着变。
  *   考过以后，听对话、说的时候又没过的　又成了没听懂、没说出来：明天就来（phrases/own.ts 的 slipped）。
  *   还没考过的　怎么收来的：没听懂、没说出来、收藏。换了一天在别处又过了的，不来考了：当天写听懂了、说出来了，第二天拿走。
  * 考过的，掌握了才拿走（记忆曲线的 stateOf）；收藏的一直在。
@@ -72,7 +74,7 @@ export function ownIn(learn: Learn, mem: MemBox, now: number, twins: Twins = NON
   for (const [ja, xs] of by) {
     const kept = xs.filter(({ x }) => x.kept), had = kept.map(({ x }): Side => (x.key.startsWith('n:s:') ? 'say' : 'ear')), misses = xs.flatMap((y) => y.misses).sort((a, b) => b.day - a.day), same = (y: Miss) => y.won?.day === y.day, live = misses.filter((y) => !y.won || same(y)), sides = new Set([...had, ...(live.length ? live : misses).map((y) => y.side)]), twin = twins.get(ja);
     // 200 句里那句已经在学了，这一样就不另外考，跟着它的日子
-    const id = twin && sides.size === 1 && sides.has(twin.side) ? twin.id : places.get(ja) ?? memId(learn, xs[0].x)!, m = Object.hasOwn(mem.items, id) ? mem.items[id] : undefined, last = m?.tries.at(-1);
+    const id = twin && sides.size === 1 && sides.has(twin.side) ? twin.id : places.get(ja) ?? memId(learn, xs[0].x)!, m = Object.hasOwn(mem.items, id) ? mem.items[id] : undefined, last = m && lately(m);
     // 没过的当天又对了，不算过：明天照样来。同一天里复习先答对、后来又没听懂的，听后来的
     const lost = misses.find((y) => (!y.won || same(y)) && (!last || y.day > last.day || (y.day === last.day && last.g > 1 && !y.won))), just = last ? undefined : misses.find((y) => y.won?.day === today && !same(y));
     const now: { side: Side; missed: How; mended?: true } | undefined = lost ? { side: lost.side, missed: lost.how } : last ? { side: sideOf(last.k), missed: last.k === 'say' ? 'say' : 'wrong', ...(last.g > 1 ? { mended: true } : {}) } : just && { side: just.side, missed: just.won!.how, mended: true };

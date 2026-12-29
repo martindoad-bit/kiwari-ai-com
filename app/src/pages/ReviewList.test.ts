@@ -21,7 +21,9 @@ it('没听懂的，复习里答对一回还在单子上，写着答对了；掌�
   const l = lost(emptyLearn(), '1.1-01', 0, NOW), id = 'l:1.1-01/0'; expect(ids(l)).toEqual([id]);
   const day = D + 1, now = NOW + DAY, m = box({ [id]: next(undefined, 3, day, 'mean') }), after = reviewed(l, { id, k: 'mean' }, 3, now);
   for (const d of [0, 1]) { const [x, ...rest] = ownIn(after, m, now + d * DAY); expect(rest).toEqual([]); expect(x).toMatchObject({ tab: 'line', missed: 'wrong', mended: true, unit: '1.1', mem: id, side: 'ear' }); }
-  expect(ids(after, box({ [id]: mem({ s: 40, due: D + 40, last: D, tries: [{ day: D, g: 3, k: 'mean' }] }) }), now + DAY)).toEqual([]);
+  const long = (...tries: Mem['tries']) => ids(after, box({ [id]: mem({ s: 40, due: D + 41, last: day, tries }) }), now + DAY), won = { day, g: 3, k: 'mean' } as const;
+  // 掌握要两天、两种问法（裁决 139）：只对过一回的，隔得再久也还摆着
+  expect(long(won)).toEqual([id]); expect(long({ day: D - 9, g: 3, k: 'gap' }, won)).toEqual([]);
   // 点了不再复习的，拿走
   const key = Object.keys(after.cards)[0]; expect(ids(mute(after, key, now), m, now + DAY)).toEqual([]);
 });
@@ -62,6 +64,10 @@ it('考过以后，听的时候又没听懂：写没听懂，明天就来；同�
 it('没考过、换了一天在别处又过了的：当天写说出来了，第二天拿走', () => {
   const l = speak(speak(emptyLearn(), '1.1-Q1', 0, 'はい、お願いします。', false), '1.1-Q1', 0, 'はい、お願いします。', true, NOW + DAY); expect(tag([l, box()], 'l:1.1-Q1/r/0', NOW + DAY)).toEqual(['say', true]); expect(ids(l, box(), NOW + 2 * DAY)).toEqual([]);
 });
+it('蒙对的（打 1 分）写没答对；一天里答过几回的，照最差的那回写：日子也是照它排的', () => {
+  const id = 'l:1.1-01/0', l = lost(emptyLearn(), '1.1-01', 0, NOW), day = D + 1, at = (...gs: (1 | 2 | 3)[]) => tag([l, box({ [id]: mem({ last: day, due: day + 1, tries: gs.map((g) => ({ day, g, k: 'mean' })) }) })], id, NOW + DAY);
+  expect(tag(quiz([l, box()], id, 'mean', 1, NOW + DAY), id, NOW + DAY)).toEqual(['wrong', false]); expect([at(3, 1), at(1, 3), at(3, 2)]).toEqual([['wrong', false], ['wrong', false], ['wrong', true]]);
+});
 it('没考过的收藏写收藏；答过的收藏写成绩；以前没过、早就过了的，不因为 200 句里学到它就冒出来', () => {
   const l = addNote(emptyLearn(), ownFrom({ ja: JA, zh: '要袋子吗？', way: 'ear' }, NOW), NOW), id = `n:o:${NOW}`; expect(tag([l, box()], id, NOW)).toEqual(['收藏', false]); expect(tag([l, box({ [id]: mem({ tries: [{ day: D - 3, g: 1, k: 'gap' }] }) })], id, NOW)).toEqual(['wrong', false]);
   const old = answer(pick(emptyLearn(), '1.1-02', 1, 'お願いします。', false, NOW - 40 * DAY), turnKey('1.1-02', 1), { ok: true, kind: 'say', ja: 'お願いします。', how: 'self', pace: 'normal' }, NOW - 30 * DAY); expect(ownIn(old, box({ 's:3-09': mem() }), NOW, new Map([['お願いします', { id: 's:3-09', side: 'say' }]]))).toEqual([]);
@@ -73,7 +79,9 @@ it('一字不差的几处是一条，日子看考过的那处；又没听懂又�
 });
 it('200 句里那句已经在学了：跟着它的日子，它掌握了就拿走', () => {
   const l = pick(emptyLearn(), '1.1-02', 1, 'お願いします。', false), twins: Twins = new Map([['お願いします', { id: 's:3-09', side: 'say' }]]), row = (m: Mem) => ownIn(l, box({ 's:3-09': m }), NOW + 2 * DAY, twins);
-  expect(row(mem({ last: D - 1, due: D + 4, tries: [{ day: D - 1, g: 3, k: 'build' }] }))).toMatchObject([{ mem: 's:3-09', missed: 'wrong' }]); expect(row(mem({ last: D + 1, due: D + 4, tries: [{ day: D + 1, g: 3, k: 'build' }] }))).toMatchObject([{ missed: 'wrong', mended: true }]); expect(row(mem({ s: 40, last: D + 1, due: D + 41, tries: [{ day: D + 1, g: 3, k: 'say' }] }))).toEqual([]);
+  expect(row(mem({ last: D - 1, due: D + 4, tries: [{ day: D - 1, g: 3, k: 'build' }] }))).toMatchObject([{ mem: 's:3-09', missed: 'wrong' }]); expect(row(mem({ last: D + 1, due: D + 4, tries: [{ day: D + 1, g: 3, k: 'build' }] }))).toMatchObject([{ missed: 'wrong', mended: true }]); expect(row(mem({ s: 40, last: D + 1, due: D + 41, tries: [{ day: D - 9, g: 3, k: 'build' }, { day: D + 1, g: 3, k: 'say' }] }))).toEqual([]);
+  // 一次口都没开过的，不算掌握（裁决 139），还摆着
+  expect(row(mem({ s: 40, last: D + 1, due: D + 41, tries: [{ day: D - 9, g: 3, k: 'pick' }, { day: D + 1, g: 3, k: 'build' }] }))).toMatchObject([{ missed: 'wrong', mended: true }]);
   // 没听懂的那样，它不管
   expect(ownIn(lost(emptyLearn(), '1.1-02', 1, NOW, { ja: 'お願いします。' }), box({ 's:3-09': mem() }), NOW, twins)).toMatchObject([{ mem: 'l:1.1-02/1' }]);
 });
