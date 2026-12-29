@@ -11,6 +11,7 @@
                               slow: true 是单念一个词。voice 写下面 VOICES 里的名字；词一律用「词」，句子「女」「男」各半，要换口气再用别的
   long  tools/long-new.json [编号 …]   长对话：long/编号.mp3，每句一个 items，每句的起点写进 --cut。谁用哪个声音写在 speak-cast.json
   course 单子.json            课程要配的：node tools/build-course.mjs --need > 单子.json。词、句子各用谁的声音它自己分，个别的写在 speak-course.json
+  talk 单子.json              「聊一个话题」：node tools/build-course.mjs --topics --need > 单子.json。本人一律玄野，对方一个话题一个人，写在 speak-cast.json 的 talk
   check 输入.json             只对读音，不出声，几秒钟：念的和 kana 对不上的全列出来
   --out 目录                  放录音的地方，默认仓库的 audio/（副本里没检出也能写，提交用 git add --sparse audio/…）
   --again                     已经有的也重配，盖在同一个名字上
@@ -207,8 +208,8 @@ def engine():
     ort = Onnxruntime.load_once(filename=sorted(glob.glob(f'{VV}/voicevox_onnxruntime*/lib/libvoicevox_onnxruntime.so.1*'))[0])
     d = pyopenjtalk.OPEN_JTALK_DICT_DIR
     return Synthesizer(ort, OpenJtalk(d.decode() if isinstance(d, bytes) else str(d)), cpu_num_threads=int(os.environ.get('SPEAK_THREADS', 2)))
-# 问句末尾：引擎给男声翘得太轻，听着像平的。最后一拍抬高多少、拉长几倍（翘的那一下跟着抬）。青山抬不起来，不动
-LIFT = {'玄野': (.15, 1.4), '剣崎': (.2, 1.4)}
+# 问句末尾：引擎给男声翘得太轻，听着像平的。最后一拍抬高多少、拉长几倍（翘的那一下跟着抬）。青山喜抬 .35 以下没反应，.42 才翘；青山怎么抬都是往下掉的，要老问问题的人别用他
+LIFT = {'玄野': (.15, 1.4), '剣崎': (.2, 1.4), '青山喜': (.42, 1.4)}
 _loaded = set()
 def ready(vvm):
     from voicevox_core.blocking import VoiceModelFile
@@ -319,6 +320,11 @@ def course(a):
         k = top(x['ja']) if re.match(r'\d', x['who']) or x['who'].endswith('的例句') else x['who']
         out.append({**x, 'voice': '男' if int(hashlib.sha256(k.encode()).hexdigest()[:8], 16) % 2 else '女', **own.get(k, {})})
     speak(out, a)
+def talk(a):
+    """话题：who 写「dinner」的是本人，写「dinner/them」的是对方。没给对方定声音的话题先停下，不替他挑"""
+    CAST = opt('speak-cast.json', {}); them = CAST['talk']; xs = read(a.file); miss = {x['who'] for x in xs if '/' in x['who'] and x['who'].split('/')[0] not in them}
+    if miss: sys.exit(f'没写对方用谁的声音：{" ".join(sorted(miss))}。写进 speak-cast.json 的 talk')
+    speak([{**x, 'voice': '词', 'slow': True} if x['ja'] in them['word'] else {**x, **them[x['who'].split('/')[0]]} if '/' in x['who'] else {**x, 'voice': CAST['王']['voice']} for x in xs], a)
 def wobble(key, by=.03): return 1 + by * (int(hashlib.sha256(key.encode()).hexdigest()[:4], 16) / 32768 - 1)
 def turn(prev, l, me):
     """两句之间真正安静多久。接得快的不到半秒，要想一下的、手上有动作的长一点"""
@@ -361,6 +367,6 @@ def check(a):
             if a.show: print(x.get('id', ''), i, l['ja'], '|', ' '.join(p + b for p, b in parts))
     print(dict(n))
 if __name__ == '__main__':
-    p = argparse.ArgumentParser(description=__doc__.split('\n')[0]); p.add_argument('do', choices=['lines', 'long', 'course', 'check']); p.add_argument('file'); p.add_argument('ids', nargs='*')
-    p.add_argument('--out', default=os.path.join(APP, '../audio')); p.add_argument('--cut', default=f'{WORK}/long-cut.json'); p.add_argument('--again', action='store_true'); p.add_argument('--all', action='store_true'); p.add_argument('--show', action='store_true', help='把每句的读法也打出来'); p.add_argument('--look', action='store_true', help='lines、course 用：只对读音，不出声')
-    a = p.parse_args(); a.out = os.path.abspath(a.out); a.cut = os.path.abspath(a.cut); {'lines': lines, 'long': long, 'course': course, 'check': check}[a.do](a)
+    p = argparse.ArgumentParser(description=__doc__.split('\n')[0]); p.add_argument('do', choices=['lines', 'long', 'course', 'talk', 'check']); p.add_argument('file'); p.add_argument('ids', nargs='*')
+    p.add_argument('--out', default=os.path.join(APP, '../audio')); p.add_argument('--cut', default=f'{WORK}/long-cut.json'); p.add_argument('--again', action='store_true'); p.add_argument('--all', action='store_true'); p.add_argument('--show', action='store_true', help='把每句的读法也打出来'); p.add_argument('--look', action='store_true', help='lines、course、talk 用：只对读音，不出声')
+    a = p.parse_args(); a.out = os.path.abspath(a.out); a.cut = os.path.abspath(a.cut); {'lines': lines, 'long': long, 'course': course, 'talk': talk, 'check': check}[a.do](a)
