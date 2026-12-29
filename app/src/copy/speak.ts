@@ -19,7 +19,14 @@ export const speak = {
   /* ---------- 首页 /speak ---------- */
   /** 三行，由易到难：reply、topic、talk，每行都能直接点。about 是名字下面一行。talk 那行名字后面挂 AI 的小牌 */
   levels: {
-    reply: { name: names.reply, about: '听对方说一句，用日语回答' },
+    /**
+     * steps：拨难度时每一档一句，一轮做完换难度的那一条也用它，别用 grade.steps。口语的难度两头合着算，取难的那头（steps/reply-steps.ts 的 pairStep）：
+     * 三档、五档常常是对方说得短，难在他要答得长，光说对方怎么样就不是真的。拿表里 1919 组对过（2026-12）：四档，对方九成五说得长，他九成八答一两句
+     */
+    reply: {
+      name: names.reply, about: '听对方说一句，用日语回答',
+      steps: { 1: '对方说得短，你也答得短', 2: '对方说得短，你答一整句', 3: '对方说得长一点，或者你要答得长一点', 4: '对方说得长，你答一两句', 5: '对方说得很长，或者你要答得很长' },
+    },
     topic: { name: names.topic, about: topic.about },
     talk: { name: names.talkWen, about: '模拟对话，文桑扮演对方' },
   },

@@ -38,8 +38,12 @@ export const progress = {
     week: '这周', days: DAYS, day: (i: number, secs: number) => `周${DAYS[i]}，${spent(secs)}`,
     /** 最下面一行：从开始用到现在 */
     total: (secs: number) => `一共${trained(secs)}`,
+    /** total 下面一行小字，只给 V19 以前就在用的人（时间里有 `-old` 那一份的）：那时候课程、复习、开口都没记，一共的数比他真练的少。一行只放得下十三个字；现在三样都记，上面那张卡看得见 */
+    old: '更新前只记了听对话的时间',
     /** 再下面一行，点了去图鉴。secs：离下一栋还差几秒。两条街都盖好了，用 towns.done */
     next: (secs: number) => `再练 ${left(secs)}，图鉴里会多一栋房子`,
+    /** 刚盖好一栋，首页那一条上写它，点了去图鉴那条街。旁边没有房子的图，所以写清在图鉴里；「我的」里有图，用 towns.fresh。name 是 towns.houses 里的 */
+    built: (name: string) => `图鉴里的${name}盖好了`,
   },
 
   /* ---------- 「我的」：今天练了什么 ---------- */

@@ -1,6 +1,6 @@
 /** V19 拼出来的几句：是 0 的不写，时间不多报，日子不写错 */
 import { expect, it } from 'vitest';
-import { cloud, common, due, grade, progress, quiz, sentences, settings, towns, vocab } from '.';
+import { cloud, common, due, grade, progress, quiz, sentences, settings, speak, towns, vocab } from '.';
 
 it('练了多久往少里算，还差多久往多里算', () => {
   expect([0, 1, 59, 60, 119, 3600, 3900].map(progress.spent)).toEqual(['0 分钟', '不到 1 分钟', '不到 1 分钟', '1 分钟', '1 分钟', '1 小时', '1 小时 5 分钟']);
@@ -41,6 +41,10 @@ it('恢复备份：合起来的说不会丢，换掉的说找不回来，两边�
   for (const w of ['对话的进度', '收听记录', '没听懂', '没说出来', '收藏', '设置']) { expect(gone).toContain(w); expect(kept).not.toContain(w); }
   expect(gone).toContain('找不回来'); expect(settings.restoring.about(null)).not.toContain('这份');
 });
+it('今天的里头，几个是他自己的句子：全是的，不写「其中」', () => {
+  expect([due.own.today(5, 15), due.own.today(5, 5)]).toEqual(['其中 5 个来自「你的句子」', '都来自「你的句子」']); expect(due.own.today(1, 2)).toContain(due.own.title);
+});
+it('口语的五档：两头都说到，跟听对话的不是一套', () => { for (const n of [1, 2, 3, 4, 5] as const) { expect(speak.levels.reply.steps[n]).toMatch(/对方.*你/); expect(speak.levels.reply.steps[n]).not.toBe(grade.steps[n]); } });
 it('几个单词、几个句子：是 0 的那样不写', () => {
   expect([due.title(12, 5), due.title(12, 0), due.title(0, 5)]).toEqual(['今天要复习 12 个单词、5 个句子', '今天要复习 12 个单词', '今天要复习 5 个句子']);
   expect([vocab.entry(10, 23), vocab.entry(0, 23), vocab.entry(0, 0)]).toEqual(['新词 10 个，复习 23 个', '复习 23 个', '今天学完了']);
