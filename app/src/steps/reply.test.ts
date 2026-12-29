@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { LONGS, SCENES, UNITS } from '../content';
 import { dayNo } from '../engine/day';
 import { STEPS, type Step } from '../grade';
-import { answer, replyKey } from '../review/cards';
+import { answer, lineKey } from '../review/cards';
 import type { Learn, Unit } from '../types';
 import { repliesOf } from './ask';
 import { bare } from './options';
@@ -15,6 +15,8 @@ import { SIZE } from './walk';
 
 const dir = new URL('../../site/content/', import.meta.url);
 const units = readdirSync(dir).filter((f) => /^\d+\.\d+\.json$/.test(f)).map((f) => JSON.parse(readFileSync(new URL(f, dir), 'utf8')) as Unit), at = (id: string) => units.find((u) => u.id === id)!;
+/** 一问的第几种答法记在哪个键上，跟 reply.ts 一样拼 */
+const wayKey = (ask: string, i: number) => lineKey(`${ask}/r`, i);
 const NOW = Date.UTC(2026, 11, 28, 3), TODAY = dayNo(NOW), SEEDS = ['a', 'b', 'c', 'd', 'e'];
 /** 听过哪几段，后写的后听 */
 const heard = (...ids: string[]): Learn => ({ clips: Object.fromEntries(ids.map((id, i) => [id, { heard: 1, at: 1000 + i }])), cards: {}, blooms: {}, book: [], prefs: { pace: 'normal' } }) as unknown as Learn;
@@ -60,8 +62,8 @@ describe('挑几句', () => {
     let l = NEW; const all = repliesFrom(NEW, [at('1.1')], 'a', false, 99); all.forEach((x, i) => { l = said(l, x, true, i + 2); });
     const old = Object.entries(l.cards).sort(([, a], [, b]) => a.tried[0].day - b.tried[0].day)[0][0]; expect(repliesFrom(l, [at('1.1')], 'b', false, 99).map((x) => x.key)).toContain(old); expect(TODAY).toBeGreaterThan(l.cards[old].tried[0].day);
   });
-  it('「刷卡」在结账那儿说出来过了，吃饭那儿一字不差的那句往后放', () => { const l = said(NEW, { key: replyKey('1.1-Q3', 1), p: repliesOf(at('1.1').asks.find((a) => a.id === '1.1-Q3')!)[1].p }, true, 1); for (const s of SEEDS) expect(lines(l, ['2.8', '2.1'], s).map((x) => bare(x.p.ja))).not.toContain('カードで'); });
-  it('同一句，下回换一种问法，还是这一档的', () => { const k = replyKey('2.2-Q3', 0), them = (l: Learn) => repliesFrom(l, [at('2.2')], 'a', false, 99, [], 2).find((x) => x.key === k)!; const a = them(NEW), b = them(said(NEW, a, false, 1)); expect(a.from).not.toBe(b.from); expect(rowsOf('2.2', 2).find((x) => x.key === k)!.from).toEqual(expect.arrayContaining([a.from, b.from])); });
+  it('「刷卡」在结账那儿说出来过了，吃饭那儿一字不差的那句往后放', () => { const l = said(NEW, { key: wayKey('1.1-Q3', 1), p: repliesOf(at('1.1').asks.find((a) => a.id === '1.1-Q3')!)[1].p }, true, 1); for (const s of SEEDS) expect(lines(l, ['2.8', '2.1'], s).map((x) => bare(x.p.ja))).not.toContain('カードで'); });
+  it('同一句，下回换一种问法，还是这一档的', () => { const k = wayKey('2.2-Q3', 0), them = (l: Learn) => repliesFrom(l, [at('2.2')], 'a', false, 99, [], 2).find((x) => x.key === k)!; const a = them(NEW), b = them(said(NEW, a, false, 1)); expect(a.from).not.toBe(b.from); expect(rowsOf('2.2', 2).find((x) => x.key === k)!.from).toEqual(expect.arrayContaining([a.from, b.from])); });
 });
 
 describe('还可以怎么答', () => {
@@ -77,7 +79,7 @@ describe('还可以怎么答', () => {
     expect(ja('1.2-Q1/7')).toEqual([]);
   });
   it('不要的那张表，写的每一句都真有（改了问法、答法，回来念一遍）', () => {
-    for (const [ask, i, more] of fitRows()) { const a = at(ask.split('-')[0]).asks.find((x) => x.id === ask)!; for (const n of [i, ...more]) expect(repliesOf(a).some((x) => x.i === n), `${ask}/${i}:${n}`).toBe(true); expect(rowsOf(ask.split('-')[0]).map((x) => x.key), `${ask}/${i}`).toContain(replyKey(ask, i)); }
+    for (const [ask, i, more] of fitRows()) { const a = at(ask.split('-')[0]).asks.find((x) => x.id === ask)!; for (const n of [i, ...more]) expect(repliesOf(a).some((x) => x.i === n), `${ask}/${i}:${n}`).toBe(true); expect(rowsOf(ask.split('-')[0]).map((x) => x.key), `${ask}/${i}`).toContain(wayKey(ask, i)); }
     for (const [ask, v, r] of offRows()) { const a = at(ask.split('-')[0]).asks.find((x) => x.id === ask); expect(a?.variants[v], `${ask}/${v}`).toBeDefined(); if (r !== '*') expect(a!.replies[Number(r)], `${ask}/${v}:${r}`).toBeDefined(); }
   });
   it('跟场合对不上的不给：一个人走进店里的，不给「二人です。」；这一档答不出来的长句也不给', () => {
