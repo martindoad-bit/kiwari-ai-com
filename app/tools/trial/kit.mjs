@@ -43,7 +43,7 @@ export async function serve(dir) {
 /* ---------- 产品说的话 ---------- */
 /** 产品在替他下判断、劝他的话：每出现一次，把「到这时他做过什么」记在旁边。凭什么这么说，由看时间线的人判。btn：只算按钮 ／ text：不算按钮（「听懂了」是按钮的时候，是他在说） */
 const CLAIMS = [
-  { re: /难一点|简单点/, on: 'btn' }, { re: /试 ?\d+ ?个新句子/ },
+  { re: /提高难度|降低难度/, on: 'btn' }, { re: /试 ?\d+ ?个新句子/ },
   { re: /听懂了|说出来了|认识了|都答对|听懂的|没听懂的|没说出来的|不认识的|需要再练|练熟/, on: 'text' },
   { re: /^答对了|没答对|已加入复习/, on: 'text' }, { re: /已掌握/ }, { re: /复习完成|^今天要复习 /, on: 'text' }, { re: /^(昨天|前天|前几天|前一阵)/ },
 ];
@@ -172,7 +172,7 @@ export class Person {
     const left = gone.filter((l) => !l.btn), few = [...new Set(left.map(show))];
     if (moved) this.put(`${s.hash}  屏幕上：${uniq(s.lines.filter((l) => !/^第 \d+ 句|^(听|收藏)：/.test(l.t)))}`, at); else if (fresh.length) this.put(`＋${uniq(fresh)}`, at); else if (few.length) this.put(`－${few.slice(0, 3).join('｜')}${few.length > 3 ? `……${few.length} 样` : ''}`, at);
     // 判对判错那一行：答对的一秒多就翻过去了，只能在这里当场记
-    for (const l of add) if (!l.btn && /^(没答对|答对了(，还不熟)?)$/.test(l.t)) this.tally.push({ where: s.hash, again: !!this.again, ok: l.t !== '没答对' });
+    for (const l of add) if (!l.btn && /^(没答对|答对了(，不太顺)?)$/.test(l.t)) this.tally.push({ where: s.hash, again: !!this.again, ok: l.t !== '没答对' });
     const said = add.filter(claimIn); if (said.length) await this.weigh([...new Set(said.map((l) => l.t))], at, s);
     if (moved && old) await this.shot(s.hash.replace(/^#\//, '') || '首页');
     if (this.big && moved) for (const x of await this.eyes('tight') ?? []) this.put(`挤：${x}`, at);
