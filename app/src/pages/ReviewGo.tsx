@@ -40,5 +40,5 @@ export default function ReviewGo() {
       {!now ? <Loading /> : off ? <Failed retry={retry} text={online ? undefined : now.stock.vocab ? sentences.off : vocab.off} /> : <Empty to="/review" label={common.back} onGo={close} title>{now.did ? review.today.done : words.none}</Empty>}
     </Task>
   );
-  return <Run title={words.run} qs={now.qs} kana={kana} left={now.left} onClose={close} onMore={now.left || now.later ? () => deal(!now.left) : undefined} again={(q) => againOf(now.stock, q, now)} gap={(q, g) => daysOf(q.id, g)} onGrade={keep} />;
+  return <Run title={words.run} qs={now.qs} kana={kana} left={now.left} onClose={close} onMore={now.left || now.later ? () => deal(!now.left) : undefined} again={(q) => againOf(now.stock, q, now)} gap={(q, g) => daysOf(q.id, g, q.k)} onGrade={keep} />;
 }

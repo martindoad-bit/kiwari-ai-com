@@ -22,8 +22,8 @@ it('没听懂的，复习里答对一回还在单子上，写着答对了；掌�
   const day = D + 1, now = NOW + DAY, m = box({ [id]: next(undefined, 3, day, 'mean') }), after = reviewed(l, { id, k: 'mean' }, 3, now);
   for (const d of [0, 1]) { const [x, ...rest] = ownIn(after, m, now + d * DAY); expect(rest).toEqual([]); expect(x).toMatchObject({ tab: 'line', missed: 'wrong', mended: true, unit: '1.1', mem: id, side: 'ear' }); }
   const long = (...tries: Mem['tries']) => ids(after, box({ [id]: mem({ s: 40, due: D + 41, last: day, tries }) }), now + DAY), won = { day, g: 3, k: 'mean' } as const;
-  // 掌握要两天、两种问法（裁决 139）：只对过一回的，隔得再久也还摆着
-  expect(long(won)).toEqual([id]); expect(long({ day: D - 9, g: 3, k: 'gap' }, won)).toEqual([]);
+  // 掌握要三个日子、两种问法答对过（裁决 142）：没攒够的，还摆着
+  expect(long({ day: D - 9, g: 3, k: 'gap' }, won)).toEqual([id]); expect(long({ day: D - 20, g: 3, k: 'mean' }, { day: D - 9, g: 3, k: 'gap' }, won)).toEqual([]);
   // 点了不再复习的，拿走
   const key = Object.keys(after.cards)[0]; expect(ids(mute(after, key, now), m, now + DAY)).toEqual([]);
 });
@@ -41,7 +41,7 @@ it('小签照复习里最近一回的打分：没说出来的选对了写答对�
   const id = 'l:1.1-Q1/r/0', JAS = 'はい、お願いします。', l = speak(emptyLearn(), '1.1-Q1', 0, JAS, false), one = NOW + DAY, two = NOW + 4 * DAY; expect(tag([l, box()], id, NOW)).toEqual(['say', false]);
   const right = quiz([l, box()], id, 'pick', 3, one, JAS); for (const d of [0, 1, 2]) expect(tag(right, id, one + d * DAY)).toEqual(['wrong', true]);
   expect(tag(quiz(right, id, 'say', 1, two, JAS), id, two)).toEqual(['say', false]); const said = quiz(right, id, 'say', 3, two, JAS); expect(tag(said, id, two + DAY)).toEqual(['say', true]);
-  expect(ids(said[0], box({ [id]: { ...said[1].items[id], s: 40, due: D + 50 } }), two + DAY)).toEqual([]);
+  const m = quiz(said, id, 'say', 3, NOW + 9 * DAY, JAS); expect(ids(m[0], box({ [id]: { ...m[1].items[id], s: 40, due: D + 50 } }), NOW + 10 * DAY)).toEqual([]);
 });
 it('试用查出来的四句（2026-12-29）：小签跟右边的日子说的是一回事', () => {
   // LINE交換しません？　没听懂，复习里一次答对、3 天后再来：第二天、第三天都是答对了；到日子补空错了，是没答对
@@ -79,9 +79,9 @@ it('一字不差的几处是一条，日子看考过的那处；又没听懂又�
 });
 it('200 句里那句已经在学了：跟着它的日子，它掌握了就拿走', () => {
   const l = pick(emptyLearn(), '1.1-02', 1, 'お願いします。', false), twins: Twins = new Map([['お願いします', { id: 's:3-09', side: 'say' }]]), row = (m: Mem) => ownIn(l, box({ 's:3-09': m }), NOW + 2 * DAY, twins);
-  expect(row(mem({ last: D - 1, due: D + 4, tries: [{ day: D - 1, g: 3, k: 'build' }] }))).toMatchObject([{ mem: 's:3-09', missed: 'wrong' }]); expect(row(mem({ last: D + 1, due: D + 4, tries: [{ day: D + 1, g: 3, k: 'build' }] }))).toMatchObject([{ missed: 'wrong', mended: true }]); expect(row(mem({ s: 40, last: D + 1, due: D + 41, tries: [{ day: D - 9, g: 3, k: 'build' }, { day: D + 1, g: 3, k: 'say' }] }))).toEqual([]);
-  // 一次口都没开过的，不算掌握（裁决 139），还摆着
-  expect(row(mem({ s: 40, last: D + 1, due: D + 41, tries: [{ day: D - 9, g: 3, k: 'pick' }, { day: D + 1, g: 3, k: 'build' }] }))).toMatchObject([{ missed: 'wrong', mended: true }]);
+  expect(row(mem({ last: D - 1, due: D + 4, tries: [{ day: D - 1, g: 3, k: 'build' }] }))).toMatchObject([{ mem: 's:3-09', missed: 'wrong' }]); expect(row(mem({ last: D + 1, due: D + 4, tries: [{ day: D + 1, g: 3, k: 'build' }] }))).toMatchObject([{ missed: 'wrong', mended: true }]); expect(row(mem({ s: 40, last: D + 1, due: D + 41, tries: [{ day: D - 20, g: 3, k: 'pick' }, { day: D - 9, g: 3, k: 'build' }, { day: D + 1, g: 3, k: 'say' }] }))).toEqual([]);
+  // 一次口都没开过的，不算掌握（裁决 142），还摆着
+  expect(row(mem({ s: 40, last: D + 1, due: D + 41, tries: [{ day: D - 20, g: 3, k: 'pick' }, { day: D - 9, g: 3, k: 'build' }, { day: D + 1, g: 3, k: 'build' }] }))).toMatchObject([{ missed: 'wrong', mended: true }]);
   // 没听懂的那样，它不管
   expect(ownIn(lost(emptyLearn(), '1.1-02', 1, NOW, { ja: 'お願いします。' }), box({ 's:3-09': mem() }), NOW, twins)).toMatchObject([{ mem: 'l:1.1-02/1' }]);
 });
