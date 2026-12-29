@@ -1,15 +1,25 @@
 // 【系统：记忆曲线】打了分以后，哪天再来，算不算掌握。改之前先出方案。先读 docs/系统.md。
 /**
- * 规矩在 docs/练到哪了.md「怎么算会」（裁决 126）。单词、句子、他自己收来的，都用这一套。
+ * 规矩在 docs/练到哪了.md「怎么算会」（裁决 126、139）。单词、句子、他自己收来的，都用这一套。
  * 全是纯函数：日子一律是 dayNo（第几天），由外面传进来，这里不看钟、不碰时区，也不碰存取。记下来的两个（mark、daysOf）在 mark.ts，从这里一起给出去。
  * 算法是 FSRS-6，直接用 ts-fsrs 里的模型和默认参数：给它「上次的稳定度、难度、隔了几天、打几分」，它给回新的。
- * 隔几天的取法跟 ts-fsrs 的 fsrs() 一样（不用当天的短步，不加随机），index.test.ts 里一条一条对过。
+ * 隔几天的取法跟 ts-fsrs 的 fsrs() 一样（不用当天的短步，不加随机），index.test.ts 里一条一条对过。只有答错（1）的不照它隔：一律明天来，稳定度还照它算（裁决 139）。不然记得久的词答错了，它会说「3 天后」。
  *
  * 一天认哪一回：
  *   平常只认头一回。答错了当天再答对，不算。
  *   头一回学的那天，几样里最差的一回算数（裁决 138）：学新词一个词当场问三样，头一样对了、后面错了，照错的排。比已经算数的差才重算，从没学过算起；不比它差的，什么都不动。只比分，不看是哪种问法：同一种问法错了再来，【答题】本来就不报。
  * tries 怎么记：差的那回接在后面，前面那回不改不删，都是真答过的。所以那天可以有两三条，算数的是里头最差的，不一定是最后一条：两台设备合起来，先后会乱。
- * 点「蒙的」不另走一条路：【答题】等他离开那一题才报，一题只报一回，点了就报 2，不报 3。报来的 2 跟别的分一样比：今天前面是 3 的，照 2 重算；已经是 1 的，不往回加。
+ * 点「蒙的」不另走一条路：【答题】等他离开那一题才报，一题只报一回，点了的报 1（裁决 139：蒙对的就是不会），跟选错的一样算。这里分不出蒙的和错的，也不用分。
+ *
+ * 掌握（stateOf，裁决 139），四样都要：
+ *   一、最近一回是「会」，3 以上。模糊的 2 不算。
+ *   二、隔 21 天以上才用再考。看稳定度，不看 due 减 last：稳定度四舍五入就是该隔的天数，而 due 搬家的时候往后摊过、答错了一律是明天。
+ *   三、两个不同的日子、两种问法答对过。这里的「答对」也是 3 以上，跟第一条一个标准：想了八秒、慢放了才选对的，不拿来证明他会。中间错过的不清零：错了稳定度会掉，第二条已经管住了。
+ *   四、要说的，至少有一回真说出来了（say 是 3 以上）。要说的，看问过 pick、build、say 没有：别的都不这么问。不方便出声的人一直是学习中。
+ * 只问得出一种的，拿不到第二种问法，多要一个日子顶上：三个不同的日子答对过。有两样是这种：
+ *   V18 搬来的单词。那时候机器只考听音（说的是自己判的），搬过来 k 都是空的，合当 ear 一种。三天都对了的，搬来还是掌握，V18 自己算「听得出」也是三天；只对过一两天的、只说过「认识」的，等下回考。拿新的问法考过一回，就跟别的词一样，要两种。
+ *   他自己收来的句子，有的只出得了一种题。不留这条路，就永远掌握不了。
+ * tries 只留最近 12 回，看的就是这 12 回：问法是轮着来的，隔 21 天以上的又几个月才一回，够看。
  *
  * 词库换了词：拿掉的，【词库】写进 vocab/data.ts 的 GONE。学过它的，记录留着不删（删了，别的设备一同步又回来），数的时候当没有：due、count 不给，搬家也不搬。
  *   不反过来「只认词库里有的」：词库要另外取，九百 KB，没取到、没网的时候，会把学过的全数成 0。
@@ -23,8 +33,10 @@ export { daysOf, mark } from './mark';
 
 /** 目标：再来的那天，十个里记得九个。最长隔一年 */
 const RATE = 0.9, MOST = 365;
-/** 隔 21 天以上才用再考，算掌握 */
-const MASTER = 21;
+/** 掌握要的几样：隔 21 天以上才用再考；几个日子答对过；只问得出一种的，要几个日子 */
+const MASTER = 21, DAYS = 2, ALONE = 3;
+/** 「你要说的」才有这几种问法（phrases/ask.ts）：看中文选日文、拼句、自己说 */
+const SAID = ['pick', 'build', 'say'];
 /** 留最近几次，跟 store/mem.ts 一样 */
 const KEEP = 12;
 /** 第二个参数：不用当天的短步 */
@@ -53,6 +65,8 @@ export function next(m: Mem | undefined, g: Grade, day: number, k: string): Mem 
   const gone = was ? Math.max(0, day - was.last) : 0; let to = { stability: 0, difficulty: 0 }, wait = 0;
   // 从「不会」一档一档算上来：分高的至少比分低的晚一天
   for (let x = 1; x <= g; x++) { to = fsrs.next_state(from, gone, x); wait = Math.min(MOST, Math.max(wait + 1, fsrs.next_interval(to.stability, RATE))); }
+  // 答错的一律明天。放在后面改：2、3 隔几天还跟 fsrs() 一样
+  if (g === 1) wait = 1;
   const t: Try = { day, g, k };
   const got: Mem = { ...was, s: to.stability, d: to.difficulty, due: day + wait, last: day, from: was?.from || day, n: (was?.n ?? 0) + 1, tries: [...(was?.tries ?? []), t].slice(-KEEP), ...(!was && g === 4 ? { easy: true as const } : {}) };
   // 当天就答得更差，不是「学的时候就认识」了
@@ -63,24 +77,28 @@ export const replay = (m: Mem | undefined, g: Grade, day: number): Mem => (m && 
 /** 这么答，几天后再来。今天已经排好、这回又改不动的，给的就是排好的那天。答完那一屏先拿它写「3 天后再来」，离开那一题再用 next 记：点了「蒙的」，还来得及改 */
 export const gap = (m: Mem | undefined, g: Grade, day: number): number => next(m, g, day, '').due - day;
 
-/**
- * 掌握：最近一次答对，而且隔 21 天以上才用再考。
- * 看稳定度，不看 due 减 last：稳定度四舍五入就是该隔的天数，而 due 搬家的时候往后摊过。
- * 最后那天只是说了「认识」、没有考的，还不算
- */
+/** 最近那天答的。学的那天、两台设备合起来的，可以有几条，先后不一定准，所以都看 */
+const lately = (m: Mem) => m.tries.filter((t) => t.day === m.last);
+const waysIn = (ts: Try[]) => new Set(ts.map((t) => t.k || 'ear')).size;
+/** 掌握要四样都有，看最上面。最后那天只是说了「认识」、没有考的，还不算 */
 export function stateOf(m: Mem | undefined): 'new' | 'learning' | 'mastered' {
-  if (!m) return 'new';
-  const t = m.tries.at(-1); return t && t.day === m.last && t.g > 1 && Math.round(m.s) >= MASTER ? 'mastered' : 'learning';
+  if (!m) return 'new'; if (!(Math.round(m.s) >= MASTER)) return 'learning';
+  const now = lately(m), right = m.tries.filter((t) => t.g >= 3), days = new Set(right.map((t) => t.day)).size;
+  const sure = now.length > 0 && now.every((t) => t.g >= 3), often = waysIn(right) > 1 ? days >= DAYS : waysIn(m.tries) === 1 && days >= ALONE;
+  return sure && often && (!m.tries.some((t) => SAID.includes(t.k)) || right.some((t) => t.k === 'say')) ? 'mastered' : 'learning';
 }
 
 /** 词库里拿掉了的单词：考不了，也不算学过几个。id 带着 w:；句子、他自己收来的都不是 */
 export const gone = (id: string): boolean => id.startsWith('w:') && GONE.has(id.slice(2));
-/** 忘得差不多了没有：过了几天，跟稳定度比。越大，记得住的把握越小 */
-export const faded = (m: Mem, day: number) => (day - m.last) / (m.s || 1);
-/** 到日子的，最该复习的（最可能忘了的）在前。prefix 是 'w:'、's:' 这样的，'' 是全部。今天答过的、不再复习的、词库里拿掉了的不在里面 */
+/**
+ * 多该复习，越大越先来。0 到 1 之间是忘得差不多了没有：过了几天，跟稳定度比。上回答错的再加 1，都排在前面：
+ * 记得久的词才错了一天，光比前一样算出来是「还没忘」，一天一百个（裁决 136）排不下的时候，说好明天来的会被挤到后面几天
+ */
+export const urgent = (m: Mem, day: number): number => 1 - 1 / (1 + Math.max(0, (day - m.last) / (m.s || 1))) + (lately(m).some((t) => t.g === 1) ? 1 : 0);
+/** 到日子的，最该复习的（上回答错的，最可能忘了的）在前。prefix 是 'w:'、's:' 这样的，'' 是全部。今天答过的、不再复习的、词库里拿掉了的不在里面 */
 export function due(box: MemBox, prefix: string, day: number): string[] {
-  return Object.entries(box.items).flatMap(([id, x]) => { if (x.off || !id.startsWith(prefix) || gone(id)) return []; const m = sane(x, day); return m.due <= day && !done(m, day) ? [{ id, due: m.due, faded: faded(m, day) }] : []; })
-    .sort((a, b) => b.faded - a.faded || a.due - b.due || (a.id < b.id ? -1 : 1)).map((x) => x.id);
+  return Object.entries(box.items).flatMap(([id, x]) => { if (x.off || !id.startsWith(prefix) || gone(id)) return []; const m = sane(x, day); return m.due <= day && !done(m, day) ? [{ id, due: m.due, urgent: urgent(m, day) }] : []; })
+    .sort((a, b) => b.urgent - a.urgent || a.due - b.due || (a.id < b.id ? -1 : 1)).map((x) => x.id);
 }
 /** 在学几个、掌握几个。点了「不再复习」的：掌握了的照算，没掌握的不算在学。词库里拿掉了的都不算 */
 export function count(box: MemBox, prefix: string): { learning: number; mastered: number } {

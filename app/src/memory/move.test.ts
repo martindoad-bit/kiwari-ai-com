@@ -28,13 +28,14 @@ describe('一个词', () => {
   it('三个日子都答对的：隔得比以前还久，不是明天就来', () => {
     const m = one({ ear: lane(3, D + 20, [D - 11, true], [D - 8, true], [D - 1, true]) })!; expect(m.n).toBe(3); expect(m.from).toBe(D - 11); expect(m.due - D).toBeGreaterThan(20); expect(stateOf(m)).toBe('mastered');
   });
+  it('只有两个日子答对的，隔得再久也先是在学；下回考对了就算，换不换问法都行', () => { const m = one({ ear: lane(3, D + 20, [D - 31, true], [D - 3, true]) })!; expect(Math.round(m.s)).toBeGreaterThan(20); expect(stateOf(m)).toBe('learning'); for (const k of ['ear', 'zh']) expect(stateOf(next(m, 3, m.due, k))).toBe('mastered'); });
   it('天天错的：明天来，后来答对了照样走得动', () => {
     const m = one({ ear: lane(0, D, ...Array.from({ length: 12 }, (_, i): [number, boolean] => [D - 11 + i, false])) })!; expect(m).toMatchObject({ n: 12, last: D, due: D + 1 }); expect(stateOf(m)).toBe('learning');
     let x = m; for (let i = 0; i < 10; i++) x = next(x, 3, x.due, 'ear'); expect(stateOf(x)).toBe('mastered');
   });
-  it('只说过「认识」：从那天起隔 21 天考，考过才算掌握；说「不认识」、没学过的，还是新词', () => {
+  it('只说过「认识」：从那天起隔 21 天考，头一回考对了还是在学，换个问法再对一回才算掌握；说「不认识」、没学过的，还是新词', () => {
     const m = one({ sift: { yes: true, day: D - 5 } })!; expect(m).toEqual({ s: 21, d: 1, due: D + 16, last: D - 5, from: D - 5, n: 0, tries: [], easy: true }); expect(stateOf(m)).toBe('learning');
-    expect(stateOf(next(m, 3, m.due, 'ear'))).toBe('mastered'); expect(next(m, 1, m.due, 'ear').due - m.due).toBeLessThan(5); expect(one({ sift: { yes: false, day: D - 5 } })).toBeUndefined();
+    const once = next(m, 3, m.due, 'ear'); expect(stateOf(once)).toBe('learning'); expect(stateOf(next(once, 3, once.due, 'zh'))).toBe('mastered'); expect(next(m, 1, m.due, 'ear').due - m.due).toBe(1); expect(one({ sift: { yes: false, day: D - 5 } })).toBeUndefined();
   });
   it('答过几次才说认识：答过的留着，至少隔 21 天；说了认识又考错的，照错的算', () => {
     const w: WordMark = { sift: { yes: true, day: D - 5 }, ear: lane(3, D + 16, [D - 8, false]) }; expect(one(w)).toMatchObject({ due: D + 16, n: 1, from: D - 8, easy: true });

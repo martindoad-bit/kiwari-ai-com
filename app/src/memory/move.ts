@@ -7,7 +7,7 @@
  */
 import { dayNo } from '../engine/day';
 import { getBase, updateMem, type Base, type Mem, type MemBox, type WordMark } from '../store';
-import { faded, gone, replay, SINCE } from './index';
+import { gone, replay, SINCE, urgent } from './index';
 
 /** 说过「认识」的，隔几天考 */
 const KNOWN = 21;
@@ -39,12 +39,12 @@ function carry(w: WordMark, had: Mem | undefined, today: number): Mem | undefine
   return w.off ? { ...NONE, ...m, off: true } : m;
 }
 interface One { id: string; m: Mem; at: number }
-/** 一天 most 个，到了日子的里头最可能忘了的先（跟 due 的先后一样），排不下的第二天接着排。有推得太久的，给回 null。load 是那天已经有几个 */
+/** 一天 most 个，到了日子的里头最该复习的先（跟 due 的先后一样），排不下的第二天接着排。有推得太久的，给回 null。load 是那天已经有几个 */
 function lay(xs: One[], load: Map<number, number>, most: number, today: number): [string, Mem][] | null {
   const out: [string, Mem][] = [], wait: One[] = []; let i = 0;
   for (let day = today; i < xs.length || wait.length; day++) {
     while (i < xs.length && xs[i].at <= day) wait.push(xs[i++]);
-    wait.sort((a, b) => faded(b.m, day) - faded(a.m, day) || (a.id < b.id ? -1 : 1));
+    const now = new Map(wait.map((x) => [x, urgent(x.m, day)])); wait.sort((a, b) => now.get(b)! - now.get(a)! || (a.id < b.id ? -1 : 1));
     for (const { id, m, at } of wait.splice(0, Math.max(0, most - (load.get(day) ?? 0)))) { if (day - at >= SPAN) return null; out.push([id, day === at ? m : { ...m, due: day }]); }
   }
   return out;
