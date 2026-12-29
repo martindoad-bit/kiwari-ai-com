@@ -1,7 +1,7 @@
 // 【系统：进度】门：别的系统只从这里拿。先读 docs/系统.md。
 /**
  * 打开看一眼就知道三样：练了什么（today）、到哪了（words、lines、things）、练了多久（time、week、town）。
- * 数都是从记录里现算的，自己不存。时间一律是秒，怎么写成字在 copy/progress.ts、due.ts、towns.ts。
+ * 数都是从记录里现算的，自己不存；只记一样小事：哪几栋房子看过了（seen.ts）。时间一律是秒，怎么写成字在 copy/progress.ts、due.ts、towns.ts。
  *
  * 今天要复习的，一天最多一百个（裁决 136），几页都从这儿拿，别自己数 dues：
  *   写几个　　首页、单词页：useProgress().due 的 words、lines。复习页、句子页：题备好了，把去掉出不了题的数传进来，useProgress({ lines })。
@@ -18,6 +18,7 @@ import { dueOf, linesOf, thingsOf, todayOf, wordsOf, type Bar, type Due, type Go
 
 export { BUILD, build, HOUSES, type Built } from './build';
 export { MOST, todays, type Todays } from './cap';
+export { seeHouses, seenHouses } from './seen';
 export { dueOf, type Bar, type Did, type Due, type Got, type Today } from './sum';
 
 /** 首页那一条说这周。none 一秒都没练 ／ short 练过，可是哪天都不满一分钟：不能写「没有练习记录」，写这周练了多久（secs） ／ days 练了几天 */
