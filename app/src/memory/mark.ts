@@ -11,5 +11,5 @@ import { gap, next } from './index';
 export function mark(id: string, g: Grade, k: string, now: number = Date.now()): void {
   const day = dayNo(now); updateMem((b) => { const was = b.items[id], got = next(was, g, day, k); return got === was ? b : { ...b, items: { ...b.items, [id]: got } }; });
 }
-/** 这么答，几天后再来。只算，不记。头一回学的那天，后面几样问出来的是到这时候为止的：前面错过了，这回答对也是明天 */
-export const daysOf = (id: string, g: Grade, now: number = Date.now()): number => gap(getMem().items[id], g, dayNo(now));
+/** 这么答，几天后再来。只算，不记。头一回学的那天，后面几样问出来的是到这时候为止的：前面错过了，这回答对也是明天。k 跟 mark 给一样的：证据攒没攒够要看问法（裁决 142），不给，写的日子可能不是真的 */
+export const daysOf = (id: string, g: Grade, k = '', now: number = Date.now()): number => gap(getMem().items[id], g, dayNo(now), k);

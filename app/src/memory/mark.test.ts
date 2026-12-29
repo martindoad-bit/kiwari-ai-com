@@ -35,7 +35,11 @@ it('几天后再来：只算不写，跟记了以后真来的那天一样', asyn
   const a = await open(); expect([1, 2, 3, 4].map((g) => a.daysOf('w:会社', g as 1))).toEqual([1, 2, 3, 8]); expect(wrote).toEqual([]);
   a.mark('w:会社', 3, 'ear'); vi.setSystemTime(T + 5 * DAY); const days = a.daysOf('w:会社', 3); expect(days).toBe(gap(a.getMem().items['w:会社'], 3, D + 5)); a.mark('w:会社', 3, 'zh'); expect(a.getMem().items['w:会社'].due).toBe(D + 5 + days); expect(a.daysOf('w:会社', 1)).toBe(days);
 });
-it('传了 now 就照它', async () => { const a = await open(); a.mark('w:会社', 3, 'ear', T - DAY); expect(a.getMem().items['w:会社'].last).toBe(D - 1); expect(a.daysOf('w:会社', 3, T + DAY)).toBe(gap(next(undefined, 3, D - 1, 'ear'), 3, D + 1)); });
+it('几天后再来，看这回是怎么问的：给一样的问法，写的就是真记下来的', async () => {
+  const a = await open(), id = 's:1-02'; for (const [i, k] of ['pick', 'build', 'build'].entries()) a.mark(id, 3, k, T + i * 14 * DAY); vi.setSystemTime(T + 42 * DAY);
+  const build = a.daysOf(id, 3, 'build'), say = a.daysOf(id, 3, 'say'); expect(build).toBe(14); expect(say).toBeGreaterThan(21); a.mark(id, 3, 'say'); expect(a.getMem().items[id].due).toBe(D + 42 + say);
+});
+it('传了 now 就照它', async () => { const a = await open(); a.mark('w:会社', 3, 'ear', T - DAY); expect(a.getMem().items['w:会社'].last).toBe(D - 1); expect(a.daysOf('w:会社', 3, 'zh', T + DAY)).toBe(gap(next(undefined, 3, D - 1, 'ear'), 3, D + 1)); });
 it('当时没存进去、第二天才存上，别的标签页又先写过：还是答的那天，两边都在', async () => {
   const a = await open(), b = await open(); full = true; a.mark('w:会社', 3, 'ear'); expect(data.size).toBe(0); full = false; vi.setSystemTime(T + DAY); b.mark('w:駅', 3, 'ear'); a.mark('w:雨', 3, 'ear');
   expect(Object.fromEntries(Object.entries(stored()).map(([id, m]) => [id, (m as { last: number }).last]))).toEqual({ 'w:会社': D, 'w:駅': D + 1, 'w:雨': D + 1 });
