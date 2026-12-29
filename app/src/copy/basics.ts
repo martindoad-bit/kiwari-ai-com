@@ -2,7 +2,7 @@
 /**
  * 课程：首页（/basics）、词汇表和挑生词（/basics/words/1-2）、一节的五步（/basics/lesson/1-03）、词汇复习（/basics/go）。
  * 几个名字在 common.names：课程 basics、词汇表 wordList、词汇复习 wordReview。每一节的标题、每一张词汇表的名字在课程的内容里，不在这里。
- * 别处已经有的叫法直接用，这里不再写：认识、不认识、其实不认识、继续、撤销、放回复习（review）；不知道、听听怎么说、轮到你（practice）；没说出来、说出来了、录音对比、不再复习、再来一组、结束练习（common.names）；答对了、没答对（play.quiz）；都听懂了、都说出来了、练完了（review.allRight、review.done）。
+ * 别处已经有的叫法直接用，这里不再写：认识、不认识、其实不认识、继续、撤销、放回复习（review）；不知道、听示范、轮到你（practice）；没说出来、说出来了、录音对比、不再复习、再来一组、结束练习（common.names）；答对了、没答对（play.quiz）；都听懂了、都说出来了、练完了（review.allRight、review.done）。
  * 没有录音的词和句子：common.sound.phone、common.sound.none。
  * 联着网却没读出来的，用 common.failed 和 common.retry。
  */

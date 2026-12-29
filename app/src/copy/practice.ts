@@ -1,6 +1,7 @@
 // 【学习】
 /** 练一练、练说、试 5 句、寺子屋的题 */
 import { common } from './common';
+import { reply } from './reply';
 
 export const practice = {
   /** 三个选项都不像 */
@@ -16,7 +17,7 @@ export const practice = {
   /** 轮到你开口 */
   you: '轮到你',
   /** 不等那三秒 */
-  model: '听听怎么说',
+  model: reply.model,
   /** 练完：看着选的，没选对的几句 */
   shaky: '需要再练',
   /** 一件事过了，盖上樱花 */

@@ -2,11 +2,12 @@
 /**
  * 口语：首页（/speak）和里头三样：听后回答（/speak/reply，新加的字在 reply.ts）、聊一个话题（/speak/topic，字在 topic.ts）、和文桑聊（字在 talk.ts）。
  * 几个名字在 common.names：口语 speak、听后回答 reply、聊一个话题 topic、和文桑聊 talkWen。话题的名字在内容里（content/topics.json）。
- * 别处已经有的叫法直接用，这里不再写：轮到你、听听怎么说（practice）；没听懂、没说出来、说出来了、再来一组、结束练习（common.names）；不方便出声、能出声了、在心里说（review）；练完的标题和没说出来的几句（review.allRight、review.done、review.weak.say）；麦克风的几句（common.mic）。
+ * 别处已经有的叫法直接用，这里不再写：轮到你、听示范（practice）；没听懂、没说出来、说出来了、再来一组、结束练习（common.names）；不方便出声、能出声了、在心里说（review）；练完的标题和没说出来的几句（review.allRight、review.done、review.weak.say）；麦克风的几句（common.mic）。
  * 联着网却没读出来的，用 common.failed 和 common.retry。
  */
 import { common } from './common';
 import { lines } from './lines';
+import { reply } from './reply';
 import { topic } from './topic';
 
 const { names } = common;
@@ -39,7 +40,7 @@ export const speak = {
     title: names.record,
     start: lines.record.start, stop: lines.record.stop, again: lines.record.again,
     /** 录完：听示范 ／ 听自己的 ／ 一句示范一句自己的 */
-    model: '听示范', mine: lines.record.mine, both: lines.record.both,
+    model: reply.model, mine: lines.record.mine, both: lines.record.both,
     /** 【提示】第一次录之前 */
     note: lines.record.note,
   },
