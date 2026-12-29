@@ -9,7 +9,7 @@ export const APART = 3;
 export const TIMES = 3;
 
 export interface Slot { /** 这一组的第几样，从 0 起 */ no: number; /** 第几回问，从 1 起 */ nth: number; q: Q }
-/** 头一回答的：记的、最后数的都是它 */
+/** 一道题头一回答的：报上去的、最后数的都是它。days 是答完那时候算的，同一个词后面几样答得更差，会提前 */
 export interface Log { no: number; q: Q; g: Grade; days: number }
 export interface Round { /** 还要答的，头一个就是手上这道 */ line: Slot[]; count: number; log: Log[] }
 
@@ -41,10 +41,11 @@ export function hush(r: Round, keep = false): Round {
   return { ...r, line, count: r.count - gone.length };
 }
 /**
- * 做完怎么数：一样东西算一个。学新的时候，一组里同一个词要问好几样，单子上只出一次：最差的那回说了算，哪天再来照头一回的（记下来的是它）
+ * 做完怎么数：一样东西算一个。学新的时候，一组里同一个词要问好几样，单子上只出一次：最差的那回说了算，哪天再来拿最早的。
+ * 跟记下来的对得上：头一回学的那天，几样里最差的一回算数（裁决 138，src/memory/index.ts）
  */
 export function tally(log: Log[]): Log[] {
   const by = new Map<string, Log>();
-  for (const l of log) { const was = by.get(l.q.id); by.set(l.q.id, was ? { ...was, g: Math.min(was.g, l.g) as Grade } : l); }
+  for (const l of log) { const was = by.get(l.q.id); by.set(l.q.id, was ? { ...was, g: Math.min(was.g, l.g) as Grade, days: Math.min(was.days, l.days) } : l); }
   return [...by.values()];
 }
