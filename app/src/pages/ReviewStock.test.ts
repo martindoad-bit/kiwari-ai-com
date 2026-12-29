@@ -10,7 +10,8 @@ import type { Grade, Mem, MemBox } from '../store';
 import { emptyLearn } from '../store/shape';
 import type { Clip, Learn, Unit } from '../types';
 import type { Vocab } from '../vocab';
-import { againOf, countOf, mixed, roundOf, type Stock } from './ReviewStock';
+import { todays } from './ReviewCap';
+import { againOf, countOf as count, mixed, roundOf, type Stock } from './ReviewStock';
 
 vi.setConfig({ testTimeout: 60000 });
 const J = <T>(f: string): T => { const p = `../content/${f}.json`; if (!existsSync(p)) throw new Error(f); return JSON.parse(readFileSync(p, 'utf8')); };
@@ -22,6 +23,7 @@ const box = (words: number, lines: number): MemBox => ({ items: Object.fromEntri
 /** 听对话的时候按了几句没听懂，九天前 */
 const heard = (n: number, at = NOW - 9 * DAY): Learn => { let l = emptyLearn(), i = 0; for (const c of J<Unit>('1.1').clips) for (const [k, x] of c.lines.entries()) if (!x.isMe && i < n) { l = lost(l, c.id, k, at, { ja: x.ja, ...(x.q ? { q: x.q } : {}) }); i++; } return l; };
 const stock = async (l: Learn, m: MemBox, day = D): Promise<Stock> => ({ vocab, lines: { ...base, own: await getOwn(l, m, day, base, read) } });
+const countOf = (s: Stock | null, l: Learn, m: MemBox, day: number) => count(s, todays(l, m, day), m, day);
 const deal = (l: Learn, m: MemBox) => ({ learn: l, mem: m, day: D, seed: 'x', can });
 
 it('两样匀着混：各自的先后不动，多的那样多出几个，前二十个里两样都有', () => {
@@ -44,13 +46,19 @@ it('做到一半关掉：剩下的还在，做过的不再来', async () => {
 });
 it('只有句子的、只有单词的，都排得出；一个都没有的，是空的', async () => {
   const l = heard(3); expect(roundOf(await stock(l, box(0, 0)), deal(l, box(0, 0)))).toMatchObject({ left: 0, qs: [{}, {}, {}] }); expect(roundOf(await stock(emptyLearn(), box(3, 0)), deal(emptyLearn(), box(3, 0))).qs).toHaveLength(3);
-  expect(roundOf(await stock(emptyLearn(), box(0, 0)), deal(emptyLearn(), box(0, 0)))).toEqual({ qs: [], left: 0 });
+  expect(roundOf(await stock(emptyLearn(), box(0, 0)), deal(emptyLearn(), box(0, 0)))).toEqual({ qs: [], left: 0, later: 0, did: 0 });
 });
 it('没网：读到哪样做哪样，没读到的算在「今天还剩」里，不当成没有', async () => {
-  const l = heard(3), m = box(4, 5), s = await stock(l, m); expect(roundOf({ vocab, lines: null }, deal(l, m))).toMatchObject({ left: 8 }); expect(roundOf({ vocab: null, lines: s.lines }, deal(l, m))).toMatchObject({ left: 4 }); expect(roundOf({ vocab: null, lines: null }, deal(l, m))).toEqual({ qs: [], left: 12 });
+  const l = heard(3), m = box(4, 5), s = await stock(l, m); expect(roundOf({ vocab, lines: null }, deal(l, m))).toMatchObject({ left: 8 }); expect(roundOf({ vocab: null, lines: s.lines }, deal(l, m))).toMatchObject({ left: 4 }); expect(roundOf({ vocab: null, lines: null }, deal(l, m))).toEqual({ qs: [], left: 12, later: 0, did: 0 });
   const away: Stock = { vocab, lines: { ...base, own: { lines: {}, due: [], cant: [], away: s.lines!.own.due } } }; expect(countOf(away, l, m, D)).toEqual({ words: 4, lines: 8 }); expect(roundOf(away, deal(l, m)).left).toBe(3);
 });
 it('手机放不出声的，没有录音的词不考听音', async () => {
   const mute = Object.values(vocab.words).filter((w) => !w.recording).slice(0, 12), m: MemBox = { ...box(0, 0), items: Object.fromEntries(mute.map((w) => [`w:${w.id}`, mem({ tries: [] })])) }, l = emptyLearn(); if (!mute.length) return;
   expect(roundOf(await stock(l, m), { ...deal(l, m), can: (p) => !!p.recording }).qs.some((q) => q.k === 'ear')).toBe(false); expect(roundOf(await stock(l, m), deal(l, m)).qs.every((q) => q.k === 'ear')).toBe(true);
+});
+it('到日子的过了一百个：写一百，做五组就完；还想做的再来一组二十个；不方便出声的，不考听音、不用开口', async () => {
+  let m = box(200, 60), sum = 0; const l = heard(12); expect(countOf(await stock(l, m), l, m, D)).toEqual(countOf(null, l, m, D)); const all = countOf(null, l, m, D); expect(all.words + all.lines).toBe(100);
+  for (let i = 0; i < 9; i++) { const r = roundOf(await stock(l, m), deal(l, m)); if (!r.qs.length) break; sum += r.qs.length; expect(r.left).toBe(100 - sum); for (const q of r.qs) m = { ...m, items: { ...m.items, [q.id]: next(m.items[q.id], 3, D, q.k) } }; }
+  expect(sum).toBe(100); const more = roundOf(await stock(l, m), { ...deal(l, m), more: GROUP }); expect(more.qs).toHaveLength(GROUP); expect(more).toMatchObject({ left: 0, did: 100 }); expect(more.later).toBeGreaterThan(0);
+  const hush = roundOf(await stock(l, box(20, 60)), { ...deal(l, box(20, 60)), can: () => false, quiet: true }).qs; expect(hush.some((q) => q.k === 'ear' || q.form === 'say')).toBe(false);
 });

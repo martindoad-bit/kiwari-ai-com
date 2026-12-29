@@ -3,11 +3,11 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { ChevronRight, Mic, Volume2 } from 'lucide-react';
 import { rateNow } from '../audio';
 import { useAboveKeys, useGrow } from '../ai/parts';
-import { common, quiz, review as words } from '../copy';
+import { common, review as words } from '../copy';
 import { addNote, dropNote, editNote, headOf, inBook, isLong, sceneNoOf, toggleLater } from '../engine';
-import { dayNo } from '../engine/day';
 import { homeOf } from '../play/list';
 import { playClip } from '../play/open';
+import { backOf, today } from '../quiz';
 import { mute } from '../review';
 import { byAi } from '../review/anki';
 import { plainFace, type Face } from '../review/face';
@@ -56,7 +56,7 @@ function One({ id: key, line, onClose, onOpen }: Props) {
   // 长对话连着办几件，只写地方；自己加的没有地方，写手动添加
   const spot = line ? spotOf(`m:${line}`).clip : '', home = clip ? null : headOf(spot) ? homeOf(spot) : unitIn(learn, key), title = clip && isLong(clip) ? placeAt(clip) : home || clip ? nameAt(sceneNoOf(home ?? clip!), home ?? homeOf(clip!)) : n?.place !== undefined ? nameAt(n.place) : words.mine;
   const [first = '', ...answers] = (n?.why ?? '').split('\n\n'), topic = topicOf(learn, key), ask = /-Q\d+$/.test(topic) ? topic : null;
-  const m = memId(learn, { key, line }), due = m && !card?.off ? mem.items[m]?.due : undefined, days = due === undefined ? 0 : due - dayNo(Date.now());
+  const m = memId(learn, { key, line }), due = m && !card?.off ? mem.items[m]?.due : undefined, days = due === undefined ? 0 : due - today();
   const drop = () => {
     if (gone) { const now = Date.now(); update((l) => { const x = gone.note ? { ...addNote(l, gone.note, now) } : toggleLater(l, clip!, now), k = gone.note ? editNote(x, gone.note.id, gone.note) : x; return gone.card ? undo(k, { [key]: gone.card }) : k; }); setGone(null); return; }
     setGone({ note: n, card }); update((l) => (clip ? (l.clips[clip]?.later ? toggleLater(l, clip, Date.now()) : l) : n ? dropNote(l, n.id, Date.now()) : l));
@@ -69,7 +69,7 @@ function One({ id: key, line, onClose, onOpen }: Props) {
           {clip ? <p className="h2"><Zh>{headOf(clip)?.s ?? headOf(clip)?.title ?? ''}</Zh></p> : null}
           {word ? <Meaning f={plainFace(word)}>{alone && ear.can(alone) ? <IconBtn label={common.hear(alone.ja)} aria-pressed={ear.on('said')} onClick={() => press(ear, alone)}><Volume2 size={22} /></IconBtn> : null}</Meaning> : null}
           {said && !said.recording ? <Phone p={said} ear={ear} kana={learn.prefs.kana} /> : said ? <div className="box"><Row k="said" p={said} ear={ear} rows={rows} /></div> : null}
-          {days > 0 ? <p className="rv-from muted">{quiz.back(days)}</p> : null}
+          {days > 0 ? <p className="rv-from muted">{backOf(days)}</p> : null}
           {!said || !n?.own ? null : rec ? <Record line={{ ...said, speaker: '', isMe: true }} no={0} rate={rateNow()} onClose={() => setRec(false)} /> : <button type="button" className="rv-link" onClick={() => { ear.stop(); setRec(true); }}><Mic size={18} aria-hidden="true" />{words.compare}</button>}
           {n?.where ? <p className="rv-from"><b>{words.where}</b><Zh>{n.where}</Zh></p> : null}
           {n && byAi(n) ? <p className="muted small">{words.byAi}</p> : null}

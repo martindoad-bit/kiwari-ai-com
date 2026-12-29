@@ -26,9 +26,15 @@ it('做完了、今天没有、头一天，各写各的；不知道哪天再来�
   // 一个单词都没学过，可是今天收了一句，明天来：不能还写「学过的单词和句子，会按时出现在这里」
   expect(topOf({ ...base, next: 1 }).state).toBe('none');
 });
+it('到日子的过了一百个：字一有，今天的和做完以后都写着后面还有几个；没有排在后面的不写', () => {
+  const later = (words as { later?(n: number): string }).later, has = (x: { small: string[] }) => later ? x.small.includes(later(187)) : true;
+  expect(has(topOf({ ...base, words: 88, lines: 12, mins: 11, over: 187 }))).toBe(true); expect(has(topOf({ ...base, did: true, any: true, next: 1, over: 187 }))).toBe(true); expect(topOf({ ...base, words: 88, lines: 12, mins: 11 }).small).toHaveLength(2);
+});
 it('往后最早哪天：单词、200 句、他自己收来的里头最早的；不再复习的、取消收藏了的不算', () => {
   expect(nextIn(emptyLearn(), box(), D)).toBeNull(); expect(nextIn(emptyLearn(), box({ 'w:袋': mem({ due: D + 9 }), 's:1-03': mem({ due: D + 4 }), 'w:箸': mem({ due: D + 1, off: true }), 'w:店': mem() }), D)).toBe(4);
   const l = lost(emptyLearn(), '1.1-01', 0, NOW); expect(nextIn(l, box(), D)).toBe(1); expect(nextIn(l, box({ 'w:袋': mem({ due: D + 9 }) }), D)).toBe(1);
+  // 今天排不下的，明天接着来
+  expect(nextIn(emptyLearn(), box(Object.fromEntries(Array.from({ length: 130 }, (_, i) => [`w:${i}`, mem()]))), D)).toBe(1);
   // 记录里还有它，可是他取消了：不能写「下次复习：2 天后」，那天什么都没有
   expect(nextIn(emptyLearn(), box({ 'l:1.1-01/0': mem({ due: D + 2 }), 'n:o:1': mem({ due: D + 2 }) }), D)).toBeNull();
   expect(nextIn(lost(emptyLearn(), '1.1-01', 0, NOW - 9 * DAY), box({ 'l:1.1-01/0': mem({ due: D + 5 }) }), D)).toBe(5);
