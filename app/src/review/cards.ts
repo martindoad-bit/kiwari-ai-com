@@ -68,6 +68,8 @@ function under(learn: Learn, topic: string): string[] {
   if (h?.book !== learn.book) { heaps.set(learn.cards, h = { book: learn.book, by: new Map() }); for (const k of Object.keys(learn.cards)) { const t = topicOf(learn, k), xs = h.by.get(t); if (xs) xs.push(k); else h.by.set(t, [k]); } }
   return h!.by.get(topic) ?? [];
 }
+/** 他说的这一句，一字不差的有哪几张卡 */
+export const saidAs = (learn: Learn, ja: string): string[] => under(learn, SAID + bare(ja));
 /** 跟着一起排的几样。他自己收藏的两句，哪怕问的是同一件事，也各排各的；一字不差的，还是一句 */
 export function twins(learn: Learn, key: string): string[] {
   const t = topicOf(learn, key); return t === key ? [] : under(learn, t).filter((k) => k !== key && (isLine(t) || !(k[0] === 'n' && key[0] === 'n')));
@@ -78,7 +80,7 @@ export function twins(learn: Learn, key: string): string[] {
 export type Lane = 'ear' | 'say' | 'word';
 const LANE: Partial<Record<Asked, Lane>> = { say: 'say', talk: 'say', word: 'word' };
 /** 这一次考的是听、说还是词。以前的记录没写考什么：词就是词，他要说的就是说 */
-function laneOf(learn: Learn, key: string, t: Pick<Tried, 'kind'>): Lane {
+export function laneOf(learn: Learn, key: string, t: Pick<Tried, 'kind'>): Lane {
   if (t.kind) return LANE[t.kind] ?? 'ear'; const n = key[0] === 'n' ? noteOf(learn, key) : undefined; if (n && n.kind !== 'line') return 'word';
   const at = n ? n.from : key[0] === 'm' ? spotOf(key) : null; return key[0] === 'c' || (at?.clip && (/(-say|\/r)$/.test(at.clip) || mineAt(at.clip, at.line))) ? 'say' : 'ear';
 }

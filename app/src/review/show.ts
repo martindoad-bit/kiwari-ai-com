@@ -1,13 +1,11 @@
 /** 记录里的一句（「1.1-01/3」）→ 它的字和录音 */
 import { getClip, getUnit, UNITS, unitOf } from '../content';
 import { headOf } from '../engine';
-import type { Clip, Line, Phrase } from '../types';
+import type { Line, Phrase } from '../types';
 import { spotOf } from './cards';
 
 /** 一句能放的 */
 export type Voice = Pick<Line, 'ja' | 'zh' | 'kana' | 'ruby' | 'recording' | 'w' | 'g'>;
-/** 卡上面放哪张画要看的几样。只剩画的 pics.ts 在用，那个文件删了，这个跟着删 */
-export interface Shown { same: boolean; clip: Clip | null; ask?: string; unit: string | null }
 
 const voice = (p: Phrase | Line | Voice): Voice => ({ ja: p.ja, zh: p.zh, kana: p.kana, ...(p.ruby ? { ruby: p.ruby } : {}), recording: p.recording ?? '', ...('w' in p && p.w ? { w: p.w } : {}), ...('g' in p && p.g ? { g: p.g } : {}) });
 

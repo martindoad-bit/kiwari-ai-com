@@ -16,5 +16,3 @@ function turns(clip: string): string[] {
 export const askAt = (clip: string, line: number): string | undefined => { const x = turns(clip)[line]; return x && x.length > 1 ? x : undefined; };
 /** 这一句是你说的 */
 export const mineAt = (clip: string, line: number): boolean => turns(clip)[line] === 'm';
-/** 这一问在它那件事的哪几段对话里有人问过 */
-export const askedIn = (ask: string): string[] => (UNITS[unitOf(ask)]?.clips ?? []).filter((c) => turns(c.id).includes(ask)).map((c) => c.id);

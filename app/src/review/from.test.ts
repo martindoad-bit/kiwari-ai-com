@@ -5,9 +5,10 @@ import { addNote, dayNo } from '../engine';
 import { emptyLearn } from '../store/shape';
 import type { Grade } from '../store';
 import type { Learn, Note } from '../types';
-import { answer, askKey, lineKey, lost, reviewed, unitState } from './index';
+import { answer, askKey, knowsLine, lineKey, lost, replyKey, reviewed, turnKey, unitState } from './index';
 import { FROM } from './from';
 import { itemsIn } from './list';
+import { wonIn } from '../pages/known-in';
 import { askAt } from './turns';
 
 const DAY = 86400000, NOW = new Date(2026, 0, 5, 20).getTime(), on = (d: number) => NOW + d * DAY, pick = { how: 'pick' as const, pace: 'normal' as const };
@@ -50,8 +51,45 @@ describe('新复习里答的一句，记回那一问', () => {
     const line = [2, 3, 4, 5, 6].find((i) => !askAt('1.1-01', i))!, at = `1.1-01/${line}`, id = `l:${at}`, k = lineKey('1.1-01', line), l = lost(emptyLearn(), '1.1-01', line, NOW, { ja: '他说的一句' }); expect(Object.keys(l.cards)).toEqual([k]);
     const won = say(l, [1, id, 'gap']); expect(tried(won, k).at(-1)).toMatchObject({ d: 1, ok: true, kind: 'hear' }); expect(itemsIn(won, on(2))).toEqual([]); expect(won.blooms).toEqual({}); expect(say(emptyLearn(), [1, id, 'mean'])).toEqual(emptyLearn());
   });
-  it('单词、他要说的，叫了也不动；一件事六成的问开了花，照样能试', () => {
+  it('单词，和没有卡的他要说的，叫了也不动；一件事六成的问开了花，照样能试', () => {
     const l = emptyLearn(); expect(say(l, [0, 'w:会社', 'ear'], [0, 's:1-01', 'pick'], [0, 's:1-01', 'say'], [0, 's:9-99', 'mean'], [0, 'l:1.4-say/0', 'mean'])).toBe(l);
     const asks = ['2-01', '2-02', '2-03', '2-05'].map((x) => `s:${x}`), full = asks.reduce((s, id) => say(s, [0, id, 'mean'], [2, id, 'gap'], [13, id, 'back']), l); expect(unitState(full, '1.1', on(13))).toMatchObject({ known: 4, tryNow: true, done: false });
+  });
+});
+
+describe('没说出来的，在新复习里答了，记回那一句（裁决 137）', () => {
+  const JA = '大丈夫です。', K = turnKey('1.1-01', 1), ID = 'l:1.1-01/1', miss = (how: 'pick' | 'self', key = K, ja = JA, l = emptyLearn()) => answer(l, key, { ok: false, how, kind: 'say', ja, pace: 'normal' }, NOW);
+  const go = (l: Learn, ...xs: [d: number, k: string, g?: Grade, id?: string, ja?: string][]): Learn => xs.reduce((s, [d, k, g = 3, id = ID, ja = JA]) => reviewed(s, { id, k, right: { ja } }, g, on(d)), l);
+  /** 单子上那一行：写什么，换过小签没有 */
+  const row = (l: Learn, d: number) => itemsIn(l, on(d)).map((x) => `${x.missed}${x.mended ? ' 又对了' : ''}`), won = (l: Learn) => wonIn(l).map((x) => [x.at, x.how, x.day - dayNo(NOW)]);
+  it('换你说选错 → 第二天选对 → 第四天说出来了：第二天写「答对了」，第三天拿走，在「会了的」里', () => {
+    const l = miss('pick'); expect(row(l, 0)).toEqual(['wrong']); const two = go(l, [1, 'pick']); expect(two.cards[K].tried.at(-1)).toMatchObject({ ok: true, how: 'pick', kind: 'say' }); expect(two.cards[K].tried.at(-1)!.at).toBeUndefined();
+    expect([row(two, 1), row(two, 2), won(two)]).toEqual([['wrong 又对了'], [], [['1.1-01/1', 'wrong', 1]]]); const four = go(two, [4, 'say']); expect(four.cards[K].tried.at(-1)).toMatchObject({ ok: true, how: 'self', kind: 'say' }); expect([row(four, 4), won(four)]).toEqual([[], [['1.1-01/1', 'wrong', 1]]]);
+    // 下回听到那段，轮到他，盖住让他自己说
+    expect([knowsLine(l, '1.1-01', 1, on(1)), knowsLine(two, '1.1-01', 1, on(2))]).toEqual([false, true]);
+  });
+  it('口语没说出来 → 第二天选对，还写「没说出来」→ 第四天说出来了，当天换掉，第五天拿走；说得卡住了也算说出来', () => {
+    const l = go(miss('self'), [1, 'pick']); expect([row(l, 1), row(l, 3)]).toEqual([['say'], ['say']]); for (const g of [2, 3] as const) { const own = go(l, [4, 'say', g]); expect([row(own, 4), row(own, 5), won(own)]).toEqual([['say 又对了'], [], [['1.1-01/1', 'say', 4]]]); }
+    expect(row(go(l, [4, 'say', 1]), 5)).toEqual(['say']);
+  });
+  it('过了又没说出来的，回到单子上；跟老复习里答的，卡上记得一样', () => {
+    const l = go(miss('pick'), [1, 'pick'], [4, 'say', 1]); expect(row(l, 5)).toEqual(['say']); const old = ([[1, true, 'pick'], [4, false, 'self']] as const).reduce((s, [d, ok, how]) => answer(s, K, { ok, how, kind: 'say', ja: JA, pace: 'normal' }, on(d)), miss('pick')); expect(l).toEqual(old);
+  });
+  it('同一天重复的不多记；先选对、后来说出来了，照记；说过的那天，听的照样记', () => {
+    const l = go(miss('pick'), [1, 'pick']); expect(go(l, [1, 'pick'])).toBe(l); const own = go(l, [1, 'say']); expect(row(own, 1)).toEqual(['say 又对了']); expect(go(own, [1, 'pick'], [1, 'say'])).toBe(own); const no = go(own, [1, 'say', 1]); expect(row(no, 1)).toEqual(['say']); expect(go(no, [1, 'pick', 1], [1, 'say', 1])).toBe(no);
+    const both = go(miss('self', K, JA, lost(emptyLearn(), '1.1-01', 1, on(-1), { ja: JA })), [1, 'say']); expect(row(both, 1).sort()).toEqual(['ear', 'say 又对了']); expect(row(go(both, [1, 'mean']), 1).sort()).toEqual(['ear 又对了', 'say 又对了']); expect(row(go(both, [1, 'mean']), 2)).toEqual([]);
+  });
+  it('说的不开花，选对的也不开；也不碰听的那几天', () => {
+    const days = [1, 3, 9, 20], xs = days.flatMap((d): [number, string][] => [[d, 'pick'], [d, 'say']]), key = replyKey('1.1-Q1', 0), l = xs.reduce((s, [d, k]) => go(s, [d, k, 3, 'l:1.1-Q1/r/0', 'お願いします。']), miss('self', key, 'お願いします。')); expect(l.blooms).toEqual({}); expect(Object.keys(l.cards)).toEqual([key]);
+    // 对方问的话，他写成「想说」收着的：说不出口，听的花照开
+    const them = addNote(emptyLearn(), { id: 's:1', kind: 'line', ja: '袋、', zh: '中', own: true, from: { clip: '1.1-01', line: 0, ja: '袋', zh: '中', recording: '' } }, NOW), ear = (s: Learn) => say(s, [1, 's:2-01', 'mean'], [3, 's:2-01', 'back']); const mid = ear(them); expect(go(mid, [4, 'say', 1, 'n:s:1', '袋'], [4, 'say', 3, 'n:s:1', '袋'])).toBe(mid); expect(say(mid, [5, 's:2-01', 'mean']).blooms).toEqual({ '1.1-Q1': dayNo(on(5)) });
+  });
+  it('收藏了的、一字不差的几处，记一处都算；老记录里没写日文的也认', () => {
+    const at = { clip: '1.1-01', line: 1, ja: JA, zh: '中', recording: '' }, both = addNote(miss('self', replyKey('1.1-Q1', 0)), { id: ID, kind: 'line', ja: JA, zh: '中', from: at }, NOW); expect(row(both, 1)).toEqual(['say']); expect(row(go(both, [1, 'say']), 2)).toEqual(['undefined']);
+    const { ja: _, ...bare } = miss('self').cards[K], old = addNote({ ...emptyLearn(), cards: { [K]: bare } }, { id: ID, kind: 'line', ja: JA, zh: '中', from: at }, NOW); expect(row(old, 1)).toEqual(['undefined', 'say']); expect(row(go(old, [1, 'say']), 2)).toEqual(['undefined']);
+  });
+  it('200 句里他要说的，跟没说出来的一字不差：过了也记回去；没过的、本来就没错过的，不记', () => {
+    const l = miss('pick'), s = 's:3-09'; expect(row(go(l, [1, 'build', 3, s]), 2)).toEqual([]); expect(won(go(miss('self'), [1, 'say', 3, s]))).toEqual([['1.1-01/1', 'say', 1]]); const self = miss('self'); expect(go(self, [1, 'pick', 3, s], [1, 'build', 3, s], [1, 'say', 1, s])).toBe(self); expect(go(l, [1, 'say', 3, s, 'ほかの一言。'])).toBe(l);
+    const done = go(l, [1, 'pick']); expect(go(done, [3, 'say', 1, s], [3, 'say', 3, s])).toBe(done);
   });
 });
