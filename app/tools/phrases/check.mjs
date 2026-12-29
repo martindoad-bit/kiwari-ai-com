@@ -1,6 +1,6 @@
 // 【系统：句库】查 tools/phrases/ 的稿。错的退 1；提醒一条条看，有道理的可以留。
 // 用法：node tools/phrases/check.mjs [组号，只看这一组的提醒]
-//      node tools/phrases/check.mjs --blind [组号]　不看答案自己做一遍：没有声音，只看场合和选项，猜得中的就是没写好。答案在 --key
+//      node tools/phrases/check.mjs --blind 意思｜挖空｜回法 [组号]　不听声音盲做，三种题分开出：一起印会互相漏答案。答案 --key 意思｜挖空｜回法
 import { build, load, parse, refOf } from '../build-phrases.mjs';
 
 const size = (s) => [...s.replace(/[\s\p{P}]/gu, '')].length;
@@ -10,10 +10,21 @@ const like = (a, b) => { const x = pairs(a), y = pairs(b); return (2 * [...x].fi
 const tail = (s) => /[？！…。]+$/u.exec(s)?.[0] ?? '';
 /** 不碰的：工作细节、签证、开户改地址、租房、见客户 */
 const AWAY = /^(7\.[2-46-9]|11\.[5-8]|12\.|13\.|14\.)/;
-/** 选项里有没有假名、汉字、字母：四个里只有对的那个不一样，看一眼就知道 */
-const looks = (s) => (/^[ァ-ヶー]+$/.test(s) ? '片假名' : /[一-鿿々]/.test(s) ? '汉字' : '假名');
+/** 有没有汉字：四个里只有对的那个不一样，看一眼就知道 */
+const looks = (s) => (/[一-鿿々]/.test(s) ? '有汉字的' : '没有汉字的');
 /** 固定的洗法：每次一样，一句一个样 */
 const mix = (list, seed) => { let h = 7; for (const c of seed) h = (h * 31 + c.codePointAt(0)) >>> 0; return list.map((x, i) => [(h = (h * 1103515245 + 12345 + i) >>> 0) >>> 8, x]).sort((a, b) => a[0] - b[0]).map((x) => x[1]); };
+
+const KINDS = ['意思', '挖空', '回法'];
+/** 三种题，对的排第一。不带声音，也不露别的题的答案 */
+export function quiz(lines, kind) {
+  const all = Object.values(lines), them = all.filter((l) => l.side === 'them'), two = (r) => `${r.ja}（${r.zh}）`;
+  if (kind === '意思') return them.map((l) => ({ id: l.id.slice(2), text: l.where, opts: [l.zh, ...l.not] }));
+  if (kind === '挖空') return all.map((l) => ({ id: l.id.slice(2), text: `${l.where}${l.side === 'me' ? '你说' : '对方说'}：${l.ja.replace(l.gap.ja, '＿＿')}`, opts: l.gap.opts }));
+  return them.filter((l) => l.back).map((l) => ({ id: l.id.slice(2), text: `${l.where}你怎么回？`, opts: [two(l.back.ok), ...l.back.ng.map(two)] }));
+}
+/** 几句共用一个场合、一组选项、轮流当正解：不听的人在这一组里最多蒙对一句。就算每组都蒙对一句，能对百分之几 */
+const most = (list) => Math.round((100 * new Set(list.map((q) => q.text + [...q.opts].sort().join())).size) / Math.max(1, list.length));
 
 export function check({ groups, at, has }) {
   const bad = [], tips = [], all = groups.flatMap((g) => g.lines), err = (id, why) => bad.push(`${id}　${why}`), tip = (id, why) => tips.push(`${id}　${why}`);
@@ -51,7 +62,7 @@ export function check({ groups, at, has }) {
     try {
       const opts = [made.data.lines[`s:${id}`].gap.ruby[0], ...x.gap.slice(1)].map(parse);
       if (new Set(opts.map((o) => o.kana)).size !== 4) err(id, `选项里有读音一样的，听了也分不出：${opts.map((o) => o.kana).join('／')}`);
-      const kinds = opts.map((o) => looks(o.ja)); if (!kinds.slice(1).includes(kinds[0])) tip(id, `只有对的是${kinds[0]}：${opts.map((o) => o.ja).join('／')}`);
+      const kinds = opts.map((o) => looks(o.ja)); if (!kinds.slice(1).includes(kinds[0])) tip(id, `${kinds[0]}只有对的那个：${opts.map((o) => o.ja).join('／')}`);
       const n = opts.map((o) => o.ja.length); if (n[0] > 2 * Math.max(...n.slice(1)) || n[0] * 2 < Math.min(...n.slice(1))) tip(id, `对的特别长或者特别短：${opts.map((o) => o.ja).join('／')}`);
     } catch (e) { err(id, e.message); }
     // 拆块
@@ -72,22 +83,20 @@ export function check({ groups, at, has }) {
     跟别的最不像的: rate((x) => { const o = [x.zh, ...x.not], s = o.map((a) => o.reduce((n, b) => n + (a === b ? 0 : like(a, b)), 0)); return s.slice(1).every((v) => v > s[0] + 0.01); }),
   };
   for (const [k, n] of Object.entries(guess)) if (n > 30) err('猜', `选「${k}」就能对 ${n}%`);
-  return { bad, tips, guess };
+  const { lines } = made.data, top = { 意思: most(quiz(lines, '意思')), 回法: most(quiz(lines, '回法')) };
+  return { bad, tips, guess, top };
 }
 
 if (process.argv[1] && import.meta.filename === (await import('node:fs')).realpathSync(process.argv[1])) {
   const arg = process.argv.slice(2), one = arg.find((a) => /^\d+$/.test(a)), data = load(), mine = (id) => !one || id.startsWith(`${one}-`);
   if (arg.includes('--blind') || arg.includes('--key')) {
-    const key = arg.includes('--key'), show = (list, ok, seed) => { const m = mix(list, seed); return key ? 'ABCD'[m.indexOf(ok)] : m.map((s, i) => `${'ABCD'[i]} ${s}`).join('　'); };
-    const { lines } = build(data).data;
-    for (const l of Object.values(lines).filter((x) => mine(x.id.slice(2)))) {
-      const a = show([l.zh, ...l.not], l.zh, l.id), b = show(l.gap.opts, l.gap.ja, 'g' + l.id);
-      console.log(key ? `${l.id.slice(2)} ${a}${b}` : `${l.id.slice(2)}　${l.where}\n　意思　${a}\n　挖空　${l.ja.replace(l.gap.ja, '＿＿')}　${b}`);
-    }
+    const key = arg.includes('--key'), kind = arg.find((a) => KINDS.includes(a)); if (!kind) { console.error(`一次出一种：${KINDS.join('、')}`); process.exit(1); }
+    // 顺序洗过：挨着的几句共用一组选项，按组出就看得出是轮着来的
+    for (const q of mix(quiz(build(data).data.lines, kind).filter((q) => mine(q.id)), kind)) { const m = mix(q.opts, kind + q.id); console.log(key ? `${q.id} ${'ABCD'[m.indexOf(q.opts[0])]}` : `${q.id}　${q.text}\n　　${m.map((s, i) => `${'ABCD'[i]} ${s}`).join('　')}`); }
   } else {
-    const { bad, tips, guess } = check(data);
+    const { bad, tips, guess, top } = check(data);
     for (const t of tips.filter((t) => mine(t))) console.log('提醒　' + t); for (const b of bad) console.error('错　' + b);
-    console.log(`${data.groups.length} 组　${data.groups.flatMap((g) => g.lines).length} 句　错 ${bad.length}　提醒 ${tips.length}　不听就猜：${Object.entries(guess).map(([k, n]) => `${k} ${n}%`).join('　')}`);
+    console.log(`${data.groups.length} 组　${data.groups.flatMap((g) => g.lines).length} 句　错 ${bad.length}　提醒 ${tips.length}　不听就猜：${Object.entries(guess).map(([k, n]) => `${k} ${n}%`).join('　')}　单题全蒙对、共用的一组蒙对一句，最多：意思 ${top.意思}%　回法 ${top.回法}%`);
     process.exitCode = bad.length ? 1 : 0;
   }
 }

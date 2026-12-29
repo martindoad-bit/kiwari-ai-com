@@ -2,7 +2,7 @@ import { expect, it } from 'vitest';
 // @ts-expect-error 工具是 mjs，没有类型
 import { build, load, parse, slice } from '../build-phrases.mjs';
 // @ts-expect-error 工具是 mjs，没有类型
-import { check } from './check.mjs';
+import { check, quiz } from './check.mjs';
 
 interface Draft { id: string; side: string; at: string; where: string; zh: string; not: string[]; gap: string[]; blocks: string; back?: { ok: string; ng: string[] } }
 const data = load();
@@ -41,6 +41,15 @@ it('查得出：挖空读音一样、拆块拼不回去、他说的写了该怎�
   expect(after('9-10', (l) => { l.gap[0] = '左'; })).toMatch(/切在读音中间/);
   expect(after('2-01', (l) => { l.blocks = '袋は|ですか？|ご利用'; })).toMatch(/拼不回原句/);
   expect(after('1-01', (l) => { l.back = { ok: '1.1-Q1/r0', ng: ['1.1-Q1/r1', '1.1-Q1/r2'] }; })).toMatch(/不写该怎么回/);
+});
+it('盲做的三种题分开出，不露别的题的答案；共用场合和选项的几句，不听最多蒙对一句', () => {
+  const { lines } = build(data).data as { lines: Record<string, { ja: string; zh: string; side: string }> };
+  const sheet = (kind: string) => quiz(lines, kind) as { id: string; text: string; opts: string[] }[];
+  expect(sheet('意思')).toHaveLength(100); expect(sheet('挖空')).toHaveLength(200);
+  for (const q of sheet('意思')) expect(q.text + q.opts.join('')).not.toMatch(/[ぁ-ゖァ-ヶ]/);
+  for (const q of sheet('回法')) expect(q.text).not.toMatch(/[ぁ-ゖァ-ヶ]/);
+  for (const q of sheet('挖空')) { expect(q.text).toContain('＿＿'); expect(q.text).not.toContain(lines[`s:${q.id}`].zh); }
+  expect(check(data).top.意思).toBeLessThanOrEqual(55);
 });
 it('取一截带着读音', () => {
   const l = { ja: '3番の通路', ruby: '{3番|さんばん}の​{通路|つうろ}' };
