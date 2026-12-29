@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useState, type ComponentProps, type ComponentType, type ReactNode } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type ComponentProps, type ComponentType, type ReactNode } from 'react';
 import { Search, X } from 'lucide-react';
 import { common } from './copy';
 import { FLAGS } from './flags';
@@ -42,7 +42,7 @@ function late<M extends Record<K, Any>, K extends string>(from: Pack<M>, name: K
 }
 const id = (at: Page) => ({ id: at.id! }), unit = (at: Page) => ({ unit: at.id! });
 /** 哪一页画什么。地址认成哪一页、占不占满屏、返回去哪，都在 moved.ts */
-const SCREENS: Record<PageName, Screen> = {
+export const SCREENS: Record<PageName, Screen> = {
   home: now(() => <Home />), scene: now((at) => <PlacePage key={at.id} scene={Number(at.id)} />), unit: now((at) => <UnitPage key={at.id} unit={at.id!} />), play: now((at) => <Play id={at.id} line={at.line} />),
   missing: now(() => <Missing what={common.noPage} to="/" label={common.toHome} />),
   words: late(words, 'Words'), wordsLearn: late(words, 'WordsLearn'), wordsGo: late(words, 'WordsGo'), wordsBook: late(words, 'WordsBook', id),
@@ -106,12 +106,12 @@ function useMoved() { const base = useBase(); useLayoutEffect(moveOnce, [base]);
 function whole() { const { me: _, ...time } = getTime(); return { app: 'kiwari', version: 17, learn: getLearn(), awards: getAwards(), base: getBase(), mem: getMem(), time }; }
 type Whole = ReturnType<typeof whole>;
 let mine: Whole | null = null;
-const pack = () => (mine = whole());
+export const pack = () => (mine = whole());
 /**
  * 把云上的并进这台，再把这台现在的样子交回去。合的规矩都是 store 的，跟恢复备份一样：谁也不丢。
  * readBackup 要等一下，这里不能等（一等，刚答的那题就没了），所以几样各自并。时间要在记录前面：反过来，别的设备听的会按这台以前听的再记一遍
  */
-const join = (a: unknown, b: unknown) => {
+export const join = (a: unknown, b: unknown) => {
   const x = (a === mine ? b : a) as Partial<Whole> | null;
   // 以后的版本写的，这一版读不全：不碰，等这台更新
   if (x?.app !== 'kiwari' || !x.learn || Number(x.version) > 17) throw new Error('box');
@@ -122,8 +122,10 @@ const join = (a: unknown, b: unknown) => {
 };
 /** join 里已经并进来了 */
 const open = () => {};
+/** 一趟要把整份取下来再推上去：隔这么久才跑一趟，中间记的并在一起 */
+const EACH = 30_000;
 function Cloud() {
-  const [poke, setPoke] = useState<(() => void) | null>(null), l = useLearn(), mem = useMem(), base = useBase(), stars = useAwards();
+  const [poke, setPoke] = useState<(() => void) | null>(null), last = useRef(0), l = useLearn(), mem = useMem(), base = useBase(), stars = useAwards();
   useEffect(() => {
     let on = true, off = () => {};
     // 眼前这页先画出来
@@ -131,7 +133,11 @@ function Cloud() {
     return () => { on = false; clearTimeout(t); off(); };
   }, []);
   // 记了东西叫一声。停在哪句、去过哪儿、练了几秒，一段里要变好几回，不为它们跑一趟：切走的时候、隔几分钟，它自己会一起带上
-  useEffect(() => poke?.(), [poke, mem, base, stars, l.clips, l.cards, l.book, l.packs, l.asks, l.tests, l.bank, l.blooms, l.done, l.tries, l.prefs]);
+  useEffect(() => {
+    if (!poke) return;
+    const t = setTimeout(() => { last.current = Date.now(); poke(); }, Math.max(0, last.current + EACH - Date.now()));
+    return () => clearTimeout(t);
+  }, [poke, mem, base, stars, l.clips, l.cards, l.book, l.packs, l.asks, l.tests, l.bank, l.blooms, l.done, l.tries, l.prefs]);
   return null;
 }
 
