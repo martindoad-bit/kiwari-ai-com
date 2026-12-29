@@ -26,7 +26,91 @@
    "paths": "^src/data/(quiz\\.ts|near|tries|pairs|leads|turns|easy|small)|^src/steps/clash|^src/review/(sole|small)|^tools/(details|intents|bank-|leads|turns|numbers|line-ask|line-reply|variant-replies|reply-|say-more|shared|ask-edit)|^levels/0\\."
   },
   {
-   "name": "课程",
+   "name": "词库",
+   "group": "素材",
+   "layer": 1,
+   "paths": "^tools/(vocab/|build-vocab)|^src/vocab/data\\.ts$"
+  },
+  {
+   "name": "句库",
+   "group": "素材",
+   "layer": 1,
+   "paths": "^tools/(phrases/|build-phrases)|^src/phrases/data\\.ts$"
+  },
+  {
+   "name": "记忆曲线",
+   "group": "记录",
+   "layer": 2.1,
+   "paths": "^src/memory/",
+   "ask": "哪天再来、算不算掌握：改了先出方案"
+  },
+  {
+   "name": "难度",
+   "group": "规则",
+   "layer": 2.2,
+   "paths": "^tools/(grade/|build-grade)|^src/grade/[^/]+\\.ts$",
+   "ask": "全 App 一把尺：改档要全部重算"
+  },
+  {
+   "name": "单词",
+   "group": "规则",
+   "layer": 3,
+   "paths": "^src/vocab/[^/]+\\.ts$",
+   "ask": "核心循环的一部分：改用户感觉得到的规矩，先出方案"
+  },
+  {
+   "name": "句子",
+   "group": "规则",
+   "layer": 3,
+   "paths": "^src/phrases/[^/]+\\.ts$",
+   "ask": "核心循环的一部分：改用户感觉得到的规矩，先出方案"
+  },
+  {
+   "name": "练习时间",
+   "group": "规则",
+   "layer": 3,
+   "paths": "^src/time/",
+   "ask": "什么算练：改了先出方案"
+  },
+  {
+   "name": "进度",
+   "group": "能力",
+   "layer": 4.5,
+   "paths": "^src/progress/"
+  },
+  {
+   "name": "云",
+   "group": "能力",
+   "layer": 4,
+   "paths": "^cloud/|^src/cloud/"
+  },
+  {
+   "name": "答题",
+   "group": "界面",
+   "layer": 5.5,
+   "paths": "^src/quiz/",
+   "ask": "核心循环的一部分：改用户感觉得到的规矩，先出方案"
+  },
+  {
+   "name": "页·单词",
+   "group": "界面",
+   "layer": 6,
+   "paths": "^src/vocab/"
+  },
+  {
+   "name": "页·句子",
+   "group": "界面",
+   "layer": 6,
+   "paths": "^src/phrases/"
+  },
+  {
+   "name": "页·起点",
+   "group": "界面",
+   "layer": 6,
+   "paths": "^src/grade/"
+  },
+  {
+   "name": "话题",
    "group": "素材",
    "layer": 1,
    "paths": "^tools/(course/|build-course|check-course)|^src/course\\.ts"
@@ -236,6 +320,7 @@
   "6": "752e7112",
   "7": "9e04dfc8",
   "8": "505755f6",
-  "9": "bb7ffa36", "10": "fde6659d"
+  "9": "bb7ffa36",
+  "10": "fde6659d"
  }
 }
