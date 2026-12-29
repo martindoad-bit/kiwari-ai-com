@@ -21,9 +21,8 @@ export const place = {
   /** 格子角上小勾的名字（读屏）：这件事听过，还没掌握。掌握了的是樱花，用 doneOf */
   heard: '已听',
   clips: '对话',
-  long: common.names.long,
-  /** 绿键底下那条「简单 ／ 稍难 ／ 长对话」（读屏）。没有的那一档不出 */
-  level: '对话难度',
+  /** 绿键底下拨难度的那一条，前面的字，两个字一行。广播也是这一个开关，所以不叫「对话难度」；跟「口语难度」（grade.title.say）是一对 */
+  level: '听力难度',
   /** 读屏：旁边有樱花的 */
   doneOf: (name: string) => `${name}，${common.names.known}`,
 };

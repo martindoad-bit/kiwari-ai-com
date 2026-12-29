@@ -7,7 +7,7 @@ const names = {
   /** 「我的」里的一行，点了是那张地图；那一页的标题也是它。下面不带小字 */
   atlas: '图鉴',
   keep: '收藏', kept: '已收藏',
-  start: '开始听', resume: '继续听', mix: '随机播放', heard: '收听记录', known: '已掌握', half: '未听完', /** 一件事的三堆对话。全 App 一个开关，拨在哪就放哪一堆。第三堆放的都是一分多钟的长对话，叫法跟单子上的小标题（place.long）是同一个；没有长对话的事不出 */ easy: '简单', hard: '稍难', long: '长对话',
+  start: '开始听', resume: '继续听', mix: '随机播放', heard: '收听记录', known: '已掌握', half: '未听完', /** 一件事的三堆对话。全 App 一个开关，拨在哪就放哪一堆。第三堆放的都是一分多钟的长对话，没有长对话的事不出 */ easy: '简单', hard: '稍难', long: '长对话',
   listen: '听', echo: '跟读', role: '换你说', stopEach: '逐句暂停', loop: '单段循环', timer: '定时关闭', retell: '复述',
   slow: '慢', normal: '原速', fast: '快',
   lost: '没听懂', got: '听懂了', unsaid: '没说出来', saidIt: '说出来了',

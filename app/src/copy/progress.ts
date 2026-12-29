@@ -57,7 +57,11 @@ export const progress = {
   /** 三行，名字是 names.vocab、names.sentences、things.name，右边是它：「已掌握 128 / 2000」。单词页、句子页的标题下面也用 */
   known: (n: number, all: number) => `${names.known} ${n} / ${all}`,
   /** 第三行：练熟了几件事。about 是名字下面一行，说清数的是什么 */
-  things: { name: place.clips, about: '一件事算一个，比如结账、问路' },
-  /** 三行下面的小字：怎么算掌握。照 memory 的 stateOf 写：最近一次答对，算出来隔 21 天以上才用再考 */
-  about: `一个单词或句子，答对以后隔三个星期以上才用再复习，就算${names.known}。答错了，会回到「${names.learning}」。`,
+  things: {
+    name: place.clips, about: '按事情算，结账、问路各算一件',
+    /** 点了问号，接在下面的 about 后面，另起一段：一件事怎么算掌握。照 progress/sum.ts 的 thingsOf（learn.done）写：六成的问在三个不同的日子答对过，出「试 5 个新句子」，对四个就过，以后不收回 */
+    how: `${place.clips}里的一件事，隔几天练几回，它那一页会出现「${place.tryNew}」。答对 4 个，就算${names.known}。`,
+  },
+  /** 点了问号：单词、句子怎么算掌握。单词页也用。照 memory 的 stateOf 写：最近一次答对，算出来隔 21 天以上才用再考 */
+  about: `单词和句子，答对的次数越多，隔得越久才再复习。隔到三个星期以上，就算${names.known}。答错了，会回到「${names.learning}」。`,
 };

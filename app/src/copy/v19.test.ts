@@ -1,6 +1,6 @@
 /** V19 拼出来的几句：是 0 的不写，时间不多报，日子不写错 */
 import { expect, it } from 'vitest';
-import { cloud, common, due, grade, progress, quiz, sentences, towns, vocab } from '.';
+import { cloud, common, due, grade, progress, quiz, sentences, settings, towns, vocab } from '.';
 
 it('练了多久往少里算，还差多久往多里算', () => {
   expect([0, 1, 59, 60, 119, 3600, 3900].map(progress.spent)).toEqual(['0 分钟', '不到 1 分钟', '不到 1 分钟', '1 分钟', '1 分钟', '1 小时', '1 小时 5 分钟']);
@@ -28,7 +28,11 @@ it('一组做完的标题：一个都没答对的，不写 0 个；只有一个�
 });
 it('声音交给谁、放的是哪个难度：照实写', () => {
   expect([common.mic.sent('Apple'), common.mic.sent('Cloudflare')]).toEqual(['你说的话会交给 Apple 变成文字', '录音会传到 Cloudflare 转成文字，转完不保存']);
-  expect(grade.instead(2, 3)).toBe('这里没有难度 2 的对话，放的是难度 3');
+  expect(grade.instead(2, 3)).toBe('这里没有难度 2，放的是难度 3');
+});
+it('清除学习记录：没登录的不提云端，登录着的说清云端的还在', () => {
+  const { about, signed } = settings.clearing; for (const x of [about, signed]) for (const w of ['单词、句子', '练习时间', '收藏', '收听记录', '图鉴', '文桑', '搜索历史', '设置', '已下载的对话还在']) expect(x).toContain(w);
+  expect(about).not.toMatch(/云端|登录|课程/); expect(signed).toMatch(/退出登录.*云端的还在/);
 });
 it('几个单词、几个句子：是 0 的那样不写', () => {
   expect([due.title(12, 5), due.title(12, 0), due.title(0, 5)]).toEqual(['今天要复习 12 个单词、5 个句子', '今天要复习 12 个单词', '今天要复习 5 个句子']);
