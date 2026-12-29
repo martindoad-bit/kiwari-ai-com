@@ -2,6 +2,7 @@
 import { useMemo } from 'react';
 import { hush, playOne, rateNow, say, stopAll, useCanSay, usePlaying, useSaying, whyFailed } from '../audio';
 import { slowly } from '../audio/timing';
+import { common } from '../copy';
 import type { Phrase } from '../types';
 import { toast } from '../ui';
 
@@ -12,6 +13,16 @@ type Said = Pick<Phrase, 'ja' | 'kana' | 'recording'>;
  * 传进来的 kana 是给人看的整句读音，别直接拿去念。
  */
 export const spoken = ({ ja, kana }: { ja: string; kana?: string }): string => (kana && ja.length <= 6 && !/[。、？！…?!\sはへをが]/.test(ja) ? kana : ja);
+/** 这条录音存在手机里了没有。不走网 */
+const inPhone = async (recording: string): Promise<boolean> => typeof caches !== 'undefined' && !!(await caches.match(new URL(`./audio/${recording}`, document.baseURI).href).catch(() => undefined));
+/**
+ * 放不出来，跟他说哪一句。why 是播放说的（whyFailed）。没网又没存着的，叫他「看看网络」「再点一次」都不对，说清没网。
+ * 有的手机没网时也报「没让放」，看着像再点一次就行：手机里存着这条的，才真是再点就有。来电话断了的照说
+ */
+export async function tellWhy(why: string, recording: string): Promise<string> {
+  if (navigator.onLine || why === common.sound.cut || (why === common.sound.blocked && await inPhone(recording))) return why;
+  return common.sound.off;
+}
 export interface Ear {
   /** 放得了：有录音，或者手机念得出日语 */
   can(p: Said): boolean;
@@ -29,7 +40,7 @@ export function useEar(): Ear {
       const now = plain ? 1 : rateNow(), rate = slow ? slowly(now) : now;
       if (!p.recording) return canSay ? say(spoken(p), key, 0.9 * rate) : false;
       hush(); const ok = await playOne(p.recording, { key, rate }), why = ok || quiet ? null : whyFailed();
-      if (why) toast(why);
+      if (why) toast(await tellWhy(why, p.recording));
       return ok;
     },
     stop: () => { hush(); stopAll(); },
