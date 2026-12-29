@@ -18,7 +18,7 @@ const names = {
   saying: '这句话是什么意思？',
   /** 【学习】没有人问话、只有广播和机器的地方才有 */
   words: '会听到的词',
-  startReview: '开始复习', hands: '连续播放', again: '再来一组', leave: '结束练习', noMore: '不再复习',
+  startReview: '开始复习', again: '再来一组', leave: '结束练习', noMore: '不再复习',
   records: '收听记录',
   /** 【学习】答「はい」会答反：这一句答了等于什么。「行」「不行」只有约朋友见面在用，跟朋友说うん */
   yes: (means: string) => `「${/^不?行$/.test(means) ? 'うん' : 'はい'}」＝ ${means}`,
@@ -26,8 +26,8 @@ const names = {
   record: '录音对比',
   /** 不叫「基础」「进阶」：用户说过产品不分等级，检查工具也拦。学常用词和句子的那一页（/basics），首页上的入口也是它。词汇表、词汇复习是里头的两样，词汇复习的入口在「复习」页 */
   basics: '课程', wordList: '词汇表', wordReview: '词汇复习',
-  /** 练开口的那一页（/speak），首页上的入口也是它。后面三样是里头由易到难的三种，第四种是 talkWen */
-  speak: '口语', reply: '听后回答', swap: '看中文说', three: '连说三句',
+  /** 练开口的那一页（/speak），首页上的入口也是它。reply 是里头头一样，后面两样是 topic、talkWen */
+  speak: '口语', reply: '听后回答',
   /** 一段长对话放完，可以做的三道选择题（/detail/5.L1） */
   detail: '听力题',
   /**

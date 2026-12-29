@@ -1,6 +1,6 @@
 // 【功能】
 /**
- * 口语 · 聊一个话题（/speak/topic）：选一个话题，对方问一句、答一句，最后把几句回答连起来说。换掉 speak.three。话题的名字、对方的问题、示范在内容里（content/topics.json）。
+ * 口语 · 聊一个话题（/speak/topic）：选一个话题，对方问一句、答一句，最后把几句回答连起来说。话题的名字、对方的问题、示范在内容里（content/topics.json）。
  * 别处已经有的叫法直接用，这里不再写：轮到你（practice.you）；可以这样回答（speak.sample）；别的说法（common.names.other）；自己判的三档（quiz 的 say、rule）；录音（speak.record）。
  */
 import { common } from './common';

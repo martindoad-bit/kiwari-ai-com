@@ -26,6 +26,7 @@ it('哪天再来', () => {
 it('一组做完的标题：一个都没答对的，不写 0 个；只有一个的，不写「都」', () => {
   expect([[17, 20], [20, 20], [0, 3], [1, 1], [0, 1]].map(([ok, all]) => quiz.over.title(ok, all))).toEqual(['20 个里，17 个一次答对', '20 个都答对了', '这一组做完了', '答对了', '这一组做完了']);
 });
+it('到日子的太多，排到后面几天的：不分单词、句子', () => expect(due.later(227)).toBe('其余 227 个，已排到后面几天'));
 it('声音交给谁、放的是哪个难度：照实写', () => {
   expect([common.mic.sent('Apple'), common.mic.sent('Cloudflare')]).toEqual(['你说的话会交给 Apple 变成文字', '录音会传到 Cloudflare 转成文字，转完不保存']);
   expect(grade.instead(2, 3)).toBe('这里没有难度 2，放的是难度 3');

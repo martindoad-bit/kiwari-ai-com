@@ -31,9 +31,6 @@ export const speak = {
   /** 【学习】示范下面、「没说出来／说出来了」上面的一句：怎么才算说出来了 */
   judge: '意思对就算说出来了，不用一字不差',
 
-  /** 老的，搬到 topic 了。口语页换成 topic.sample、topic.back.sample 就删 */
-  three: { sample: topic.sample, back: { sample: topic.back.sample } },
-
   /**
    * 录下来，跟示范对着听，不录也能往下走。听后回答：揭开以后才出。
    * 聊一个话题：连起来说的时候就能录；听示范、轮流听等示范出来了再出。录着的时候（读屏）用 lines.record.going

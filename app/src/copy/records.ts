@@ -38,6 +38,8 @@ export const records = {
     /** 点了垃圾桶，再点这个才删 */
     drop: (kb: number) => `删除 ${mb(kb)}`,
     dropOf: (place: string) => `删除${place}`,
+    /** 单词、句子、话题，下载页上的一行。写明是录音：字本来就跟着 App 走；点删除的时候，也不会以为学过的单词要没了 */
+    words: `${names.vocab}和${names.sentences}的录音`,
     /** 以前一段一段挑着存的 */
     loose: '单独下载的对话',
     /** 【提示】 */
