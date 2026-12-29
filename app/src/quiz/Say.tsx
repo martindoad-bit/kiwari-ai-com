@@ -4,6 +4,7 @@ import { Mic, VolumeX } from 'lucide-react';
 import { Btn, Zh } from '../ui';
 import { useKeys } from '../ui/keys';
 import { useSettle } from '../ui/settle';
+import { useSpend } from '../time';
 import { Answer, Foot, type FormProps } from './parts';
 import type { Grade } from './types';
 import { quiz as words } from '../copy';
@@ -11,6 +12,8 @@ import { quiz as words } from '../copy';
 const MARKS = [1, 2, 3] as const;
 export function Say({ q, sound, kana, nth, gap, onGrade, onNext, onQuiet }: FormProps & { gap(g: Grade): number; /** 不方便出声 */ onQuiet(): void }) {
   const [open, setOpen] = useState(false), can = sound.can(q.right);
+  // 这一道从开口到判完，算开口，不算做题。页面挂的是做题，两样都挂着算开口
+  useSpend('say');
   const model = () => { setOpen(true); if (can) void sound.play('r', q.right); }, mark = (g: Grade) => { onGrade(g); onNext(); };
   useKeys({ ' ': open ? () => void sound.play('r', q.right) : model, ...Object.fromEntries(MARKS.map((g) => [String(g), open && (() => mark(g))])) });
   return (

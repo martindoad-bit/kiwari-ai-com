@@ -1,7 +1,7 @@
 // 【系统：答题】三种题共用的：题面、揭晓的卡、底下的按钮、答完以后怎么走
 import { Fragment, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
-import { Check, Turtle, Volume2, VolumeX, X } from 'lucide-react';
+import { Check, Turtle, Volume2, X } from 'lucide-react';
 import { common, quiz as words } from '../copy';
 import { Wave } from '../steps/Bits';
 import { Btn, Ja, Pix, Zh } from '../ui';
@@ -9,6 +9,7 @@ import { picking } from '../ui/pick';
 import { useSettle } from '../ui/settle';
 import { plainOf } from '../ui/text';
 import { judge, stopwatch } from './judge';
+import { Mute } from './kit';
 import type { Sound } from './sound';
 import { BLANK, type Grade, type Q, type Saying } from './types';
 
@@ -55,13 +56,13 @@ export interface Told { by: string | null }
  */
 export function useCue({ q, sound, quiet }: FormProps, { clock, res }: ReturnType<typeof useResult>) {
   const p = q.hear, can = p ? sound.can(p) : true, [failed, setFailed] = useState(false), slowed = useRef(false);
-  const hear = async (slow = false) => {
+  const hear = async (slow = false, auto = false) => {
     if (!p) return;
     if (slow) slowed.current = true;
-    const x = await sound.play('q', p, slow); if (x === 'failed' || x === 'done') setFailed(x === 'failed');
+    const x = await sound.play('q', p, { slow, auto }); if (x === 'failed' || x === 'done') setFailed(x === 'failed');
     if (x !== 'blocked' && !document.hidden) clock.go();
   };
-  useEffect(() => { if (res) return; if (!p || can === false || quiet) clock.go(); else if (can) void hear(); }, [can, quiet]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (res) return; if (!p || can === false || quiet) clock.go(); else if (can) void hear(false, true); }, [can, quiet]); // eslint-disable-line react-hooks/exhaustive-deps
   return { mute: can === false ? 'none' as const : failed ? 'failed' as const : p && quiet ? 'quiet' as const : null, slowed, hear };
 }
 type Cue = ReturnType<typeof useCue>;
@@ -88,7 +89,6 @@ export function Face({ q, cue, sound, kana, nth, told, children }: { q: Q; cue: 
 }
 /** 是一句话，不是一个词：字小一号，读音标在字上面 */
 export const long = (ja: string) => [...ja].length > 8 || /[。？！]$/.test(ja);
-const Mute = ({ children }: { children: string }) => <p className="qz-mute" role="status"><VolumeX size={20} aria-hidden="true" /><span><Zh>{children}</Zh></span></p>;
 
 /* ---------- 揭晓 ---------- */
 /** 一行一句，点哪儿都是放。放不出来的没有喇叭，也点不动 */
@@ -105,12 +105,12 @@ export function Row({ k, p, sound, kana }: { k: string; p: Saying; sound: Sound;
 /** 对的那一样：字、读音、意思、一句说明，下面是例句 */
 export function Answer({ q, sound, kana, k = 'r' }: { q: Q; sound: Sound; kana: boolean; k?: string }) {
   const { right: p, note, ex } = q, big = !long(p.ja);
-  // 短的单写一行读音；长的句子标在字上面，没有标的才单写
-  const read = p.kana !== p.ja && /[一-鿿々0-9]/.test(p.ja) && (big || !p.ruby);
+  // 短的单写一行读音；长的句子标在字上面；没有标的（他自己收来的）也单写一行，这时候不让 Ja 再写一遍
+  const read = p.kana !== p.ja && /[一-鿿々0-9]/.test(p.ja) && (big || (kana && !p.ruby));
   return (
     <div className="qz-answer box" tabIndex={-1}>
       <div className="qz-right">
-        <p className={cx('qz-big', !big && 'long')}><Ja p={p} kana={kana && !big} /></p>
+        <p className={cx('qz-big', !big && 'long')}><Ja p={p} kana={kana && !big && !!p.ruby} /></p>
         {read ? <p className="qz-read" lang="ja">{p.kana}</p> : null}
         <p className="qz-mean"><Zh>{p.zh}</Zh></p>
         {sound.phone(p) ? <small className="qz-small">{common.sound.phone}</small> : null}
@@ -138,7 +138,7 @@ export function useResult({ q, sound, quiet, nth, onGrade, onNext }: FormProps) 
     if (res) return;
     const g = judge(ok, clock.secs(), slowed);
     set({ ok, g, days: onGrade(g) });
-    if (!quiet && sound.can(q.right)) heard.current = sound.play('r', q.right);
+    if (!quiet && sound.can(q.right)) heard.current = sound.play('r', q.right, { auto: true });
   };
   /** 「蒙的」：改成模糊，停下来让他看 */
   const guess = () => { if (res) { set({ ...res, g: 2, days: onGrade(2) }); setStay(true); } };

@@ -14,8 +14,7 @@
 .qz-hear{display:flex;flex-direction:column;align-items:center;gap:4px}
 .qz-say{display:flex;align-items:center;gap:8px;min-width:210px;min-height:64px;padding:6px 20px 6px 8px;border:2px solid var(--wood);border-radius:32px;background:var(--cream);box-shadow:var(--up)} .qz-say:active{transform:translateY(2.5px);box-shadow:var(--down)} .qz-say.on{border-color:var(--accent)}
 .qz-horn{flex:none;display:grid;place-items:center;width:44px;height:44px;border-radius:50%;color:var(--accent)} .on>.qz-horn,.qz-horn.on{background:var(--accent);color:var(--cream)}
-.qz-slow,.qz-link{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 12px;font-size:calc(15px*min(var(--fz),1.24));font-weight:700;color:var(--accent)}
-.qz-mute{display:flex;align-items:flex-start;gap:9px;padding:9px 13px;border-radius:14px;background:var(--soft);font-size:calc(14px*var(--fz));line-height:1.55;text-align:left} .qz-mute svg{flex:none;margin-top:2px;color:var(--muted)}
+.qz-slow{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 12px;font-size:calc(15px*min(var(--fz),1.24));font-weight:700;color:var(--accent)}
 /* 轮到你说 */
 .qz-turn{display:flex;flex-direction:column;align-items:center;gap:12px} .qz-mic{display:grid;place-items:center;width:68px;height:68px;border:2px solid var(--me-edge);border-radius:50%;background:var(--me-soft);color:var(--me-ink)}
 .qz-turn p{font-size:calc(24px*min(var(--fz),1.2));line-height:1.45;font-weight:700} .qz-turn small{display:block;font-size:calc(15px*var(--fz));font-weight:700;color:var(--me-ink)}
@@ -27,7 +26,7 @@
 .qz-right>.qz-horn{position:absolute;right:14px;top:50%;margin-top:-26px;width:52px;height:52px;background:var(--light)} .qz-right>.qz-horn.on{background:var(--accent)}
 .qz-note{padding:10px 20px;border-top:1.5px dashed var(--dash);font-size:calc(15px*var(--fz));line-height:1.6;color:var(--muted)}
 .qz-row{display:flex;align-items:center;gap:4px;min-height:62px;padding:8px 14px 10px 10px;border-top:1.5px dashed var(--dash)} .qz-row[role=button]{cursor:pointer;-webkit-tap-highlight-color:transparent;touch-action:manipulation} .qz-row:not([role=button]){padding-left:20px} .qz-row:focus-visible{outline-offset:-3px}
-.qz-tx{flex:1;min-width:0;overflow-wrap:anywhere} .qz-tx .ja{display:block;font-size:calc(18px*var(--fz));line-height:1.5;font-weight:600} .qz-tx .ja.rb{line-height:1.8} .qz-tx .zh{display:block;font-size:calc(15px*var(--fz));line-height:1.45;color:var(--muted)}
+.qz-tx{flex:1;min-width:0;overflow-wrap:anywhere} .qz-tx .ja{display:block;font-size:calc(18px*var(--fz));line-height:1.5;font-weight:600} .qz-tx .ja.rb{line-height:1.8} .qz-tx .kana{display:block;font-size:calc(14px*var(--fz));line-height:1.5;color:var(--muted)} .qz-tx .zh{display:block;font-size:calc(15px*var(--fz));line-height:1.45;color:var(--muted)}
 
 /* ---------- 一行话 ---------- */
 .qz-ask{flex:none;display:flex;align-items:center;min-height:38px;margin:0 4px;font-size:calc(18px*min(var(--fz),1.24));font-weight:700;line-height:1.4} .qz-ask .rule{font-size:calc(15px*var(--fz));font-weight:400;color:var(--muted)}
