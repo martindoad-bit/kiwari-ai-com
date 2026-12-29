@@ -1,91 +1,93 @@
-/** 首页的几条判断：最上面那张大卡出什么，是下一节课还是对话；「课程」那块写什么，方图怎么分组。纯函数，测试在 Home.test.ts */
+/** 首页的几条判断：大卡放哪件事，「先听几句」放哪，练了多久那一条，三个入口还有几个，方图怎么分组。纯函数，测试在 Home.test.ts */
 import { UNITS } from '../content';
-import { home } from '../copy';
-import type { CourseHead, CourseWord } from '../course';
+import { home, progress as words } from '../copy';
 import { headOf } from '../engine';
-import { dayNo } from '../engine/day';
-import { allOf, baseOf, firstOf, homeOf, lastStay, pileOf, stayKey } from '../play/list';
-import { resumeOf, type Resume } from '../play/resume';
+import { gradeOf } from '../grade';
+import { due } from '../memory';
+import { ownCount } from '../phrases';
 import type { DeckView } from '../play/deck';
-import { nextLesson, wordsLeft } from '../review/words';
-import type { Base } from '../store';
+import { baseOf, firstOf, resumeAt, stayKey, stepClips, type Last, type Way } from '../play/list';
+import type { Progress } from '../progress';
+import type { MemBox } from '../store';
 import type { Learn } from '../types';
-import { playable, tilesOf } from './place-kit';
+import { beginOf, playable, tilesOf } from './place-kit';
 
-/** 方图：六组，一组三个，照生活分。寺子屋（0）不在组里：从「课程」里进；课程关了（flags.ts），才在最下面单独一条 */
+/** 方图：六组，一组三个，照生活分。寺子屋（0）不在组里，在最下面单独一条 */
 export const GROUPS: { id: keyof typeof home.groups; places: number[] }[] = [
   { id: 'eat', places: [1, 2, 9] }, { id: 'out', places: [4, 15, 10] }, { id: 'sick', places: [5, 17, 8] },
   { id: 'house', places: [6, 3, 18] }, { id: 'paper', places: [11, 16, 12] }, { id: 'work', places: [7, 13, 14] },
 ];
 export const TEMPLE = 0;
+/** 一件都没听过的，从这些里挑：先后就是方图的先后。只有题、没有对话的不算 */
+export const ALL = GROUPS.flatMap((g) => g.places).flatMap(tilesOf).filter((u) => UNITS[u].clips.length);
 
-/** 一段都没听过的，从这件事开始 */
-export const FIRST_UNIT = '1.1';
-/** k 哪件事（'1.1'）或者哪个地方随机播放（'s1'）；way 键上写什么；clip 点了会放哪一段：开始听是头一段，继续听是停着的那段，别的没有；here 现在放着的就是它；tip 不是他自己点过的，是刚学完的那节课推荐的（tipOf） */
-export interface Card { k: string; way: 'start' | Resume['way']; clip?: string; here: boolean; tip?: true }
-/** 大卡放哪件事。接哪一段、键上写什么，跟点下去放的是同一处算的（play/resume.ts）。正放着的就是它，键是「继续听」：点了回播放页，不打断 */
-export function cardOf(learn: Learn, v: Pick<DeckView, 'src' | 'ids' | 'at' | 'playing' | 'before' | 'dial'>): Card {
-  const last = resumeOf(learn, v), k = last?.k ?? FIRST_UNIT, now = v.playing && !v.before ? stayKey(v.src, v.ids, v.at) : null;
-  if (now && baseOf(now) === k) return { k, way: 'resume', clip: v.ids[v.at], here: true };
-  return last ? { k, way: last.way, clip: last.clip, here: false } : { k, way: 'start', clip: firstOf(learn, pileOf(k, learn.prefs.level)), here: false };
+/* ---------- 大卡：听哪件事 ---------- */
+/**
+ * k 哪件事（'1.1'）或者哪个地方随机播放（'s1'）；way 键上写什么；clip 点了会放哪一段，练一练没有；here 现在放着的就是它。
+ * own 是他自己停下的那一处，点了走 resumeLast；没有 own 是挑给他的，走 playUnit。first 一件都没听过
+ */
+export interface Card { k: string; way: 'start' | Way; clip?: string; here: boolean; own?: true; first?: true }
+/** 停在哪不写的，点下去放的是头一段没听过的；再听一遍，从头一段起 */
+const clipOf = (learn: Learn, { k, way, step, clip }: Last): string | undefined => (way === 'drill' ? undefined : clip ?? (way === 'again' ? stepClips(k, step)[0] : firstOf(learn, stepClips(k, step))));
+/**
+ * 听过的，接着他停下的那一处：接哪一段、键上写什么，跟点下去放的是同一处算的（play/list.ts 的 resumeAt）。正放着的就是它，键是「继续听」：点了回播放页，不打断。
+ * 一件都没听过的，照裁决 134 挑（place-kit.ts 的 beginOf，跟地方页是同一条）。have：没网的时候，存着的几段，有网是 null。没网、停下的那件又放不出来，也从放得出来的里面挑；一件都放不出，null
+ */
+export function cardOf(learn: Learn, v: Pick<DeckView, 'src' | 'ids' | 'at' | 'playing' | 'before' | 'dial'>, have: ReadonlySet<string> | null = null): Card | null {
+  const last = resumeAt(learn, v.dial), now = last && v.playing && !v.before ? stayKey(v.src, v.ids, v.at) : null;
+  if (last && now && baseOf(now) === last.k) return { k: last.k, way: 'resume', clip: v.ids[v.at], here: true, own: true };
+  if (last && (!have || canPlay(last.k, have, learn))) return { k: last.k, way: last.way, clip: clipOf(learn, last), here: false, own: true };
+  const b = beginOf(learn, ALL, have); return b?.clip && b.way !== 'drill' ? { k: b.unit, way: b.way, clip: b.clip, here: false, ...(last ? {} : { first: true as const }) } : null;
 }
-/** 名字底下那行小字：头一次写那个键怎么用，停在半路的、课推荐的写是哪一段。没有就不留空行 */
-export const lineOf = ({ way, clip, tip }: Pick<Card, 'way' | 'clip' | 'tip'>): string | undefined => (way === 'start' && !tip ? home.first : clip ? headOf(clip)?.s : undefined);
+/** 名字底下那行小字：头一回写那个键怎么用；别的写点了会听到哪一段。没有就不留空行 */
+export const lineOf = ({ way, clip, first }: Card): string | undefined => (first ? home.first : clip && way !== 'again' ? headOf(clip)?.s : undefined);
+/** 点了会听到几档的。练一练没有 */
+export const stepIs = ({ clip }: Card) => (clip ? gradeOf(clip) : undefined);
 /** 没网的时候放不放得出来。随机播放的，看那个地方有没有一件放得出来 */
 export const canPlay = (k: string, have: ReadonlySet<string>, learn: Pick<Learn, 'clips'>): boolean => (UNITS[k] ? [k] : tilesOf(Number(k.slice(1)))).some((u) => playable(u, have, learn));
 
-/* ---------- 大卡接着他上次做的：学课，还是听对话 ---------- */
-/** 最近一回听对话是几点，没听过是 0。只算他自己点进去听的：学完一节顺手听的那段、复习里点开看一眼的，不改「停在哪」，也不算 */
-export function heardAt(learn: Learn): number {
-  const k = lastStay(learn), xs = k && UNITS[k] ? allOf(k).flatMap((id) => learn.clips[id] ?? []) : [];
-  // 一件事放完了，停的地方就清掉了：再看它的每一段是几点听完的。没听完的（stopAt）不看：关掉 App 的时候它会改成那一刻，哪怕早就停了
-  return Math.max(0, ...Object.values(learn.stays).map((s) => s.at), ...xs.map((c) => c.at));
-}
-export type Side = 'lesson' | 'talk';
 /**
- * 大卡是哪一样：谁晚就接谁。最近一回是在课程里做事（Base.at：学课、挑词、词汇复习），就是课；是听对话，照旧。只看记录，刷新前后一样。
- * 以前的记录没写几点，只有哪天：课晚一天以上才算；同一天的分不出先后，照旧出对话。一节都没学完的，当头一次来。
- * here：正放着的就是他点的那件，当然是在听。接着听从原来那句起，走到下一句，停的时刻才会变
+ * 「先听几句，看看从哪开始」（/start）放哪。定过难度的不出；没网也不出，录音放不出来。
+ * top 占着大卡：只在头一天，一件都没听过的时候。旁边照样有一件能直接听的，点了、听了，它就让开。
+ * row 大卡底下一行：听过了，或者以前哪天练过了，还没定的。不挡着他接着听；定了、跳过了、说过太简单太难了，就没有了。
+ * before 今天以前练过
  */
-export function sideOf(learn: Learn, b: Base, here = false): Side {
-  if (here) return 'talk'; const at = heardAt(learn); if (b.at) return b.at > at ? 'lesson' : 'talk';
-  const done = Object.values(b.lessons), day = Math.max(0, ...done, ...Object.values(b.words).flatMap((m) => m.sift?.day ?? [])); return done.length && (!at || day > dayNo(at)) ? 'lesson' : 'talk';
-}
-/** 大卡只要课程目录里的这些 */
-export type Lessons = CourseHead['lessons'];
-/** 这一节正学到一半 */
-export const isHalf = (b: Base, id: string): boolean => b.on?.lesson === id && b.lessons[id] === undefined;
-/** 接下来学哪一节：学到一半的先，再是照先后头一节没学过的。都学完了没有 */
-export const lessonOf = (b: Base, lessons: Lessons): Lessons[number] | undefined => { const id = nextLesson(b, { lessons, sets: [], topics: [] }); return lessons.find((l) => isHalf(b, l.id)) ?? lessons.find((l) => l.id === id); };
-/** 存在手机里的那份目录。读不懂、缺了东西的，当没有 */
-export function lessonsFrom(raw: string | null): Lessons | null {
-  try { const x: unknown = JSON.parse(raw ?? 'null'); return Array.isArray(x) && x.length && x.every((l) => typeof l?.id === 'string' && typeof l.title === 'string' && typeof l.point === 'string' && Array.isArray(l.words)) ? (x as Lessons) : null; } catch { return null; }
-}
-/** 推荐的那一段听到一半走了，是几点；没有是 0 */
-const halfAt = (learn: Learn, clip: string): number => { const c = learn.clips[clip]; return c?.stop ? c.stopAt ?? 0 : 0; };
+export const startOf = (learn: Pick<Learn, 'prefs'>, o: { online: boolean; heard: boolean; before: boolean }): 'top' | 'row' | null => (learn.prefs.grade || !o.online ? null : o.heard || o.before ? 'row' : 'top');
+
 /**
- * 学完的几节里，推荐去听的那一段。上回听对话以后，停在它中间的先（放了大半、算听过了的也是）；再是那天以后学完的，还没听过的，刚学完的先（同一天的分不出先后，不算；跳过去的也不再提）。
- * can：没网的时候，放得出来的才给
+ * 大卡底下多出来的一行，一次只一行。fresh 哪件事能试 5 个没听过的句子了：那是「会办的事」唯一的来路。
+ * 两样都有，隔天轮着来：一直不点那一样，也不挡着另一样
  */
-export function tipOf(learn: Learn, b: Base, lessons: Lessons, can: (clip: string) => boolean): string | null {
-  const at = heardAt(learn), xs = lessons.flatMap((l, n) => (l.clip && b.lessons[l.id] !== undefined && headOf(l.clip) && can(l.clip) ? [{ clip: l.clip, day: b.lessons[l.id], n, half: halfAt(learn, l.clip), c: learn.clips[l.clip] }] : []));
-  const [half] = xs.filter((x) => x.half > at).sort((p, q) => q.half - p.half), [late] = xs.filter((x) => !x.c?.heard && !x.c?.passed && (!at || x.day > dayNo(at))).sort((p, q) => q.day - p.day || q.n - p.n); return (half ?? late)?.clip ?? null;
-}
-/** 听对话那边出哪件事：他真停在哪一段，就是那一段（正放着的也是）；没停在哪的，才轮到课推荐的；都没有，照 cardOf */
-export function talkOf(learn: Learn, v: Parameters<typeof cardOf>[1], tip: string | null): Card {
-  const c = cardOf(learn, v); if (!tip || c.here || c.clip === tip) return c;
-  const here = v.playing && !v.before && v.ids[v.at] === tip, half = halfAt(learn, tip); if (c.way === 'resume' && !here && half <= heardAt(learn)) return c;
-  return { k: homeOf(tip), way: here || half ? 'resume' : 'start', clip: tip, here, tip: true };
+export const rowOf = (start: 'top' | 'row' | null, fresh: string | null, day: number): 'listen' | 'start' | 'try' | null => (start === 'top' ? 'listen' : start && !(fresh && day % 2 === 0) ? 'start' : fresh ? 'try' : null);
+
+/* ---------- 练了多久 ---------- */
+/** 一天满这么多秒，才算练了一天：跟 src/time 的 days 是同一条线，亮着几个圆点，字里就写几天（有测试） */
+const FULL = 60;
+export interface Dot { /** 练了一天 ／ 练过，不满一分钟 ／ 没练、还没到 */ on: 'full' | 'some' | ''; today: boolean }
+/**
+ * 今天练了几分钟、这周哪几天练了。lines 一行到两行；big 头一行的数字放大：「不到 1 分钟」不放大，一眼只看见 1，会当成练了 1 分钟。从来没练过的，null：头一回来的人，不先给他看一排空的。
+ * 今天还没练的，写这周、一共练了多久；这周还没练的，只写一共：说的都是练过的，不说他缺了哪几天
+ */
+export function stripOf({ time, week }: Pick<Progress, 'time' | 'week'>, today: number): { lines: string[]; big: boolean; dots: Dot[] } | null {
+  const { total } = time, now = time.today.all, all = words.time.total(total.all); if (!(total.all > 0)) return null;
+  const lines = week.state === 'none' ? [all] : now > 0 ? words.line(now, week.secs, week.days).split('，') : [words.line(0, week.secs, week.days), all];
+  return { lines, big: (now > 0 ? now : week.days ? FULL : week.secs || total.all) >= FULL, dots: time.week.map((d) => ({ on: d.all >= FULL ? 'full' : d.all > 0 ? 'some' : '', today: d.day === today })) };
 }
 
-/* ---------- 「课程」那一块 ---------- */
-/** 学过、挑过词的，才值得去读课程（整份不小）。头一次来的人用不着：那块写的是它自己是什么 */
-export const begun = (b: Base): boolean => !!b.at || [b.lessons, b.words, b.says].some((x) => Object.keys(x).length > 0);
-/** 名字下面那行小字：学到一半的写接着学它，不然写下一节。还没读到、读不到的（null），写它是什么。核心的词有的还没排进哪一节，手上的学完了也不说「全部学完了」 */
-export function courseLine(b: Base, head: CourseHead | null): string {
-  const { about, next, done } = home.course, l = head ? lessonOf(b, head.lessons) : undefined; if (l && isHalf(b, l.id)) return home.talk.line(home.lesson.resume, l.title); if (!head || !Object.keys(b.lessons).length) return about;
-  if (l) return next(l.title);
-  const taught = new Set(head.lessons.flatMap((x) => x.words)); return head.sets.every((s) => s.layer !== 1 || s.words.every((w) => taught.has(w))) ? done : about;
+/* ---------- 单词、句子、口语 ---------- */
+/** 今天还有几个：fresh 新的，due 要复习的 */
+export interface Left { fresh: number; due: number }
+/**
+ * 只看记录就算得出，不用取词库、句库（九百多 KB）：一打开就有数，没网也有。跟 vocab、phrases 的 news、dues 数出来的一样（有测试）。
+ * 新的：每天几个，减去今天学过的；剩下没学过的不够，就是剩下的几个
+ */
+export function leftOf(p: Pick<Progress, 'words' | 'lines' | 'today' | 'due'>, set: MemBox['set']): { words: Left; lines: Left } {
+  const of = (k: 'words' | 'lines'): Left => ({ fresh: Math.max(0, Math.min(set[k] - p.today[k].fresh, p[k].all - p[k].seen)), due: p.due[k] });
+  return { words: of('words'), lines: of('lines') };
 }
-/** 有没有词要复习：点进去真有得练才算。只剩要听的，又没有录音、手机也念不出（phone）的，不算 */
-export const wordsWait = (b: Base, words: Record<string, CourseWord>, now: number, phone: boolean): boolean => wordsLeft(b, words, now, (x) => x.lane === 'say' || phone || !!words[x.id]?.recording) > 0;
+/** 今天要复习几句：200 句里到日子的，加上他自己收来的（没听懂、收藏、手动添加）。跟句子页、复习页是同一个数 */
+export const linesDue = (learn: Pick<Learn, 'cards' | 'book'>, mem: MemBox, day: number): number => due(mem, 's:', day).length + ownCount(learn, mem, day);
+/** 口语下面那行：今天开口练了多久；今天没有，写这周的；都没有，写它是什么。time：练习时间的开关 */
+export function sayOf({ time }: Pick<Progress, 'time'>, on: boolean): string {
+  const now = time.today.say, week = time.week.reduce((n, d) => n + d.say, 0); return !on || !(week > 0) ? home.speak : now > 0 ? words.line(now, 0, 0) : words.line(0, week, 0);
+}
