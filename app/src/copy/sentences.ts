@@ -28,11 +28,11 @@ export const sentences = {
   /** 绿的按钮：今天还有新的 ／ 旁边的：到日子的 */
   learn: (n: number) => `学 ${n} 个新句子`, review: (n: number) => `复习 ${n} 个句子`,
   /** 今天的新句子学够了，代替 learn ／ 还想学，再来一份 */
-  enough: '今天的新句子学完了', extra: (n: number) => `再学 ${n} 个`,
+  enough: '今天的新句子学完了', extra: (n: number) => `再学 ${n} 个新句子`,
   /** 没有到日子的，代替 review ／ 全都学过了，代替 learn */
   none: '今天没有要复习的句子', all: (n: number) => `${n} 个句子都学过了`,
   /** 每天学几个新的，跟 vocab.daily 一样用 */
-  daily: { title: '每天新句子', each: (n: number) => `${n} 个` },
+  daily: { title: '每天学新句子', each: (n: number) => `${n} 个` },
 
   /* ---------- 做题 ---------- */
   /** 顶上的标题：学新的 ／ 复习 */
