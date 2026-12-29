@@ -8,7 +8,7 @@ import { next } from '../memory';
 import { answer, lost, replyKey, reviewed, turnKey } from '../review';
 import { again, ask } from './ask';
 import type { Phrases } from './data';
-import { FIRST, find, getOwn, mineIn, ownCount, ready, turn, type Read } from './own';
+import { FIRST, find, getOwn, keyOf, mineIn, ownCount, ready, sames, turn, type Read } from './own';
 import { dues } from './plan';
 import { BLANK } from './q';
 import { CANT, SAID, TWIN } from './known';
@@ -150,6 +150,31 @@ describe('首页的数（ownCount）跟真来的一样多', () => {
   it('考不了的、两处一字不差的，不多数；考过一处的，另一处不再当新的', async () => {
     const [c, i] = [...CANT].find((x) => /^\d+\.\d+-\d+\/\d+$/.test(x))!.split('/'), l = learn([note(`l:${c}/${i}`, { ja: 'x', zh: 'x', from: from(c, Number(i)) }), note('l:1.1-01/4', { ja: 'ありがとう。', zh: '谢谢', from: from('9.9-98', 1, 'テストの一言です。', '测试的一句。') }), note('l:9.9-97/1', { ja: 'ありがとう。', zh: '谢谢', from: from('9.9-97', 1, 'テストの一言です！', '测试的一句。') })]);
     expect(ownCount(l, box(), D)).toBe(1); expect(ownCount(l, box({ 'l:9.9-97/1': mem({ last: D, due: D + 3 }) }), D)).toBe(0); expect(ownCount(l, box({ 'l:9.9-97/1': mem({ due: D + 3 }) }), D)).toBe(0);
+  });
+});
+
+describe('同一句话在几处各收了一回，是一条', () => {
+  const JA = 'よかったら、ご試着もできますので。', A = '1.5-04/0', B = '1.5-Q2/0', both = (a: number, b: number, more: Tried[] = []) => learn([], { 'q:1.5-Q2': card({ src: A, tried: [miss(a, { at: A }), miss(b, { how: 'pick', kind: 'intent', v: 0 }), ...more] }) }), come = async (l: Pick<Learn, 'book' | 'cards'>, b: MemBox, day = D) => { const n = ownCount(l, b, day), { due } = await getOwn(l, b, day, all, read); expect(n).toBe(due.length); return due; };
+  it('对话里没听懂、同一问的同一种说法又选错了：只来一条，前一天刚答对，第二天不再考', async () => {
+    expect(J<Unit>('1.5').clips.find((c) => c.id === '1.5-04')!.lines[0].ja).toBe(JA); expect(J<Unit>('1.5').asks.find((a) => a.id === '1.5-Q2')!.variants[0].ja).toBe(JA); expect(keyOf(A)).toBe(keyOf(B)); expect(keyOf(null, 'よかったらご試着もできますのでー')).toBe(keyOf(A)); expect(keyOf('1.5-04/1')).not.toBe(keyOf(A));
+    const l = both(D - 3, D - 2), xs = mineIn(l, box()); expect(xs.map((x) => [x.id, x.places, x.miss])).toEqual([[`l:${B}`, [B, A], D - 2]]); expect(await come(l, box())).toEqual([`l:${B}`]);
+    // 昨天考了哪一处，都照那一处的日子
+    for (const at of [A, B]) { const b = box({ [`l:${at}`]: mem({ last: D - 1, due: D + 2 }) }); expect(await come(l, b)).toEqual([]); expect(await come(l, b, D + 2)).toEqual([`l:${at}`]); expect([...sames(l, b)]).toEqual([[keyOf(A), { id: `l:${at}`, places: expect.arrayContaining([A, B]) }]]); }
+  });
+  it('以前两处各考各的：照最近考的那处，另一处留着不看；后来又没听懂，还是那一条，明天来', async () => {
+    const b = box({ [`l:${A}`]: mem({ last: D - 9, due: D - 6 }), [`l:${B}`]: mem({ last: D - 1, due: D + 5 }) }); expect(await come(both(D - 20, D - 19), b)).toEqual([]); expect(await come(both(D, D - 19), b, D + 1)).toEqual([`l:${B}`]);
+  });
+  it('没考过、一处换了一天听懂了，另一处的没听懂也算过了；点了不再复习的，别处以前没过的不冒出来，后来又没过的才来', () => {
+    const won = { ...miss(D - 1, { at: A }), ok: true }; expect(mineIn(both(D - 3, D - 2, [won]), box())).toEqual([]); expect(mineIn(both(D - 3, D, [won]), box())).toHaveLength(1);
+    const off = (l: Pick<Learn, 'book' | 'cards'>) => ({ ...l, book: [note(`l:${A}`, { ja: JA, zh: '可以试穿的。', from: from('1.5-04', 0, JA) })], cards: { ...l.cards, [`n:l:${A}`]: card({ from: 'keep', off: T - 2 * DAY }) } }); expect(mineIn(off(both(D - 9, D - 8)), box())).toEqual([]); expect(mineIn(off(both(D - 9, D - 1)), box()).map((x) => x.id)).toEqual([`l:${B}`]);
+  });
+  it('收藏在一处、没听懂在另一处，标点长音写得不一样，也是一条；意思不一样的两句，不并', () => {
+    const l = { ...both(D - 3, D - 3), book: [note('o:9', { ja: 'よかったら ご試着も、できますのでー！', zh: '可以试穿' })] }, [x, ...rest] = mineIn(l, box()); expect(rest).toEqual([]); expect([x.id, x.key, x.miss]).toEqual(['n:o:9', keyOf(A), D - 3]); expect(x.places).toEqual(expect.arrayContaining([A, B]));
+    expect(mineIn(learn([], { 'q:3.8-Q3': card({ tried: [miss(D - 2, { at: '3.8-01/0' }), miss(D - 1, { at: '3.L2/11' }), miss(D - 1, { at: '3.8-06/0' })] }) }), box()).map((y) => y.places.length).sort()).toEqual([1, 2]);
+  });
+  it('200 句里那句已经在学了：几处收的都跟着它，一处都不另外来；自己打的一句也认得出', async () => {
+    const [a, b] = ['1.1-Q1/0', '1.1-42/0'], l = { ...learn([note('o:7', { ja: '袋はご利用ですか', zh: '要袋子吗' })], { 'q:1.1-Q1': card({ tried: [miss(D - 2, { at: a }), miss(D - 1, { at: b })] }) }) }, [x, ...rest] = mineIn(l, box()); expect(rest).toEqual([]); expect(x.places).toHaveLength(2); expect(sames(l, box()).get(x.key)!.twin).toEqual({ id: 's:2-01', lane: 'ear' });
+    expect(await come(l, box())).toHaveLength(1); expect(await come(l, box({ 's:2-01': mem({ due: D + 9 }) }))).toEqual([]);
   });
 });
 

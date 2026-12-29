@@ -17,6 +17,8 @@ export function shuffle<T>(xs: readonly T[], seed: string): T[] {
 /* ---------- 切 ---------- */
 /** 只留字：标点、空格、看不见的换行点都不算 */
 export const bare = (s: string) => s.normalize('NFKC').replace(/[\s\u200b\p{P}\p{S}ー〜～]/gu, '');
+/** 一句话的记号，六个字：标点、长音写法不同的算同一句。表里存它，比存整句短（known.ts 的 LINE、SAME） */
+export const markOf = (ja: string): string => { let h = 2166136261; for (const c of bare(ja)) h = Math.imul(h ^ c.codePointAt(0)!, 16777619); return (h >>> 0).toString(36).padStart(6, '0').slice(-6); };
 export const hira = (s: string) => s.replace(/[ァ-ヶ]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 0x60));
 /** 一截一截：标了音的几个字是一截，别的一个字一截。raw 是标音里的原样 */
 interface Cell { ja: string; kana: string; raw: string }
