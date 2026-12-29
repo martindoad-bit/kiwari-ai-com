@@ -26,8 +26,8 @@ export interface FormProps {
   more: boolean;
   /** 已经记下来了，改不了：答完切出去过 */
   sealed: boolean;
-  /** 定了分，返回几天后再来。离开这道之前能改 */
-  onGrade(g: Grade): number;
+  /** 定了分，返回几天后再来；同一个词还有别的样要问、说不准的，是 null。离开这道之前能改 */
+  onGrade(g: Grade): number | null;
   onNext(): void;
 }
 
@@ -127,7 +127,7 @@ export function Answer({ q, sound, kana, k = 'r' }: { q: Q; sound: Sound; kana: 
 const LEAST = 1200, MOST = 6000;
 const wait = (ms: number) => new Promise<void>((ok) => { setTimeout(ok, ms); });
 
-export interface Result { ok: boolean; g: Grade; days: number }
+export interface Result { ok: boolean; g: Grade; /** null：还没定，不写 */ days: number | null }
 /** 选的、拼的共用：对没对 → 记几分 → 放一遍（不方便出声的不放）→ 对了自己往下走，错了等他。答对的时候碰一下屏幕，就停下来等他 */
 export function useResult({ q, sound, quiet, nth, onGrade, onNext }: FormProps) {
   const [clock] = useState(() => stopwatch(() => performance.now())), [res, set] = useState<Result | null>(null), [stay, setStay] = useState(false), heard = useRef<Promise<unknown>>(Promise.resolve()), next = useRef(onNext); next.current = onNext;
@@ -150,14 +150,14 @@ export function useResult({ q, sound, quiet, nth, onGrade, onNext }: FormProps) 
   return { clock, res, going, stay: () => { if (going) setStay(true); }, tell, guess, canGuess: !!res && res.g === 3 && nth === 1 };
 }
 
-/** 问的那句话；答完了，原地换成对没对、几天后再来 */
+/** 问的那句话；答完了，原地换成对没对、几天后再来（定了才写） */
 export function Verdict({ ask, res, unknown, soon }: { ask: string; res: Result | null; unknown?: boolean; soon: boolean }) {
   return (
     <div className="qz-ask" role="status">
       {!res ? <p><Zh>{ask}</Zh></p> : <p className={res.ok ? 'ok' : 'no'}>
         <i aria-hidden="true">{res.ok ? <Check /> : <X />}</i>
         <b>{!res.ok ? (unknown ? words.unsaid : words.wrong) : res.g === 2 ? words.shaky : words.right}</b>
-        <span>{words.back(res.days)}</span>
+        {res.days === null ? null : <span>{words.back(res.days)}</span>}
         {!res.ok && soon ? <small>{words.soon}</small> : null}
       </p>}
     </div>

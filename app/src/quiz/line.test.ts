@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { APART, deal, hush, left, past, returns, step, tally, TIMES, type Log, type Round } from './line';
+import { APART, deal, fixed, hush, left, past, returns, step, tally, TIMES, type Log, type Round } from './line';
 import { GROUP, type Grade, type Q } from './types';
 
 const q = (id: string, k = 'ear', o: Partial<Q> = {}): Q => ({ id, k, form: 'pick', ask: '', right: { ja: id, zh: '', kana: '' }, opts: [{ zh: 'x' }, { zh: 'y', right: true }], ...o });
@@ -50,4 +50,16 @@ it('学新的，一个词问三样：还剩几个数的是词，三样都答完�
   expect(seen).toEqual([[2, 0], [2, 1], [2, 2], [2, 3], [2, 4], [1, 5]]); expect(tally(r.log)).toHaveLength(2); expect([left(r), past(r)]).toEqual([0, 6]);
   // 复习的，一个词一道，两样是一个数
   expect([left(deal(many(20), false)), left(go(deal(many(20), false), 1)), left(go(deal(many(20), false), 3))]).toEqual([20, 20, 19]);
+});
+
+it('揭晓写不写哪天再来：同一个词还有别的样要问的，先不写；最后一样、错过一回的才写', () => {
+  // 两个词各问三样：a b a b a b
+  const r = deal(['ear', 'zh', 'read'].flatMap((k) => [q('w:a', k), q('w:b', k)]), false), at = (...gs: Grade[]) => go(r, ...gs);
+  expect([3, 2, 1].map((g) => fixed(r, g as Grade))).toEqual([false, false, true]);
+  // 一直对：第二样也不写，第三样写
+  expect([fixed(at(3, 3), 3), fixed(at(3, 3, 3, 3), 3), fixed(at(3, 3, 3, 3), 2)]).toEqual([false, true, true]);
+  // a 头一样错了：再来的、第二样，都是明天，写；b 不受它牵连
+  const x = at(1); expect(fixed(x, 3)).toBe(false); expect(ids(go(x, 3))[0]).toBe('azh1'); expect(fixed(go(x, 3), 3)).toBe(true);
+  // 复习的，一个词一样：都写。点了「不方便出声」拿掉的，不算还要问
+  expect(fixed(deal(many(3), false), 3)).toBe(true); expect(fixed(hush(deal([q('s:1'), q('s:1', 'say', { form: 'say', opts: undefined })], false), true), 3)).toBe(true);
 });

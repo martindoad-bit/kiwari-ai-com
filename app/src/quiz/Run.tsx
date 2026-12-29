@@ -8,7 +8,7 @@ import { Volume2, VolumeX } from 'lucide-react';
 import { preload, readyToSay } from '../audio';
 import { IconBtn, Task } from '../ui';
 import { Build } from './Build';
-import { deal, hush, left as leftOf, past, returns, step } from './line';
+import { deal, fixed, hush, left as leftOf, past, returns, step } from './line';
 import { shape } from './judge';
 import { Over } from './Over';
 import { FOOT, type Told } from './parts';
@@ -46,15 +46,15 @@ function Walk({ title, qs, again, gap, onGrade, onMore, left, kana = true, onClo
   useEffect(() => { if (import.meta.env.DEV) { const bad = qs.filter((x) => !shape(x, false)); if (bad.length) console.warn('quiz: bad question', bad); } }, [qs]);
   useEffect(() => { document.querySelector('.taskbody')?.scrollTo(0, 0); preload(round.line.slice(0, 5).flatMap(({ q: x }) => [x.hear, x.right, x.ex].flatMap((y) => y?.recording ?? []))); }, [round]);
 
-  /** 第二回起不记分，日子还是头一回定的那个 */
-  const grade = (g: Grade): number => {
-    if (!slot || !q) return 1;
-    setHeld(q);
-    const m = mark.current; if (m?.sent) return m.days;
-    if (slot.nth > 1) { const days = round.log.find((l) => l.no === slot.no)?.days ?? 1; mark.current = { q, g, days, sent: true }; return days; }
+  /** 第二回起不记分，日子还是头一回定的那个。给出去的是写在屏幕上的：还没定的是 null，不写 */
+  const grade = (g: Grade): number | null => {
+    if (!slot || !q) return null;
+    setHeld(q); const shown = (x: Grade, days: number) => (fixed(round, x) ? days : null);
+    const m = mark.current; if (m?.sent) return shown(m.g, m.days);
+    if (slot.nth > 1) { const days = round.log.find((l) => l.no === slot.no)?.days ?? 1; mark.current = { q, g, days, sent: true }; return shown(g, days); }
     const days = gap(q, g); mark.current = { q, g, days, sent: false };
     if (g < 3) send();
-    return days;
+    return shown(g, days);
   };
   const next = () => { const m = mark.current; if (!m) return; send(); mark.current = null; setSealed(false); setHeld(null); sound.stop(); setRound(step(round, m.g, m.days, again, quiet)); };
   /** 「不方便出声」点一下换过来。点上了，要开口说、又改不成拼句的几道拿掉 */

@@ -21,6 +21,14 @@ export function deal(qs: Q[], quiet: boolean): Round {
 export const left = (r: Round): number => new Set(r.line.map((s) => s.q.id)).size;
 /** 走完了几成，照题算：同一个词答完一样，那条线也往前走一点 */
 export const past = (r: Round): number => r.count - new Set(r.line.map((s) => s.no)).size;
+/**
+ * 手上这道打了 g 分，哪天再来定了没有。同一个词后面还有别的样要问的，没定：后面答得更差会提前（裁决 138），先写了「3 天后」，过一会儿又变「明天」。
+ * 这个词今天错过一回的，不会更早了，定了
+ */
+export function fixed(r: Round, g: Grade): boolean {
+  const [now, ...rest] = r.line; if (!now || g === 1) return true;
+  return r.log.some((l) => l.q.id === now.q.id && l.g === 1) || !rest.some((s) => s.nth === 1 && s.q.id === now.q.id);
+}
 /** 答错了，这一组里还会不会再问 */
 export const returns = (s: Slot): boolean => s.nth < TIMES;
 
