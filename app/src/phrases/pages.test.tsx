@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { due as dueCopy, quiz, sentences as words, vocab } from '../copy';
+import { common, due as dueCopy, quiz, sentences as words } from '../copy';
 import { next } from '../memory';
 import type { Grade, Mem, MemBox } from '../store';
 import type { Unit } from '../types';
@@ -16,7 +16,7 @@ import { clipOf } from './Set';
 const all = JSON.parse(readFileSync('../content/phrases.json', 'utf8')) as Phrases, DAY = 20820, IDS = all.groups.flatMap((g) => g.lines);
 const mem = (x: Partial<Mem> = {}): Mem => ({ s: 3, d: 5, due: DAY + 3, last: DAY - 3, from: DAY - 9, n: 2, tries: [{ day: DAY - 3, g: 3, k: 'mean' }], ...x });
 const box = (items: Record<string, Mem> = {}, lines = 5): MemBox => ({ items, set: { words: 10, lines } });
-/** 记一回，跟 kit.tsx 的 mark 一样 */
+/** 记一回，跟 memory 的 mark 一样 */
 const mark = (b: MemBox, id: string, g: Grade, day = DAY): MemBox => ({ ...b, items: { ...b.items, [id]: next(b.items[id], g, day, 'mean') } });
 const start = (b: MemBox, goal = b.set.lines, from?: string): Group => open(b, all, DAY, goal, from)!;
 const kept = new Map<string, string>();
@@ -69,10 +69,10 @@ describe('今天那张卡', () => {
     expect(show(some, { fresh: 5 }).text).toContain(words.none);
   });
   it('学到一半的是「继续学」，写的是正学着的那一组；只剩几道没考的，不写「还剩 0 个」', () => {
-    const at = shelves(some, all).groups.find((g) => g.id === '17')!, x = show(some, { fresh: 5, half: 3, at }).text; for (const w of [at.name, quiz.over.left(3), vocab.done.more]) expect(x).toContain(w); expect(show(some, { half: 0 }).text).not.toMatch(/还剩 0/);
+    const at = shelves(some, all).groups.find((g) => g.id === '17')!, x = show(some, { fresh: 5, half: 3, at }).text; for (const w of [at.name, quiz.over.left(3), common.study.more]) expect(x).toContain(w); expect(show(some, { half: 0 }).text).not.toMatch(/还剩 0/);
   });
   it('200 句都学过了，不再给「再学」', () => { const { text } = show(full, { extra: 0, old: 5 }); expect(text).toContain(words.all(200)); expect(text).toContain(words.review(5)); expect(text).not.toContain('再学'); });
-  it('学到哪了：两个数都写，一开始就是 0', () => { const { them, me } = shelves(box(), all), text = renderToStaticMarkup(createElement(Far, { them, me })).replace(/<[^>]*>/g, ''); expect(text).toContain(words.known(0, 200)); expect(text).toContain(vocab.books.seen(0, 200)); });
+  it('学到哪了：两个数都写，一开始就是 0', () => { const { them, me } = shelves(box(), all), text = renderToStaticMarkup(createElement(Far, { them, me })).replace(/<[^>]*>/g, ''); expect(text).toContain(words.known(0, 200)); expect(text).toContain(common.study.seen(0, 200)); });
 });
 
 it('「查看原对话」：那段里真有这一句，说的人也对；自测用的几段不去，免得先听了', () => {

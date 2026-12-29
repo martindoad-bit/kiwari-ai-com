@@ -7,19 +7,19 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Volume2 } from 'lucide-react';
 import { preload } from '../audio';
-import { common, quiz, sentences as words, vocab } from '../copy';
-import { Empty } from '../pages/ca-kit';
-import { Run } from '../quiz';
+import { common, quiz, sentences as words } from '../copy';
+import { daysOf, mark } from '../memory';
+import { cx, Empty } from '../pages/ca-kit';
+import { isQuiet, Mute, QuietBtn, Run, today, useQuiet, useSound, type Sound } from '../quiz';
 import { back, usePath } from '../router';
 import { PaceBtn, Wave } from '../steps/Bits';
 import { getMem, useLearn, useMem } from '../store';
 import { useSpend } from '../time';
-import { Btn, Ja, Pix, Task, toast, Zh, type Along } from '../ui';
+import { Btn, Ja, Pix, Task, Zh, type Along } from '../ui';
 import { useKeys } from '../ui/keys';
 import { useSettle } from '../ui/settle';
 import { again, type Line, type Phrases } from '.';
 import { answered, extraOf, forget, learned, leave, open, questions, restOf, resume, unseen, type Group } from './group';
-import { cx, daysOf, isQuiet, mark, Mute, QuietBtn, today, useQuiet, useSound, type Sound } from './kit';
 import { SideLine, SlowBtn, useLines } from './parts';
 
 const close = () => back('/lines');
@@ -61,7 +61,7 @@ function Walk({ all }: { all: Phrases }) {
 function Card({ l, kana, sound, sub, along, onNext }: { l: Line; kana: boolean; sound: Sound; sub: string; along: Along; onNext(): void }) {
   const [shown, setShown] = useState(l.side === 'me' || isQuiet()), [failed, setFailed] = useState(false), [quiet, turn] = useQuiet(), can = sound.can(l), mute = can === false || failed, open = shown || mute, settle = useSettle(open);
   const hear = async (auto?: boolean, slow?: boolean) => {
-    const x = await sound.play('l', l, slow); setFailed(x === 'failed'); if (x === 'blocked' && !auto) toast(common.sound.blocked);
+    const x = await sound.play('l', l, { slow, auto }); setFailed(x === 'failed');
     // 断了的不算听过一遍，字先不出来
     if (x !== 'cut') setShown(true);
   };
@@ -70,7 +70,7 @@ function Card({ l, kana, sound, sub, along, onNext }: { l: Line; kana: boolean; 
   return (
     <div className="sen-task" {...settle}>
       <Task title={words.run.learn} sub={sub} along={{ ...along, label: sub }} onClose={close} right={<PaceBtn />}
-        foot={<div className="sen-foot">{open ? <Btn big wide kind="primary" data-main onClick={() => { sound.stop(); onNext(); }}>{vocab.card.next}</Btn> : <Btn big wide kind="primary" data-main onClick={() => setShown(true)}>{vocab.card.show}</Btn>}</div>}>
+        foot={<div className="sen-foot">{open ? <Btn big wide kind="primary" data-main onClick={() => { sound.stop(); onNext(); }}>{common.study.next}</Btn> : <Btn big wide kind="primary" data-main onClick={() => setShown(true)}>{common.study.show}</Btn>}</div>}>
         <div className="box sen-card">
           <SideLine side={l.side} />
           <div className="sen-mid">

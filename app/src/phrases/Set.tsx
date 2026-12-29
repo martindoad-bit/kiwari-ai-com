@@ -7,10 +7,11 @@ import { useEffect, useMemo, useState } from 'react';
 import { ChevronRight, MessagesSquare, Volume2 } from 'lucide-react';
 import { preload } from '../audio';
 import { getUnit } from '../content';
-import { common, review, sentences as words, speak, vocab } from '../copy';
+import { common, review, sentences as words, speak } from '../copy';
 import { stateOf } from '../memory';
-import { Empty, Top, UnitPic, useKeepScroll } from '../pages/ca-kit';
+import { cx, Empty, Top, UnitPic, useKeepScroll } from '../pages/ca-kit';
 import { playClip } from '../play/open';
+import { backOf, Bar, SetTag, StateTag, useDay, useSound, type Sound } from '../quiz';
 import { back, go } from '../router';
 import { PaceBtn } from '../steps/Bits';
 import { updateMem, useLearn, useMem, type Mem } from '../store';
@@ -21,7 +22,6 @@ import { thing } from '../world/things';
 import { news, shelves, type Line, type Phrases, type State } from '.';
 import { extraOf, resume, scopeOf, unseen } from './group';
 import { seenOf } from './Home';
-import { backOf, Bar, cx, SetTag, StateTag, useDay, useSound, type Sound } from './kit';
 import { Row, SlowBtn, tap, useLines } from './parts';
 
 export function LinesGroup({ id }: { id: string }) {
@@ -42,13 +42,13 @@ function Page({ id, all }: { id: string; all: Phrases }) {
   useEffect(() => { const t = setTimeout(() => preload(next.split(',').flatMap((x) => all.lines[x]?.recording ?? [])), 250); return () => clearTimeout(t); }, [next]); // eslint-disable-line react-hooks/exhaustive-deps
   return <>
     <div className="box sen-head" {...settle}>
-      <div className="sen-line"><span>{vocab.books.seen(seenOf(g), g.all)}</span><SetTag on={g.now} done={!left} /></div>
+      <div className="sen-line"><span>{common.study.seen(seenOf(g), g.all)}</span><SetTag on={g.now} done={!left} /></div>
       <Bar seen={seenOf(g)} mastered={g.mastered} all={g.all} />
-      {half ? <Btn big wide kind="primary" data-main onClick={() => learn(false)}>{vocab.done.more}</Btn>
+      {half ? <Btn big wide kind="primary" data-main onClick={() => learn(false)}>{common.study.more}</Btn>
         : !left ? null : fresh ? <Btn big wide kind="primary" data-main onClick={() => learn(false)}>{words.learn(fresh)}</Btn> : <Btn big wide onClick={() => learn(true)}>{words.extra(extra)}</Btn>}
     </div>
     {(['them', 'me'] as const).map((side) => { const xs = g.lines.filter((l) => l.side === side); return xs.length ? (
-      <section key={side} className="sen-part"><h2>{words.sides[side].name}<small>{vocab.books.seen(xs.filter((l) => l.state !== 'new').length, xs.length)}</small></h2><p><Zh>{words.sides[side].about}</Zh></p>
+      <section key={side} className="sen-part"><h2>{words.sides[side].name}<small>{common.study.seen(xs.filter((l) => l.state !== 'new').length, xs.length)}</small></h2><p><Zh>{words.sides[side].about}</Zh></p>
         <div className="box">{xs.map(({ id: x, state }) => <LineLi key={x} l={all.lines[x]} state={state} off={!!b.items[x]?.off} sound={sound} onOpen={() => { sound.stop(); setOpen(all.lines[x]); }} />)}</div></section>
     ) : null; })}
     {open ? <LineSheet l={open} m={b.items[open.id]} day={day} sound={sound} onClose={() => { sound.stop(); setOpen(null); }} /> : null}
@@ -87,7 +87,7 @@ function LineSheet({ l, m, day, sound, onClose }: { l: Line; m: Mem | undefined;
             <p className="mean"><Zh>{l.zh}</Zh></p>
             {sound.phone(l) ? <small>{common.sound.phone}</small> : null}
             {sound.can(l) ? <button type="button" className={cx('sen-horn', sound.on('l') && 'on')} aria-label={common.hear(l.ja)} onClick={() => tap(sound, 'l', l)}><Volume2 size={24} aria-hidden="true" /></button> : null}
-            {sound.can(l) ? <SlowBtn onClick={() => tap(sound, 'l', l, true)} /> : null}
+            {sound.can(l) ? <SlowBtn onClick={() => void sound.play('l', l, { slow: true })} /> : null}
           </div>
           {l.back ? <div className="sen-back"><small>{speak.sample}</small><Row k="b" p={l.back.ok} sound={sound} /></div> : null}
           {u === undefined ? <span className="sen-clip" aria-hidden="true" /> : at ? <button type="button" className="sen-clip" onClick={() => playClip(at.clip, at.line)}><MessagesSquare size={18} aria-hidden="true" />{review.toClip}<ChevronRight size={18} aria-hidden="true" /></button>

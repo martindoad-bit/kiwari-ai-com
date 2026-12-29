@@ -6,8 +6,9 @@
 import { useEffect, useMemo, useState } from 'react';
 import { ChevronRight, Info } from 'lucide-react';
 import { preload, readyToSay } from '../audio';
-import { due as dueCopy, progress, quiz, sentences as words, vocab } from '../copy';
-import { Top, useKeepScroll } from '../pages/ca-kit';
+import { common, due as dueCopy, progress, quiz, sentences as words } from '../copy';
+import { cx, Top, useKeepScroll } from '../pages/ca-kit';
+import { Bar, QuietBtn, SetTag, useDay, useQuiet } from '../quiz';
 import { go } from '../router';
 import { updateMem, useMem, type MemBox } from '../store';
 import { Btn, Link, Pix, Seg, Sheet, Zh } from '../ui';
@@ -15,9 +16,9 @@ import { useKeys } from '../ui/keys';
 import { useSettle } from '../ui/settle';
 import { news, shelves, type Phrases, type Shelf, type Tally } from '.';
 import { extraOf, restOf, resume, unseen } from './group';
-import { Bar, cx, QuietBtn, SetTag, useDay, useQuiet } from './kit';
 import { SideLine, useDueCount, useLines } from './parts';
 
+const { study } = common;
 export const seenOf = (t: Tally): number => t.learning + t.mastered;
 
 export function Lines() {
@@ -27,7 +28,7 @@ export function Lines() {
 
 function Page({ all }: { all: Phrases }) {
   useKeepScroll();
-  const b = useMem(), day = useDay(), { groups, them, me } = useMemo(() => shelves(b, all), [b, all]), old = useDueCount(all, b, day), [daily, setDaily] = useState(false);
+  const b = useMem(), day = useDay(), { groups, them, me } = useMemo(() => shelves(b, all), [b, all]), { due: old, cant } = useDueCount(all, b, day), [daily, setDaily] = useState(false);
   const total = them.all + me.all, seen = seenOf(them) + seenOf(me), half = resume(b, all, day);
   // 点了马上就有：头几句的声音先读好
   const next = useMemo(() => unseen(b, all, day).slice(0, 3).join(), [b, all, day]);
@@ -37,8 +38,10 @@ function Page({ all }: { all: Phrases }) {
   return <>
     <Today later={later} groups={groups} at={half ? groups.find((g) => g.lines.some((l) => l.id === half.ids[0])) : groups.find((g) => g.now)} fresh={news(b, all, day).length} old={old} half={half && restOf(half, b, all, day)} extra={Math.min(extraOf(b), total - seen)}
       onLearn={(more) => go(more ? '/lines/learn?more=1' : '/lines/learn')} onReview={() => { readyToSay(); go('/lines/go'); }} />
+    {cant ? <p className="sen-cant"><Zh>{words.cant(cant)}</Zh></p> : null}
     <div className="box sen-far"><Far them={them} me={me} />{total > seen ? <button type="button" className="li" onClick={() => setDaily(true)}><span className="grow"><b>{words.daily.title}</b></span><span className="n">{words.daily.each(b.set.lines)}</span><ChevronRight size={20} aria-hidden="true" /></button> : null}</div>
-    <div className="box sen-sets">{groups.map((g) => <SetLi key={g.id} g={g} />)}</div>
+    <h2 className="sen-h2">{words.sets}</h2>
+    <div className="box">{groups.map((g) => <SetLi key={g.id} g={g} />)}</div>
     {daily ? <Daily b={b} left={total - seen} onClose={() => setDaily(false)} /> : null}
   </>;
 }
@@ -50,10 +53,10 @@ export function Today({ later, groups, at, fresh, old, half, extra, onLearn, onR
   return (
     <div className="box sen-today" {...settle}>
       <div className="sen-now"><Pix name={learning ? 'wen-listen' : 'wen-done'} size={88} /><div>
-        {learning && at ? <><small>{vocab.books.on}</small><h2><Zh>{at.name}</Zh></h2><p>{half ? quiz.over.left(half) : vocab.books.seen(seenOf(at), at.all)}</p></>
+        {learning && at ? <><small>{study.on}</small><h2><Zh>{at.name}</Zh></h2><p>{half ? quiz.over.left(half) : study.seen(seenOf(at), at.all)}</p></>
           : <><h2><Zh>{any && groups.every((g) => seenOf(g) === g.all) ? words.all(groups.reduce((n, g) => n + g.all, 0)) : old ? words.enough : words.entry(0, 0)}</Zh></h2>{!old && later < Infinity ? <p>{dueCopy.next(later)}</p> : null}</>}
       </div></div>
-      {learning ? <Btn big wide kind="primary" data-main onClick={() => onLearn()}>{half !== null ? vocab.done.more : words.learn(fresh)}</Btn> : null}
+      {learning ? <Btn big wide kind="primary" data-main onClick={() => onLearn()}>{half !== null ? study.more : words.learn(fresh)}</Btn> : null}
       {old ? <Btn big={!learning} wide kind={learning ? 'secondary' : 'primary'} data-main={!learning || undefined} onClick={onReview}>{words.review(old)}</Btn> : null}
       {!learning && extra ? <Btn wide onClick={() => onLearn(true)}>{words.extra(extra)}</Btn> : null}
       {!old && any && learning ? <p className="sen-none">{words.none}</p> : null}
@@ -67,7 +70,7 @@ export function Far({ them, me }: { them: Tally; me: Tally }) {
   const [open, set] = useState(false), all = them.all + me.all, seen = seenOf(them) + seenOf(me), mastered = them.mastered + me.mastered;
   return <>
     <button type="button" className="sen-sum" aria-expanded={open} onClick={() => set(!open)}>
-      <span className="sen-nums"><span><i data-state="mastered" aria-hidden="true" />{words.known(mastered, all)}</span><span><i data-state="learning" aria-hidden="true" />{vocab.books.seen(seen, all)}</span></span><Info size={20} aria-hidden="true" />
+      <span className="sen-nums"><span><i data-state="mastered" aria-hidden="true" />{words.known(mastered, all)}</span><span><i data-state="learning" aria-hidden="true" />{study.seen(seen, all)}</span></span><Info size={20} aria-hidden="true" />
       <Bar seen={seen} mastered={mastered} all={all} />
     </button>
     {open ? <div className="sen-about">{([['them', them], ['me', me]] as const).map(([side, t]) => <div key={side}><SideLine side={side} /><small>{words.known(t.mastered, t.all)}</small></div>)}<p><Zh>{progress.about}</Zh></p></div> : null}
@@ -76,7 +79,7 @@ export function Far({ them, me }: { them: Tally; me: Tally }) {
 
 const SetLi = ({ g }: { g: Shelf }) => (
   <Link className={cx('li sen-set', g.now && 'on')} to={`/lines/${g.id}`}>
-    <span className="grow"><span className="sen-line"><span><b><Zh>{g.name}</Zh></b><small>{vocab.books.seen(seenOf(g), g.all)}</small></span><SetTag on={g.now} done={seenOf(g) === g.all} /></span><Bar seen={seenOf(g)} mastered={g.mastered} all={g.all} /></span><ChevronRight size={20} aria-hidden="true" />
+    <span className="grow"><span className="sen-line"><span><b><Zh>{g.name}</Zh></b><small>{study.seen(seenOf(g), g.all)}</small></span><SetTag on={g.now} done={seenOf(g) === g.all} /></span><Bar seen={seenOf(g)} mastered={g.mastered} all={g.all} /></span><ChevronRight size={20} aria-hidden="true" />
   </Link>
 );
 
@@ -86,7 +89,7 @@ function Daily({ b, left, onClose }: { b: MemBox; /** 还没学过的几句 */ l
   const n = b.set.lines;
   return (
     <Sheet title={words.daily.title} onClose={onClose}>
-      <div className="sen-daily"><Seg<number> label={words.daily.title} value={n} options={EACH.map((v) => ({ v, name: words.daily.each(v) }))} onPick={(v) => updateMem((x) => (x.set.lines === v ? x : { ...x, set: { ...x.set, lines: v } }))} />{n && left ? <p><Zh>{vocab.daily.days(Math.ceil(left / n))}</Zh></p> : null}</div>
+      <div className="sen-daily"><Seg<number> label={words.daily.title} value={n} options={EACH.map((v) => ({ v, name: words.daily.each(v) }))} onPick={(v) => updateMem((x) => (x.set.lines === v ? x : { ...x, set: { ...x.set, lines: v } }))} />{n && left ? <p><Zh>{study.days(Math.ceil(left / n))}</Zh></p> : null}</div>
     </Sheet>
   );
 }

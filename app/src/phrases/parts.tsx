@@ -2,12 +2,13 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { Ear, MessageCircle, Turtle, Volume2 } from 'lucide-react';
 import { common, quiz, sentences as words } from '../copy';
+import { cx } from '../pages/ca-kit';
+import type { Sound } from '../quiz';
 import { getLearn, getMem, useLearn, type MemBox } from '../store';
-import { Failed, Ja, Loading, toast, Zh } from '../ui';
+import { Failed, Ja, Loading, Zh } from '../ui';
 import { picking } from '../ui/pick';
 import { useOnline } from '../world/saved';
 import { dues, getLines, getOwn, ownCount, type All, type Line, type Own, type Phrases, type Saying } from '.';
-import { cx, type Sound } from './kit';
 import './sentences.css';
 
 /* ---------- 读句库 ---------- */
@@ -28,11 +29,11 @@ export const queue = (b: MemBox, all: All, day: number): string[] => dues(b, all
  * 今天要复习几句，跟首页、复习页是同一个数。他自己收来的先照记录数，题备好了再照备好的写：里头可能有考不了的，不减掉，这个数就一直下不去。
  * 备好了，点进去也不用等
  */
-export function useDueCount(all: Phrases, b: MemBox, day: number): number {
+export function useDueCount(all: Phrases, b: MemBox, day: number): { due: number; /** 出不了题的几句 */ cant: number } {
   const learn = useLearn(), n = ownCount(learn, b, day), [own, set] = useState<Own | null>(null);
   useEffect(() => { let on = true; set(null); if (n) void getOwn(getLearn(), getMem(), day, all).then((x) => { if (on) set(x); }); return () => { on = false; }; }, [all, day]); // eslint-disable-line react-hooks/exhaustive-deps
   // 没网取不到的照样算：没考，不是没有
-  return own ? queue(b, { ...all, own }, day).length + own.away.length : queue(b, all, day).length + n;
+  return own ? { due: queue(b, { ...all, own }, day).length + own.away.length, cant: own.cant.length } : { due: queue(b, all, day).length + n, cant: 0 };
 }
 
 /* ---------- 一句话 ---------- */
@@ -41,12 +42,9 @@ export function SideLine({ side }: { side: Line['side'] }) {
   const { name, about } = words.sides[side], Icon = side === 'them' ? Ear : MessageCircle;
   return <p className="sen-side" data-side={side}><Icon size={18} aria-hidden="true" /><span><b>{name}</b><Zh>{about}</Zh></span></p>;
 }
-/** 点一下放，再点一下停；放不出来说一声 */
-export const tap = (sound: Sound, k: string, p: Saying, slow?: boolean): void => {
-  if (!slow && sound.on(k)) { sound.stop(); return; }
-  void sound.play(k, p, slow).then((x) => { if (x === 'blocked' || x === 'failed') toast(common.sound[x]); });
-};
-export const SlowBtn = ({ onClick }: { onClick(): void }) => <button type="button" className="sen-link" onClick={onClick}><Turtle size={19} aria-hidden="true" />{quiz.slow}</button>;
+/** 点一下放，再点一下停 */
+export const tap = (sound: Sound, k: string, p: Saying): void => { if (sound.on(k)) sound.stop(); else void sound.play(k, p); };
+export const SlowBtn = ({ onClick }: { onClick(): void }) => <button type="button" className="qz-link" onClick={onClick}><Turtle size={19} aria-hidden="true" />{quiz.slow}</button>;
 
 /** 一行一句，点哪儿都是放。放不出来的没有喇叭，也点不动。用 div 不用 button：字要能选中复制 */
 export function Row({ k, p, sound }: { k: string; p: Saying; sound: Sound }) {
