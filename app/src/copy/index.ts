@@ -16,7 +16,6 @@ export { records } from './records';
 export { settings } from './settings';
 export { atlas } from './atlas';
 export { install } from './install';
-export { basics } from './basics';
 export { speak } from './speak';
 export { detail } from './detail';
 export { title } from './title';
