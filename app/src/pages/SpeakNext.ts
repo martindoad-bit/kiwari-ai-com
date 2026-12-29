@@ -61,6 +61,11 @@ export async function arrived(recording: string): Promise<boolean> {
   x.go(); const ok = await Promise.race([x.got, wait(Date.now() - silent < 30_000 ? 1_000 : PATIENT)]); silent = ok ? 0 : Date.now(); return !!ok;
 }
 
+/** 存在手机里了没有。不走网 */
+const inPhone = async (recording: string): Promise<boolean> => typeof caches !== 'undefined' && !!(await caches.match(new URL(`./audio/${recording}`, document.baseURI).href).catch(() => undefined));
+/** 没网，手机里又没有这一条：再点几次也放不出来 */
+export const outOfReach = async (recording: string): Promise<boolean> => !navigator.onLine && !got(recording) && !(await inPhone(recording));
+
 /** 要的几条都取完了 */
 async function idle(): Promise<void> { while (busy || line.length) await wait(250); }
 /** 画、下一轮的内容，都等录音先走：一张画抵三条录音，慢网上一起取，就先看见画、听不见人。网快的，眼前这一条到了就放行 */
@@ -113,7 +118,7 @@ async function atHand(step: Step, can: boolean): Promise<Turn[]> {
   const learn = getLearn(), all = UNIT_ORDER.filter((u) => rowsOf(u, step).length), heard = new Set(heardClips(learn).map(homeOf));
   const came = (await Promise.all(unitsFor(learn, step, seed).map(async (u) => ((await Promise.race([getUnit(u).catch(() => null), wait(0)])) ? [u] : [])))).flat(), here = shuffle((await kept(all)).filter((u) => !came.includes(u)), String(Math.random())).sort((a, b) => Number(heard.has(b)) - Number(heard.has(a)));
   const units = (await Promise.all([...came, ...here].slice(0, HAND).map((u) => Promise.race([getUnit(u).catch(() => null), wait(1_500)])))).filter((u): u is Unit => !!u);
-  const xs = await named(repliesFrom(learn, units, String(Math.random()), can, SIZE, [], step)), loud = await Promise.all(xs.map(async (x) => typeof caches !== 'undefined' && !!(await caches.match(new URL(`./audio/${x.them.recording}`, document.baseURI).href).catch(() => undefined))));
+  const xs = await named(repliesFrom(learn, units, String(Math.random()), can, SIZE, [], step)), loud = await Promise.all(xs.map((x) => inPhone(x.them.recording!)));
   return [...xs.filter((_, i) => loud[i]), ...xs.filter((_, i) => !loud[i])];
 }
 /** 拿一轮来做。取不到、手上也没有，才算失败 */

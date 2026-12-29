@@ -2,7 +2,7 @@
  * 听后回答 /speak/reply：一轮八句，都是他拨的那一档（steps/reply.ts 挑的）。每句先看场合，听对方说，他答，再听示范，自己判说没说出来。
  * 没说出来的隔几句再来，也记进复习；做到一半走了，回来接着剩下的几句。做完能说太难、太简单，下一轮挪一档。
  */
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useCanSay } from '../audio';
 import { common, quiz, reply, review, speak } from '../copy';
 import { dayNo } from '../engine/day';
@@ -28,7 +28,7 @@ import { GradeShift } from './SpeakGrade';
 import { keepRound, roundLeft, type Round } from './SpeakHalf';
 import { fromOf, lookSecs, type Turn } from './SpeakKit';
 import { bring, clear, landed, lookAhead, prepare, sluggish, takeRound } from './SpeakNext';
-import { AskFoot, Block, MyTurn, RecordRow, Said, Them, useExchange } from './SpeakTurn';
+import { AskFoot, Block, Mute, MyTurn, RecordRow, Said, Them, useExchange } from './SpeakTurn';
 
 const { names } = common, title = names.reply;
 const close = () => back('/speak');
@@ -50,7 +50,7 @@ export default function Replies() {
 }
 
 function Walk({ from, onAgain }: { from: Round; onAgain(): void }) {
-  const [r, setR] = useState(from), [quiet] = useQuiet(), t = r.list[r.at] as Turn | undefined;
+  const [r, setR] = useState(from), said = useRef(''), [quiet] = useQuiet(), t = r.list[r.at] as Turn | undefined;
   useSpend(quiet ? 'quiz' : 'say');
   // 对话还放着的，停下：声音底下没法开口
   useEffect(() => { deck.pause(); }, []);
@@ -74,7 +74,7 @@ function Walk({ from, onAgain }: { from: Round; onAgain(): void }) {
   if (t) return (
     <Task title={title} sub={quiz.left(r.list.length - r.at)} closeIcon="back" onClose={close} right={<PaceBtn />} foot={<div id="wk-foot" />}>
       <Path n={r.list.length} at={r.at} grave={plain(t.unit)} hold={hold} />
-      <One key={r.at} t={t} hold={hold} onLost={lost} onDone={done} />
+      <One key={r.at} t={t} hold={hold} said={said} onLost={lost} onDone={done} />
     </Task>
   );
   const by = new Map(r.list.map((x) => [x.key, x])), row = (id: string): Left => ({ p: by.get(id)!.p, me: true }), missed = [...new Set(r.log.flatMap((x) => (x.ok === false ? [x.id] : [])))];
@@ -100,7 +100,7 @@ function useHold(recording: string | undefined): boolean {
   return hold;
 }
 
-function One({ t, hold, onLost, onDone }: { t: Turn; hold: boolean; onLost(): void; onDone(ok: boolean | null): void }) {
+function One({ t, hold, said, onLost, onDone }: { t: Turn; hold: boolean; /** 放不出声的缘故，写过哪一样了 */ said: { current: string }; onLost(): void; onDone(ok: boolean | null): void }) {
   const { them, p, more, unit } = t, [quiet, turn] = useQuiet(), x = useExchange({ them, p, look: lookSecs(t.scene), secs: secsFor(p), onLost }), { ear, open } = x, sober = plain(unit);
   const judge = (ok: boolean | null) => { ear.stop(); onDone(ok); };
   useKeys({ ' ': open ? () => void ear.play('me', p) : x.again, 0: !open && !x.told && x.lost, 9: !open && !x.hinted && x.hint, 1: open && !quiet && (() => judge(false)), 2: open && !quiet && (() => judge(true)), Enter: !open && x.model });
@@ -109,6 +109,7 @@ function One({ t, hold, onLost, onDone }: { t: Turn; hold: boolean; onLost(): vo
       <Where unit={unit} at={t.at} name={nameOf(unit)} place={t.scene} hold={hold} />
       <div className="wk-in">
         <Them x={x} them={them} who={t.who} />
+        {x.mute ? <Mute key={x.mute} why={x.mute} said={said} /> : null}
         {open ? <>
           <Block title={speak.sample} first><Said p={p} on={ear.on('me')} can={ear.can(p)} onPlay={() => void ear.play('me', p)} /></Block>
           {more.length ? <Block title={names.other}>{more.map((y, i) => <Said key={i} p={y} on={ear.on(`more${i}`)} can={ear.can(y)} onPlay={() => void ear.play(`more${i}`, y)} />)}</Block> : null}

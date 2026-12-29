@@ -28,7 +28,7 @@ import { keepTopic, topicsLeft, type Talked } from './SpeakHalf';
 import { clock, cutAt, dayOf, mineOf, nextTopic, secsOf, spoke, swapIn, wholeOf, type Pick1, type Picks } from './SpeakKit';
 import { bring } from './SpeakNext';
 import Compare from './SpeakRecord';
-import { AskFoot, Block, MyTurn, RecordRow, see, Them, useExchange, useVoice } from './SpeakTurn';
+import { AskFoot, Block, Mute, MyTurn, RecordRow, see, Them, useExchange, useVoice } from './SpeakTurn';
 
 const { names } = common, HOME = '/speak/topic';
 const today = () => dayNo(Date.now());
@@ -70,7 +70,7 @@ function Choose({ xs, close }: { xs: Topic[]; close(): void }) {
 
 /* ---------- 聊 ---------- */
 function Talk({ t, close }: { t: Topic; close(): void }) {
-  const n = t.turns.length, [quiet] = useQuiet(), [box, setBox] = useState<Talked>(() => { const x = topicsLeft()[t.id]; return x ? { ...x, at: Math.min(n, x.at) } : { at: 0, picks: {}, day: today() }; }), { at, picks } = box;
+  const n = t.turns.length, said = useRef(''), [quiet] = useQuiet(), [box, setBox] = useState<Talked>(() => { const x = topicsLeft()[t.id]; return x ? { ...x, at: Math.min(n, x.at) } : { at: 0, picks: {}, day: today() }; }), { at, picks } = box;
   useSpend(quiet ? 'quiz' : 'say');
   // 对话还放着的，停下：声音底下没法开口
   useEffect(() => { deck.pause(); }, []);
@@ -82,7 +82,7 @@ function Talk({ t, close }: { t: Topic; close(): void }) {
     <div style={{ display: 'contents' }} onClickCapture={readyToSay}>
       <Task title={t.title} closeIcon="back" onClose={close} right={<PaceBtn />} foot={<div id="wk-foot" />}>
         <Path n={n + 1} at={at} grave={false} />
-        {at < n ? <Ask key={at} t={t} i={at} picks={picks} onPick={(p) => put({ picks: { ...picks, [at]: p } })} onNext={() => put({ at: at + 1 })} /> : <Whole t={t} picks={picks} onSaid={done} close={close} />}
+        {at < n ? <Ask key={at} t={t} i={at} picks={picks} said={said} onPick={(p) => put({ picks: { ...picks, [at]: p } })} onNext={() => put({ at: at + 1 })} /> : <Whole t={t} picks={picks} onSaid={done} close={close} />}
       </Task>
     </div>
   );
@@ -95,7 +95,7 @@ function Past({ them, me }: { them: Saying; me: Saying }) {
 }
 
 /** 对方问一句，他答一句。答完了挑一个自己的说法，再到下一个问题 */
-function Ask({ t, i, picks, onPick, onNext }: { t: Topic; i: number; picks: Picks; onPick(p: Pick1): void; onNext(): void }) {
+function Ask({ t, i, picks, said, onPick, onNext }: { t: Topic; i: number; picks: Picks; /** 放不出声的缘故，写过哪一样了 */ said: { current: string }; onPick(p: Pick1): void; onNext(): void }) {
   const { them, tip, me, alt } = t.turns[i], pick = picks[i] ?? {}, mine = mineOf(t, i, pick), [quiet, turn] = useQuiet(), more = i + 1 < t.turns.length, box = useRef<HTMLDivElement>(null);
   // 多给一口气：说的是自己的事，要先想想是哪样
   const x = useExchange({ them, p: mine, k: pick.alt === undefined ? 'me' : `alt${pick.alt}`, look: 0.6, secs: secsFor(mine) + 1.5 }), { ear, open } = x, { play } = useVoice(), s = swapIn(t, i), base = pick.swap === undefined ? me : mineOf(t, i, { swap: pick.swap });
@@ -108,7 +108,7 @@ function Ask({ t, i, picks, onPick, onNext }: { t: Topic; i: number; picks: Pick
       {t.turns.slice(0, i).map((y, k) => <Past key={k} them={y.them} me={mineOf(t, k, picks[k])} />)}
       <div className="wk-in" ref={box}>
         <div className="sk-face"><Pix name="friend" size={56} /><Them x={x} them={them} who={open ? undefined : words.them} /></div>
-        {x.mute ? <Mute /> : null}
+        {x.mute ? <Mute key={x.mute} why={x.mute} said={said} /> : null}
         {open ? <>
           <Block title={speak.sample} first><div className="box" role="radiogroup" aria-label={speak.sample}>
             <Line p={base} cut={s ? cutAt(me, s.from) : null} to={pick.swap === undefined ? undefined : s?.to[pick.swap]} opts={s?.to} on={ear.on('me')} can={ear.can(base)} chosen={pick.alt === undefined} onPlay={() => choose({ swap: pick.swap }, 'me')} onSwap={(k) => { const to = k === null ? {} : { swap: k }; if (quiet) onPick(to); else choose(to, 'me'); }} />
@@ -121,9 +121,6 @@ function Ask({ t, i, picks, onPick, onNext }: { t: Topic; i: number; picks: Pick
     </div>
   );
 }
-/** 手机里没有日语语音、录音也还没有：说一声怎么才有。一个话题里只说头一回 */
-let told = '';
-function Mute() { const at = usePath(), [mine] = useState(() => told !== at); useEffect(() => { told = at; }, [at]); return mine ? <p className="sk-mute" role="status"><Zh>{common.sound.none}</Zh></p> : null; }
 
 /** 他能说的一句：点了放一遍，这一轮就用它。绿的词点开，底下几个，点了就换进去、念一遍 */
 function Line({ p, cut, to, opts, on, can, chosen, onPlay, onSwap }: { p: Saying; /** 能换的那个词，两头切开 */ cut?: [string, string, string] | null; /** 换成了哪个 */ to?: Saying; opts?: Saying[]; on: boolean; can: boolean; chosen: boolean; onPlay(): void; onSwap?(k: number | null): void }) {

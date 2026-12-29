@@ -1,7 +1,7 @@
 /**
  * 对方说一句，他答一句。听后回答、聊一个话题的一问一答都是它：先看场合 → 对方开口 → 轮到他，圈慢慢满，满了停在那儿等他，不催 → 他点「说完了」，放示范。
  * 答不上来的两条路：没听懂对方的，点「没听懂」，字和中文出来，慢放一遍；想不出怎么说的，先给中文提示，还是他说，再不行才听示范。
- * 不方便出声的，在心里说：什么都不自己响，对方那句直接写成字，点喇叭才放。放不出声音的，也把字写出来，照样轮到他。不听他说了什么，也不替他判。
+ * 不方便出声的，在心里说：什么都不自己响，对方那句直接写成字，点喇叭才放。放不出声音的，也把字写出来，写清为什么，照样轮到他。不听他说了什么，也不替他判。
  */
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { MessageCircle, Mic, Volume2 } from 'lucide-react';
@@ -15,7 +15,8 @@ import { Mine, Text } from '../steps/Trip';
 import type { Phrase } from '../types';
 import { Btn, Pix, toast, Zh } from '../ui';
 import { useSettle } from '../ui/settle';
-import { arrived, coming } from './SpeakNext';
+import { useOnline } from '../world/saved';
+import { arrived, coming, outOfReach } from './SpeakNext';
 import Compare from './SpeakRecord';
 
 const { names } = common;
@@ -23,26 +24,30 @@ const wait = (ms: number) => new Promise<true>((ok) => { setTimeout(() => ok(tru
 /** done 放完了；cut 被别的打断；stay 浏览器不让自己放，等他点；mute 放不出来，得把字写出来 */
 export type Heard = 'done' | 'cut' | 'stay' | 'mute';
 
+/** 这一句放不出声，是为什么：本来就没有录音的不怪网；没网的，连上再点就有 */
+const whyMute = (p: Pick<Phrase, 'recording'>): string => (!p.recording ? common.sound.none : navigator.onLine ? common.sound.failed : common.sound.off);
+
 /** 放一句。有录音放录音，没有的手机念。有的手机过一会儿才把日语语音列出来，等它一下；有的念完了不说一声，怎么也该念完了，就当念完 */
 export function useVoice() {
   const raw = useEar(), now = useRef(raw), order = useRef(0); now.current = raw;
-  // 还在等录音的那一下，也要停得掉：点了别的、走了，等到了也不放
-  const ear = useMemo((): Ear => ({ ...raw, play: (...a) => { order.current++; return raw.play(...a); }, stop: () => { order.current++; raw.stop(); } }), [raw]);
   useEffect(() => () => { order.current++; }, []);
-  const play = async (key: string, p: Phrase, slow?: boolean): Promise<Heard> => {
+  /** calm：放不出来不弹，已经写在屏幕上了（Mute） */
+  const play = async (key: string, p: Phrase, { slow, calm }: { slow?: boolean; calm?: boolean } = {}): Promise<Heard> => {
     const n = ++order.current;
     if (p.recording) {
       // 正在取的，等它到了再放：边取边放，慢网上同一条要取两份
       const here = !coming(p.recording) || await arrived(p.recording); if (n !== order.current) return 'cut';
-      if (here) { if (await now.current.play(key, p, { slow, quiet: true })) return 'done'; const why = whyFailed(); if (!why) return 'cut'; if (why !== common.sound.failed) { toast(why); return 'stay'; } }
+      if (here) { if (await now.current.play(key, p, { slow, quiet: true })) return 'done'; const why = whyFailed(); if (!why) return 'cut'; if (why !== common.sound.failed && !(why === BLOCKED && await outOfReach(p.recording))) { toast(why); return 'stay'; } }
       // 录音没读到（网断了、等不来）：手机念得了就念
-      if (!(await canSay())) { toast(common.sound.failed); return 'mute'; }
+      if (!(await canSay())) { if (!calm && n === order.current) toast(whyMute(p)); return 'mute'; }
     }
     if (!(await canSay())) return 'mute'; if (n !== order.current) return 'cut';
     // 还没碰过屏幕的页面（刷新、从书签进来），手机不出声也不说一声
     if ((navigator as { userActivation?: { hasBeenActive: boolean } }).userActivation?.hasBeenActive === false) { toast(BLOCKED); return 'stay'; }
     return (await Promise.race([say(spoken(p), key, 0.9 * rateNow() * (slow ? 0.8 : 1)), wait(4000 + p.ja.length * 400)])) ? 'done' : 'cut';
   };
+  // 点喇叭放的也走上面那一条：录音取不到的手机念，念不了的说清为什么。还在等录音的那一下，也要停得掉：点了别的、走了，等到了也不放
+  const ear = useMemo((): Ear => ({ ...raw, play: async (key, p, o) => { if (p.recording) return await play(key, p as Phrase, { slow: o?.slow }) === 'done'; order.current++; return raw.play(key, p, o); }, stop: () => { order.current++; raw.stop(); } }), [raw]); // eslint-disable-line react-hooks/exhaustive-deps
   return { ear, play };
 }
 
@@ -50,26 +55,26 @@ type Phase = 'look' | 'them' | 'me' | 'due' | 'model';
 export interface Exchange {
   phase: Phase; /** 示范出来了 */ open: boolean; /** 轮到他了 */ mine: boolean;
   /** 对方那句的字出来了 */ told: boolean; /** 中文提示出来了 */ hinted: boolean;
-  /** 对方那句放不出声 */ mute: boolean;
+  /** 对方那句放不出声，是为什么。放得出的 null */ mute: string | null;
   /** 圈第几回从头走，走几秒 */ round: number; secs: number;
   ear: Ear; ask(): void; lost(): void; hint(): void; model(): void; /** 再听一遍对方的，按现在在哪一步来 */ again(): void;
   /** 底下几个键的 0.4 秒 */ settle: ReturnType<typeof useSettle>;
 }
 /** look：对方开口之前，先给几秒看场合。secs：给他说的工夫。k：示范那句放的时候叫什么。onLost：头一回点「没听懂」 */
 export function useExchange({ them, p, k = 'me', look, secs, onLost }: { them: Phrase; p: Phrase; k?: string; look: number; secs: number; onLost?(): void }): Exchange {
-  const { ear, play } = useVoice(), [phase, setPhase] = useState<Phase>('look'), [round, setRound] = useState(0), [told, setTold] = useState(isQuiet), [mute, setMute] = useState(false), [hinted, setHinted] = useState(false), alive = useRef(true), turn = useRef(0), slow = useRef(false), [quiet] = useQuiet();
+  const { ear, play } = useVoice(), [phase, setPhase] = useState<Phase>('look'), [round, setRound] = useState(0), [told, setTold] = useState(isQuiet), [mute, setMute] = useState<string | null>(null), [hinted, setHinted] = useState(false), alive = useRef(true), turn = useRef(0), slow = useRef(false), [quiet] = useQuiet();
   const open = phase === 'model', due = phase === 'due', settle = useSettle(`${open}/${told}/${hinted}`), start = () => { setPhase('me'); setRound((n) => n + 1); };
-  /** 放对方那句，放完轮到他。只认最后点的那一下 */
-  const ask = () => {
+  /** 放对方那句，放完轮到他。只认最后点的那一下。calm：页面自己放的 */
+  const ask = (calm = false) => {
     const n = ++turn.current; setPhase('them');
-    void play('them', them, slow.current).then((x) => { if (!alive.current || n !== turn.current || x === 'stay') return; setMute(x === 'mute'); if (x === 'mute') setTold(true); start(); });
+    void play('them', them, { slow: slow.current, calm }).then((x) => { if (!alive.current || n !== turn.current || x === 'stay') return; setMute(x === 'mute' ? whyMute(them) : null); if (x === 'mute') setTold(true); start(); });
   };
   // 还在看场合，他就点了别的（先听了、先要提示、直接听示范）：不再自己放。不方便出声的，字早就在那儿了，直接轮到他
-  useEffect(() => { alive.current = true; const t = setTimeout(() => { if (!turn.current) { if (isQuiet()) start(); else ask(); } }, look * 1000); return () => { alive.current = false; clearTimeout(t); ear.stop(); }; }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { alive.current = true; const t = setTimeout(() => { if (!turn.current) { if (isQuiet()) start(); else ask(true); } }, look * 1000); return () => { alive.current = false; clearTimeout(t); ear.stop(); }; }, []); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { if (phase !== 'me') return; const t = setTimeout(() => setPhase('due'), secs * 1000); return () => clearTimeout(t); }, [phase, round]); // eslint-disable-line react-hooks/exhaustive-deps
   // 说到一半点了不方便出声：正在响的停了，对方那句换成字，往下走。又能出声了，不替他重放
   useEffect(() => { if (!quiet || open) return; setTold(true); if (phase === 'them') { turn.current++; ear.stop(); start(); } }, [quiet]); // eslint-disable-line react-hooks/exhaustive-deps
-  const model = () => { if (open) return; turn.current++; setPhase('model'); if (!isQuiet()) void play(k, p); };
+  const model = () => { if (open) return; turn.current++; setPhase('model'); if (!isQuiet()) void play(k, p, { calm: !!mute }); };
   return {
     phase, open, mine: phase === 'me' || due, told, hinted, mute, round, secs, ear, ask, model, settle,
     lost: () => { if (open || told) return; setTold(true); onLost?.(); slow.current = true; ask(); },
@@ -80,8 +85,8 @@ export function useExchange({ them, p, k = 'me', look, secs, onLost }: { them: P
 
 /** 对方的一句：没露出来的是声波。who：是谁在说 */
 export function Them({ x, them, who }: { x: Exchange; them: Phrase; who?: string }) {
-  // 字在那儿、又没有声音可放的，不摆喇叭
-  const show = x.open || x.told, on = x.ear.on('them'), mute = x.mute || (show && !x.ear.can(them));
+  // 字在那儿、又没有声音可放的，不摆喇叭。只是没网取不到的还摆着：连上了就点它
+  const show = x.open || x.told, on = x.ear.on('them'), mute = show && !x.ear.can(them);
   return (
     <div className={cx('wk-them', on && 'on')}>
       <button type="button" className={cx('wk-say', mute && 'mute')} aria-label={mute ? undefined : common.replay} onClick={x.again}>
@@ -90,6 +95,12 @@ export function Them({ x, them, who }: { x: Exchange; them: Phrase; who?: string
       </button>
     </div>
   );
+}
+
+/** 对方那句放不出声，写清为什么。同一个缘故，一个话题、一轮里只写头一回：said 由那一页拿着。连上网了，「没网」就收掉 */
+export function Mute({ why, said }: { why: string; said: { current: string } }) {
+  const [mine] = useState(() => said.current !== why), online = useOnline(); useEffect(() => { said.current = why; }, [why]); // eslint-disable-line react-hooks/exhaustive-deps
+  return mine && !(online && why === common.sound.off) ? <p className="sk-mute" role="status"><Zh>{why}</Zh></p> : null;
 }
 
 /** 轮到他的那张卡。提示点了才出：small 是提示上面那行小字，不写就还是「轮到你」 */
