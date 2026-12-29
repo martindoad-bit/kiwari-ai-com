@@ -51,7 +51,7 @@ function Walk({ all }: { all: Phrases }) {
   if (on) {
     if (!qs?.length) return <Task title={words.run.learn} onClose={close}>{null}</Task>;
     return <Run key={g.seed} title={words.run.learn} qs={qs} kana={kana} left={rest.more ? 0 : rest.n} onClose={close} onMore={unseen(mem, all, today()).length ? start : undefined}
-      gap={(q, x) => daysOf(q.id, x)} again={(q) => again(q, all, `${g.seed}/${q.k}`) ?? q}
+      gap={(q, x) => daysOf(q.id, x, q.k)} again={(q) => again(q, all, `${g.seed}/${q.k}`) ?? q}
       onGrade={(q, x) => { mark(q.id, x, q.k); const y = answered(now.current!, q); put(y, !questions(y, all).length); }} />;
   }
   const l = all.lines[g.ids[g.at]];
