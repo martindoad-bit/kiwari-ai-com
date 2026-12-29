@@ -8,7 +8,7 @@ import { Btn, Ja, Pix, Zh } from '../ui';
 import { picking } from '../ui/pick';
 import { useSettle } from '../ui/settle';
 import { plainOf } from '../ui/text';
-import { judge, stopwatch } from './judge';
+import { judge, SLOW, stopwatch, whyShaky } from './judge';
 import { Mute } from './kit';
 import type { Sound } from './sound';
 import { BLANK, type Grade, type Q, type Saying } from './types';
@@ -129,7 +129,7 @@ export function Answer({ q, sound, kana, k = 'r' }: { q: Q; sound: Sound; kana: 
 const REST = 4000, MOST = 10000;
 const wait = (ms: number) => new Promise<void>((ok) => { setTimeout(ok, ms); });
 
-export interface Result { ok: boolean; /** 点了「蒙对的」：选对了，打 1 分 */ g: Grade; /** null：还没定，不写 */ days: number | null }
+export interface Result { ok: boolean; /** 点了「蒙对的」：选对了，打 1 分 */ g: Grade; /** null：还没定，不写 */ days: number | null; /** 2 分是为什么 */ why?: ReturnType<typeof whyShaky> }
 /** 选的、拼的共用：对没对 → 记几分 → 放一遍（不方便出声的不放）→ 对了自己往下走，绿键上看得见在走；错了等他。走着的时候碰一下屏幕哪儿都行、切出去，就停下来等他 */
 export function useResult({ q, sound, quiet, nth, onGrade, onNext }: FormProps) {
   const [clock] = useState(() => stopwatch(() => performance.now())), [res, set] = useState<Result | null>(null), [stay, setStay] = useState(false), [run, setRun] = useState(false), heard = useRef<Promise<unknown>>(Promise.resolve()), next = useRef(onNext); next.current = onNext;
@@ -139,7 +139,7 @@ export function useResult({ q, sound, quiet, nth, onGrade, onNext }: FormProps) 
   const tell = (ok: boolean, slowed: boolean) => {
     if (res) return;
     const g = judge(ok, clock.secs(), slowed);
-    set({ ok, g, days: onGrade(g) });
+    set({ ok, g, days: onGrade(g), why: whyShaky(g, slowed) });
     if (!quiet && sound.can(q.right)) heard.current = sound.play('r', q.right, { auto: true });
   };
   /** 「蒙对的」：就是不会（裁决 139），改成 1 分，这一组里再问。停下来让他看 */
@@ -156,13 +156,15 @@ export function useResult({ q, sound, quiet, nth, onGrade, onNext }: FormProps) 
 
 /** 问的那句话；答完了，原地换成对没对、几天后再来（定了才写） */
 export function Verdict({ ask, res, unknown, soon }: { ask: string; res: Result | null; unknown?: boolean; soon: boolean }) {
+  /** 蒙对的不算答对，这一行也不打勾 */
+  const good = !!res && res.g > 1;
   return (
     <div className="qz-ask" role="status">
-      {!res ? <p><Zh>{ask}</Zh></p> : <p className={res.ok ? 'ok' : 'no'}>
-        <i aria-hidden="true">{res.ok ? <Check /> : <X />}</i>
-        <b>{!res.ok ? (unknown ? words.unsaid : words.wrong) : res.g === 1 ? words.guess : res.g === 2 ? words.shaky : words.right}</b>
+      {!res ? <p><Zh>{ask}</Zh></p> : <p className={good ? 'ok' : 'no'}>
+        <i aria-hidden="true">{good ? <Check /> : <X />}</i>
+        <b>{!res.ok ? (unknown ? words.unsaid : words.wrong) : res.g === 1 ? words.told.guessed : res.g === 2 ? words.shaky : words.right}</b>
         {res.days === null ? null : <span>{words.back(res.days)}</span>}
-        {res.g === 1 && soon ? <small>{words.soon}</small> : null}
+        {res.g === 1 && soon ? <small>{words.soon}</small> : res.g === 2 && res.why ? <small>{res.why === 'long' ? words.told.long(SLOW) : words.told.slowed}</small> : null}
       </p>}
     </div>
   );

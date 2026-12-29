@@ -3,8 +3,9 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import { quiz as words } from '../copy';
 import { APART, deal, fixed, hush, left, past, returns, step, tally, TIMES, type Log, type Round } from './line';
-import { shape } from './judge';
+import { shape, SLOW, whyShaky } from './judge';
 import { Over } from './Over';
+import { Verdict, type Result } from './parts';
 import type { Sound } from './sound';
 import { GROUP, type Grade, type Q } from './types';
 
@@ -93,4 +94,11 @@ it('揭晓写不写哪天再来：同一个词还有别的样要问的，先不�
   const x = at(1); expect(fixed(x, 3)).toBe(false); expect(ids(go(x, 3))[0]).toBe('azh1'); expect(fixed(go(x, 3), 3)).toBe(true);
   // 复习的，一个词一样：都写。点了「不方便出声」拿掉的，不算还要问
   expect(fixed(deal(many(3), false), 3)).toBe(true); expect(fixed(hush(deal([q('s:1'), q('s:1', 'say', { form: 'say', opts: undefined })], false), true), 3)).toBe(true);
+});
+
+it('揭晓那一行：蒙对的写不算答对、还会再问；想得久、慢放过的说清为什么；都对的不多写', () => {
+  const see = (x: Partial<Result>, soon = true) => renderToStaticMarkup(createElement(Verdict, { ask: '', soon, res: { ok: true, g: 3, days: 3, ...x } })).replace(/<wbr\/?>/g, ''), { told } = words;
+  const guessed = see({ g: 1, days: 1 }); expect(guessed).toContain(told.guessed); expect(guessed).toContain(words.back(1)); expect(guessed).toContain(words.soon); expect(guessed).not.toContain(words.right); expect(guessed).toContain('class="no"');
+  expect(see({ g: 2, why: whyShaky(2, false) })).toContain(told.long(SLOW)); expect(see({ g: 2, why: whyShaky(2, true) })).toContain(told.slowed);
+  expect(see({})).not.toContain('<small'); expect(whyShaky(3, true)).toBeNull(); expect(see({ ok: false, g: 1, days: 1 }, false)).not.toContain('<small');
 });

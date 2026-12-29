@@ -10,6 +10,9 @@ export const SLOW = 8;
 /** 选错、不知道是 1；对了，可是想得久、慢放过是 2；对了是 3。他自己点「蒙对的」，也是 1（裁决 139），不走这里 */
 export const judge = (ok: boolean, secs: number, slowed: boolean): Grade => (!ok ? 1 : slowed || secs >= SLOW ? 2 : 3);
 
+/** 答对了还是 2 分，是为什么：慢放过，还是想得久。两样都有的写慢放。写在屏幕上的 */
+export const whyShaky = (g: Grade, slowed: boolean): 'slowed' | 'long' | null => (g !== 2 ? null : slowed ? 'slowed' : 'long');
+
 /** 秒表，记最长的一口气想了几秒。题面的声音放完才走；切到别的 App 就停；动了一下（拼句放一块）重新数 */
 export function stopwatch(now: () => number) {
   let from: number | null = null, kept = 0, most = 0;
