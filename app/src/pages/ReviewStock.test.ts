@@ -4,13 +4,13 @@ import { expect, it, vi } from 'vitest';
 import { dayNo } from '../engine/day';
 import { next } from '../memory';
 import { getOwn, type Phrases } from '../phrases';
+import { todays } from '../progress';
 import { GROUP } from '../quiz';
 import { lost, reviewed } from '../review';
 import type { Grade, Mem, MemBox } from '../store';
 import { emptyLearn } from '../store/shape';
 import type { Clip, Learn, Unit } from '../types';
 import type { Vocab } from '../vocab';
-import { todays } from './ReviewCap';
 import { againOf, countOf as count, mixed, roundOf, type Stock } from './ReviewStock';
 
 vi.setConfig({ testTimeout: 60000 });

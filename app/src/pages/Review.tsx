@@ -1,6 +1,6 @@
 /**
  * 复习 /review（docs/裁决.md 132）。从上到下：
- *   今天的事，一个绿键：几个单词、几句话，大约几分钟。做完了、今天没有、头一天，各写各的（ReviewToday.ts）。一天最多一百个，排不下的写明还有几个（ReviewCap.ts）；做完了还想做，能再来一组。
+ *   今天的事，一个绿键：几个单词、几句话，大约几分钟。做完了、今天没有、头一天，各写各的（ReviewToday.ts）。一天最多一百个，排不下的写明还有几个（progress 的 todays）；做完了还想做，能再来一组。
  *   为什么做：单词、句子各掌握多少，怎么算掌握。
  *   他自己收来的句子：没听懂的、收藏的、手动添加的，按事分，写着哪天再来。今天要考的，中文先不写：不把答案摆在题下面，点开还是看得见。
  *   再下面是收藏的词和说法、对话。
@@ -12,7 +12,7 @@ import { common, due as today, progress, quiz, review as words } from '../copy';
 import { headOf } from '../engine';
 import { FLAGS } from '../flags';
 import { homeOf } from '../play/list';
-import { useProgress, type Progress } from '../progress';
+import { todays, useProgress, type Progress } from '../progress';
 import { Bar, QuietBtn, useDay, useQuiet, useSound, type Sound } from '../quiz';
 import { idOf, noteOf } from '../review/cards';
 import { plainFace, rubyOf } from '../review/face';
@@ -30,11 +30,10 @@ import { spotOf } from '../world/things';
 import { cx, useKept, useKeepScroll } from './ca-kit';
 import ReviewAdd from './ReviewAdd';
 import ReviewItem from './ReviewItem';
-import { todays } from './ReviewCap';
 import { memId, ownIn, whenOf } from './ReviewList';
 import { isBare } from './ReviewOwn';
 import { countOf, ownOf, stockOf, type Count } from './ReviewStock';
-import { nextIn, topOf, type Top } from './ReviewToday';
+import { topOf, type Top } from './ReviewToday';
 import './Review.css';
 
 /** 一件事先给几条 */
@@ -57,12 +56,12 @@ function useStock(learn: Learn, mem: MemBox, day: number) {
   useEffect(() => { const t = setTimeout(() => setSlow(true), SLOW); return () => clearTimeout(t); }, []);
   const sure = seen?.learn === learn && seen.mem === mem && seen.day === day ? seen : null;
   // 照记录数的只会多、不会少：它说没有，就是没有
-  return { later: now.later, count: sure?.count ?? rough, sure: !!sure || slow || !(rough.words + rough.lines), known: !!seen || slow, today: seen?.today ?? NONE, soon: seen?.soon ?? NONE, cant: seen?.cant ?? NONE, vocab: seen?.vocab ?? null };
+  return { count: sure?.count ?? rough, sure: !!sure || slow || !(rough.words + rough.lines), known: !!seen || slow, today: seen?.today ?? NONE, soon: seen?.soon ?? NONE, cant: seen?.cant ?? NONE, vocab: seen?.vocab ?? null };
 }
 
 export default function Review() {
   const path = usePath(), query = new URLSearchParams(path.split('?')[1] ?? ''), learn = useLearn(), mem = useMem(), day = useDay(), stock = useStock(learn, mem, day), { count } = stock, p = useProgress(count), sound = useSound();
-  const next = useMemo(() => nextIn(learn, mem, day), [learn, mem, day]), top = topOf({ ...count, mins: p.due.mins, did: p.due.state === 'done', next, any: Object.keys(mem.items).length > 0, over: stock.later });
+  const top = topOf(p.due);
   const items = useMemo(() => ownIn(learn, mem, Date.now()), [learn, mem, day]), of = (t: Tab) => items.filter((x) => x.tab === t), lines = of('line'), kept = { word: of('word'), talk: of('talk') }; // eslint-disable-line react-hooks/exhaustive-deps
   const [open, setOpen] = useState<{ key: string; line?: string } | null>(null), [add, setAdd] = useState<string | null>(() => query.get('add'));
   useKeepScroll();
@@ -76,7 +75,7 @@ export default function Review() {
   return (
     <main className="page rv">
       <header className="rv-top"><h1>{words.title}</h1></header>
-      <TopCard top={top} sure={stock.sure} more={stock.later > 0} />
+      <TopCard top={top} sure={stock.sure} more={p.due.later > 0} />
       {top.state === 'empty' ? null : <Goal p={p} />}
       <section className="rv-own">
         <div className="rv-head"><div><h2 className="rv-name">{today.own.title}</h2>{lines.length ? <p><Zh>{today.own.about}</Zh></p> : null}</div><Btn small onClick={() => setAdd('')}><Plus size={18} aria-hidden="true" />{words.add}</Btn></div>
@@ -143,8 +142,6 @@ function Heaps({ items, tab, sound, known, when, cant, onOpen }: List & { items:
 
 /** 一段对话的小图：长对话有它自己的，跟播放页一样 */
 const iconOf = (clip: string): string => spotOf(clip, homeOf(clip));
-/** 考不了的那句右边的小签，字是文案的：due.own.cant 一有就出 */
-const own: typeof today.own & { cant?: string } = today.own;
 /**
  * 一条：点喇叭放，点别处打开。右边是哪天再来，今天的中文先不写；还不知道哪天的那一下也不写，不先闪一下答案。没听懂的有小签，后来听懂了的换成「听懂了」。
  * 日文还没有的（isBare）只有中文，写着未填日文，没有喇叭
@@ -167,7 +164,7 @@ function Row({ x, sound, known, when, cant, label, onOpen }: { x: Item; sound: S
         {head ? <b className="grow"><Zh>{head.s ?? head.title}</Zh></b> : !text ? <Wave ja={'あ'.repeat(x.len)} on={on} />
           : bare ? <b className="grow"><Zh>{text.zh}</Zh>{tag}</b>
           : <span className="grow rv-text">{/* 自己收的词、说法，一律标读音：记的就是怎么念 */}<Ja p={text} kana={learn.prefs.kana || !!face} />{zh || tag || n?.where ? <small>{zh ? <Zh>{zh}</Zh> : null}{n?.where ? <span className="rv-where"><Zh>{n.where}</Zh></span> : null}{tag}</small> : null}</span>}
-        {when !== null ? <em className="rv-day" data-now={when === 0 || undefined}>{quiz.day(when)}</em> : cant && own.cant ? <em className="rv-day">{own.cant}</em> : null}
+        {when !== null ? <em className="rv-day" data-now={when === 0 || undefined}>{quiz.day(when)}</em> : cant ? <em className="rv-day">{today.own.cant}</em> : null}
       </button>
     </div>
   );

@@ -1,14 +1,14 @@
 /**
- * 今天要复习的：单词、200 句、他自己收来的（没听懂的、收藏的、手动添加的）。今天轮到哪些看 ReviewCap.ts，怎么问是【单词】【句子】的事，这里只把三样放到一起、数一数、排一组。
+ * 今天要复习的：单词、200 句、他自己收来的（没听懂的、收藏的、手动添加的）。今天轮到哪些是【进度】的 todays，怎么问是【单词】【句子】的事，这里只把三样放到一起、数一数、排一组。
  * 排、数是纯函数，测试在 ReviewStock.test.ts；读内容的是 stockOf。
  */
 import type { Saying as Said } from '../quiz';
 import { GROUP, type Q } from '../quiz';
+import { todays, type Todays } from '../progress';
 import { ask as askLine, dues as duesOfLines, getLines, getOwn, again as againLine, type All, type Own } from '../phrases';
 import type { MemBox } from '../store';
 import type { Learn } from '../types';
 import { again as againWord, ask as askWord, getVocab, idOf, type Vocab } from '../vocab';
-import { todays, type Todays } from './ReviewCap';
 
 type Mine = Pick<Learn, 'cards' | 'book'>;
 export type Lines = All & { own: Own };
