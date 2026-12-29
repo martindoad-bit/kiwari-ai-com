@@ -18,7 +18,7 @@ function placeIn(learn: Learn, id: string): string | null {
   const n = id.startsWith('n:') ? noteOf(learn, id) : undefined; return n?.kind === 'line' && n.from.clip ? `${n.from.clip}/${n.from.line}` : null;
 }
 /**
- * 每答一句叫一次，头一回答的就行，单词、他要说的也可以照样叫（原样还回来）：update((l) => reviewed(l, q, g, Date.now()))。
+ * 每答一句叫一次，头一回答的就行，单词、他要说的也可以照样叫（原样还回来）。q 就是答题那边给的那一道，g 是打的分；跟 answer 一样，套在 store 的 update 里存。
  * 对得上哪一问的，记在那一问的卡上，跟以前在复习里答对一样算；对不上的，他收来的那张卡还在，就记在那张上。
  * 模糊（2：想了八秒、慢放过、蒙的）照慢着听的记：听懂了，可是开花、升星都不算这一回。
  * 同一句一天里再答一回，跟上一回一样的，不再记。
