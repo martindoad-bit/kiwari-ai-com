@@ -11,7 +11,7 @@ import type { Phrases } from './data';
 import { FIRST, find, getOwn, mineIn, ownCount, ready, turn, type Read } from './own';
 import { dues } from './plan';
 import { BLANK } from './q';
-import { CANT, TWIN } from './known';
+import { CANT, SAID, TWIN } from './known';
 import { apart, bare, beats, dice } from './text';
 import { cutBy, far, meanings, rubyOf, spills, tidy, type Told } from './wrong';
 
@@ -167,6 +167,22 @@ describe('备题', () => {
     const s = Object.values(all.lines).find((x) => x.side === 'them' && x.id === 's:3-01')!, l = learn([note('o:1', { ja: s.ja, zh: s.zh })]); expect((await getOwn(l, box(), D, all, read)).due).toEqual(['n:o:1']); expect((await getOwn(l, box({ 's:3-01': mem() }), D, all, read)).due).toEqual([]);
   });
   it('场合把意思说破了的，不给看', () => { expect(spills('你发烧了，嗓子疼，来看内科。', '我发烧了，嗓子疼。', ['我想改时间。', '我第一次来。'])).toBe(true); expect(spills('晚上，你在便利店。', '要几双筷子？', ['便当要热一下吗？', '有积分卡吗？'])).toBe(false); });
+  it('说破了：错的里头有碰巧重的字，也认得出；都提到了的，不算', () => { expect(spills('你要寄一份文件，在公司附近找邮局。', '不好意思，邮局在哪儿？', ['好。到公园要走多久？', '不好意思，这附近有药店吗？'])).toBe(true); expect(spills('你住 201。', '樱花公寓 201 的，我姓王。', ['我看到联络单，打电话过来的。', '八点能到家。'])).toBe(true); expect(spills('你买一个便当和一瓶茶。', '便当要热一下吗？', ['便当的筷子要几双？', '有积分卡吗？'])).toBe(false); });
+  const pose = async (at: string, k: 'mean' | 'gap') => { const h = ready(`l:${at}`, await line(at), all, await read.words(), await read.vocab())!, own = { ...all, own: { lines: { [h.id]: h }, due: [h.id], cant: [], away: [] } }; return again({ id: h.id, k: k === 'mean' ? 'gap' : 'mean' }, own, 'x')!; };
+  it('「要一个袋子」问的正是袋子：只写在哪儿，揭晓以后才给场合；没说破的，照样先给', async () => {
+    const scene = J<Unit>('1.1').clips.find((c) => c.id === '1.1-15')!.scene, q = await pose('1.1-15/0', 'mean'); expect(q.k).toBe('mean'); expect(q.where).toBe('便利店和超市结账'); expect(q.note).toBe(scene);
+    const free = await pose('1.1-01/0', 'mean'); expect(free.where).toBe(J<Unit>('1.1').clips[0].scene); expect(free.note).toBeUndefined();
+    const gap = await pose('1.1-15/0', 'gap'); expect(gap.k).toBe('gap'); expect(gap.where).toBe('便利店和超市结账'); expect(gap.note).toBe(scene);
+  });
+  it('补空：地方的名字说破了那个词的（打电话预约，挖的是「予約」），也不写', async () => { const q = await pose('10.1-01/1', 'gap'); expect(q.opts!.find((o) => o.right)!.ja).toBe('予約'); expect(q.where).toBeUndefined(); expect(q.note).toBeTruthy(); });
+  it('抽几件事，场合写着这一句在说的那件事的，一句都不先给；长对话看是哪一段接来的', async () => {
+    const words = await read.words(), vocab = await read.vocab(), bad: string[] = []; let hid = 0, shown = 0;
+    for (const c of [...['1.1', '2.4', '5.3', '8.2', '12.1'].flatMap((u) => J<Unit>(u).clips), ...J<Clip[]>('long').slice(0, 8)]) for (let i = 0; i < c.lines.length; i++) {
+      const from = c.parts?.filter((p) => p.from <= i).at(-1)?.id ?? c.id, l = c.lines[i], told = [l.q ?? [], l.r ?? []].flat().some((q) => SAID.has(`${from} ${q}`)), h = ready(`l:${c.id}/${i}`, await line(`${c.id}/${i}`), all, words, vocab); if (!h?.not.length) continue;
+      if (h.where === c.scene) shown++; else hid++; if (told && h.where === c.scene) bad.push(`${c.id}/${i}`); if (h.scene !== c.scene) bad.push(`${c.id}/${i} 场合丢了`);
+    }
+    expect(bad).toEqual([]); expect(hid).toBeGreaterThan(200); expect(shown).toBeGreaterThan(hid);
+  });
 });
 
 describe('错的选项', () => {

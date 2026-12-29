@@ -7,7 +7,7 @@
 import type { Word } from '../types';
 import type { Vocab } from '../vocab/data';
 import type { Saying } from './data';
-import { ALIAS, COMMON, KINDS, LIGHT, NAME, POLITE, SAYS, SWAP, WHOLE } from './tables';
+import { ALIAS, COMMON, DULL, KINDS, LIGHT, NAME, POLITE, SAYS, SWAP, WHOLE } from './tables';
 import { apart, bare, beats, dice, hira, readAt } from './text';
 
 /** 内容里的一句 */
@@ -64,9 +64,17 @@ export function sayings(t: Told, pool: readonly Told[], seed: string, more: read
   const apartIn = (a: string, b: string) => !a.includes(b) && !b.includes(a), of = (from: readonly Told[]) => fits(t, from.filter((c) => c.ja && apartIn(bare(c.ja), me)), r, seen), ok = (x: { c: Told }, y: { c: Told }) => far(x.c, y.c) && apartIn(bare(x.c.ja), bare(y.c.ja));
   let xs = of(pool), out = three(xs, ok); if (out.length < 3) out = three(xs = [...xs, ...of(more)], ok); if (!out.length) out = three([...xs, ...of(any)], ok); return out.map((x) => x.c);
 }
-/** 场合有没有把意思说出来：「你烧到 38 度」，问的正好是「我发烧了」。说出来了，就不给看 */
+/** 挨着的两个实在字（邮局、发烧），和两位以上的整个的数（201） */
+function pairs(zh: string): Set<string> {
+  const out = new Set<string>(); for (const run of zh.normalize('NFKC').replace(POLITE, ' ').split(/[\s\p{P}\p{S}]+/u)) for (const part of run.split(/(\d+)/)) {
+    if (/^\d/.test(part)) { if (part.length > 1) out.add(part); continue; } const cs = [...part]; for (let i = 1; i < cs.length; i++) if (!LIGHT.has(cs[i - 1]) && !LIGHT.has(cs[i]) && !DULL.test(cs[i - 1] + cs[i])) out.add(cs[i - 1] + cs[i]);
+  } return out;
+}
+/** 场合有没有把意思说出来：「你烧到 38 度」，问的正好是「我发烧了」。说出来了，就不给看。单个的字，要比错的几句都重得多；连着两个字的，错的里头没有就算 */
 export function spills(where: string, zh: string, not: readonly string[]): boolean {
-  const w = core(where), x = core(zh), hit = shared(w, x), most = Math.max(0, ...not.map((n) => shared(w, core(n)))); return hit > most && (hit > 1 || hit * 3 >= x.size);
+  const w = core(where), x = core(zh), hit = shared(w, x), most = Math.max(0, ...not.map((n) => shared(w, core(n)))); if (hit > most && (hit > 1 || hit * 3 >= x.size)) return true;
+  const said = pairs(where), mine = pairs(zh), others = not.map(pairs), only = [...mine].filter((p) => said.has(p) && !others.some((o) => o.has(p))).length;
+  return only > 0 && others.every((o) => [...o].filter((p) => said.has(p) && !mine.has(p)).length <= only);
 }
 
 /* ---------- 词 ---------- */

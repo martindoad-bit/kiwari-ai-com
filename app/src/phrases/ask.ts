@@ -65,8 +65,10 @@ const isLine = (l: Line | Heard): l is Line => 'side' in l;
 const can = (l: Line | Heard, k: How): boolean => (k === 'back' ? isLine(l) && !!l.back : k === 'gap' ? !!l.gap : k === 'mean' ? l.not.length > 0 : isLine(l) || (k === 'pick' ? !!l.said?.not.length : k === 'say' && !!l.said));
 function make(l: Line | Heard, { k, more }: Rung, all: All, seed: string): Q {
   const id = l.id, s = `${seed}/${id}/${k}`, where = l.where ? { where: l.where } : {}, right = plain(l), q = (x: Ask): Q => ({ id, k, ask: sentences.ask[k], ...x }), pick = (opts: Opt[]) => shuffle(opts, s);
-  if (k === 'mean') return q({ form: 'pick', hear: right, ...where, opts: pick([{ zh: tidyOf(l), right: true }, ...l.not.map((zh) => ({ zh }))]), right });
-  if (k === 'gap') { const g = l.gap!, at = l.ja.indexOf(g.ja), text = punch(right, at, at + g.ja.length); const about = isLine(l) ? l.where : l.about; return q({ form: 'pick', hear: right, text, ...(about ? { where: about } : {}), opts: pick(g.opts.map((ja, i): Opt => ({ ja, ...(g.ruby[i] === ja ? {} : more ? { ruby: g.ruby[i] } : { full: { ja, ruby: g.ruby[i] } }), ...(i ? {} : { right: true }) }))), right }); }
+  // 他自己收来的，问的时候没给场合的（说破了），揭晓以后给
+  const after = (shown?: string) => (!isLine(l) && l.scene && l.scene !== shown ? { note: l.scene } : {});
+  if (k === 'mean') return q({ form: 'pick', hear: right, ...where, opts: pick([{ zh: tidyOf(l), right: true }, ...l.not.map((zh) => ({ zh }))]), right, ...after(l.where) });
+  if (k === 'gap') { const g = l.gap!, at = l.ja.indexOf(g.ja), text = punch(right, at, at + g.ja.length); const about = isLine(l) ? l.where : l.about; return q({ form: 'pick', hear: right, text, ...(about ? { where: about } : {}), opts: pick(g.opts.map((ja, i): Opt => ({ ja, ...(g.ruby[i] === ja ? {} : more ? { ruby: g.ruby[i] } : { full: { ja, ruby: g.ruby[i] } }), ...(i ? {} : { right: true }) }))), right, ...after(about) }); }
   // 他没说出来的。说的题也带着选项：不方便出声的时候，改成选（没有拆好的块，拼不了）
   if (!isLine(l)) { const { where: at, not } = l.said!, opts = pick([{ ...opt(l), right: true }, ...not.map(opt)]); return q({ form: k === 'pick' ? 'pick' : 'say', zh: l.zh, ...(at ? { where: at } : {}), ...(not.length ? { opts } : {}), right }); }
   const line = l;

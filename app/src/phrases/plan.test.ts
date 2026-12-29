@@ -32,8 +32,9 @@ describe('复习', () => {
   it('今天答过的不算还剩：自己收来的那份是早先备的，也一样', () => { const own = { lines: {}, due: ['l:1.1-01/0', 'l:3.1-01/2', 'l:3.1-01/3'], cant: [], away: [] }; expect(dues(box({ ...b.items, 's:1-02': mem({ due: D + 9 }), 'l:1.1-01/0': mem({ due: D + 9 }), 'l:3.1-01/2': mem({ due: D + 1, tries: [{ day: D, g: 1, k: 'mean' }] }), 'l:3.1-01/3': mem({ due: D, last: D - 1, off: true }) }), { ...all, own }, D)).toEqual(['s:1-01']); });
 });
 
+// 掌握要两天、两种问法答对过，要说的还得真说出来过（裁决 139）
 it('每组学到哪：几句在学、几句掌握，正学到哪一组', () => {
-  const s = shelves(box({ 's:1-01': mem({ s: 30 }), 's:1-06': mem(), 's:1-02': mem({ s: 30, tries: [{ day: D, g: 1, k: 'say' }] }) }), all); expect(s.groups).toHaveLength(all.groups.length);
+  const s = shelves(box({ 's:1-01': mem({ s: 30, tries: [{ day: D - 1, g: 3, k: 'pick' }, { day: D, g: 3, k: 'say' }] }), 's:1-06': mem(), 's:1-02': mem({ s: 30, tries: [{ day: D, g: 1, k: 'say' }] }) }), all); expect(s.groups).toHaveLength(all.groups.length);
   expect(s.groups[0]).toMatchObject({ id: all.groups[0].id, all: 9, learning: 2, mastered: 1, now: true }); expect(s.groups[1].now).toBeUndefined(); expect(s.groups[0].lines.find((l) => l.id === 's:1-01')).toEqual({ id: 's:1-01', side: 'me', state: 'mastered' });
   expect([s.them, s.me]).toEqual([{ all: 100, learning: 1, mastered: 0 }, { all: 100, learning: 1, mastered: 1 }]);
 });

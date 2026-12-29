@@ -12,10 +12,10 @@ import { askSaid } from '../copy';
 import { dayNo } from '../engine/day';
 import { due } from '../memory';
 import type { MemBox } from '../store';
-import type { Learn, Note, Phrase, Unit, Word } from '../types';
+import type { Clip, Learn, Note, Phrase, Unit, Word } from '../types';
 import { getVocab, type Vocab } from '../vocab/data';
 import type { Phrases, Saying } from './data';
-import { CANT, TWIN, type Twin } from './known';
+import { CANT, SAID, TWIN, type Twin } from './known';
 import { bare } from './text';
 import { cutBy, hole, meanings, sayings, spills, type Hole, type Told } from './wrong';
 
@@ -30,7 +30,8 @@ export interface Mine {
 }
 /** 备好了题的一句 */
 export interface Heard extends Saying {
-  id: string; /** 场合，考意思的时候给看 */ where?: string; /** 是哪件事，补空的时候给看：场合里常写着他要买几个、坐几点的，看了就不用听 */ about?: string;
+  id: string; /** 考意思的时候给看的：场合；场合说破了的，是哪件事 */ where?: string; /** 是哪件事，补空的时候给看：场合里常写着他要买几个、坐几点的，看了就不用听。说破了那个词的没有 */ about?: string;
+  /** 场合原样。问的时候没给的，揭晓以后给 */ scene?: string;
   /** 错的意思，三个或两个；没有的不考意思 */ not: string[]; gap?: Hole;
   /** 考说的才有。where 对方问了什么、在什么场合；not 错的日文，三句或两句，没有就直接让他说 */ said?: { where?: string; not: Saying[] };
   /** 两样都考的，这回先考哪样：刚没过的那样 */ first?: Lane;
@@ -39,7 +40,7 @@ export interface Own { /** 备好了的 */ lines: Record<string, Heard>; /** 今
 
 const DAY = 86400000;
 /** 常用说法里他说的：一问的答法、「你可以说」 */
-const SAID = /(-say|\/r)\/\d+$/;
+const HIS = /(-say|\/r)\/\d+$/;
 /** 考听的几样。以前的记录没写考什么，按没听懂算 */
 const HEARD = new Set<string | undefined>([undefined, 'hear', 'intent', 'number']);
 /** 答的时候考的是说。别的都算听 */
@@ -65,7 +66,7 @@ function toldIn(learn: Pick<Learn, 'cards' | 'book'>, noted: Map<string, string>
     const own = n ? (n.from.clip ? `${n.from.clip}/${n.from.line}` : null) : key[0] === 'm' ? key.slice(2) : null;
     for (const t of c.tried) {
       const at = t.at ?? own ?? (key[0] !== 'q' ? null : t.v !== undefined ? `${key.slice(2)}/${t.v}` : c.src ?? null); if (!at && !n) continue;
-      const lane: Lane = t.kind === 'say' || (!t.kind && !!at && SAID.test(at)) ? 'say' : 'ear', id = at ? noted.get(at) ?? `l:${at}` : key.slice(2).startsWith('l:') ? key.slice(2) : key;
+      const lane: Lane = t.kind === 'say' || (!t.kind && !!at && HIS.test(at)) ? 'say' : 'ear', id = at ? noted.get(at) ?? `l:${at}` : key.slice(2).startsWith('l:') ? key.slice(2) : key;
       // 收藏的，听的那样照收藏那天排，不看卡上
       if (n && lane === 'ear') continue;
       const x = out.get(`${lane} ${id}`) ?? { id, at, lane }; out.set(`${lane} ${id}`, x); if (key[0] === 'm' && c.ja && !x.ja && at === own) x.ja = bare(c.ja);
@@ -149,7 +150,9 @@ function mouthOf(u: Unit): Told[] {
 /** 从哪儿读内容。测试里换成自己的 */
 export interface Read { unit: typeof getUnit; clip: typeof getClip; words: () => Promise<Record<string, Word>>; vocab: () => Promise<Vocab> }
 const net: Read = { unit: getUnit, clip: getClip, words: getWords, vocab: getVocab };
-interface Found { told: Told; units: Unit[]; /** 场合 */ scene?: string; /** 他说的是一问的答法：对方问了什么 */ asked?: string }
+interface Found { told: Told; units: Unit[]; /** 场合 */ scene?: string; /** 这一句在问、在答的那件事，场合里写着 */ open?: true; /** 他说的是一问的答法：对方问了什么 */ asked?: string }
+/** 场合里写没写着这一句说的那件事（known.ts 的 SAID）。长对话是几段接成的，看它是哪一段里的 */
+const openIn = (c: Clip, n: number): boolean => { const at = c.parts?.filter((p) => p.from <= n).at(-1)?.id ?? c.id, l = c.lines[n]; return [...list(l.q), ...list(l.r)].some((q) => SAID.has(`${at} ${q}`)); };
 /** 内容里的那一句。没有这一句是 null */
 export async function find(at: string, read: Read): Promise<Found | null> {
   const cut = at.lastIndexOf('/'), place = at.slice(0, cut), n = Number(at.slice(cut + 1)), long = LONGS.find((l) => l.id === place), units = await Promise.all((long ? long.units : [unitOf(place)]).filter((u) => Object.hasOwn(UNITS, u)).map((u) => read.unit(u)));
@@ -161,7 +164,7 @@ export async function find(at: string, read: Read): Promise<Found | null> {
   const test = units[0]?.tests.find((x) => x.id === place), quiz = units[0]?.bank.find((x) => x.id === place && x.mode === '听'); if (test) return { ...said(test.listen, {})!, ...(test.context ? { scene: test.context } : {}) };
   if (quiz) return said({ ja: quiz.audio, zh: quiz.zh, kana: quiz.kana ?? quiz.read, ...(quiz.ruby ? { ruby: quiz.ruby } : {}), ...(quiz.recording ? { recording: quiz.recording } : {}) }, {});
   const clip = await read.clip(place), l = clip?.lines[n];
-  return clip && l ? { told: (units[0] && poolOf(units[0]).told.find((t) => t.clip === place && t.ja === l.ja)) || { ja: l.ja, zh: l.zh, kana: l.kana, ...(l.ruby ? { ruby: l.ruby } : {}), recording: l.recording, clip: place, me: l.isMe, ...(l.w ? { w: l.w } : {}), q: [...list(l.q), ...list(l.r)] }, units, scene: clip.scene } : null;
+  return clip && l ? { told: (units[0] && poolOf(units[0]).told.find((t) => t.clip === place && t.ja === l.ja)) || { ja: l.ja, zh: l.zh, kana: l.kana, ...(l.ruby ? { ruby: l.ruby } : {}), recording: l.recording, clip: place, me: l.isMe, ...(l.w ? { w: l.w } : {}), q: [...list(l.q), ...list(l.r)] }, units, scene: clip.scene, ...(openIn(clip, n) ? { open: true as const } : {}) } : null;
 }
 const spare = new WeakMap<Phrases, Map<string, Told[]>>();
 /** 同一件事里不够的，从 200 句里同一个大场景的补：'1.1' → '1'；没有哪件事的，全都行 */
@@ -176,9 +179,9 @@ export type Want = { ear?: true; say?: true };
 export function ready(id: string, f: Found, all: Phrases, words: Record<string, Word>, vocab: Vocab | null, seed = id, want: Want = { ear: true }): Heard | null {
   const t = f.told.w ? f.told : { ...f.told, w: cutBy(f.told, words, vocab) }, spare = spareOf(all, f.units[0]?.id.split('.')[0] ?? ''), about = f.units[0]?.name, said = want.say && t.zh.trim() ? saidOf({ ...t, me: true }, f, spare, spareOf(all, ''), seed) : undefined;
   const not = want.ear ? meanings(t, f.units.flatMap((u) => poolOf(u).told), seed, spare) : [], gap = want.ear ? hole(t, words, vocab, new Set(f.units.flatMap((u) => [...poolOf(u).near])), seed) : null; if (!not.length && !gap && !said) return null;
-  // 场合把意思说破了的，只写是哪件事；那也说破了，就不写
-  const where = [f.scene, about].find((x) => x && !spills(x, t.zh, not));
-  return { id, ja: t.ja, zh: t.zh, kana: t.kana, ...(t.ruby ? { ruby: t.ruby } : {}), ...(t.recording ? { recording: t.recording } : {}), ...(where ? { where } : {}), ...(about ? { about } : {}), not, ...(gap ? { gap } : {}), ...(said ? { said } : {}) };
+  // 场合把意思说破了的，只写是哪件事；那也说破了，就不写。补空的，看有没有说破挖掉的那个词
+  const where = [f.open ? undefined : f.scene, about].find((x) => x && !spills(x, t.zh, not)), mean = (ja: string) => (Object.hasOwn(words, ja) ? words[ja].zh : ja), blank = gap?.opts.map(mean), hint = about && !(blank && spills(about, blank[0], blank.slice(1)));
+  return { id, ja: t.ja, zh: t.zh, kana: t.kana, ...(t.ruby ? { ruby: t.ruby } : {}), ...(t.recording ? { recording: t.recording } : {}), ...(where ? { where } : {}), ...(hint ? { about } : {}), ...(f.scene ? { scene: f.scene } : {}), not, ...(gap ? { gap } : {}), ...(said ? { said } : {}) };
 }
 /** 考说的那一份：错的日文从同一件事里他说的话里挑，不够的从 200 句里同一个大场景、他要说的补；还凑不出两个，才不管是哪个场景。选项不放声音，录音就不带了 */
 function saidOf(t: Told, f: Found, spare: readonly Told[], any: readonly Told[], seed: string): NonNullable<Heard['said']> {
