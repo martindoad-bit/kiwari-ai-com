@@ -15,7 +15,7 @@ export const sentences = {
   /** 页面最上面的标题 */
   title: names.sentences,
   /** 首页「句子」入口，名字下面一行。跟 vocab.entry 一个写法 */
-  entry: (fresh: number, due: number) => [fresh && `新句子 ${fresh} 个`, due && `复习 ${due} 个`].filter(Boolean).join('，') || '今天的都学完了',
+  entry: (fresh: number, due: number) => [fresh && `新句子 ${fresh} 个`, due && `复习 ${due} 个`].filter(Boolean).join('，') || common.study.enough,
 
   /* ---------- 页面 /lines ---------- */
   /** 标题下面：「已掌握 31 / 200」。每一组名字右边也用它 */

@@ -24,10 +24,10 @@ export const review = {
    * tag：本子里这一条的小签，摆在「没听懂」那种小签的位置
    */
   bare: { about: '日文可以以后再填，填上才会加入复习', tag: '未填日文' },
-  /** 本子里，这一句怎么了 */
-  tags: { ear: names.lost, wrong: '没答对' },
+  /** 本子里，这一句怎么了。键就是 Item 的 missed：没听懂 ／ 自己没说出来 ／ 选错了（换你说选错的也是它，没让他自己说） */
+  tags: { ear: names.lost, say: names.unsaid, wrong: '没答对' },
   /** 那天后来又对了：照最后一回写 */
-  mended: { ear: names.got, wrong: '答对了' },
+  mended: { ear: names.got, say: names.saidIt, wrong: '答对了' },
   /** 自己加的，没说在哪儿听的 */
   mine: '手动添加',
 

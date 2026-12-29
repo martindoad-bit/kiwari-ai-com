@@ -35,10 +35,16 @@ it('清除学习记录：没登录的不提云端，登录着的说清云端的�
   const { about, signed } = settings.clearing; for (const x of [about, signed]) for (const w of ['单词、句子', '练习时间', '收藏', '收听记录', '图鉴', '文桑', '搜索历史', '设置', '已下载的对话还在']) expect(x).toContain(w);
   expect(about).not.toMatch(/云端|登录|课程/); expect(signed).toMatch(/退出登录.*云端的还在/);
 });
+it('恢复备份：合起来的说不会丢，换掉的说找不回来，两边不写混', () => {
+  const [kept, gone] = settings.restoring.about('昨天').replace('这份是昨天存的。', '').split('合在一起。');
+  expect(kept).toContain('不会丢'); for (const w of ['单词和句子的进度', '练习时间', '图鉴']) { expect(kept).toContain(w); expect(gone).not.toContain(w); }
+  for (const w of ['对话的进度', '收听记录', '没听懂', '没说出来', '收藏', '设置']) { expect(gone).toContain(w); expect(kept).not.toContain(w); }
+  expect(gone).toContain('找不回来'); expect(settings.restoring.about(null)).not.toContain('这份');
+});
 it('几个单词、几个句子：是 0 的那样不写', () => {
   expect([due.title(12, 5), due.title(12, 0), due.title(0, 5)]).toEqual(['今天要复习 12 个单词、5 个句子', '今天要复习 12 个单词', '今天要复习 5 个句子']);
-  expect([vocab.entry(10, 23), vocab.entry(0, 23), vocab.entry(0, 0)]).toEqual(['新词 10 个，复习 23 个', '复习 23 个', '今天的都学完了']);
-  expect(sentences.entry(5, 0)).toBe('新句子 5 个');
+  expect([vocab.entry(10, 23), vocab.entry(0, 23), vocab.entry(0, 0)]).toEqual(['新词 10 个，复习 23 个', '复习 23 个', '今天学完了']);
+  expect([sentences.entry(5, 0), sentences.entry(0, 0)]).toEqual(['新句子 5 个', '今天学完了']);
   expect(progress.today.words(10, 0)).toBe('新学 10 个');
   expect([0, 5, 60, 1439].map(cloud.ago)).toEqual(['刚刚', '5 分钟前', '1 小时前', '23 小时前']);
 });

@@ -14,7 +14,7 @@ export const vocab = {
   /** 页面最上面的标题 */
   title: names.vocab,
   /** 首页「单词」入口，名字下面一行。fresh：今天还要学几个新的；due：今天要复习几个。两样都是 0，写最后那句 */
-  entry: (fresh: number, due: number) => [fresh && `新词 ${fresh} 个`, due && `复习 ${due} 个`].filter(Boolean).join('，') || '今天的都学完了',
+  entry: (fresh: number, due: number) => [fresh && `新词 ${fresh} 个`, due && `复习 ${due} 个`].filter(Boolean).join('，') || study.enough,
 
   /* ---------- 页面 /words ---------- */
   /** 标题下面：「已掌握 128 / 2000」。掌握是什么意思，用 progress.about */
