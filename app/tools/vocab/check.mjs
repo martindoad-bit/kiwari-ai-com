@@ -13,6 +13,8 @@ const KNOWN = {
   空: '词典是「から」（空的）；这里教「そら」（天空）',
   木: '词典是「もく」（木曜日的木）；这里教「き」（树）',
 };
+/** 谁都会的，和单看一个想不出用处的。不排在一本的头十个里：打开第一个就是「是、不是」，会问「这有什么用」（用户 2026-12-29） */
+const LATER = new Set('はい いえ いいえ うん ううん はーい ああ ええ いや うーん わあ うわ あら へえ まあ これ それ あれ どれ ここ そこ あそこ どこ この その あの どの どう 何 する ある いる できる なる やる いい だめ 私 人 中国 日本 今 もう まだ でも だから こと もの ところ とき こんにちは こんばんは おはようございます おはよう ありがとうございます ありがとうございました ありがとう すみません お願いします 大丈夫 そうです そうですか'.split(' '));
 const ROW = 'うわいえおっ くかきけこい すさしせそ つたちてとっ ぬなにねのん むまみめもん るらりれろっ ぐがぎげごい ぶばびべぼん'.split(' ');
 /** 句子里有没有这个词：写法、变了词尾的写法。kana 是句子的读音 */
 export function hasWord(ja, id) {
@@ -41,6 +43,7 @@ export function check(data) {
     for (const w of s.words) { if (where.has(w)) err(w, `${where.get(w)} 和 ${s.name} 都有`); where.set(w, s.name); }
   }
   for (const w of Object.keys(words)) if (!where.has(w)) err(w, '没分到哪一张');
+  for (const b of books) for (const w of b.sets.flatMap((s) => s.words).slice(0, 10)) if (LATER.has(w)) err(b.name, `头十个里有「${w}」：谁都会的、单看没用处的往后放`);
   // 词
   const r = build(data), out = r.vocab.words, { at } = lines(data.units), sound = new Map(), zh = new Map(), near = new Map(), said = new Map(), put = (m, k, v) => m.set(k, [...(m.get(k) ?? []), v]);
   for (const x of r.bad) err('稿', x);

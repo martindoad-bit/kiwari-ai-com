@@ -24,6 +24,11 @@ it('分错了、重了、中文撞了、读音不对、例句里没有这个词�
   expect(after((d) => { d.words['津波'].ex = { ja: '{地震|じしん}です。', zh: '是地震。' }; })).toMatch(/津波　例句里没有它/);
   expect(after((d) => { d.words['津波'].ex = '9.9-99/0'; })).toMatch(/津波 例句没有这一句/);
 });
+it('打开哪一本，头十个都是用得着的：「是、不是、这个、那个」排不到前面；一天 10 个，头三天是买东西、点菜', () => {
+  expect(after((d) => { const w = d.books[3].sets[3].words; d.books[3].sets[0].words.unshift(w.pop()!); w.push(d.books[3].sets[0].words.pop()!); })).toMatch(/头十个里有「はい」/);
+  const first = data.books.flatMap((b) => b.sets.flatMap((s) => s.words)).slice(0, 30);
+  expect(first.slice(0, 3)).toEqual(['袋', '箸', '温める']); for (const w of first) expect(data.books[0].sets.slice(0, 2).some((s) => s.words.includes(w)), w).toBe(true);
+});
 it('写法一样的词各有各的录音；缺的列进单子，词和句子分得开', () => {
   expect(audioOf('ただいま（回家）')).not.toBe(audioOf('ただいま'));
   const need = (build({ ...data, has: () => false }) as { need: { ja: string; kana: string; file: string; who: string; word?: true }[] }).need;
