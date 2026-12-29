@@ -1,12 +1,14 @@
 // 【系统：记忆曲线】打了分以后，哪天再来，算不算掌握。改之前先出方案。先读 docs/系统.md。
 /**
  * 规矩在 docs/练到哪了.md「怎么算会」（裁决 126）。单词、句子、他自己收来的，都用这一套。
- * 全是纯函数：日子一律是 dayNo（第几天），由外面传进来，这里不看钟、不碰时区，也不碰存取。
+ * 全是纯函数：日子一律是 dayNo（第几天），由外面传进来，这里不看钟、不碰时区，也不碰存取。记下来的两个（mark、daysOf）在 mark.ts，从这里一起给出去。
  * 算法是 FSRS-6，直接用 ts-fsrs 里的模型和默认参数：给它「上次的稳定度、难度、隔了几天、打几分」，它给回新的。
  * 隔几天的取法跟 ts-fsrs 的 fsrs() 一样（不用当天的短步，不加随机），index.test.ts 里一条一条对过。
  */
 import { FSRS6_DEFAULT_WEIGHTS, FSRS6_MODEL_BOUNDS as LIMIT, FSRS6Algorithm } from 'ts-fsrs/models/fsrs-6';
 import type { Grade, Mem, MemBox, Try } from '../store';
+
+export { daysOf, mark } from './mark';
 
 /** 目标：再来的那天，十个里记得九个。最长隔一年 */
 const RATE = 0.9, MOST = 365;
