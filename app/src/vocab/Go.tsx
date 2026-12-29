@@ -31,5 +31,5 @@ function Walk({ all }: { all: Vocab }) {
   useSpend(round?.qs.length ? 'quiz' : null);
   if (!round?.qs.length) return <Task title={words.run.review} onClose={close}>{round ? <Empty to="/words" label={dueWords.go} onGo={close} title>{words.none}</Empty> : <Loading />}</Task>;
   return <Run title={words.run.review} qs={round.qs} kana={learn.prefs.kana} left={left} onClose={close} onMore={behind ? () => void deal(!left) : undefined}
-    gap={(q, g) => daysOf(q.id, g)} again={(q) => again(q, all, `${round.seed}/${q.k}`, { can: round.can }) ?? q} onGrade={(q, g) => mark(q.id, g, q.k)} />;
+    gap={(q, g) => daysOf(q.id, g, q.k)} again={(q) => again(q, all, `${round.seed}/${q.k}`, { can: round.can }) ?? q} onGrade={(q, g) => mark(q.id, g, q.k)} />;
 }

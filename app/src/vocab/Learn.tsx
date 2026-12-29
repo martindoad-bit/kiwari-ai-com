@@ -61,7 +61,7 @@ function Walk({ all }: { all: Vocab }) {
   if (on) {
     if (!qs?.length) return <Task title={words.run.learn} onClose={close}>{null}</Task>;
     return <Run key={g.seed} title={words.run.learn} qs={qs} missed={missed} kana={kana} left={rest.more ? 0 : rest.n} onClose={close} onMore={unseen(mem, all, today()).length ? start : undefined}
-      gap={(q, x) => daysOf(q.id, x)} again={(q) => again(q, all, `${g.seed}/${q.k}`, { can }) ?? q}
+      gap={(q, x) => daysOf(q.id, x, q.k)} again={(q) => again(q, all, `${g.seed}/${q.k}`, { can }) ?? q}
       onGrade={(q, x) => { mark(q.id, x, q.k); const y = answered({ ...now.current!, quiz: true }, q); put(y, allAsked(y, qs)); }} />;
   }
   const tell = (yes: boolean) => { const x = now.current!, had = x.ids.includes(w!.id); if (yes) put({ ...x, seen: x.seen + 1 }); else if (!had) put({ ...x, ids: [...x.ids, w!.id], seen: x.seen + 1 }); };
@@ -97,7 +97,7 @@ function Card({ told, w, all, seed, sound, quiet, onQuiet, sub, along, onTell, o
   const choose = (i: number) => {
     if (!q || picked !== null || i >= q.opts.length) return;
     const ok = !!q.opts[i]?.right; setPicked(i); sound.stop();
-    if (ok) { owed.current = q.k; setDays(daysOf(q.id, 4)); } else { setDays(daysOf(q.id, 1)); mark(q.id, 1, q.k); onTell(false); }
+    if (ok) { owed.current = q.k; setDays(daysOf(q.id, 4, q.k)); } else { setDays(daysOf(q.id, 1, q.k)); mark(q.id, 1, q.k); onTell(false); }
     setTimeout(() => { if (!ok) { teach('miss'); return; } setAt('know'); if (!isQuiet() && sound.can(w)) heard.current = sound.play('w', w, { auto: true }); }, ok ? FLASH : i < 0 ? 0 : MISS);
   };
   /** 绿键上看得出在走。碰一下屏幕哪儿都行、切出去，就停下来等他 */
