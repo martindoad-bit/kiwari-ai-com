@@ -1,21 +1,21 @@
-/* 波波岛日语：App 外壳先缓存，内容优先用新的，录音和配图用过就留着（单句的录音最多 5000 条，整段的和配图最多 800 条）；配图留着的同时在背后看一眼换没换。打开过课程，几组的正文一起留下。「存到手机」的另放一处，不会被挤掉。 */
-const VERSION = '5fc25e86f0';
+/* 波波岛日语：App 外壳先缓存；单词、句子、话题的内容跟着外壳一起留下，别的内容看过就留着，留着的先给、背后取新的；录音和配图用过就留着（单句的录音最多 5000 条，整段的和配图最多 800 条）；配图留着的同时在背后看一眼换没换。「存到手机」的另放一处，不会被挤掉。云的请求一样都不碰。 */
+const VERSION = 'a6e4879f0b';
 /** 录音用过就一直用存下来的那份。换了录音、文件名没变时，这里加 1，旧的才会丢掉重新读（下面 SAVED 的名字也要一起换）。配图换了不用加：renew() 自己会换 */
 const MEDIA_VERSION = 1;
 // 录音的仓库名字沿用上一版，已经存在手机里的不用重下
 const SHELL = 'k15-shell-' + VERSION, DATA = 'k15-data', MEDIA = 'k14-media-' + MEDIA_VERSION;
 /**
- * 用过的留多少，两堆各数各的，各挤各的。单句（audio/items/，一条十几 KB）：对话的单句和课程的声音都在这儿，文件名看不出是谁的。
- * 课程自己就有四千来条，学几个星期就过八百，跟整段的录音、配图数在一起，会把它们全挤掉。五千条装得下整个课程，还给对话的单句留了近一千条，存满了八九十 MB
+ * 用过的留多少，两堆各数各的，各挤各的。单句（audio/items/，一条十来 KB）：对话的单句，单词、句子、话题的声音都在这儿，文件名看不出是谁的。
+ * 单词、句子、话题加起来四千来条，学几个星期就过八百，跟整段的录音、配图数在一起，会把它们全挤掉。五千条全装得下，还给对话的单句留了近一千条，存满了六七十 MB
  */
 const MAX_MEDIA = 800, MAX_LINES = 5000;
 /** 「存到手机」存下来的（src/offline.ts 写进来，名字两边要一样）。只有用户自己点了才删 */
 const SAVED = 'k16-saved';
-const FILES = ["./index.html","./mark.svg","./manifest.webmanifest","./assets/AskSheet-C4XXo531.css","./assets/AskSheet-D_fLmlzS.js","./assets/Blossom-BC7S4PKS.js","./assets/Blossom-qIn7X2kZ.css","./assets/Download-Biy-ojFV.css","./assets/Download-C_Gpkl6X.js","./assets/End-CH7bwulj.css","./assets/End-DBX63VB3.js","./assets/Speak-BT-L_y5H.js","./assets/Speak-WOTzIEql.css","./assets/Tap-6RSubYZL.css","./assets/Tap-MtNLoQMe.js","./assets/Tool-DUisUxSI.js","./assets/after-DOWaJhON.js","./assets/ask-B70U-H3k.js","./assets/basics-COpXG2mi.js","./assets/basics-KLoCwTPn.css","./assets/home-CqYWaD-J.js","./assets/homophones-DNSJzUzU.js","./assets/index-CZopxseq.js","./assets/index-Daqg805w.css","./assets/lines-BcOyjqUz.js","./assets/more-tabs-DiNWUM01.js","./assets/more-tabs-_2pgrFsf.css","./assets/more-work-Bafb2bYH.css","./assets/more-work-BxAWcQZt.js","./assets/options-CrHrvQXC.js","./assets/packs-CeUj57EV.js","./assets/packs-DqxcrjpV.css","./assets/rolldown-runtime-DRW34idl.js","./assets/saved-Bc-yczVV.js","./assets/steps-ClscKIvI.js","./assets/trip-D0I2t3NU.js","./assets/trip-DYImOgc2.css","./assets/turn-pick-C1ZxNwu4.js"];
+const FILES = ["./index.html","./mark.svg","./manifest.webmanifest","./assets/AskSheet-C4XXo531.css","./assets/AskSheet-DGPuFTwB.js","./assets/End-BQXqInxW.css","./assets/End-w9GycL12.js","./assets/Run-1r03XwS5.css","./assets/Run-gfr0bNS6.js","./assets/Speak-ByrIcF1v.css","./assets/Speak-DMTgtaqn.js","./assets/after-B7fSt03e.js","./assets/cloud-DLKSzcNR.js","./assets/detail-CLwuHdYp.js","./assets/homophones-DNSJzUzU.js","./assets/index-C6Orj6VZ.js","./assets/index-DVWrvpK8.css","./assets/message-circle-0AuBmGby.js","./assets/messages-square-CuP93K0h.js","./assets/more-tabs-BhXREn4N.js","./assets/more-tabs-Bo5ojYC8.css","./assets/more-work-BIXoX_g_.js","./assets/more-work-CFKBjRpa.css","./assets/pages-B01q-aEq.css","./assets/pages-B2KSXznf.js","./assets/pages-CFKl7lDv.js","./assets/pages-DAtW8Z1u.css","./assets/pages-DJrnjIbg.css","./assets/pages-NJmI4LrF.js","./assets/parts-EncAvxLT.js","./assets/parts-VKrIWzSJ.css","./assets/quiet-DBenG1vt.css","./assets/quiet-ZROhE8xC.js","./assets/steps-Daby0U7Z.js","./assets/turn-pick-Dlv_paTd.js","./assets/volume-x-Q7NtLpCw.js"];
 /** 用到才下、下了一直留着的（背景人声）。跟录音放在一起，但是不会被挤掉 */
 const LATER = ["./assets/crowd-6-PmKYYmqD.mp3","./assets/crowd-9-DdK6unvb.mp3"];
 /** 现在的内容是哪一版（src/content.ts 的 V） */
-const CONTENT = '18.0';
+const CONTENT = '19.0';
 const current = (url) => new URL(url).searchParams.get('v') === CONTENT;
 
 // 名字不带版本的（index.html 等）要绕过浏览器自己的缓存去拿，不然刚发布时会把旧页面当成新外壳存下来
@@ -38,35 +38,69 @@ const timeout = (p, ms) => Promise.race([p, new Promise((_, no) => setTimeout(()
 /** 没存过东西的人不建这个仓库 */
 const saved = async (url, how) => (await caches.has(SAVED) ? (await caches.open(SAVED)).match(url, how) : undefined);
 
-/** 打开了前一个，后面几个也留下，都不大：课程翻到下一组、去说三句，长对话放完做题，那时候可能已经没网了 */
-const WITH = { course: ['lessons-1', 'lessons-2', 'lessons-3', 'lessons-4', 'lessons-5', 'topics'], long: ['details'] };
+/** 天天要用的三样，压缩以后一共三百来 KB：点没点开过，都留在手机里，地铁里头一回点也打得开 */
+const DAILY = ['vocab', 'phrases', 'topics'];
+/** 拿掉了的课程，以前留下的正文 */
+const GONE = /\/content\/(course|lessons-\d)\.json/;
+/** 听过长对话的，放完要做的题也留下：那时候可能已经没网了 */
+const WITH = { long: ['details'] };
 const nameOf = (url) => new URL(url).pathname.split('/').pop().replace('.json', '');
 /** 新的放好了，再丢同一个文件上一版的 */
 async function keepData(c, url, r) { await c.put(url, r); for (const k of await c.keys(url, { ignoreSearch: true })) if (k.url !== url) await c.delete(k); }
-/** 已经有的跳过。课程的都齐了，告诉那一页：可以去取接下来两节的声音了（src/offline.ts 的 carry()），学到哪儿只有它知道 */
-async function bring(c, url, id) {
-  const name = nameOf(url);
-  for (const n of WITH[name] || []) {
-    const u = url.replace(`/${name}.json`, `/${n}.json`);
-    if (await c.match(u) || await saved(u)) continue;
+/** 页面自己正在取的：不再取一份 */
+const coming = new Set();
+/** 已经有的跳过。有一个没取到，后面的不取了，下回再接着 */
+async function fill(c, urls) {
+  for (const u of urls) {
+    if (coming.has(u) || await c.match(u) || await saved(u)) continue;
     const r = await fetch(u);
     if (r.ok) await keepData(c, u, r);
   }
-  if (name === 'course') { const page = await self.clients.get(id); if (page) page.postMessage('course'); }
 }
+/** 天天要用的齐了没有。一回只有一个在取；齐了就不再看，直到浏览器把这里关掉重开。齐了才丢课程的正文 */
+let stocked = null;
+const stock = (c) => (stocked ??= (async () => {
+  const urls = DAILY.map((n) => new URL(`./content/${n}.json?v=${CONTENT}`, registration.scope).href);
+  await fill(c, urls);
+  for (const u of urls) if (!(await c.match(u) || await saved(u))) throw new Error(u);
+  for (const k of await c.keys()) if (GONE.test(k.url)) await c.delete(k);
+})().catch(() => { stocked = null; }));
 
+/**
+ * 有信号、连不过来的地方（隧道里）：等到头也没有回音的，记下是什么时候，半分钟以内再要别的，少等一会儿。
+ * 听后回答一轮要去十几件事里找题，一件一件等到头，要转一分多钟。等的是回音，不是下完：慢归慢、下得动的不受影响
+ */
+let silent = 0;
+const patience = (ms) => (Date.now() - silent < 30000 ? 1500 : ms);
+/**
+ * 网址里带着版本号，版本号一样就是同一份：留着的先给，不等网；背后照样去取一回，真换了，下次打开就是新的。
+ * 只有上一版的，先等新的，等不及了才给上一版的；一份都没有的，多等一会儿，还没有回音就算没网，页面上有「再试一次」（背后接着取，取到了照样存）
+ */
 async function dataFirst(req, event) {
   const c = await caches.open(DATA), url = req.url;
   // 拿到了就存下，哪怕慢得等不及、已经先给了存着的
-  const ask = () => { const got = fetch(req); event.waitUntil(got.then(async (r) => { if (r.ok && current(url)) { await keepData(c, url, r.clone()); await bring(c, url, event.clientId); } }).catch(() => {})); return got; };
-  const first = ask();
-  try { return await timeout(first, 4000); } catch (err) {
+  const ask = () => {
+    coming.add(url);
+    const got = fetch(req);
+    event.waitUntil(got.then(async (r) => {
+      silent = 0;
+      if (!r.ok || !current(url)) return;
+      await keepData(c, url, r.clone());
+      coming.delete(url);
+      await fill(c, (WITH[nameOf(url)] || []).map((n) => url.replace(`/${nameOf(url)}.json`, `/${n}.json`)));
+      await stock(c);
+    }).catch(() => {}).then(() => { coming.delete(url); }));
+    return got;
+  };
+  const kept = current(url) && (await c.match(req) || await saved(url)), first = ask();
+  if (kept) { first.catch(() => {}); return kept; }
+  try { return await timeout(first, patience(4000)); } catch (err) {
     // 存到手机的内容可能是上一版的，网址里的版本号不用一样
     const hit = await c.match(req) || await saved(url) || await saved(url, { ignoreSearch: true });
     if (hit) return hit;
     const more = err.message === 'timeout' ? first : ask(), old = await c.match(url, { ignoreSearch: true });
     // 更新以后还没再打开过的，只有上一版的：再等一下网，真没有才给它
-    return old ? timeout(more, 4000).catch(() => old) : more;
+    return timeout(more, patience(old ? 4000 : 8000)).catch((e) => { if (e.message === 'timeout') silent = Date.now(); if (old) return old; throw e; });
   }
 }
 
@@ -75,7 +109,7 @@ async function cut(c) {
   const keys = (await c.keys()).filter((k) => !k.url.includes('/assets/')), line = (k) => k.url.includes('/audio/items/');
   for (const [xs, most] of [[keys.filter((k) => !line(k)), MAX_MEDIA], [keys.filter(line), MAX_LINES]]) for (const k of xs.slice(0, Math.max(0, xs.length - most))) await c.delete(k);
 }
-/** 一节课几十条一起来：正在数的时候又来的，合成一次数，不一条数一遍几千个 */
+/** 几十条一起来：正在数的时候又来的，合成一次数，不一条数一遍几千个 */
 let cutting = Promise.resolve(), next = null;
 const trim = (c) => (next ??= cutting = cutting.then(() => { next = null; return cut(c); }).catch(() => {}));
 
@@ -132,6 +166,8 @@ self.addEventListener('fetch', (e) => {
   const u = new URL(e.request.url);
   // 带 X-Save 的是「存到手机」自己在取，让它直接去网上拿
   if (e.request.method !== 'GET' || u.origin !== location.origin || e.request.headers.has('x-save')) return;
+  // 云的（登录、记录、录音转文字，src/cloud/call.ts）：都写着 no-store，带着凭据。哪天跟网站放到一个地址上，也一样不碰、不存
+  if (e.request.cache === 'no-store' || e.request.headers.has('authorization')) return;
   // 配图：下面照旧走 media()，另外在背后看一眼换没换。录音不看
   if (/\.(webp|avif)$/.test(u.pathname)) e.waitUntil(renew(e.request.url));
   if (e.request.mode === 'navigate') {
