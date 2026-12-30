@@ -26,20 +26,20 @@ export interface Own extends Item {
 }
 
 type How = 'ear' | 'say' | 'wrong';
-/** 哪天没过、怎么没过的：没听懂、自己没说出来、选错了。后来又过了的，写哪天、叫什么 */
+/** 哪天没过、怎么没过的：没听懂、自己没说出来、没答对（选错了、该怎么回、はい还是いえ）。后来又过了的，写哪天、叫什么 */
 interface Miss { side: Side; how: How; day: number; won?: { day: number; how: How } }
 /** 200 句里的哪一句，原来是哪一问的哪种说法 */
 const BY = new Map([...FROM].map(([id, at]) => [at, id]));
 /** 收在哪一处。自己写的没有 */
 function placeOf(learn: Learn, x: Pick<Item, 'key' | 'line'>): string | null { const n = x.line ? undefined : noteOf(learn, x.key); return x.line ?? (n?.from.clip ? `${n.from.clip}/${n.from.line}` : null); }
-/** 这一句在对话、口语里没过的几回。「はい还是いえ」、该怎么回没答对的不算：不来考。200 句里答错了的也不算：会记回原来那一问（review/reviewed.ts），看着像他收来的，可它自己会来 */
+/** 这一句在对话、口语里没过的几回。「はい还是いえ」、该怎么回没答对的也算（裁决 143），小签写没答对。200 句里答错了的也不算：会记回原来那一问（review/reviewed.ts），看着像他收来的，可它自己会来 */
 function missesOf(learn: Learn, x: Item, mem: MemBox): Miss[] {
   const line = placeOf(learn, x), topic = topicOf(learn, x.key);
   return fateOf(learn, x.key).flatMap((y): Miss[] => {
-    if ((y.line !== line && y.at !== topic) || y.lane === 'word' || (y.lane === 'ear' && answered(y))) return [];
+    if ((y.line !== line && y.at !== topic) || y.lane === 'word') return [];
     const side = y.lane, day = y.ok ? y.was! : y.day, won = y.won ?? (y.mended ? day : undefined), id = line && BY.get(line), as = wonAs(y);
     if (id && mem.items[id]?.tries.some((t) => t.g === 1 && t.day === day && sideOf(t.k) === side)) return [];
-    return [{ side, how: side === 'ear' ? 'ear' : y.pick ? 'wrong' : 'say', day, ...(won === undefined || as === 'word' ? {} : { won: { day: won, how: as } }) }];
+    return [{ side, how: answered(y) ? 'wrong' : side, day, ...(won === undefined || as === 'word' ? {} : { won: { day: won, how: as } }) }];
   });
 }
 /** 最近那天答的。一天里有几回的，听最差的：哪天再来是照它排的（memory/index.ts），两台设备合起来的先后也会乱 */
@@ -53,11 +53,11 @@ function wonIn(learn: Learn): Item[] {
 }
 
 /**
- * 句子有四种：没听懂的、没说出来的（换你说选错的也是，裁决 137）、收藏的、手动添加的，跟会考的是同一批（phrases/own.ts 的 mineIn）。同一句话在几处收的、又没听懂又没说出来的，都是一条（phrases/own.ts 的 sames）。
+ * 句子有四种：没听懂的（机器问的答错了也算，问哪样都算，裁决 143）、没说出来的（换你说选错的也是，裁决 137）、收藏的、手动添加的，跟会考的是同一批（phrases/own.ts 的 mineIn）。同一句话在几处收的、又没听懂又没说出来的，都是一条（phrases/own.ts 的 sames）。
  * 小签只说一件事：现在怎么样了，跟右边哪天再来对得上。
  *   复习里考过的　照最近一回的打分（mem 的 tries）：答对了、没答对（蒙对的也是，裁决 139）；自己说的那种题，写他自己按的：说出来了、没说出来。别处练的不算：日子不跟着变。
  *   考过以后，听对话、说的时候又没过的　又成了没听懂、没说出来：明天就来（phrases/own.ts 的 slipped）。
- *   还没考过的　怎么收来的：没听懂、没说出来、收藏。换了一天在别处又过了的，不来考了：当天写听懂了、说出来了，第二天拿走。
+ *   还没考过的　怎么收来的：没听懂、没答对、没说出来、收藏。换了一天在别处又过了的，不来考了：当天写听懂了、答对了、说出来了，第二天拿走。
  * 考过的，掌握了才拿走（记忆曲线的 stateOf）；收藏的一直在。
  */
 export function ownIn(learn: Learn, mem: MemBox, now: number): Own[] {

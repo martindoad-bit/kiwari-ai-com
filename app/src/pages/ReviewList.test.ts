@@ -1,6 +1,7 @@
 /** 下面那张单子：摆的跟会考的是同一批；小签照复习里最近一回的打分，没考过的写怎么收来的；答对一回还在，掌握了才拿走；一字不差的是一条；哪天再来写得准 */
 import { expect, it } from 'vitest';
 import { addNote, dayNo } from '../engine';
+import { ownCount, sames } from '../phrases';
 import { answer, lost, mute, replyKey, reviewed, turnKey } from '../review';
 import type { Mem, MemBox } from '../store';
 import { emptyLearn } from '../store/shape';
@@ -27,11 +28,28 @@ it('没听懂的，复习里答对一回还在单子上，写着答对了；掌�
   // 点了不再复习的，拿走
   const key = Object.keys(after.cards)[0]; expect(ids(mute(after, key, now), m, now + DAY)).toEqual([]);
 });
-it('没说出来的也摆：换你说选错的写没答对，自己没说出来的写没说出来；「はい还是いえ」答错的不摆', () => {
+it('没说出来的也摆：换你说选错的写没答对，自己没说出来的写没说出来', () => {
   const wrong = pick(emptyLearn(), '1.1-02', 1, 'お願いします。', false), out = ownIn(wrong, box(), NOW); expect(out).toMatchObject([{ tab: 'line', mem: 'l:1.1-02/1', missed: 'wrong', side: 'say', unit: '1.1' }]); expect(out[0].mended).toBeUndefined();
   expect(ownIn(speak(emptyLearn(), '1.1-Q1', 0, 'はい、お願いします。', false), box(), NOW)).toMatchObject([{ mem: 'l:1.1-Q1/r/0', missed: 'say', side: 'say' }]);
-  const l = lost(emptyLearn(), '1.1-01', 0, NOW), key = Object.keys(l.cards)[0], yes = { ...l, cards: { [key]: { ...l.cards[key], tried: l.cards[key].tried.map((t) => ({ ...t, kind: 'yes' as const })) } } }; expect(ids(yes)).toEqual([]);
-  const own = addNote(yes, ownFrom({ ja: JA, zh: '要袋子吗？', way: 'ear' }, NOW), NOW); expect(ids(own)).toEqual([`n:o:${NOW}`]); expect(ids(addBare(own, '想说的一句', NOW + 1)).length).toBe(2);
+  const own = addNote(emptyLearn(), ownFrom({ ja: JA, zh: '要袋子吗？', way: 'ear' }, NOW), NOW); expect(ids(own)).toEqual([`n:o:${NOW}`]); expect(ids(addBare(own, '想说的一句', NOW + 1)).length).toBe(2);
+});
+/** 练一练里机器问的一回，答在那一问的卡上：v 是对方问法的序号 */
+const drill = (l: L, kind: 'reply' | 'yes', ok = false, now = NOW, v = 0) => answer(l, 'q:1.1-Q1', { ok, how: 'pick', kind, v, pace: 'normal' }, now);
+for (const [kind, name] of [['reply', '该怎么回'], ['yes', 'はい还是いえ']] as const) it(`只答错过「${name}」的：列对方问的那一句，写没答对，第二天来；那天答对了写答对了`, () => {
+  const l = drill(emptyLearn(), kind), id = 'l:1.1-Q1/0', out = ownIn(l, box(), NOW); expect(out).toMatchObject([{ tab: 'line', mem: id, missed: 'wrong', side: 'ear', places: ['1.1-Q1/0'] }]); expect(out[0].mended).toBeUndefined();
+  // 今天不来，明天来
+  expect([ownCount(l, box(), D), ownCount(l, box(), D + 1)]).toEqual([0, 1]); expect(whenOf(out[0].mem, box(), D, NONE, new Set([id]))).toBe(1);
+  const [a, m] = quiz([l, box()], id, 'mean', 3, NOW + DAY); expect(ownIn(a, m, NOW + DAY)).toMatchObject([{ mem: id, missed: 'wrong', mended: true }]);
+  const [b, n] = quiz([l, box()], id, 'mean', 1, NOW + DAY), [bad] = ownIn(b, n, NOW + DAY); expect(bad).toMatchObject({ mem: id, missed: 'wrong' }); expect(bad.mended).toBeUndefined();
+});
+it('同一句既按过「没听懂」又答错的，仍是一行', () => {
+  // 「袋は？」：1.1-12 第 2 句，也是 1.1-Q1 的第 7 种问法
+  const heard = (l: L, now: number) => lost(l, '1.1-12', 2, now, { ja: '袋は？', q: '1.1-Q1' }), wrong = (l: L, kind: 'reply' | 'yes', now: number) => drill(l, kind, false, now, 7);
+  for (const l of [wrong(heard(emptyLearn(), NOW), 'reply', NOW + 1), heard(wrong(emptyLearn(), 'yes', NOW), NOW + 1), wrong(heard(emptyLearn(), NOW), 'reply', NOW + DAY)]) { const rows = ownIn(l, box(), NOW + DAY); expect(rows).toHaveLength(1); expect(sames(l, box()).size).toBe(1); expect([...rows[0].places].sort()).toEqual(['1.1-12/2', '1.1-Q1/7']); }
+});
+it('单子的行数跟【句子】mineIn 给的句数一样：几样混着的', () => {
+  let l = drill(emptyLearn(), 'reply'); l = answer(l, 'q:1.1-Q2', { ok: false, how: 'pick', kind: 'yes', v: 0, pace: 'normal' }, NOW); l = lost(l, '1.5-04', 0, NOW); l = pick(l, '1.1-02', 1, 'お願いします。', false); l = speak(l, '1.6-Q6', 0, 'はい、一つで。', false); l = addNote(l, ownFrom({ ja: '袋は要りません。', zh: '不要袋子', way: 'ear' }, NOW), NOW);
+  expect(sames(l, box()).size).toBe(6); for (const d of [0, 1, 5]) expect(ownIn(l, box(), NOW + d * DAY)).toHaveLength(6);
 });
 /** 那天在新复习里答了一回：记忆曲线和卡片都记，跟 ReviewGo 一样 */
 const quiz = ([l, m]: [L, MemBox], id: string, k: string, g: 1 | 2 | 3, now: number, ja = ''): [L, MemBox] => [reviewed(l, { id, k, right: { ja } }, g, now), { ...m, items: { ...m.items, [id]: next(m.items[id], g, dayNo(now), k) } }];
