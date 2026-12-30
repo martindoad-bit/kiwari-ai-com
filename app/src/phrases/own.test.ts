@@ -34,10 +34,10 @@ describe('认哪几句', () => {
     const l = learn([note('l:1.1-01/0', { from: from('1.1-01', 0) }), note('o:17', { ja: 'お疲れ', zh: '辛苦' }), note('s:18', { ja: '行く', zh: '去' })], { 'm:1.1-02/3': card({ tried: [miss(D - 1)] }), 'q:1.1-Q1': card({ src: '1.1-03/0', tried: [miss(D - 2, { at: '1.1-03/0' }), miss(D - 1, { kind: 'intent', how: 'pick', v: 2 })] }) });
     expect(mineIn(l, box()).map((x) => x.id)).toEqual(['l:1.1-01/0', 'n:o:17', 'n:s:18', 'l:1.1-02/3', 'l:1.1-03/0', 'l:1.1-Q1/2']);
   });
-  it('不要的：词和说法、只有中文的、收藏的整段对话、点了不再复习的、答错「该怎么回」的、后来换一天听懂了的', () => {
+  it('不要的：词和说法、只有中文的、收藏的整段对话、点了不再复习的、后来换一天听懂了的', () => {
     const l = learn([note('w:袋', { kind: 'word' }), note('g:teoku', { kind: 'say' }), note('z:19', { zh: '想说' }), note('l:1.1-01/0', { from: from('1.1-01', 0) })], {
       'n:l:1.1-01/0': card({ off: T }), 'm:1.1-01/0': card({ tried: [miss(D - 1)] }), 'c:1.1-01': card({ from: 'keep' }), 'm:1.1-02/3': card({ off: T, tried: [miss(D - 1)] }),
-      'q:1.1-Q2': card({ tried: [miss(D - 1, { kind: 'reply', v: 1 })] }), 'm:1.1-04/0': card({ tried: [miss(D - 9), { ...miss(D - 5), ok: true }] }) });
+      'm:1.1-04/0': card({ tried: [miss(D - 9), { ...miss(D - 5), ok: true }] }) });
     expect(mineIn(l, box())).toEqual([]); const again = learn([], { 'm:1.1-04/0': card({ tried: [miss(D - 9), { ...miss(D - 5), ok: true }, miss(D - 2)] }), 'm:1.1-05/0': card({ tried: [miss(D - 2), { ...miss(D - 2), ok: true }] }) }); expect(mineIn(again, box()).map((x) => [x.id, x.miss])).toEqual([['l:1.1-04/0', D - 2], ['l:1.1-05/0', D - 2]]);
   });
   it('收藏了又没听懂的，是一句', () => { expect(mineIn(learn([note('l:1.1-02/3', { from: from('1.1-02', 3) })], { 'm:1.1-02/3': card({ tried: [miss(D - 1)] }) }), box())).toMatchObject([{ id: 'l:1.1-02/3', miss: D - 1 }]); });
@@ -126,6 +126,15 @@ describe('新复习里答过，记回卡上以后（review/reviewed.ts）', () =
   it('答错了第二天再来；又对了接着往后排；别处练对了的，日子不提前', async () => {
     const id = 'l:1.1-01/0', l = lost(emptyLearn(), '1.1-01', 0, T), days = year.slice(0, 30), r = await live(l, box(), days, (_, day) => (day === D + 1 ? 1 : 3)); expect(r.seen.slice(0, 2)).toEqual([[1, id], [2, id]]); expect(r.seen.length).toBeGreaterThan(2);
     const far = box({ [id]: mem({ last: D - 9, due: D + 20 }) }), won = learn([], { 'm:1.1-02/3': card({ tried: [miss(D - 5), { ...miss(D - 2), ok: true }] }) }); expect(turn(mineIn(won, { ...far, items: { 'l:1.1-02/3': far.items[id] } }), { ...far, items: { 'l:1.1-02/3': far.items[id] } }, D)).toMatchObject({ old: [], fresh: [] });
+  });
+  it('练一练里答错「该怎么回」「はい还是いえ」：第二天来对方问的那一句，考听；那天答对了照记忆曲线走，不再算没过（裁决 143）', async () => {
+    const asked = J<Unit>('1.5').asks.find((a) => a.id === '1.5-Q3')!, id = 'l:1.5-Q3/6';
+    for (const kind of ['reply', 'yes'] as const) {
+      const l = answer(emptyLearn(), 'q:1.5-Q3', { ok: false, how: 'pick', kind, v: 6, pace: 'normal' }, T); expect(mineIn(l, box())).toMatchObject([{ id, ear: true, miss: D, of: 'ear' }]); expect(ownCount(l, box(), D)).toBe(0);
+      const own = await getOwn(l, box(), D + 1, all, read); expect(own.due).toEqual([id]); expect(ownCount(l, box(), D + 1)).toBe(1); expect(own.lines[id].ja).toBe(asked.variants[6].ja); expect(ask(id, { ...all, own }, box(), 'x')!.k).toBe('mean');
+      const r = await live(l, box(), [D + 1, D + 2], () => 3); expect(r.seen).toEqual([[1, id]]); const [x] = mineIn(r.learn, r.box); expect(x.id).toBe(id); expect(x.miss).toBeUndefined();
+      const due = r.box.items[id].due; expect(due).toBeGreaterThan(D + 2); expect(ownCount(r.learn, r.box, due - 1)).toBe(0); expect(ownCount(r.learn, r.box, due)).toBe(1); expect((await getOwn(r.learn, r.box, due, all, read)).due).toEqual([id]);
+    }
   });
   it('200 句里的答错了，记回去的那一笔不当成他收来的又来一遍；首页的数也不多', async () => {
     const b = box(Object.fromEntries(['s:2-01', 's:3-01', 's:9-08'].map((id) => [id, mem()]))), r = await live(emptyLearn(), b, [D], () => 1); expect(r.seen).toHaveLength(3); expect(mineIn(r.learn, r.box)).toHaveLength(2);
