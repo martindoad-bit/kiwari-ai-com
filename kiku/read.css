@@ -1,0 +1,29 @@
+/* 【系统：阅读】只管 read.js 画的东西。颜色用 style.css 里的，粉色是 board.css 里 .yomi 的 */
+.bk [lang=ja],.btn [lang=ja],.rd h1{word-break:keep-all;overflow-wrap:anywhere}.btn [lang=ja]{display:inline-block}
+/* 目录：一本书一张卡，正在读的那本摊开 */
+.bk{overflow:hidden}.bk-h,.ep{display:flex;align-items:center;gap:12px;width:100%;text-align:left;border:0;background:none;padding:8px 12px 8px 8px}.bk-h{min-height:72px}.bk span{flex:1;min-width:0}.bk b,.bk small{display:block;line-height:1.4}.bk small{color:var(--muted);font-size:13px}.bk small i{font-style:normal}.bk em{font-style:normal;font-size:13px;color:var(--muted);white-space:nowrap}.bk em.ok{color:var(--press);font-weight:700}
+.bk-h b{font-size:18px}.ep{min-height:60px;border-top:1px solid var(--line)}
+.nth-ep,.eps button{display:grid;place-items:center;border:1.5px solid var(--edge);border-radius:11px;background:var(--card);font-size:16px;font-weight:600;font-style:normal;font-variant-numeric:tabular-nums}.nth-ep{flex:none;width:40px;height:40px}.nth-ep.ok,.eps .ok{background:var(--c1);border-color:var(--c)}
+/* 读一集：上面一排键不跟着滚 */
+.rd{max-width:520px;margin:0 auto}.rd main{padding:0 16px calc(28px + env(safe-area-inset-bottom))}
+.rd-bar{position:sticky;top:0;z-index:4;display:grid;grid-template-columns:44px minmax(0,2fr) minmax(0,1fr) minmax(0,1fr);align-items:center;gap:8px;padding:calc(7px + env(safe-area-inset-top)) 16px 7px 6px;background:#fbeed3;border-bottom:2px solid #b98f60}
+.rd-bar .seg button{min-height:44px}.tog{min-height:46px;padding:0;border:1px solid var(--edge);border-radius:12px;background:var(--card);color:var(--muted);font-weight:600;white-space:nowrap}.tog[aria-pressed=true]{background:#dfe9d3;border-color:var(--accent);color:var(--press)}
+.rd-top{position:relative;margin:0 -16px;height:clamp(118px,34vw,170px);overflow:hidden;border-bottom:3px solid var(--wood)}.rd-top img{display:block;width:100%;height:100%;object-fit:cover;object-position:50% 60%;image-rendering:pixelated}
+.rd-top div{position:absolute;left:16px;bottom:12px;max-width:calc(100% - 32px);padding:5px 14px 7px;background:rgba(255,246,222,.95);border:2px solid var(--wood);border-radius:12px}.rd-top p{font-size:13px;color:var(--muted);line-height:1.5}.rd h1{font-size:23px;line-height:1.3}
+.eps{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:7px}.eps button{height:44px;padding:0;box-shadow:0 2px 0 #dcc597}.eps [aria-current]{background:linear-gradient(#468d58,#2f6d43);border-color:#1f5230;color:#fff;box-shadow:0 2px 0 #1f5230}
+.words{display:flex;flex-wrap:wrap;gap:6px;margin:0;padding:0;list-style:none}.words li{padding:3px 11px;background:var(--soft);border-radius:9px;font-size:15px}.words b{margin-right:4px}
+/* 正文。一句一行：说话的人、这一句、喇叭。em 照正文的字算，所以字放大了也照样换排法 */
+.rd-text{container-type:inline-size;margin:0 -8px;font-size:21px}
+.rl{display:grid;grid-template-columns:minmax(0,1fr) 44px;grid-template-areas:"tx ear";align-items:center;gap:0 8px;padding:5px 2px 5px 8px;border-radius:12px}.rl.by{grid-template-columns:38px minmax(0,1fr) 44px;grid-template-areas:"face tx ear"}
+.rl>div{grid-area:tx;min-width:0}.face{grid-area:face;width:38px;height:38px;border-radius:50%;background:#f6e6c4;border:2px solid var(--line)}
+.rl [lang=ja]{word-break:keep-all;overflow-wrap:anywhere;line-break:strict}.k{line-height:1.7;word-spacing:.3em}.j{line-height:2.15}.rl rt{font-size:.55em;font-weight:500}.rl .zh{padding-bottom:4px;font-size:15px;line-height:1.5}
+.rd:not(.kanji) .j,.kanji .k,.rd:not(.cn) .zh{display:none}
+.hear{grid-area:ear;width:44px;height:44px;padding:0;display:grid;place-items:center;border:0;border-radius:12px;background:none;color:var(--press)}.hear:active{background:var(--soft)}
+.rl.on{background:#dbe5f6;box-shadow:inset 0 0 0 2px #3f6fc4}.on .hear{color:#2b4f92}.on .hear svg path:first-child{fill:currentColor}
+/* 窄，或者字大：说话的人和喇叭放上面一行，字占满；再窄，没有人的那几句，喇叭也放到下面去 */
+@container(max-width:15.9em){.rl.by{grid-template-columns:38px minmax(0,1fr) 44px;grid-template-areas:"face . ear" "tx tx tx"}}
+@container(max-width:11.6em){.rl:not(.by){grid-template-areas:"tx tx" ". ear"}}
+.rd-done{display:grid;grid-template-columns:72px minmax(0,1fr);align-items:center;gap:0 12px;margin-top:6px}.rd-done img{width:72px;height:72px;object-fit:contain;image-rendering:pixelated}.rd-done b{font-size:19px;line-height:1.35}.rd-done .muted{font-size:14px;line-height:1.5;text-wrap:balance}.rd-done .gram{grid-column:1/-1;margin-top:10px}
+.rd-keys{display:flex;flex-direction:column;gap:12px}.rd-keys div{display:flex;gap:8px}.rd-keys .small{flex:1;padding:6px 4px}
+@media(prefers-reduced-motion:no-preference){.just img{animation:stamp .35s cubic-bezier(.3,1.6,.6,1)}}
+@media(max-width:350px){.rd-text{font-size:19px}.bk-h .th{width:64px;height:48px}.bk-h b{font-size:16px}.rd-bar{gap:5px;padding-right:10px}.tog,.rd-bar .seg button{font-size:15px}.eps{gap:5px}table td,table th{padding-inline:1px}}

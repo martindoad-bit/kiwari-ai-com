@@ -5,6 +5,7 @@ import * as A from './player.js';
 import { T } from './copy.js';
 import * as B from './board.js';
 import * as U from './update.js';
+import * as R from './read.js';
 const { esc, ruby, mmss } = C;
 const $ = (q, r = document) => r.querySelector(q), $$ = (q, r = document) => [...r.querySelectorAll(q)];
 const ART = '../art/', root = $('#app');
@@ -13,6 +14,7 @@ const I = {
   play: '<path d="M7 4.5v15l12-7.5z" fill="currentColor"/>', pause: '<path d="M7 5h3.6v14H7zM13.4 5H17v14h-3.6z" fill="currentColor" stroke="none"/>',
   back: '<path d="M15 5l-7 7 7 7"/>', again: '<path d="M4 5v5h5"/><path d="M4.6 10A8 8 0 1 1 4 13.5"/>', prev: '<path d="M18 5.5v13L9 12z" fill="currentColor"/><path d="M6 5.5v13"/>', next: '<path d="M6 5.5v13l9-6.5z" fill="currentColor"/><path d="M18 5.5v13"/>',
   home: '<path d="M4 11l8-7 8 7v9h-5.5v-6h-5v6H4z"/>', ear: '<path d="M4 14v-2a8 8 0 0 1 16 0v2"/><rect x="3" y="13.5" width="5" height="7" rx="2"/><rect x="16" y="13.5" width="5" height="7" rx="2"/>', log: '<rect x="4" y="5" width="16" height="15.5" rx="2.5"/><path d="M4 10h16M8.5 3v4M15.5 3v4"/>',
+  book: '<path d="M12 6.5C10 5 7.2 4.5 3.5 4.5v13.6c3.7 0 6.5.5 8.5 2 2-1.5 4.8-2 8.5-2V4.5c-3.7 0-6.5.5-8.5 2zM12 6.5v13.6"/>', say: '<path d="M4 9.5v5h3.5l4.5 4v-13L7.5 9.5z"/><path d="M15.5 9a4 4 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11"/>',
 };
 const ic = (n, s = 22) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${I[n]}</svg>`;
 
@@ -74,6 +76,7 @@ async function sound(id) {
 const saved = new Set();
 async function refresh() {
   try { const r = await fetch('./data/pieces.json', { cache: 'no-cache' }); const j = await r.json(); if (j.pieces?.length && JSON.stringify(j.pieces) !== JSON.stringify(pieces)) { pieces = j.pieces; if (!P) draw(); } } catch { /* 没网：用手里的 */ }
+  if (await R.load(true) && !P) draw();
   stock();
 }
 /** 录音一篇一篇存进手机，没网也能听。known：手机里有哪几篇已经查过，没查之前列表上不说 */
@@ -83,10 +86,10 @@ async function stock() {
   try {
     const have = new Set(await S.fileKeys());
     for (const k of have) if (String(k).startsWith('audio/')) saved.add(String(k).slice(6));
-    if (!known) { known = true; if (route().at === 'list') draw(); }
+    if (!known) { known = true; if (/^(list|read)$/.test(route().at)) draw(); }
     // 配图也先存好。钥匙名跟 sw.js 里的一样，没网时由它拿出来
-    for (const n of new Set(pieces.map((p) => p.art))) { const u = new URL(`${ART}${n}.webp`, location.href).href; if (have.has('art|' + u)) continue; const r = await fetch(u); if (r.ok) await S.putFile('art|' + u, { type: 'image/webp', body: await r.arrayBuffer() }); }
-    for (const p of pieces) if (!saved.has(p.id)) { const r = await fetch(audioOf(p.id)); if (!r.ok) continue; await S.putFile('audio/' + p.id, new Blob([await r.arrayBuffer()], { type: 'audio/mpeg' })); saved.add(p.id); stocked(p.id); }
+    for (const n of new Set([...pieces.map((p) => p.art), ...R.arts()])) { const u = new URL(`${ART}${n}.webp`, location.href).href; if (have.has('art|' + u)) continue; const r = await fetch(u); if (r.ok) await S.putFile('art|' + u, { type: 'image/webp', body: await r.arrayBuffer() }); }
+    for (const p of [...pieces, ...R.eps()]) if (!saved.has(p.id)) { const r = await fetch(audioOf(p.id)); if (!r.ok) continue; await S.putFile('audio/' + p.id, new Blob([await r.arrayBuffer()], { type: 'audio/mpeg' })); saved.add(p.id); stocked(p.id); }
   } catch { /* 断网了，下次接着 */ } stocking = false;
 }
 
@@ -95,14 +98,15 @@ const route = () => { const [at = '', id = ''] = location.hash.replace(/^#\/?/, 
 const go = (h, swap) => { if (swap) { history.replaceState(null, '', '#/' + h); draw(); } else location.hash = '#/' + h; };
 let P = null, shown = '';
 function draw() {
-  const r = route();
+  const r = route(); if (R.stay(r)) return; // 还在读这一集：只换数字
   if (r.at === 'piece') { if (!P || P.p.id !== r.id) { const p = pieces.find((x) => x.id === r.id); if (!p) { if (pieces.length) go('home', true); return; } open(p); } return piece(); }
   if (P) leave(); if (U.due()) return location.reload();
-  const views = { home, list, log: logs }, y = shown === r.at ? scrollY : 0;
+  if (r.at === 'read' && r.id) { if (R.open(r.id, shown)) shown = 'read/' + r.id; else go('read', true); return; }
+  const views = { home, list, read: R.list, log: logs }, y = shown === r.at ? scrollY : 0;
   root.innerHTML = (views[r.at] || home)() + tabs(r.at); shown = r.at; scrollTo(0, y);
 }
 addEventListener('hashchange', draw);
-const tabs = (at) => `<nav class="tabs">${[['home', 'home'], ['list', 'ear'], ['log', 'log']].map(([h, i]) => `<a href="#/${h}" ${at === h ? 'aria-current="page"' : ''}>${ic(i, 23)}<span>${T.tabs[h]}</span></a>`).join('')}</nav>`;
+const tabs = (at) => `<nav class="tabs">${[['home', 'home'], ['list', 'ear'], ['read', 'book'], ['log', 'log']].map(([h, i]) => `<a href="#/${h}" ${at === h ? 'aria-current="page"' : ''}>${ic(i, 23)}<span>${T.tabs[h] || T.board[h]}</span></a>`).join('')}</nav>`;
 /* 弹一句话。停多久看字数；听一篇的时候出在最上面，下面的东西让开，不盖住键。点一下就收 */
 let toasting = 0;
 const hush = () => { clearTimeout(toasting); $('#toast').hidden = true; root.style.removeProperty('--toast'); };
@@ -122,7 +126,7 @@ function home() {
   const w = draft(), n = w || (pieces.length ? C.next(pieces, events) : null), old = due();
   return `<main class="home ${stale ? 'stale' : ''}"><div class="sky"><h1>${T.app}</h1><p>${day()}</p></div><div class="two">
   ${card('listen', n ? `<button class="btn primary wide" data-do="start" data-p="${n.id}">${ic('play', 20)}<span>${w ? T.resume(name(n)) : T.start(name(n))}</span></button>${old.length ? `<button class="btn wide" data-do="replay">${T.replay.start(old.length, Math.max(1, Math.round(old.reduce((a, p) => a + p.sec, 0) / 60)))}</button>` : ''}` : `<p class="muted pad">${T.loading}</p>`)}
-  ${card('talk', `<a class="btn wide" href="https://claude.ai/recents" target="_blank" rel="noopener">${T.claude}</a>`)}</div>${install()}</main>`;
+  ${card('talk', `<a class="btn wide" href="https://claude.ai/recents" target="_blank" rel="noopener">${T.claude}</a>`)}${B.reading(C.daily(events), today(), R.foot())}</div>${install()}</main>`;
 }
 /** 今天可以重听的那几篇 */
 const due = () => C.again?.(pieces, events, today()) || [];
@@ -135,7 +139,7 @@ const kindNow = () => { const k = S.read('kind', ''); return T.kinds.includes(k)
 /** 连续剧该听第几集了：最远听到的那集的下一集 */
 const upto = (st) => Math.max(0, ...pieces.filter((p) => p.ep && ((s) => s.done || s.blind || s.skip)(st.get(p.id))).map((p) => p.ep)) + 1;
 const stockText = () => { const n = pieces.length, k = pieces.filter((p) => saved.has(p.id)).length; return !known ? T.list.count(n) : k === n ? T.list.all(n) : T.list.some(n, k); };
-const stocked = (id) => { if (route().at !== 'list') return; $('.stock').textContent = stockText(); $(`.item[data-p="${id}"]`)?.classList.remove('away'); $(`.item[data-p="${id}"] .off`)?.remove(); };
+const stocked = (id) => { R.stocked(id); if (route().at !== 'list') return; $('.stock').textContent = stockText(); $(`.item[data-p="${id}"]`)?.classList.remove('away'); $(`.item[data-p="${id}"] .off`)?.remove(); };
 function list() {
   const st = C.states(pieces, events), kind = kindNow(), old = pieces.filter((p) => p.old), ep = upto(st);
   const item = (p) => {
@@ -153,7 +157,7 @@ function logs() {
   const d = C.daily(events), n = C.dayIndex(today()), days = Array.from({ length: Math.min(14, n + 1) }, (_, i) => C.addDays(today(), -i));
   // 没听懂的句子，按篇放在一起
   const un = new Map(); for (const u of C.unclear(pieces, events).slice(0, 40)) un.set(u.p, [...(un.get(u.p) || []), u]);
-  return `<main><h1 class="h1">${T.log.title}</h1><section class="card pad"><div class="heats">${B.heat(d, 'listen', today())}${B.heat(d, 'talk', today())}</div><table><thead><tr>${T.log.cols.map((c) => `<th>${c}</th>`).join('')}</tr></thead><tbody>${days.map((k) => { const v = d[k] || {}; return `<tr><td>${+k.slice(5, 7)}/${+k.slice(8)}</td><td>${v.listen || '–'}</td><td>${v.blind || '–'}</td><td>${v.sec ? T.log.min(Math.max(1, Math.round(v.sec / 60))) : '–'}</td><td>${v.talk || '–'}</td></tr>`; }).join('')}</tbody></table></section>
+  return `<main><h1 class="h1">${T.log.title}</h1><section class="card pad"><div class="heats">${B.heat(d, 'listen', today())}${B.heat(d, 'talk', today())}${B.heat(d, 'read', today())}</div><table><thead><tr>${[...T.log.cols, T.board.read].map((c) => `<th>${c}</th>`).join('')}</tr></thead><tbody>${days.map((k) => { const v = d[k] || {}; return `<tr><td>${+k.slice(5, 7)}/${+k.slice(8)}</td><td>${v.listen || '–'}</td><td>${v.blind || '–'}</td><td>${v.sec ? T.log.min(Math.max(1, Math.round(v.sec / 60))) : '–'}</td><td>${v.talk || '–'}</td><td>${v.read ? T.log.chars(v.read) : '–'}</td></tr>`; }).join('')}</tbody></table></section>
   <h2 class="h2">${T.log.unclear}</h2>${un.size ? [...un].map(([p, xs]) => `<section class="card lines"><button class="from" data-do="start" data-p="${p.id}"><b>${name(p)}</b><span>${T.log.open}</span></button>${xs.sort((a, b) => a.i - b.i).map((u) => { const l = p.lines[u.i]; return `<button class="row" data-do="say" data-p="${p.id}" data-i="${u.i}">${ic('play', 16)}<span><span lang="ja">${said(l, u.miss)}</span><small>${esc(l.zh)}</small></span></button>`; }).join('')}</section>`).join('') : `<p class="muted">${T.log.none}</p>`}
   <div id="sync">${Y.panel(trouble)}</div>${U.panel()}
   <p class="muted small">${T.log.voices}</p></main>`;
@@ -431,7 +435,7 @@ const DO = {
   replay: () => replay(due()), ahead: () => { const { xs, k } = P.list; if (xs[k + 1]) replay(xs, k + 1); }, text0: () => setStep(2, undefined, P.ended ? 0 : P.t), resume: () => setStep(0, undefined, P.t),
   mode: (b) => { const { v, w } = b.dataset; if (v === P.mode && (!w || w === P.role)) return; P.mode = v; if (w) P.role = w; put(w ? 0 : P.at); $('.body').innerHTML = shadowBody(); speak(); },
   text: (b) => { P.text = !P.text; b.setAttribute('aria-checked', P.text); sayNow(); }, rec: record, both: () => speak('both'), mine: () => speak('mine'), said: () => (P.at === last1() ? curtain() : jump(1)),
-  update: (b) => U.check(b), noinstall: () => { S.write('noinstall', true); draw(); }, sync: (b) => { b.disabled = true; b.textContent = T.sync.busy; sync(); },
+  update: (b) => U.check(b), noinstall: () => { S.write('noinstall', true); draw(); }, sync: (b) => { b.disabled = true; b.textContent = T.sync.busy; sync(); }, ...R.DO,
 };
 let shownFrom = false; addEventListener('hashchange', () => { shownFrom = true; });
 document.addEventListener('click', (e) => { const b = e.target.closest('[data-do]'); if (b && !b.disabled) DO[b.dataset.do]?.(b); else if (!b && e.target.closest('#toast')) hush(); });
@@ -439,11 +443,13 @@ document.addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.target.
 $('#app').addEventListener('pointerdown', (e) => { const s = e.target.closest('.seek'); if (!s || !P) return; const r = $('.rail', s).getBoundingClientRect(), t = Math.max(0, Math.min(.995, (e.clientX - r.left) / r.width)) * P.p.sec; P.t = P.from = t; P.ended = false; if (A.active()) A.seek(t); paint(); });
 
 /* ---------- 开始 ---------- */
+R.link({ root, pic, ic, go, draw, log, sound, toast, today, saved, known: () => known, events: () => events });
 (async () => {
+  const books = R.load();
   try { const r = await fetch('./data/pieces.json'); pieces = (await r.json()).pieces || []; } catch { root.innerHTML = `<main><h1 class="h1">${T.err.closed}</h1><p>${T.err.first}</p></main>`; }
-  if (pieces.length) draw();
+  await books; if (pieces.length) draw();
   check(); navigator.storage?.persist?.().catch(() => {});
-  // 新版装好了：没在听就重新载入一次，在听就等他离开这一篇
-  U.watch(() => !P);
+  // 新版装好了：没在听、没在读就重新载入一次，不然就等他离开这一篇
+  U.watch(() => !P && !R.reading());
   stock(); setInterval(() => { if (!document.hidden) sync(); }, 300000);
 })();
