@@ -66,28 +66,35 @@ test('九十天：列头是这一列最上面那天的日期', () => {
   const s = B.heat({}, 'talk', day(1)), tops = [...s.match(/class="tops">(.*?)<\/ol>/)[1].matchAll(/>([^<]+)</g)].map((m) => m[1]);
   assert.deepEqual(tops, ['1/1', '4', '11', '18', '25', '2/1', '8', '15', '22', '3/1', '8', '15', '22', '29']); assert.equal((s.match(/title="/g) || []).length, 90);
 });
-/* ---------- 阅读：没有目标的坡 ---------- */
-const pig = (xs, n) => { const s = B.reading(run('read', xs), day(n), '<i id="foot"></i>'), ink = s.match(/class="ink" d="M(.*?)"/)[1].split('L').map((p) => p.split(' ').map(Number)); return { s, ink, cells: [...s.matchAll(/<li class="(.*?)" title="(.*?)"><small>.*?<\/small><b>(.*?)<\/b>/g)].map((m) => [m[1].trim(), m[2], m[3]]) }; };
-test('阅读：窗口到今天为止，最多 7 天；第一次读以前的日子不画成没读；过了 3 月 31 日接着数', () => {
-  assert.deepEqual(pig([1091], 1).cells, [['ok now', '2027-01-01', '1091']]);
-  assert.deepEqual(pig([0, 0, 0, 350, 0, 400], 6).cells.map((c) => c[2]), ['350', '', '400']);
-  assert.deepEqual(pig([1091, 350, 0, 0, 0, 0, 0, 0, 159], 9).cells.map((c) => c[1].slice(-2) + c[2]), ['03', '04', '05', '06', '07', '08', '09159']);
-  const t = C.tally(run('read', Array(95).fill(400)), 'read', day(95)); assert.deepEqual([t.total, t.before, t.cells.length, t.cells[6].day, t.cells[6].today], [38000, 35200, 7, '2027-04-05', true]);
+/* ---------- 阅读：没有目标，画每一天 ---------- */
+/** cells：[什么样, 哪天, 写着多少, 多高]，没写高的是一格 24 */
+const pig = (xs, n) => { const s = B.reading(run('read', xs), day(n), '<i id="foot"></i>'); return { s, cells: [...s.matchAll(/<li class="(.*?)" title="(.*?)"><small>.*?<\/small>(?:<img.*?>)?<b(?: style="height:(\d+)px")?>(.*?)<\/b>/g)].map((m) => [m[1].trim(), m[2], m[4], +(m[3] || 24)]) }; };
+test('阅读：窗口固定 7 天。头一周是 1 月 1 日到 7 日，还没到的空着；第 8 天起是过去 6 天加今天；跨月、过了 3 月 31 日接着滚', () => {
+  const see = (xs, n) => pig(xs, n).cells.map((c) => c[1].slice(5) + (c[0] && ' ' + c[0]) + (c[2] && ' ' + c[2]));
+  assert.deepEqual(see([1091], 1), ['01-01 ok now 1091', '01-02 to', '01-03 to', '01-04 to', '01-05 to', '01-06 to', '01-07 to']);
+  assert.deepEqual(see([], 1).slice(0, 2), ['01-01 now', '01-02 to'], '一点没读也有格子');
+  assert.deepEqual(see([1091, 0, 350], 3).slice(0, 4), ['01-01 ok 1091', '01-02', '01-03 ok now 350', '01-04 to']);
+  assert.deepEqual(see([5, 6], 7).slice(-2), ['01-06', '01-07 now']); assert.deepEqual(see([5, 6, 0, 0, 0, 0, 0, 9], 8), ['01-02 ok 6', '01-03', '01-04', '01-05', '01-06', '01-07', '01-08 ok now 9']);
+  assert.deepEqual([see([], 33)[0], see([], 33)[6]], ['01-27', '02-02 now']); assert.deepEqual([see([], 95)[0], see([], 95)[6]], ['03-30', '04-05 now']);
+  assert.deepEqual(C.tally({}, 'read', '2026-12-31').cells.map((c) => c.today), [true, ...Array(6).fill(false)], '1 月 1 日凌晨三点前还算 12 月 31 日，当成第一天');
 });
-test('阅读：只说一共多少字。没有虚线、领先落后、目标；一点没读过也不画格子', () => {
+test('阅读：累计是一共多少字，不只这 7 天；是卡上唯一的大字。没有虚线、领先落后、目标', () => {
   const { s } = pig([1091, 11350], 2); assert.match(s.replace(/<.*?>/g, ''), /^\s*阅读累计 12,441 字/); assert.ok(s.endsWith('<i id="foot"></i></section>'));
-  for (const xs of [[], [1091], Array(60).fill(700)]) { const h = pig(xs, 60).s; assert.doesNotMatch(h, /class="(road|hill|legend|trip)"|进度|目标|还差|NaN|undefined/); assert.doesNotMatch(h, /class="[^"]*\bread\b/); }
-  assert.equal(pig([], 3).cells.length, 0); assert.match(pig([], 3).s, /<em>0<\/em>/);
+  assert.equal(C.tally(run('read', Array(95).fill(400)), 'read', day(95)).total, 38000); assert.equal(C.tally(run('read', [100, 200, 300]), 'read', day(2)).total, 300, '别的设备上日子走在前面的，到了那天再算');
+  for (const xs of [[], [1091], Array(60).fill(700)]) { const h = pig(xs, 60).s; assert.equal(h.match(/<em>/g).length, 1); assert.doesNotMatch(h, /class="(road|hill|legend|trip|climb)"|进度|目标|还差|NaN|undefined/); assert.doesNotMatch(h, /class="[^"]*\bread\b/); }
+  assert.match(pig([], 3).s, /<em>0<\/em>/);
 });
-test('阅读的坡：只涨不跌，没读的日子是平的，读得少就平缓；不出框，不压着左上角的大字', () => {
-  const week = [1091, 350, 700, 0, 400, 2600, 0];
-  for (const [xs, n] of [[[1091], 1], [[159], 1], [[1091, 0], 2], [[2800, 350, 0, 0, 0, 120, 0], 7], [[1091, ...Array(20).fill(0)], 21], [Array.from({ length: 90 }, (_, i) => week[i % 7]), 90], [Array(30).fill(12000), 30]]) {
-    const { ink } = pig(xs, n), at = `${n}：${ink}`;
-    ink.forEach(([x, y], i) => { assert.ok(y >= 50 && y <= 213, at); if (x < 226) assert.ok(y >= 86, at); if (i) assert.ok(y <= ink[i - 1][1] && x >= ink[i - 1][0], at); });
-    assert.deepEqual(ink[ink.length - 2][0], 312, '小猪总在最右边那一格上面');
+test('阅读的柱子：读得多就高，照比例；读得再少也有一格高，写着数；只读一两集不撑满；不出框，花花头上留得下', () => {
+  const tall = (xs, n) => pig(xs, n).cells.map((c) => c[3]), odd = [120, 0, 4800, 350, 0, 0, 9600];
+  assert.deepEqual(tall(odd, 7), [24, 24, 41, 24, 24, 24, 82]); assert.deepEqual(pig(odd, 7).cells.map((c) => c[2]), ['120', '', '4800', '350', '', '', '9600']);
+  assert.deepEqual(tall([400, 800], 2).slice(0, 2), [30, 60]); assert.ok(tall([159], 1)[0] === 24);
+  for (const [xs, n] of [[[1091], 1], [[12345, 10], 2], [[10, 12345], 2], [Array(30).fill(12000), 30], [[...Array(29).fill(300), 9999], 30]]) for (const [c, , , h] of pig(xs, n).cells) assert.ok(h >= 24 && h <= (c.includes('now') ? 82 : 124), `${n}：${h}`);
+});
+test('阅读的花花：只有一个，站在今天那一格上，读过了拍手；读屏念得出每一天', () => {
+  for (const [xs, n, art] of [[[1091], 1, 'i-huahua-joy'], [[], 1, 'i-huahua'], [[500, 0, 0], 3, 'i-huahua'], [Array(40).fill(300), 40, 'i-huahua-joy']]) {
+    const { s } = pig(xs, n); assert.deepEqual([...s.matchAll(/<li class="[^"]*now" [^>]*><small>.*?<\/small><img[^>]*art\/(.*?)\.webp/g)].map((m) => m[1]), [art]); assert.equal(s.match(/<img/g).length, 1);
   }
-  const rise = (xs, n) => { const { ink } = pig(xs, n); return ink[0][1] - ink[ink.length - 1][1]; };
-  assert.equal(rise([1091, ...Array(20).fill(0)], 21), 0); assert.ok(rise([...Array(20).fill(700), ...Array(6).fill(0), 159], 27) < 35); assert.ok(rise(Array(27).fill(700), 27) > 120);
+  const say = pig([1091, 0, 850], 3).s.match(/role="img" aria-label="(.*?)"/)[1]; assert.match(say, /最近 3 天读了 1941 字/); assert.match(say, /1 月 1 日[^；]*1091 字；1 月 2 日[^；]*0 字；1 月 3 日[^；]*850 字$/);
 });
 test('阅读以后定了目标：改 PLAN 里一个数，就换成虚线那一套', () => {
   const days = run('read', [1091, 350, 0, 2600]); C.PLAN.goal.read = 50000;

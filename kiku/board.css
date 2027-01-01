@@ -10,8 +10,11 @@
 .cells{display:grid;grid-template-columns:repeat(14,1fr);margin-top:-8px}.cells li{min-width:0;padding:0 1px;text-align:center}.cells small{display:block;font-size:11px;line-height:18px;color:var(--muted)}
 .cells b{display:block;height:24px;line-height:21px;border:1.5px solid transparent;border-radius:6px;background:var(--soft);font-size:12px}.cells .to b{background:none;border:1.5px dashed var(--line)}.cells .ok b{background:var(--c);border-color:var(--pen);color:#fff}
 .cells .now small{color:var(--ink);font-weight:700}.cells .now b{border-color:var(--pen)}.cells .now:not(.ok) b{background:none}
-/* 阅读：一格放得下四位数，一排最多 7 格（听力、对话的两格宽）。不满 7 天，格子不变宽，隔开站在坡的那一天底下 */
-.yomi .cells{grid-template-columns:repeat(var(--n),1fr)}.yomi .cells li>*{width:calc(100%*var(--n)/7);margin-left:auto}
+/* 阅读：一排 7 格。没有目标的时候格子长高成柱子，数字贴着底，日期在最下面；今天那根深，前几天的浅 */
+.yomi .cells{grid-template-columns:repeat(7,1fr)}
+.sum{display:flex;align-items:baseline;gap:8px;padding:0 2px}.sum h2{font-size:17px}.sum p{font-size:13px;line-height:41px;color:var(--muted);white-space:nowrap}.sum em{font-style:normal;font-weight:700;font-size:34px;color:var(--c)}
+.week{margin-top:-12px}.week .cells{margin:0;height:142px}.week li{display:flex;flex-direction:column;justify-content:flex-end;padding:0 2px}.week small{order:1}.week img{align-self:center;width:42px;height:42px;margin-bottom:-2px}/* 招手那张，身子画得偏右 */.week li:not(.ok) img{margin-right:7px}
+.week b{display:flex;align-items:flex-end;justify-content:center;font-size:clamp(11px,3.2vw,13px);letter-spacing:-.03em}.week .ok:not(.now) b{background:var(--c1);color:var(--ink)}
 .trip{margin-top:-2px;font-size:13px;color:var(--muted)}.trip p{margin-bottom:24px;line-height:18px;font-weight:600}
 .track{position:relative;height:10px;border-radius:5px;background:var(--soft);border:1.5px solid var(--pen)}.track i{display:block;height:100%;border-radius:3px;background:var(--c)}.track img{position:absolute;bottom:7px;width:24px;height:24px;margin-left:-12px;object-fit:contain}.track img:last-child{margin-left:-28px;width:30px;height:30px}
 .trip ol{position:relative;height:16px;margin-top:2px;font-size:11px;line-height:16px}.trip li{position:absolute;transform:translateX(-50%);white-space:nowrap}.trip li:last-child{transform:translateX(-100%)}.trip .ok{color:var(--c);font-weight:700}
@@ -19,4 +22,4 @@
 .tops{font-size:10px;line-height:16px;color:var(--muted)}.tops li{display:flex;justify-content:center}.tops .mon{color:var(--ink);font-weight:700}
 .days li{border-radius:3px;background:var(--soft)}/* 1 月 1 日前面空着的。不叫 .no，「看懂」那一页的数字占了，会多出几个框 */.days .void{background:none}.days .to{background:none;border:1px solid var(--line)}.days .ok{background:var(--c)}.days .now{box-shadow:0 0 0 2px var(--wood)}
 @media(prefers-reduced-motion:no-preference){.climb .walk{animation:walk .7s .45s ease-out backwards}@keyframes walk{from{transform:translate(var(--x),var(--y))}}}
-@media(max-width:350px){.climb text{font-size:14px}.top header p{line-height:35px}.top em{font-size:30px}.trip ol:has(span){height:29px;line-height:14px;text-align:center}.trip li span{display:block}.heats{--d:12px;--g:3px}.tops li:has(+.mon){visibility:hidden}}
+@media(max-width:350px){.week li{padding:0 1px}.climb text{font-size:14px}.top header p{line-height:35px}.top em{font-size:30px}.trip ol:has(span){height:29px;line-height:14px;text-align:center}.trip li span{display:block}.heats{--d:12px;--g:3px}.tops li:has(+.mon){visibility:hidden}}

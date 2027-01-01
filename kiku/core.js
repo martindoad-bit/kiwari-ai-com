@@ -42,14 +42,13 @@ export function board(days, kind, today, plan = PLAN) {
   return { total: s, all, rate, ahead: s - rate * n - gone, from, before, start: rate * from, goal: rate * (from + wide), at: n - from + gone / rate, cells, last: from + wide === plan.days };
 }
 /**
- * 没有目标的那种，只有阅读：一共多少，最近几天怎么涨上来的。没有将来可画，窗口到今天为止，最多 7 天；从第一次读的那天算起，在那之前不算没读。过了 3 月 31 日接着数
- * before：进窗口以前已经有多少。cells 里的 sum 是到那天为止一共多少
+ * 没有目标的那种，只有阅读：一共多少，这几天每天多少。窗口固定 7 天：头一周停在 1 月 1 日到 7 日，还没到的日子 n 是 null；从第 8 天起是过去 6 天加今天。过了 3 月 31 日接着数
  */
-export function tally(days, kind, today, most = PLAN.window[kind]) {
-  const had = Object.keys(days).filter((d) => days[d][kind] && d <= today).sort(), n = had.length ? Math.min(most, dayIndex(today, had[0]) + 1) : 1, from = addDays(today, 1 - n);
-  const before = had.reduce((a, d) => a + (d < from ? days[d][kind] : 0), 0); let s = before;
-  const cells = Array.from({ length: n }, (_, i) => { const day = addDays(from, i), v = days[day]?.[kind] || 0; return { day, n: v, sum: s += v, today: i === n - 1 }; });
-  return { total: s, before, cells };
+export function tally(days, kind, today, plan = PLAN) {
+  const wide = plan.window[kind], n = Math.max(0, dayIndex(today, plan.start)), from = Math.max(0, n + 1 - wide);
+  const total = Object.keys(days).reduce((a, d) => a + (d <= today ? days[d][kind] || 0 : 0), 0);
+  const cells = Array.from({ length: wide }, (_, j) => { const i = from + j, day = addDays(plan.start, i); return { day, n: i <= n ? days[day]?.[kind] || 0 : null, today: i === n }; });
+  return { total, cells };
 }
 /** 每一篇现在什么样 */
 export function states(pieces, events) {
