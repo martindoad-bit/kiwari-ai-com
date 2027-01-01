@@ -16,16 +16,14 @@ const I = {
 const ic = (n, s = 22) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${I[n]}</svg>`;
 
 /* ---------- 记录 ---------- */
-const device = S.read('device', '') || (() => { const d = (/iPhone|iPad|Android/.exec(navigator.userAgent)?.[0] || 'pc').toLowerCase() + '-' + S.uid().slice(-6); S.write('device', d); return d; })();
-// talks：在 Claude 里说的句数。留一份，下次打开先用着，不用等网
-let pieces = [], mine = S.read('mine', []), talks = S.read('talks.last', []), events = [];
+let pieces = [], mine = S.read('mine', []), talks = Y.talked(), events = [];
 const gather = () => { events = C.merge(talks, mine, ...Object.values(S.read('others', {})).map((o) => o.events)); };
 gather();
 const today = () => C.dayOf(Date.now());
 function log(k, more = {}) {
   const at = Date.now(); mine = [...S.read('mine', mine), { id: S.uid(), at, day: C.dayOf(at), k, ...more }];
   if (!S.write('mine', mine)) toast(T.err.full);
-  gather(); soon(k === 'sec' || k === 'blind' ? 4000 : 0);
+  gather(); if (k === 'done' || k === 'skip' || k === 'back') sync(); else soon();
 }
 /* 练了几秒：放着录音、录着音，或者一分钟内动过手，都算 */
 let acc = 0, last = 0, touched = 0;
@@ -33,28 +31,34 @@ function beat() { const n = Date.now(), gap = (n - last) / 1000; last = n; if (!
 function bank() { const n = Math.round(acc); if (n >= 5) { acc = 0; log('sec', { n, p: P?.p.id }); } }
 setInterval(beat, 1000);
 addEventListener('pointerdown', () => { touched = Date.now(); }, true);
+addEventListener('error', (e) => { if (e.target.tagName === 'IMG') e.target.style.visibility = 'hidden'; }, true); // 没网又没存过的图：空着，不留破图
 
 /* ---------- 同步 ---------- */
-// 打开、切回来、来网、练完、跳过，都马上对一次。没对上不弹东西，只在记录页写明
-// stale：还没跟别的设备对上，首页的数可能是旧的，先调淡。最多等 6 秒，再久就当没连上，照常用手里的
-let trouble = '', later = 0, synced = 0, stale = true, giveUp = setTimeout(() => calm(), 6000);
-const soon = (ms) => { clearTimeout(later); later = setTimeout(sync, ms); };
+// 打开、切回来、切走、来网、练完、跳过，都马上对一次；别的记录攒一会儿。没对上不弹东西，只在记录页写明
+// stale：以前对上过（或者是一台新设备，什么都没有），这次还没对上，首页的数不能当真，先调淡。没网、没对上，或者等了 6 秒，就照常用手里的
+let trouble = '', later = 0, met = 0, stale = false, waits = [];
+const soon = () => { clearTimeout(later); later = setTimeout(sync, 1500); };
 function calm(news) {
-  clearTimeout(giveUp); const was = stale; stale = false; if (P) return;
-  if (news) draw(); else if (was && route().at === 'home') { $('.home')?.classList.remove('stale'); const d = $('.sky p'); if (d) d.textContent = day(); }
+  waits.forEach(clearTimeout); const was = stale; stale = false; if (P) return;
+  if (news) draw(); else if (was) tell();
+}
+/** 首页的数是不是先调淡 */
+const tell = () => { if (route().at !== 'home' || P) return; $('.home')?.classList.toggle('stale', stale); const d = $('.sky p'); if (d) d.textContent = day(); };
+function check() {
+  waits.forEach(clearTimeout); if (Date.now() - met > 60000 && (S.read('synced', 0) || !mine.length) && navigator.onLine !== false) waits = [setTimeout(() => { stale = true; tell(); }, 400), setTimeout(calm, 6000)];
+  return sync();
 }
 async function sync() {
-  clearTimeout(later); const n = mine.length, [r, t] = await Promise.allSettled([Y.run(S.read('mine', []), device), Y.talk()]);
-  trouble = r.reason ? (r.reason instanceof Y.Stop ? r.reason.message : T.err.sync) : ''; let news = !!r.value;
-  if (t.value && JSON.stringify(t.value) !== JSON.stringify(talks)) { talks = t.value; S.write('talks.last', talks); news = true; }
-  if (news) gather(); if (!trouble) { synced = Date.now(); if (mine.length > n) soon(1000); }
-  calm(news); if (!P && route().at === 'log') { const s = $('.sync'); if (s) s.innerHTML = Y.panel(trouble); }
+  clearTimeout(later); const [r, t] = await Promise.allSettled([Y.run(S.read('mine', [])), Y.talk()]);
+  trouble = r.reason ? (r.reason instanceof Y.Stop ? r.reason.message : T.err.sync) : ''; let news = !!(r.value || r.reason?.fresh);
+  if (t.value && JSON.stringify(t.value) !== JSON.stringify(talks)) { talks = t.value; news = true; }
+  if (news) gather(); if (!trouble) met = Date.now();
+  calm(news); const s = $('#sync'); if (s) s.innerHTML = Y.panel(trouble);
 }
-addEventListener('online', () => { sync(); stock(); });
+addEventListener('online', () => { check(); stock(); });
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) { bank(); keep(); sync(); return; }
-  last = Date.now(); if (!P) { if (Date.now() - synced > 60000) { stale = true; clearTimeout(giveUp); giveUp = setTimeout(() => calm(), 6000); } draw(); }
-  sync(); refresh();
+  last = Date.now(); if (!P) draw(); check(); refresh();
 });
 
 /* ---------- 内容和录音 ---------- */
@@ -88,11 +92,11 @@ async function stock() {
 /* ---------- 页面 ---------- */
 const route = () => { const [at = '', id = ''] = location.hash.replace(/^#\/?/, '').split('/'); return { at: at || 'home', id }; };
 const go = (h, swap) => { if (swap) { history.replaceState(null, '', '#/' + h); draw(); } else location.hash = '#/' + h; };
-let P = null, shown = '';
+let P = null, shown = '', renew = false;
 function draw() {
   const r = route();
   if (r.at === 'piece') { if (!P || P.p.id !== r.id) { const p = pieces.find((x) => x.id === r.id); if (!p) { if (pieces.length) go('home', true); return; } open(p); } return piece(); }
-  if (P) leave();
+  if (P) leave(); if (renew) return location.reload();
   const views = { home, list, log: logs }, y = shown === r.at ? scrollY : 0;
   root.innerHTML = (views[r.at] || home)() + tabs(r.at); shown = r.at; scrollTo(0, y);
 }
@@ -148,7 +152,7 @@ function logs() {
   const un = new Map(); for (const u of C.unclear(pieces, events).slice(0, 40)) un.set(u.p, [...(un.get(u.p) || []), u]);
   return `<main><h1 class="h1">${T.log.title}</h1><section class="card pad"><div class="heats">${B.heat(d, 'listen', today())}${B.heat(d, 'talk', today())}</div><table><thead><tr>${T.log.cols.map((c) => `<th>${c}</th>`).join('')}</tr></thead><tbody>${days.map((k) => { const v = d[k] || {}; return `<tr><td>${+k.slice(5, 7)}/${+k.slice(8)}</td><td>${v.listen || '–'}</td><td>${v.blind || '–'}</td><td>${v.sec ? T.log.min(Math.max(1, Math.round(v.sec / 60))) : '–'}</td><td>${v.talk || '–'}</td></tr>`; }).join('')}</tbody></table></section>
   <h2 class="h2">${T.log.unclear}</h2>${un.size ? [...un].map(([p, xs]) => `<section class="card lines"><button class="from" data-do="start" data-p="${p.id}"><b>${name(p)}</b><span>${T.log.open}</span></button>${xs.sort((a, b) => a.i - b.i).map((u) => { const l = p.lines[u.i]; return `<button class="row" data-do="say" data-p="${p.id}" data-i="${u.i}">${ic('play', 16)}<span><span lang="ja">${said(l, u.miss)}</span><small>${esc(l.zh)}</small></span></button>`; }).join('')}</section>`).join('') : `<p class="muted">${T.log.none}</p>`}
-  <h2 class="h2">${T.log.sync}</h2><section class="card pad sync">${Y.panel(trouble)}</section>
+  <div id="sync">${Y.panel(trouble)}</div>
   <p class="muted small">${T.log.voices}</p></main>`;
 }
 
@@ -161,8 +165,8 @@ const sorted = (set) => [...set].sort((a, b) => a - b);
 const state = () => ({ p: P.p.id, at: Date.now(), step: P.step, t: P.t, hard: [...P.hard], miss: P.miss, still: [...P.still], sure: P.sure });
 /** d：上次走到哪（draft 的样子），没有就从头 */
 function open(p, d = draft() === p ? S.read('draft', null) : null) {
-  A.stop();
-  P = { p, step: d?.step ?? 0, t: d?.t ?? 0, hard: new Set(d?.hard), miss: { ...d?.miss }, still: new Set(d?.still), sure: !!d?.sure, look: null, unfold: new Set(), heard: false, ended: false, rate: 1, auto: '', over: false,
+  A.stop(); const end = d?.t > p.sec - .5; // 上次已经放到头：停在放完的样子，不重放
+  P = { p, step: d?.step ?? 0, t: d?.t ?? 0, hard: new Set(d?.hard), miss: { ...d?.miss }, still: new Set(d?.still), sure: !!d && (d.sure ?? true), look: null, unfold: new Set(), heard: end, ended: end, rate: 1, auto: '', over: false,
     mode: 'all', role: (p.lines.find((l) => l.me) || p.lines[0]).who, at: 0, text: false, rec: { all: S.read('recAll', false), one: S.read('rec', true) }, tape: new Map() };
   P.look = sorted(P.hard); last = Date.now(); touched = last; sound(p.id).catch(() => {});
 }
@@ -170,7 +174,7 @@ function keep() { if (P && !P.over && P.step > 0) S.write('draft', state()); }
 function leave() { run++; busy = false; A.stop(); A.hangUp(); beat(); bank(); keep(); for (const u of P.tape.values()) URL.revokeObjectURL(u); P = null; acc = 0; media(); hush(); }
 function setStep(n, look = sorted(P.hard)) { run++; busy = false; A.stop(); A.hangUp(); P.step = n; P.t = 0; P.heard = P.ended = false; P.at = 0; P.auto = ''; P.look = look; P.unfold.clear(); if (n === 2) P.sure = true; if (n === 3) P.still = new Set(); keep(); piece(); scrollTo(0, 0); roll(); }
 /** 进到要出声的一步就开始放。只能由点击叫到这里 */
-const roll = () => { if (P.step === 4) shadow(); else if (P.step !== 2) whole(P.t); };
+const roll = () => { if (P.step === 4) shadow(); else if (P.step !== 2 && !P.ended) whole(P.t); };
 async function whole(from = 0) {
   const me = ++run, p = P.p; P.ended = false;
   let u; try { u = await sound(p.id); } catch { toast(T.err.noAudio); return; }
@@ -248,7 +252,7 @@ function piece() {
   if (step === 0) body = `<figure class="scene">${pic(p.art)}<figcaption>${esc(p.scene)}</figcaption></figure><p class="muted mid">${T.blind.tip}</p>`;
   else if (step === 2) {
     const rest = ls().map((_, i) => i).filter((i) => !P.look.includes(i));
-    body = `${P.look.length ? `<p class="muted">${T.study.tip}</p>${P.look.map(line).join('')}${rest.length ? `<h2 class="h2">${T.study.rest(rest.length)}</h2>` : ''}` : ''}${rest.length ? `<p class="muted">${T.study.none}</p><section class="card lines">${rest.map(line).join('')}</section>` : ''}`;
+    body = `${P.look.length ? `<p class="muted">${T.study.tip}</p>${P.look.map(line).join('')}${rest.length ? `<h2 class="h2">${T.study.rest(rest.length)}</h2>` : ''}` : `<p class="muted">${T.study.none}</p>`}${rest.length ? `<section class="card lines">${rest.map(line).join('')}</section>` : ''}`;
   } else if (step === 4) body = shadowBody();
   else body = `${pic(p.art, 'pic')}<div class="marks"></div><button class="tap" data-do="mark">${step === 1 ? T.mark.tap : T.mark.still}<small></small></button>`;
   const key = (d, t) => `<button class="key" data-do="${d}">${ic(d, 20)}<small>${t}</small></button>`;
@@ -275,7 +279,7 @@ function foot() {
     () => main(T.shadow.finish, 'data-do="finish"', true),
   ][step]();
   const m = $('.marks'); if (!m) return;
-  m.innerHTML = n ? `${sorted(set).map((i) => `<button data-do="unmark" data-i="${i}">${i + 1}</button>`).join('')}<span class="muted">${T.mark.undo}</span>` : '';
+  m.innerHTML = n ? `<span class="muted">${T.mark.undo}</span>${sorted(set).reverse().map((i) => `<button data-do="unmark" data-i="${i}">${i + 1}</button>`).join('')}` : ''; // 只占一行，后标的在前：多了往右滑，大按钮不会挪
   $$('.rail b').forEach((x) => x.remove());
   const at = (i, c) => { const l = ls()[i]; return `<b class="${c}" style="left:${l.a / P.p.sec * 100}%;width:${(l.b - l.a) / P.p.sec * 100}%"></b>`; };
   $('.rail').insertAdjacentHTML('beforeend', (step === 3 ? sorted(P.hard).filter((i) => !set.has(i)).map((i) => at(i, 'was')).join('') : '') + sorted(set).map((i) => at(i, '')).join(''));
@@ -311,9 +315,9 @@ function shadowBody() {
 }
 const sayHead = () => `<span>${esc(ls()[P.at].who)}</span><span class="cnt">${P.at + 1} / ${ls().length}</span>`;
 // 轮到他演的那句：不显示字的时候也给中文，不然不知道该说什么
-const sayText = () => { const l = ls()[P.at]; return P.text ? `<p class="ja" lang="ja">${ruby(l.ruby)}</p><p class="zh">${esc(l.zh)}</p>` : myTurn(P.at) ? `<p class="cue">${esc(l.zh)}</p>` : ''; };
+const sayText = () => { const l = ls()[P.at]; return P.text ? `<p class="ja" lang="ja">${ruby(l.ruby)}</p><p class="zh">${esc(l.zh)}</p>` : busy && myTurn(P.at) ? `<p class="cue">${esc(l.zh)}</p>` : ''; };
 const sayNow = () => { const s = $('.say'); if (s) { $('header', s).innerHTML = sayHead(); $('.txt', s).innerHTML = sayText(); } };
-const halt = () => { run++; busy = false; A.stop(); A.hangUp(); phase(-1); paint(); };
+const halt = () => { run++; busy = false; A.stop(); A.hangUp(); phase(-1); sayNow(); paint(); };
 /** 正在做哪件：0 听原声，1 他说，2 对比时的原声，3 他的录音，-1 停着 */
 function phase(k, sec = 0) {
   const s = $('.stat'), m = $('.meter i'); if (!s) return;
@@ -349,7 +353,7 @@ const swap = (f) => { const was = busy; halt(); f(); $('.body').innerHTML = shad
 const move = (d) => swap(() => { P.at = (P.at + d + ls().length) % ls().length; });
 function finish() {
   run++; busy = false; A.stop(); A.hangUp(); beat(); bank();
-  const hard = sorted(P.hard), miss = Object.fromEntries(hard.filter((i) => missed(i).length).map((i) => [i, missed(i)]));
+  const hard = sorted(new Set([...P.hard, ...P.still])), miss = Object.fromEntries(hard.filter((i) => missed(i).length).map((i) => [i, missed(i)]));
   log('done', { p: P.p.id, hard, ...(Object.keys(miss).length ? { miss } : {}), still: sorted(P.still) }); P.over = true; S.drop('draft'); media(); hush(); piece(); scrollTo(0, 0);
 }
 function over() {
@@ -373,10 +377,11 @@ const DO = {
   unfold: (b) => { const i = +b.dataset.i; P.unfold.add(i); redo(i); hear(P.p.id, i, 1, $(`[data-l="${i}"] .key`)); },
   flag: (b) => { const i = +b.dataset.i; if (!P.hard.delete(i)) P.hard.add(i); delete P.miss[i]; redo(i); },
   word: (b) => { const i = +b.dataset.i, w = b.dataset.w, xs = missed(i), ys = xs.includes(w) ? xs.filter((x) => x !== w) : [...xs, w]; if (ys.length) P.miss[i] = ys; else delete P.miss[i]; redo(i); },
-  mode: (b) => { const v = b.dataset.v; if (v !== P.mode) swap(() => { P.mode = v; if (v === 'act') P.at = 0; }); }, role: (b) => swap(() => { P.role = b.dataset.v; P.at = 0; }),
+  mode: (b) => { const v = b.dataset.v; if (v === P.mode) return; if (v === 'act') halt(); swap(() => { P.mode = v; if (v === 'act') P.at = 0; }); }, // 扮演先停下：还没选演谁，不催他开口
+  role: (b) => swap(() => { P.role = b.dataset.v; P.at = 0; }),
   rec: () => { if (!recOn() && !A.canRecord()) return toast(T.err.micNone); swap(() => { const k = P.mode; P.rec[k] = !P.rec[k]; S.write(k === 'one' ? 'rec' : 'recAll', P.rec[k]); }); },
   text: (b) => { P.text = !P.text; b.setAttribute('aria-checked', P.text); sayNow(); },
-  noinstall: () => { S.write('noinstall', true); draw(); }, sync: (b) => { b.disabled = true; sync(); },
+  noinstall: () => { S.write('noinstall', true); draw(); }, sync: (b) => { b.disabled = true; b.textContent = T.sync.busy; sync(); },
 };
 let shownFrom = false; addEventListener('hashchange', () => { shownFrom = true; });
 document.addEventListener('click', (e) => { const b = e.target.closest('[data-do]'); if (b && !b.disabled && !(Date.now() < hold && b.closest('.act'))) DO[b.dataset.do]?.(b); else if (!b && e.target.closest('#toast')) hush(); });
@@ -387,7 +392,9 @@ $('#app').addEventListener('pointerdown', (e) => { const s = e.target.closest('.
 (async () => {
   try { const r = await fetch('./data/pieces.json'); pieces = (await r.json()).pieces || []; } catch { root.innerHTML = `<main><h1 class="h1">${T.err.closed}</h1><p>${T.err.first}</p></main>`; }
   if (pieces.length) draw();
-  sync(); navigator.storage?.persist?.().catch(() => {});
-  if ('serviceWorker' in navigator && location.protocol !== 'file:') navigator.serviceWorker.register('./sw.js', { scope: './' }).catch(() => {});
+  check(); navigator.storage?.persist?.().catch(() => {});
+  const sw = navigator.serviceWorker, had = !!sw?.controller;
+  // 新版装好了：没在听就重新载入一次，在听就等他离开这一篇
+  sw?.addEventListener('controllerchange', () => { if (had) { renew = true; if (!P) location.reload(); } }); sw?.register('./sw.js', { scope: './' }).catch(() => {});
   stock(); setInterval(() => { if (!document.hidden) sync(); }, 300000);
 })();

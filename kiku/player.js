@@ -1,9 +1,9 @@
 // 全 App 一个声音：iPhone 只让「点过的那个元素」接着自己放，所以一直用同一个 <audio> 换录音
 const el = new Audio(); el.preload = 'auto'; el.setAttribute('playsinline', ''); el.preservesPitch = true; el.webkitPreservesPitch = true;
-// 第一次点屏幕时先放一小段无声，把这个元素解开。之后从存储里取录音要等一下，也照样放得出来
+// 第一次点屏幕时先放一小段无声，把这个元素解开。之后从存储里取录音要等一下，也照样放得出来。换成无声了，src 要清掉：不清，下一次放同一篇会以为录音还在，放的是这段无声，一开口就「放完」
 const HUSH = 'data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAIA+AAACABAAZGF0YQAAAAA=';
 let open = false;
-addEventListener('click', () => { if (open) return; open = true; if (!job) { el.src = HUSH; el.play()?.catch(() => { open = !!job; }); } }, true);
+addEventListener('click', () => { if (open) return; open = true; if (!job) { src = ''; el.src = HUSH; el.play()?.catch(() => { open = !!job; }); } }, true);
 let job = null, raf = 0, edge = 0, src = '', want = null;
 const settle = () => { if (want === null || el.readyState < 1) return; if (Math.abs(el.currentTime - want) > .08 && !el.seeking) el.currentTime = want; else if (!el.seeking) want = null; };
 for (const e of ['loadedmetadata', 'canplay', 'seeked']) el.addEventListener(e, settle);
