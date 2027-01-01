@@ -2,20 +2,45 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import * as C from '../core.js';
+import * as B from '../board.js';
 const ev = (id, day, k, more = {}) => ({ id, at: Date.parse(day), day, k, ...more });
 test('同一条只算一次，几台设备合起来按时间排', () => {
   const a = ev('1', '2027-01-02', 'talk', { n: 5 }), b = ev('2', '2027-01-01', 'done', { p: '001' });
   assert.deepEqual(C.merge([a], [b, a], null, [{ bad: 1 }]).map((e) => e.id), ['2', '1']);
 });
-test('领先、还差', () => {
-  const b = (n, day) => C.board(C.daily([ev('1', '2027-01-01', 'talk', { n })]), 'talk', day);
-  assert.equal(b(14, '2027-01-01').ahead, 4); assert.equal(b(14, '2027-01-02').ahead, -6);
+/** 从 1 月 1 日起，每天的数 */
+const run = (k, xs) => Object.fromEntries(xs.map((n, i) => [C.addDays(C.PLAN.start, i), { [k]: n }]));
+const day = (n) => C.addDays(C.PLAN.start, n - 1);
+test('窗口：过去 2 天、今天、未来 11 天，跟着今天走；两头停在 1 月 1 日和 3 月 31 日', () => {
+  const see = (n) => { const b = C.board({}, 'talk', day(n)); assert.equal(b.cells.length, 14); return [b.cells[0].day, b.cells[13].day, b.cells.findIndex((c) => c.today)]; };
+  assert.deepEqual(see(1), ['2027-01-01', '2027-01-14', 0]); assert.deepEqual(see(2), ['2027-01-01', '2027-01-14', 1]); assert.deepEqual(see(3), ['2027-01-01', '2027-01-14', 2]);
+  assert.deepEqual(see(4), ['2027-01-02', '2027-01-15', 2]); assert.deepEqual(see(30), ['2027-01-28', '2027-02-10', 2]);
+  assert.deepEqual(see(79), ['2027-03-18', '2027-03-31', 2]); assert.deepEqual(see(80), ['2027-03-18', '2027-03-31', 3]); assert.deepEqual(see(90), ['2027-03-18', '2027-03-31', 13]);
+  assert.deepEqual(see(99), ['2027-03-18', '2027-03-31', -1]);
 });
-test('第 15 天换下一段，底线接着上一段', () => {
-  const e = Array.from({ length: 15 }, (_, i) => ev('e' + i, C.addDays('2027-01-01', i), 'talk', { n: 12 })), b = C.board(C.daily(e), 'talk', '2027-01-15');
-  assert.equal(b.from, 14); assert.equal(b.before, 168); assert.equal(b.start, 140); assert.equal(b.cells[0].sum, 180); assert.equal(b.cells.length, 14);
-  assert.equal(C.board({}, 'talk', '2027-03-31').cells.length, 6);
-  assert.equal(C.board({}, 'talk', '2027-04-09').n, 89);
+test('虚线是平均每天 10 句、3 篇，到 3 月 31 日正好 900 句、270 篇', () => {
+  const b = C.board({}, 'talk', day(30)); assert.deepEqual([b.start, b.goal], [270, 410]);
+  assert.equal(C.board({}, 'talk', day(90)).goal, 900); assert.equal(C.board({}, 'listen', day(90)).goal, 270);
+});
+test('领先、落后：跟虚线比。今天还没过完，做了多少算走了多少', () => {
+  const at = (k, xs, n) => C.board(run(k, xs), k, day(n)).ahead;
+  assert.equal(at('talk', [14], 1), 4); assert.equal(at('talk', [14], 2), 4, '早上打开跟昨晚一样'); assert.equal(at('talk', [14, 1], 2), 4); assert.equal(at('talk', [14, 1], 3), -5, '没做满的，过了那天才算进去');
+  assert.equal(at('listen', [], 1), 0); assert.equal(at('listen', [3, 3, 3], 3), 0);
+  const one = Array(30).fill(1), b = C.board(run('listen', one), 'listen', day(30)); assert.equal(b.ahead, -58); assert.equal(b.total, 30); assert.equal(at('talk', one, 30), -261);
+  assert.equal(at('listen', Array(90).fill(3), 90), 0); assert.equal(at('listen', Array(92).fill(1), 99), -180, '过了 3 月 31 日就停在那天');
+});
+test('打卡：有 1 句、1 篇就算，做多做少一个样子', () => {
+  const cells = (xs, n) => [...B.brief(run('listen', xs), 'listen', day(n)).matchAll(/<li class="(.*?)"/g)].map((m) => m[1].trim());
+  assert.deepEqual(cells([1, 0, 7], 3).slice(0, 4), ['ok', '', 'ok now', 'to']); assert.deepEqual(cells([1], 2).slice(0, 3), ['ok', 'now', 'to']);
+  assert.equal((B.heat(run('listen', [1, 0, 7]), 'listen', day(3)).match(/class="ok/g) || []).length, 2);
+});
+test('坡：落后再多、领先再多都不会压平，人总在虚线对的那一边，不出框', () => {
+  const draw = (xs, n) => { const s = B.brief(run('talk', xs), 'talk', day(n)), pts = (c) => s.match(new RegExp(`class="${c}" d="M(.*?)"`))[1].split('L').map((p) => p.split(' ').map(Number)); return { s, road: pts('road'), ink: pts('ink') }; };
+  for (const [xs, n] of [[[14], 1], [Array(30).fill(1), 30], [Array(30).fill(0), 30], [Array(60).fill(30), 60], [Array(90).fill(1), 90], [Array(90).fill(12), 90], [[...Array(29).fill(1), 80], 30]]) {
+    const { s, road: [[, a], [w, z]], ink } = draw(xs, n), [x, y] = ink[ink.length - 1], up = C.board(run('talk', xs), 'talk', day(n)).ahead;
+    assert.ok(a - z >= 120, `${n}：坡高 ${a - z}`); assert.equal(Math.sign(a + (z - a) * x / w - y), Math.sign(up), `${n}：${up}`);
+    for (const [, v] of ink) assert.ok(v >= 40 && v <= 256, `${n}：${v}`); assert.ok(!s.includes('NaN'));
+  }
 });
 test('凌晨三点前算前一天', () => {
   assert.equal(C.dayOf(new Date(2027, 0, 2, 2, 59).getTime()), '2027-01-01'); assert.equal(C.dayOf(new Date(2027, 0, 2, 3, 0).getTime()), '2027-01-02');
