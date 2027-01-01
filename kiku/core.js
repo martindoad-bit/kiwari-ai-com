@@ -1,5 +1,6 @@
 // 只算，不碰屏幕、不碰网：打卡、领先多少、下一篇放什么、几台设备的记录怎么合
-export const PLAN = { start: '2027-01-01', days: 90, talk: 10, listen: 3, talkHi: 20, listenHi: 5, window: 14 };
+/** 到 3 月 31 日的累计目标。平均到每天是 10 句、3 篇，只用来画虚线、算领先落后；打卡不看它，有 1 句、1 篇就算。窗口：过去几天、一共几天 */
+export const PLAN = { start: '2027-01-01', days: 90, goal: { talk: 900, listen: 270 }, past: 2, window: 14 };
 const DAY = 86400000;
 const num = (d) => Math.round(Date.UTC(+d.slice(0, 4), +d.slice(5, 7) - 1, +d.slice(8, 10)) / DAY);
 export const addDays = (d, n) => new Date((num(d) + n) * DAY).toISOString().slice(0, 10);
@@ -23,17 +24,19 @@ export function daily(events) {
   }
   return d;
 }
-/** 一种指标到今天：累计、该到多少、领先多少，和当前 14 天那一段 */
+/**
+ * 一种指标到今天的样子。窗口跟着今天走：过去 2 天、今天、未来 11 天；开头和结尾凑不齐，就停在 1 月 1 日和 3 月 31 日，今天在里面往前走。
+ * ahead：比虚线多几个，负数是落后。start、goal：虚线在窗口两头的数。at：人站在第几格（从窗口左边数，一天一格）
+ */
 export function board(days, kind, today, plan = PLAN) {
-  const rate = plan[kind], n = Math.max(0, Math.min(plan.days - 1, dayIndex(today, plan.start)));
+  const all = plan.goal[kind], rate = all / plan.days, day = dayIndex(today, plan.start), n = Math.max(0, Math.min(plan.days - 1, day)), over = day >= plan.days;
   const v = Array.from({ length: n + 1 }, (_, i) => days[addDays(plan.start, i)]?.[kind] || 0);
   let s = 0; const sum = v.map((x) => (s += x));
-  const due = rate * (n + 1), from = Math.floor(n / plan.window) * plan.window, before = from ? sum[from - 1] : 0;
-  const cells = Array.from({ length: Math.min(plan.window, plan.days - from) }, (_, j) => {
-    const i = from + j, x = i <= n ? v[i] : null;
-    return { day: addDays(plan.start, i), n: x, sum: i <= n ? sum[i] : null, goal: rate * (i + 1), today: i === n, level: x === null ? -1 : x <= 0 ? 0 : x < rate ? 1 : x < plan[kind + 'Hi'] ? 2 : 3 };
-  });
-  return { rate, n, total: s, due, ahead: s - due, from, before, start: rate * from, cells, all: rate * plan.days, over: dayIndex(today, plan.start) >= plan.days };
+  const from = Math.max(0, Math.min(plan.days - plan.window, n - plan.past)), before = from ? sum[from - 1] : 0;
+  // 今天还没过完，做了多少算走了多少：早上打开，领先落后跟昨晚一样，不会睡一觉就少掉一天的量。没做满的，过了今天才算进去
+  const gone = over ? rate : Math.min(rate, v[n]);
+  const cells = Array.from({ length: plan.window }, (_, j) => { const i = from + j; return { day: addDays(plan.start, i), n: i <= n ? v[i] : null, sum: i <= n ? sum[i] : null, today: i === n && !over }; });
+  return { total: s, all, rate, ahead: s - rate * n - gone, from, before, start: rate * from, goal: rate * (from + plan.window), at: n - from + gone / rate, cells, last: from + plan.window === plan.days };
 }
 /** 每一篇现在什么样 */
 export function states(pieces, events) {
