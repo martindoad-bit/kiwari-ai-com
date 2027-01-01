@@ -1,33 +1,65 @@
-// 阅读的内容对不对。来了新稿，先跑这个：node --test kiku/test/read.test.mjs
+// 阅读的内容对不对。来了新稿，先跑 python3 kiku/tools/make_books.py，再跑这个：node --test kiku/test/read.test.mjs
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { existsSync, readFileSync } from 'node:fs';
+import { spawnSync } from 'node:child_process';
+import { existsSync, readFileSync, readdirSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 import * as C from '../core.js';
-const at = (p) => new URL('../' + p, import.meta.url), { books } = JSON.parse(readFileSync(at('data/read.json'), 'utf8')), eps = books.flatMap((b) => b.eps.map((e) => ({ b, e })));
+const at = (p) => new URL('../' + p, import.meta.url), load = (p) => JSON.parse(readFileSync(at(p), 'utf8'));
+const shelf = load('data/books.json'), books = shelf.books.map((b) => ({ ...b, text: load(`data/books/${b.id}.json`) })), eps = books.flatMap((b) => b.text.eps.map((e, i) => ({ b, e, s: b.eps[i] }))), rec = (e) => e.rec || e.id, heard = load('data/pieces.json').pieces.map((p) => p.id);
 const bare = (s) => s.replace(/[\s\u200b]/g, ''), face = (s) => bare(s.replace(/\{([^|{}]+)\|[^{}]+\}/g, '$1')), count = (s) => s.replace(/[^\p{L}\p{N}ー々〆]/gu, '').length;
 test('编号不重，也不跟听力的撞；集数从 1 数起，不断', () => {
-  const ids = eps.map(({ e }) => e.id), heard = JSON.parse(readFileSync(at('data/pieces.json'), 'utf8')).pieces.map((p) => p.id);
+  const ids = eps.map(({ e }) => e.id);
   assert.equal(new Set(ids).size, ids.length); assert.deepEqual(ids.filter((i) => heard.includes(i) || !/^[\w-]{1,40}$/.test(i)), []); assert.equal(new Set(books.map((b) => b.id)).size, books.length);
   for (const b of books) assert.deepEqual(b.eps.map((e) => e.ep), b.eps.map((_, i) => i + 1), b.name);
 });
+test('上过线的编号一个都不能少、不能改：读过的记录靠它认', () => {
+  const ids = new Set(eps.map(({ e }) => e.id)), old = [...Array.from({ length: 7 }, (_, i) => `R0${i + 1}`), ...['R2', 'R3', 'R4', 'R5', 'R6'].flatMap((b) => Array.from({ length: 12 }, (_, i) => `${b}-${String(i + 1).padStart(2, '0')}`))];
+  assert.deepEqual(old.filter((i) => !ids.has(i)), []); assert.deepEqual(['rin1', 'R2', 'R3', 'R4', 'R5', 'R6'].filter((i) => !books.some((b) => b.id === i)), []);
+});
+test('目录和正文对得上：书、集、先后、字数；题材、难度、简介、封面都有', () => {
+  assert.deepEqual(readdirSync(at('data/books')).sort(), books.map((b) => `${b.id}.json`).sort());
+  for (const b of books) {
+    assert.equal(b.text.id, b.id); assert.deepEqual(b.text.eps.map((e) => e.id), b.eps.map((e) => e.id), `${b.id} 的集`);
+    for (const k of ['name', 'zh', 'intro', 'art']) assert.ok(b[k], `${b.id} 少 ${k}`);
+    assert.ok(shelf.kinds.includes(b.kind), `${b.id} 的题材 ${b.kind} 不在 kinds 里`); assert.ok([1, 2, 3, 4, 5].includes(b.level), `${b.id} 的难度`); assert.ok(existsSync(at(`../art/${b.art}.webp`)), `${b.id} 没有封面 ${b.art}`);
+  }
+  assert.deepEqual(books.map((b) => b.level), books.map((b) => b.level).sort(), '先后由易到难');
+});
 test('该有的都有：名字、图、头像、录音；每句的起止接得上', () => {
-  for (const { b, e } of eps) {
-    for (const k of ['name', 'zh', 'art', 'tip']) assert.ok(e[k], `${e.id} 少 ${k}`);
-    assert.ok(existsSync(at(`../art/${e.art}.webp`)), `${e.id} 没有图 ${e.art}`); assert.ok(existsSync(at(`audio/${e.id}.mp3`)), `${e.id} 没有录音`);
+  for (const { b, e, s } of eps) {
+    for (const k of ['name', 'zh']) assert.ok(s[k], `${e.id} 少 ${k}`); for (const k of ['art', 'tip']) assert.ok(e[k], `${e.id} 少 ${k}`); assert.ok(e.words.length && e.words.every((w) => w.length === 2 && w[0] && w[1]), `${e.id} 的新词`);
+    assert.ok(existsSync(at(`../art/${e.art}.webp`)), `${e.id} 没有图 ${e.art}`); assert.ok(existsSync(at(`audio/${rec(e)}.mp3`)), `${e.id} 没有录音 ${rec(e)}`);
     let t = 0; for (const [i, l] of e.lines.entries()) {
       const w = `${e.id} 第 ${i + 1} 句`; for (const k of ['kana', 'ja', 'ruby', 'zh']) assert.ok(l[k], `${w} 少 ${k}`);
-      assert.ok(l.a >= t && l.b > l.a && l.b <= e.sec + 1, `${w} 起止不对`); t = l.b; if (l.who) assert.ok(existsSync(at(`../art/${b.cast?.[l.who]}.webp`)), `${w}：cast 里没有 ${l.who} 的头像`);
+      assert.ok(l.a >= t && l.b > l.a && l.b <= e.sec + 1, `${w} 起止不对`); t = l.b; if (l.who) assert.ok(existsSync(at(`../art/${b.text.cast?.[l.who]}.webp`)), `${w}：cast 里没有 ${l.who} 的头像`);
     }
   }
 });
+test('录音的名字不重；audio/ 里没有没人用的', () => {
+  const recs = eps.map(({ e }) => rec(e)), used = new Set([...recs, ...heard]);
+  assert.equal(new Set(recs).size, recs.length); for (const { e } of eps) if (e.rec) assert.ok(!used.has(e.id) && e.rec !== e.id, `${e.id} 换了新录音，旧名字不能再有人用`);
+  assert.deepEqual(readdirSync(at('audio')).filter((f) => !used.has(f.replace(/\.mp3$/, ''))), []);
+});
+test('分段：p 只有 1 和 2，第一句没有；换了人说话一定另起一段', () => {
+  for (const { e } of eps) for (const [i, l] of e.lines.entries()) {
+    const w = `${e.id} 第 ${i + 1} 句`; assert.ok([undefined, 1, 2].includes(l.p), `${w} 的 p 是 ${l.p}`);
+    if (!i) assert.ok(!('p' in l), `${w} 是开头，不用写 p`); else if (!l.p) assert.equal(l.who, e.lines[i - 1].who, `${w} 换了人，没另起一段`);
+  }
+});
 test('假名版、汉字版、注音说的是同一句；字数照汉字版数，标点空格不算', () => {
-  for (const { e } of eps) {
+  for (const { e, s } of eps) {
     for (const [i, l] of e.lines.entries()) {
       assert.equal(face(l.ruby), bare(l.ja), `${e.id} 第 ${i + 1} 句，注音版跟汉字版不一样`); assert.ok(!/\p{Script=Han}/u.test(l.kana), `${e.id} 第 ${i + 1} 句，假名版里有汉字`);
       assert.ok(!/\p{Script=Han}/u.test(l.ruby.replace(/\{[^{}]+\}/g, '')), `${e.id} 第 ${i + 1} 句，有汉字没标假名`);
     }
-    assert.equal(e.chars, e.lines.reduce((n, l) => n + count(l.ja), 0), `${e.id} 的字数`);
+    assert.equal(s.chars, e.lines.reduce((n, l) => n + count(l.ja), 0), `${e.id} 的字数`);
   }
+});
+test('data/ 跟稿重新生成的一模一样（没装 fugashi，注音那一项不查）', (t) => {
+  const r = spawnSync('python3', [fileURLToPath(at('tools/make_books.py')), '--check'], { encoding: 'utf8' });
+  if (r.error) return t.skip('没有 python3'); if (r.stdout.includes('没核对')) t.diagnostic(r.stdout.trim());
+  assert.equal(r.status, 0, r.stdout + r.stderr);
 });
 test('读了多少字：同一集一天只算一次，隔天再算；不碰听力和对话的数', () => {
   const r = (id, day, p, n) => ({ id, at: 1, day, k: 'read', p, n }), d = C.daily([r('a', '2027-01-01', 'R01', 159), r('b', '2027-01-01', 'R01', 159), r('c', '2027-01-01', 'R02', 138), r('d', '2027-01-02', 'R01', 159), { id: 'e', at: 1, day: '2027-01-02', k: 'done', p: 'S01', hard: [] }]);
