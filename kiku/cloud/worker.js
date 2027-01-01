@@ -3,7 +3,7 @@
 import { DurableObject } from 'cloudflare:workers';
 const SITE = 'https://kiwari-ai.com';
 /** App 会记的几种。要加新的：先加在这里、放上去，再改 App，不然那一种传不上来。talk（对话句数）不收，它归 data/talk.json */
-const KINDS = ['blind', 'done', 'skip', 'back', 'why', 'sec'];
+const KINDS = ['blind', 'done', 'skip', 'back', 'why', 'sec', 'read'];
 /** 一次：最多几条、多大；一条多大；一共多少条（再多手机存不下，照他练的量够大半年）；一次给回多少条。同一个来源：一分钟几次、一天新加几条 */
 const MAX = { batch: 500, body: 1_000_000, one: 2000, all: 20_000, page: 1000, minute: 60, day: 2000 };
 

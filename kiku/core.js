@@ -13,14 +13,15 @@ export function merge(...lists) {
   for (const l of lists) for (const e of l || []) if (e && e.id && e.k && /^\d{4}-\d\d-\d\d$/.test(e.day || '')) m.set(e.id, e);
   return [...m.values()].sort((a, b) => (a.at || 0) - (b.at || 0) || (a.id < b.id ? -1 : 1));
 }
-/** 每天：说了几句 talk、精听完几篇 listen、只盲听过几篇 blind、练了几秒 sec */
+/** 每天：说了几句 talk、精听完几篇 listen、只盲听过几篇 blind、练了几秒 sec（只算听力）、读了多少字 read。同一集一天只算一次：几台设备上各读一遍，也是一遍 */
 export function daily(events) {
-  const d = {}, at = (k) => (d[k] ??= { talk: 0, listen: 0, blind: 0, sec: 0 });
+  const d = {}, seen = new Set(), at = (k) => (d[k] ??= { talk: 0, listen: 0, blind: 0, sec: 0, read: 0 });
   for (const e of events) {
     if (e.k === 'talk') at(e.day).talk += e.n || 0;
     else if (e.k === 'done') at(e.day).listen++;
     else if (e.k === 'blind') at(e.day).blind++;
     else if (e.k === 'sec') at(e.day).sec += e.n || 0;
+    else if (e.k === 'read' && !seen.has(e.day + e.p)) { seen.add(e.day + e.p); at(e.day).read += e.n || 0; }
   }
   return d;
 }

@@ -4,7 +4,7 @@
 import { after, before, beforeEach, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 process.env.CLOUDFLARE_CF_FETCH_ENABLED = 'false'; process.env.WRANGLER_SEND_METRICS = 'false';
 const { createTestHarness } = createRequire((process.env.KIKU_TOOLS || '/tmp/kiku-tools') + '/')('wrangler');
 const HERE = import.meta.dirname, SITE = 'https://kiwari-ai.com', conf = JSON.parse(readFileSync(HERE + '/wrangler.jsonc', 'utf8').replace(/^\s*\/\/.*$/gm, ''));
@@ -32,8 +32,11 @@ test('坏的那条丢掉，别的照收；字段原样回来', async () => {
   await sync({ events: [...bad.slice(0, 9), full, ...bad.slice(9)], after: 0 });
   const got = (await ask('/log')).x; assert.deepEqual(got.events.find((e) => e.id === 'ok1'), full); assert.ok(!got.events.some((e) => String(e.id).startsWith('x'))); assert.equal(got.count, got.events.length);
 });
+test('读完一集也收', async () => {
+  const e = ev('read1', { k: 'read', p: 'R01', n: 159 }); await sync({ events: [e], after: 0 }); assert.deepEqual((await ask('/log')).x.events.find((x) => x.id === 'read1'), e);
+});
 test('App 里记的每一种，云上都收', () => {
-  const kinds = /const KINDS = \[(.*?)\]/.exec(readFileSync(HERE + '/worker.js', 'utf8'))[1], app = readFileSync(HERE + '/../app.js', 'utf8');
+  const kinds = /const KINDS = \[(.*?)\]/.exec(readFileSync(HERE + '/worker.js', 'utf8'))[1], app = readdirSync(HERE + '/..').filter((f) => f.endsWith('.js')).map((f) => readFileSync(`${HERE}/../${f}`, 'utf8')).join('\n');
   for (const [, k] of app.matchAll(/\blog\('(\w+)'/g)) assert.ok(kinds.includes(`'${k}'`), `${k} 要先加进 worker.js 的 KINDS`);
 });
 test('一页一页给，收得完', async () => {
