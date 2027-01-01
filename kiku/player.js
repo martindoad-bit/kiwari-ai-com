@@ -42,17 +42,17 @@ export const seek = (t) => { if (job) { el.currentTime = t; job.tick?.(t); } };
 export const setRate = (r) => { el.defaultPlaybackRate = el.playbackRate = r; };
 
 /** 录自己的声音。录完马上放开麦克风：不放开，iPhone 的声音会一直从听筒出来 */
-let stream = null, rec = null;
+let stream = null, rec = null, ask = 0;
 export const canRecord = () => window.isSecureContext && !!navigator.mediaDevices?.getUserMedia && typeof MediaRecorder !== 'undefined';
 function mime() { const a = document.createElement('audio'), xs = /Apple/.test(navigator.vendor) ? ['audio/mp4', 'audio/webm;codecs=opus'] : ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4']; return xs.find((t) => MediaRecorder.isTypeSupported(t) && a.canPlayType(t)); }
 const hang = () => { stream?.getTracks().forEach((t) => t.stop()); stream = null; rec = null; };
-/** 开始录，回一个 { stop(): Promise<Blob|null> } */
+/** 开始录，回一个 { stop(): Promise<Blob|null> }。等麦克风打开的时候被 hangUp 叫停了，就当场放开，回 null */
 export async function record() {
-  hang();
-  stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } });
+  hang(); const me = ++ask, got = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } });
+  if (me !== ask) { got.getTracks().forEach((t) => t.stop()); return null; } stream = got;
   const type = mime(), parts = [], r = rec = new MediaRecorder(stream, type ? { mimeType: type } : undefined);
   r.ondataavailable = (e) => { if (e.data.size) parts.push(e.data); };
   r.start();
   return { stop: () => new Promise((ok) => { const out = () => { if (rec === r) hang(); ok(parts.length ? new Blob(parts, { type: r.mimeType || type }) : null); }; if (r.state === 'inactive') out(); else { r.onstop = out; r.stop(); } }) };
 }
-export const hangUp = () => { if (rec && rec.state !== 'inactive') { rec.onstop = null; try { rec.stop(); } catch { /* 已经停了 */ } } hang(); };
+export const hangUp = () => { ask++; if (rec && rec.state !== 'inactive') { rec.onstop = null; try { rec.stop(); } catch { /* 已经停了 */ } } hang(); };
