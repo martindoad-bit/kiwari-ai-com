@@ -19,6 +19,7 @@ def units(ruby):
     return out
 
 def gloss(base, lemma, surf, mine):
+    if surf in EXTRA and surf not in mine: return [surf, *EXTRA[surf]]
     for w in (base, surf, lemma):
         if not w: continue
         if w in mine: return [w, *mine[w]]
@@ -95,7 +96,7 @@ for pid in load(K + 'script/order.json'):
             if len(s) > 1 and s[3] and s[1] not in seen: seen.add(s[1]); w.append(s[1:])
             if len(s) > 1 and not s[3]: miss.setdefault(s[1], pid)
         w.sort(key=lambda x: x[0] not in mine)
-        lines.append(dict(who=l['who'], ja=l['ja'], ruby=l['ruby'], zh=l['zh'], a=round(a, 2), b=round(b, 2), seg=seg, w=w[:6], g=[[g, z] for n, g, z in p['gram'] if n == i]))
+        lines.append(dict(who=l['who'], ja=l['ja'], ruby=l['ruby'], zh=l['zh'], a=round(a, 2), b=round(b, 2), seg=seg, w=w[:6], g=[[g, z] for n, g, z in p['gram'] if n == i], **({'me': True} if l['who'] == p.get('you') else {})))
     x = dict(id=pid, name=p['name'], type=p['type'], level=p['level'], scene=p['scene'], art=p['pic'], sec=round(whole), lines=lines)
     if p['type'] == '连续剧': x['ep'] = int(pid[1:])
     if p['type'] == '办事': x['act'] = True  # 可以扮演其中一个人
