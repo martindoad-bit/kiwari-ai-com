@@ -1,7 +1,7 @@
 // 没网也能打开。外壳放 IndexedDB，不放 Cache：主站更新时会删掉同域名下不认识的 Cache
 // VERSION 由 node kiku/tools/stamp.mjs 写，改了文件不跑它，手机上拿不到新的
-const VERSION = 'f1d6596cb1';
-const SHELL = ['./', 'app.js', 'core.js', 'store.js', 'sync.js', 'player.js', 'style.css', 'manifest.webmanifest', 'icon-180.png', 'icon-192.png', 'data/pieces.json',
+const VERSION = '5d5f336f37';
+const SHELL = ['./', 'app.js', 'core.js', 'store.js', 'sync.js', 'player.js', 'copy.js', 'board.js', 'style.css', 'board.css', 'manifest.webmanifest', 'icon-180.png', 'icon-192.png', 'data/pieces.json',
   ...['town', 'i-wen-speak', 'i-ting-listen', 'i-ting-done', 'i-stamp', 'i-flower', 'm-agency', 'm-station'].map((n) => `../art/${n}.webp`)];
 const BASE = new URL('./', self.location).href;
 const open = () => new Promise((ok, no) => { const r = indexedDB.open('kiku', 1); r.onupgradeneeded = () => r.result.createObjectStore('files'); r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); });

@@ -2,7 +2,21 @@
 
 一个人用的听读小本：https://kiwari-ai.com/kiku/ 。跟波波岛是两个 App，只借它的插画 `/art/` 和对话内容，不进它的包。没有构建，改完就是成品。
 
-- `core.js` 只算；`store.js` 存；`sync.js` 同步；`player.js` 出声和录音；`app.js` 画面；`sw.js` 离线
+## 系统：一次只改一个，别的文件不碰
+
+| 系统 | 管什么 | 文件 |
+|---|---|---|
+| 内容 | 对话的稿、中文、读音、词，录音怎么切 | `tools/make_pieces.py`、`data/`、`audio/` |
+| 文案 | 用户看得见的每个字。别的文件里不写字 | `copy.js`，写法照 `../app/docs/文案.md` |
+| 看板 | 爬坡图、打卡格、到 3 月 31 日的进度 | `board.js`、`board.css`，`core.js` 里的 `PLAN`、`board()` |
+| 选篇 | 下一篇放什么、跳过以后怎么办、难度 | `core.js` 里的 `states()`、`next()` |
+| 听一篇 | 盲听到跟读的五步 | `app.js` 的「听一篇」、`style.css` |
+| 播放和录音 | 出声、录音 | `player.js` |
+| 记录和同步 | 记下发生过什么，几台设备合起来 | `store.js`、`sync.js`、`core.js` 里的 `merge()`、`daily()` |
+| 离线 | 没网也能打开 | `sw.js`、`tools/stamp.mjs` |
+
+用户定过的（2027-01-01）：每天对话 1 句、听力 1 篇就算打卡。900 句、270 篇是到 3 月 31 日的累计目标，不拆成每天的任务，不催、不报「还差几篇」。一天多少、怎么算听懂、放完接什么，要改先问他。
+
 - 改了任何文件：`node kiku/tools/stamp.mjs`（写版本号，不跑手机上拿不到新的），再 `node --test kiku/test/core.test.mjs`
 - 外壳、录音放 IndexedDB，不放 Cache：主站更新会清掉不认识的 Cache
 - 加对话：`kiku/tools/make_pieces.py` 的 PICKS 末尾加一行再跑。编号用过就不改，记录靠它认
