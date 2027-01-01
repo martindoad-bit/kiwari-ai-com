@@ -13,7 +13,7 @@
 | 听一篇 | 盲听到跟读的五步 | `app.js` 的「听一篇」、`style.css` |
 | 播放和录音 | 出声、录音 | `player.js` |
 | 记录和同步 | 记下发生过什么，几台设备合起来 | `store.js`、`sync.js`、`cloud/`、`data/talk.json`、`core.js` 里的 `merge()`、`daily()` |
-| 离线 | 没网也能打开 | `sw.js`、`tools/stamp.mjs` |
+| 离线 | 没网也能打开；有新版自己换上 | `sw.js`、`update.js`、`version.js`、`tools/stamp.mjs` |
 
 用户定过的（2027-01-01），进度和打卡是两件事：
 - 进度：虚线是平均每天对话 10 句、听力 3 篇，到 3 月 31 日 900 句、270 篇；实线是累计。领先还是落后，写清数目。
