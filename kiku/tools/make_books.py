@@ -10,6 +10,7 @@ K = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); SRC, OUT, ART =
 sys.path.insert(0, K + '/tools/book'); sys.dont_write_bytecode = True
 load = lambda p: json.load(open(p, encoding='utf-8')); has = os.path.exists
 KANA, HAN = 'ぁ-んァ-ヶー', '一-龯々〆'
+ZOO = {'f-' + x for x in 'bear calico caretaker cat doctor huahua otter puppy rabbit sparrow tanuki ting wen'.split()}  # 动物和吉祥物（caretaker 是乌龟），故事里的人不用
 LONG = 75  # 一段最多这么多假名（空格标点也算）：手机一行约 17 个，四行半
 count = lambda s: sum(c.isalnum() or c in 'ー々〆' for c in s)                # 字数：标点、空格不算
 size = lambda l: len(re.sub(r'\s', '', l['kana']))
@@ -51,7 +52,7 @@ def parse(path):
                 x = v.split('｜')
                 if len(x) == 4: b['cast'].append(dict(zip(('name', 'zh', 'voice', 'face'), x)))
                 else: bad.append(f'第 {n} 行：人物写成「人物：名字｜是谁｜声音｜头像」')
-            elif k in ('简介', '题材', '难度', '封面', '集号'): b[k] = v
+            elif k in ('简介', '题材', '难度', '封面', '集号', '接着'): b[k] = v
             elif s: bad.append(f'第 {n} 行看不懂：{s[:30]}')
         elif not s: flush()
         elif s in ('＊', '*'): flush(); cut = True
@@ -98,6 +99,23 @@ def look(b, kinds, fg):
                 l['ruby'] = gap(fg.ruby(l['ja'], l['kana']) or '')
                 if not l['ruby']: bad.append(f"{at} 假名和汉字对不上：{l['kana']} ／ {l['ja']}")
     return bad, hint
+
+def faces(books):
+    """常出场的人（三集以上开口），脸不能跟别的书里的人重，几本换着看会串。「接着」的书是同一群人，反过来要一样。→ {书: [提醒]}"""
+    at = {b['id']: b for b in books}; out = {i: [] for i in at}; seen = {}
+    def root(i, n=0): return root(at[i]['接着'], n + 1) if n < 99 and at[i].get('接着') in at else i
+    for b in books:
+        if b.get('接着') and b['接着'] not in at: out[b['id']].append(f"「接着」写的 {b['接着']} 没有这本书")
+        for c in b['cast']:
+            often = sum(any(l.get('who') == c['name'] for l in e['lines']) for e in b['eps']) >= 3; me = (b, c, often, root(b['id']))
+            if c['face'] in ZOO: out[b['id']].append(f"{c['name']} 的脸 {c['face']} 是动物，换一张人的")
+            for o, d, much, r in seen.get(c['face'], []):
+                if r != me[3] and (often or much): out[b['id']].append(f"{c['name']} 的脸 {c['face']}，《{o['zh']}》的 {d['name']} 也在用，换着看会串")
+            for xs in seen.values():
+                for o, d, _, r in xs:
+                    if r == me[3] and o is not b and d['name'] == c['name'] and d['face'] != c['face']: out[b['id']].append(f"{c['name']} 在《{o['zh']}》里是 {d['face']}，这里是 {c['face']}，同一个人要同一张脸")
+            seen.setdefault(c['face'], []).append(me)
+    return out
 
 def heard(b):
     """把录音的起止接回来"""
@@ -156,6 +174,10 @@ def main(args):
         b, wrong = parse(f'{SRC}{i}.md'); more, hint = look(b, order['kinds'], fg); wrong += more + ([] if only else heard(b)); bad += [f'{i}：{x}' for x in wrong]; built.append(b)
         if only and fg: print(f"《{b.get('name')}》{b.get('zh')}"); line = measure(b, fg, True); print(line)
         if not check: [print('  △ ' + x) for x in hint]
+    if not check:
+        every = [parse(f'{SRC}{i}.md')[0] for i in [*[i for i in order['books'] if i in ids], *[i for i in ids if i not in order['books']]]]; twin = faces(every)
+        for b in built: [print(f"  △ {b['id']}：{x}") for x in twin[b['id']]]
+        if only: print('还没人用的脸：' + ' '.join(sorted({f[:-5] for f in os.listdir(ART) if re.match(r'f-.+\.webp$', f)} - ZOO - {c['face'] for b in every for c in b['cast']})))
     for x in bad: print('  ✗ ' + x)
     if only: print('没有错' if not bad else f'错 {len(bad)} 处'); return 1 if bad else 0
     lv = [(int(b['难度']), b['id']) for b in built if b.get('难度', '').isdigit()]
