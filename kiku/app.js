@@ -119,11 +119,13 @@ const card = (kind, foot) => B.card(C.daily(events), kind, today(), foot);
 const draft = () => { const d = S.read('draft', null), p = d && pieces.find((x) => x.id === d.p); return p && (d.step > 0 || d.t > 5) && !events.some((e) => e.k === 'done' && e.p === d.p && e.at > (d.at || 0)) ? p : null; };
 const day = () => { const m = Math.round((C.daily(events)[today()]?.sec || 0) / 60), [, mo, da] = today().split('-'); return T.date(+mo, +da, C.dayIndex(today()) + 1) + (stale ? T.stale : m ? T.minutes(m) : ''); };
 function home() {
-  const w = draft(), n = w || (pieces.length ? C.next(pieces, events) : null);
+  const w = draft(), n = w || (pieces.length ? C.next(pieces, events) : null), old = due();
   return `<main class="home ${stale ? 'stale' : ''}"><div class="sky"><h1>${T.app}</h1><p>${day()}</p></div><div class="two">
-  ${card('listen', n ? `<button class="btn primary wide" data-do="start" data-p="${n.id}">${ic('play', 20)}<span>${w ? T.resume(name(n)) : T.start(name(n))}</span></button>` : `<p class="muted pad">${T.loading}</p>`)}
+  ${card('listen', n ? `<button class="btn primary wide" data-do="start" data-p="${n.id}">${ic('play', 20)}<span>${w ? T.resume(name(n)) : T.start(name(n))}</span></button>${old.length ? `<button class="btn wide" data-do="replay">${T.replay.start(old.length, Math.max(1, Math.round(old.reduce((a, p) => a + p.sec, 0) / 60)))}</button>` : ''}` : `<p class="muted pad">${T.loading}</p>`)}
   ${card('talk', `<a class="btn wide" href="https://claude.ai/recents" target="_blank" rel="noopener">${T.claude}</a>`)}</div>${install()}</main>`;
 }
+/** 今天可以重听的那几篇 */
+const due = () => C.again?.(pieces, events, today()) || [];
 const standalone = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone;
 const install = () => (standalone() || S.read('noinstall', false) || !/iPhone|iPad|Android/.test(navigator.userAgent) ? '' : `<section class="card tip"><p><b>${T.install.title}</b><br>${/Android/.test(navigator.userAgent) ? T.install.android : T.install.ios}</p><button class="btn small" data-do="noinstall">${T.install.ok}</button></section>`);
 
@@ -163,21 +165,21 @@ function logs() {
 let run = 0, gone = null;
 const ls = () => P.p.lines, last1 = () => ls().length - 1;
 const sorted = (set) => [...set].sort((a, b) => a - b);
-const state = () => ({ p: P.p.id, at: Date.now(), step: P.step, t: P.t, hard: [...P.hard], miss: P.miss, still: [...P.still], sure: P.sure, mode: P.mode, role: P.role });
+const state = () => ({ p: P.p.id, at: Date.now(), step: P.step, t: P.t, hard: [...P.hard], miss: P.miss, still: [...P.still], sure: P.sure, soft: [...P.soft], mode: P.mode, role: P.role });
 /** d：上次走到哪（draft 的样子），没有就从头 */
 function open(p, d = draft() === p ? S.read('draft', null) : null) {
   A.stop(); const end = d?.step !== 4 && d?.t > p.sec - .5; // 上次已经放到头：停在放完的样子，不重放
-  P = { p, step: d?.step ?? 0, t: d?.t ?? 0, hard: new Set(d?.hard), miss: { ...d?.miss }, still: new Set(d?.still), sure: !!d && (d.sure ?? true), look: null, unfold: new Set(), heard: end, ended: end, rate: 1, auto: '', over: false,
+  P = { p, step: d?.step ?? 0, t: d?.t ?? 0, hard: new Set(d?.hard), miss: { ...d?.miss }, still: new Set(d?.still), soft: new Set(d?.soft), list: null, sure: !!d && (d.sure ?? true), look: null, unfold: new Set(), heard: end, ended: end, rate: 1, auto: '', over: false,
     mode: d?.mode === 'one' || (d?.mode === 'act' && p.act) ? d.mode : 'all', role: p.lines.some((l) => l.who === d?.role) ? d.role : (p.lines.find((l) => l.me) || p.lines[0]).who, at: C.lineAt(p.lines, d?.t ?? 0), now: '', from: 0, text: false, rec: null, tape: new Map() };
   P.look = sorted(P.hard); last = Date.now(); touched = last; sound(p.id).catch(() => {});
 }
-function keep() { if (P && !P.over && (P.step > 0 || (P.t > 5 && !P.auto))) S.write('draft', state()); }
+function keep() { if (P && !P.list && !P.over && (P.step > 0 || (P.t > 5 && !P.auto))) S.write('draft', state()); }
 function leave() { run++; A.stop(); A.hangUp(); beat(); bank(); keep(); for (const u of P.tape.values()) URL.revokeObjectURL(u); P = null; acc = 0; media(); hush(); }
-function setStep(n, look = sorted(P.hard)) { run++; A.stop(); A.hangUp(); P.step = n; P.t = 0; P.heard = P.ended = false; P.at = 0; P.now = ''; P.auto = ''; P.look = look; P.unfold.clear(); if (n === 2) P.sure = true; if (n === 3) P.still = new Set(); keep(); piece(); scrollTo(0, 0); roll(); }
+function setStep(n, look = sorted(P.hard), t = 0) { run++; A.stop(); A.hangUp(); P.step = n; P.t = P.from = t; P.heard = P.ended = false; P.at = 0; P.now = ''; P.auto = ''; own = false; P.look = look; P.unfold.clear(); if (n === 2) P.sure = true; if (n === 3) P.still = new Set(); keep(); piece(); scrollTo(0, 0); roll(); }
 /** 进到要出声的一步就开始放。只能由点击叫到这里 */
 const roll = () => { if (P.step === 4) speak(); else if (P.step !== 2 && !P.ended) whole(P.t); };
 async function whole(from = 0) {
-  const me = ++run, p = P.p; P.ended = false; P.t = P.from = from;
+  const me = ++run, p = P.p; P.ended = false; P.t = P.from = from; P.now = 'all';
   let u; try { u = await sound(p.id); } catch { toast(T.err.noAudio); return; }
   if (me !== run || !P) return;
   media(); paint();
@@ -186,7 +188,7 @@ async function whole(from = 0) {
   if (!ok) { paint(); return; }
   P.heard = P.ended = true; P.t = p.sec;
   if (P.step === 1) { P.sure = true; keep(); }
-  if (P.step === 0) { log('blind', { p: p.id }); if (P.auto) return stream(P.auto, p.id); }
+  if (P.step === 0) { log('blind', { p: p.id }); if (P.auto) return stream(P.auto, p.id); if (P.list) { if (P.list.xs[P.list.k + 1]) return replay(P.list.xs, P.list.k + 1); P.list.over = true; } }
   foot(); paint();
 }
 /** 连续播放：这一类里一篇接一篇，照原来的先后。from 是刚放完的那篇；没有就从还没听过的开始，连续剧从该听的那一集开始 */
@@ -199,6 +201,12 @@ function stream(kind, from) {
   run++; open(p, null); if (from) touched = was; P.auto = kind; history.replaceState(null, '', '#/piece/' + p.id); piece(); whole();
   const n = xs[(xs.indexOf(p) + 1) % xs.length]; if (n) sound(n.id).catch(() => {});
 }
+/** 重听：一篇接一篇，放完最后一篇停下。只记听过一遍，不算新的篇数，也不碰他听到一半的那篇。标着的是上次没听懂的 */
+function replay(xs, k = 0) {
+  const p = xs[k], was = touched, e = events.filter((x) => x.k === 'done' && x.p === p.id).pop(); if (P) { beat(); bank(); } else go('piece/' + p.id);
+  run++; open(p, null); if (k) touched = was; P.list = { xs, k }; P.hard = new Set(e?.hard); P.miss = { ...e?.miss }; history.replaceState(null, '', '#/piece/' + p.id); piece(); scrollTo(0, 0); whole();
+  if (xs[k + 1]) sound(xs[k + 1].id).catch(() => {});
+}
 function media() {
   const ms = navigator.mediaSession; if (!ms) return;
   if (!P) { ms.metadata = null; return; }
@@ -206,10 +214,10 @@ function media() {
     ms.metadata = new MediaMetadata({ title: P.p.ep ? T.ep(P.p.ep, P.p.name) : P.p.name, artist: T.app, artwork: [{ src: new URL(ART + P.p.art + '.webp', location.href).href, sizes: '615x406', type: 'image/webp' }] });
     const hit = (f) => () => { touched = Date.now(); f(); };
     // 连续播放时，锁屏和耳机上的「下一首」只是换下一篇，不算跳过
-    ms.setActionHandler('play', hit(toggle)); ms.setActionHandler('pause', hit(toggle)); ms.setActionHandler('nexttrack', hit(() => P && (P.auto ? stream(P.auto, P.p.id) : jump(1)))); ms.setActionHandler('previoustrack', hit(() => P && (P.step === 4 ? jump(-1) : whole())));
+    ms.setActionHandler('play', hit(toggle)); ms.setActionHandler('pause', hit(toggle)); ms.setActionHandler('nexttrack', hit(() => P && (P.auto ? stream(P.auto, P.p.id) : P.list ? DO.ahead() : jump(1)))); ms.setActionHandler('previoustrack', hit(() => P && (P.step === 4 ? jump(-1) : whole())));
   } catch { /* 老浏览器 */ }
 }
-function toggle() { if (!P) return; if (A.playing()) A.pause(); else if (A.active()) A.resume(); else if (P.step === 4) speak(sample()); else whole(P.ended ? 0 : P.t); paint(); }
+function toggle() { if (!P) return; if (A.playing()) { A.pause(); return paint(); } own = false; if (A.active()) A.resume(); else if (P.step === 4) speak(sample()); else whole(P.ended ? 0 : P.t); paint(); light(); }
 /** 跳过：直接换下一篇，不问理由。gone 记着刚才那篇走到哪，「撤销」就回到那儿 */
 function skip() {
   const { p, auto } = P; gone = { ...state(), auto }; log('skip', { p: p.id }); S.drop('draft');
@@ -230,43 +238,52 @@ const said = (l, miss = [], tap = null) => l.seg.map(([t, w]) => {
   const on = miss.includes(w); if (w === undefined || (tap === null && !on)) return ruby(t);
   return tap === null ? `<mark>${ruby(t)}</mark>` : `<span class="w" role="button" tabindex="0" data-do="word" data-i="${tap}" data-w="${esc(w)}" aria-pressed="${on}">${ruby(t)}</span>`;
 }).join('');
-/** 这句的词和语法。点了的词不在单子里，就加在最前面 */
-function words(l, miss) {
-  const has = new Set(l.w.map(([w]) => w)), more = l.seg.filter(([, w, , z], k) => z && miss.includes(w) && !has.has(w) && l.seg.findIndex((s) => s[1] === w) === k).map(([, w, r, z]) => [w, r, z]), all = [...more, ...l.w];
-  return `${all.length ? `<dl>${all.map(([w, r, z]) => `<div class="${miss.includes(w) ? 'on' : ''}"><dt lang="ja">${esc(w)}${r !== w ? `<small>${esc(r)}</small>` : ''}</dt><dd>${esc(z)}</dd></div>`).join('')}</dl>` : ''}${l.g.map(([j, z, n]) => `<p class="gram"><b lang="ja">${esc(j)}</b> ${esc(z)}${n ? `<small>${esc(n)}</small>` : ''}</p>`).join('')}`;
+/** 这句的词和语法。点了的词不在单子里，就加在最前面。brief：只要点了的那几个词 */
+function words(l, miss, brief) {
+  const has = new Set(l.w.map(([w]) => w)), more = l.seg.filter(([, w, , z], k) => z && miss.includes(w) && !has.has(w) && l.seg.findIndex((s) => s[1] === w) === k).map(([, w, r, z]) => [w, r, z]), all = [...more, ...l.w].filter(([w]) => !brief || miss.includes(w));
+  return `${all.length ? `<dl>${all.map(([w, r, z]) => `<div class="${miss.includes(w) ? 'on' : ''}"><dt lang="ja">${esc(w)}${r !== w ? `<small>${esc(r)}</small>` : ''}</dt><dd>${esc(z)}</dd></div>`).join('')}</dl>` : ''}${brief ? '' : l.g.map(([j, z, n]) => `<p class="gram"><b lang="ja">${esc(j)}</b> ${esc(z)}${n ? `<small>${esc(n)}</small>` : ''}</p>`).join('')}`;
 }
-/** 第几句。没懂整个橙，只漏了词橙一半 */
-const no = (i) => `<span class="no ${P.hard.has(i) ? (missed(i).length ? 'half' : 'on') : ''}">${i + 1}</span>`;
-/** 「看懂」里的一句。没标的只有字，点一下才打开；打开只是看，不算没听懂 */
+/** 「看懂」里的一句。标过的、点过的摊开词和语法；别的只有日文和中文，点了词就多出那个词。数字：没懂整个橙，只漏了词橙一半 */
 function line(i) {
-  const l = ls()[i], on = P.hard.has(i), m = missed(i);
-  if (!P.look.includes(i) && !P.unfold.has(i)) return `<button class="row" data-l="${i}" data-do="unfold" data-i="${i}">${no(i)}<span><span lang="ja">${ruby(l.ruby)}</span><small>${esc(l.zh)}</small></span></button>`;
-  return `<article class="study ${P.look.includes(i) ? 'card' : ''}" data-l="${i}"><header>${no(i)}<span class="muted">${esc(l.who)}</span><button class="key" data-do="hear" data-i="${i}" data-r="1" aria-label="${T.study.play}">${ic('play', 18)}</button><button class="key" data-do="hear" data-i="${i}" data-r="0.7">${T.study.slow}</button></header><p class="ja" lang="ja">${on ? said(l, m, i) : ruby(l.ruby)}</p><p class="zh">${esc(l.zh)}</p>${words(l, m)}<button class="btn text small" data-do="flag" data-i="${i}">${on ? T.study.unmark : T.study.mark}</button></article>`;
+  const l = ls()[i], m = missed(i), on = P.hard.has(i), no = `class="no ${on ? (m.length ? 'half' : 'on') : ''}"`;
+  return `<article class="ln ${on ? 'on' : ''} ${i === here() ? 'now' : ''}" data-do="read" data-i="${i}">${P.list ? `<span ${no}>${i + 1}</span>` : `<button ${no} data-do="flag" data-i="${i}" aria-pressed="${on}">${i + 1}</button>`}<div><p class="ja" lang="ja"><small>${esc(l.who)}</small>${said(l, m, i)}</p><p class="zh">${esc(l.zh)}</p>${words(l, m, !P.look.includes(i) && !P.unfold.has(i))}</div></article>`;
 }
-const redo = (i) => { const el = $(`[data-l="${i}"]`); if (el) el.outerHTML = line(i); keep(); foot(); };
+const redo = (i) => { const el = $(`.ln[data-i="${i}"]`); if (el) el.outerHTML = line(i); keep(); foot(); };
+/** 标过的是哪几句。从「再听」回来，只算还没懂的那几句 */
+const spots = () => sorted(P.hard).filter((i) => !P.again || P.look.includes(i));
+/* 放到哪句，哪句亮着，滚到看得见的地方。own：他自己翻开了，正在放的那句已经看不见，就不抢；他翻回来了，或者点了哪句，再接着跟 */
+let own = false, moved = 0, rolling = 0;
+root.addEventListener('scroll', () => { if (Date.now() > rolling) { own = true; moved = Date.now(); } }, true);
+for (const e of ['wheel', 'touchmove']) root.addEventListener(e, () => { rolling = 0; }, { passive: true });
+function light(smooth = true) {
+  const box = $('.read'); if (!box) return; const i = here(), was = $('.ln.now', box), el = box.children[i], view = $('.body').getBoundingClientRect(), at = (x) => x.getBoundingClientRect(), seen = (r) => r.bottom > view.top && r.top < view.bottom;
+  box.dataset.i = i; was?.classList.remove('now'); el.classList.add('now');
+  if (own && (Date.now() - moved < 1000 || !(was && seen(at(was))))) return; own = false;
+  const r = at(el); if (r.top >= view.top && r.bottom <= view.top + view.height * .85) return;
+  rolling = Date.now() + 900; $('.body').scrollBy({ top: r.top - view.top - (r.height < view.height * .7 ? view.height * .2 : 8), behavior: smooth && !matchMedia('(prefers-reduced-motion:reduce)').matches ? 'smooth' : 'instant' });
+}
 
 function piece() {
   const { p, step } = P; shown = 'piece';
   if (P.over) { root.innerHTML = over(); return; }
-  const top = `<header class="bar"><button class="iconbtn" data-do="exit" aria-label="${T.back}">${ic('back', 26)}</button><div><b>${esc(p.name)}</b><small>${T.sub(p.ep ? T.ep(p.ep) : p.type, p.level)}</small></div><button class="btn text small" data-do="skip">${T.other}</button></header><ol class="steps">${T.steps.map((s, i) => `<li><button data-do="step" data-i="${i}" ${i === step ? 'aria-current="step"' : ''} class="${i < step ? 'past' : ''}">${s}</button></li>`).join('')}</ol>`;
+  const { list } = P, top = `<header class="bar"><button class="iconbtn" data-do="exit" aria-label="${T.back}">${ic('back', 26)}</button><div><b>${esc(p.name)}</b><small>${T.sub(p.ep ? T.ep(p.ep) : p.type, p.level)}</small></div>${list ? '' : `<button class="btn text small" data-do="skip">${T.other}</button>`}</header>${list ? `<p class="nth">${T.replay.at(list.k + 1, list.xs.length)}</p>` : `<ol class="steps">${T.steps.map((s, i) => `<li><button data-do="step" data-i="${i}" ${i === step ? 'aria-current="step"' : ''} class="${i < step ? 'past' : ''}">${s}</button></li>`).join('')}</ol>`}${step === 2 ? `<div class="cap tips"><p class="muted">${(list ? T.study.old : T.study.tip).join('<br>')}</p><button class="btn small" data-do="spot">${T.study.spot}</button></div>` : ''}`;
   let body;
   if (step === 0) body = `<figure class="scene">${pic(p.art)}<figcaption>${esc(p.scene)}</figcaption></figure><p class="muted mid">${T.blind.tip}</p>`;
-  else if (step === 2) {
-    const rest = ls().map((_, i) => i).filter((i) => !P.look.includes(i));
-    body = `${P.look.length ? `<p class="muted">${T.study.tip}</p>${P.look.map(line).join('')}${rest.length ? `<h2 class="h2">${T.study.rest(rest.length)}</h2>` : ''}` : `<p class="muted">${T.study.none}</p>`}${rest.length ? `<section class="card lines">${rest.map(line).join('')}</section>` : ''}`;
-  } else if (step === 4) body = shadowBody();
-  else body = `<div class="view">${pic(p.art)}</div><div class="top"><p class="who"></p><span class="muted">${step === 3 && P.hard.size ? T.mark.box : T.mark.dots}</span></div><div class="dots" role="group">${ls().map((_, i) => `<button data-do="dot" data-i="${i}">${i + 1}</button>`).join('')}</div><button class="tap" data-do="mark">${step === 1 ? T.mark.tap : T.mark.still}<small></small></button>`;
+  else if (step === 2) body = `<section class="card read">${ls().map((_, i) => line(i)).join('')}</section>`;
+  else if (step === 4) body = shadowBody();
+  else body = `<div class="view">${pic(p.art)}</div><div class="cap"><p class="who"></p><span class="muted">${step === 3 && P.hard.size ? T.mark.box : T.mark.dots}</span></div><div class="dots" role="group">${ls().map((_, i) => `<button data-do="dot" data-i="${i}">${i + 1}</button>`).join('')}</div><button class="tap" data-do="mark">${step === 1 ? T.mark.tap : T.mark.still}<small></small></button>`;
   const key = (d, t) => `<button class="key" data-do="${d}">${ic(d, 20)}<small>${t}</small></button>`;
-  const deck = step === 2 ? '' : `${step === 4 ? '' : `<div class="seek"><span class="now"></span><div class="rail"><i></i></div><span>${mmss(p.sec)}</span></div>`}<div class="keys"><button class="key" data-do="rate"><b>${P.rate}×</b><small>${T.speed}</small></button>${key('prev', T.prev)}<button class="key big" data-do="toggle" aria-label="${T.toggle}"></button>${key('next', T.next)}${key('again', T.again)}</div>`;
-  root.innerHTML = `<div class="task ${step === 2 ? '' : 'fit'}">${top}<div class="body s${step}">${body}</div><footer class="foot">${deck}<div class="act"></div></footer></div>`;
-  foot(); paint(); sayNow();
+  const deck = `${step === 4 || step === 2 ? '' : `<div class="seek"><span class="now"></span><div class="rail"><i></i></div><span>${mmss(p.sec)}</span></div>`}<div class="keys"><button class="key" data-do="rate"><b>${P.rate}×</b><small>${T.speed}</small></button>${key('prev', T.prev)}<button class="key big" data-do="toggle" aria-label="${T.toggle}"></button>${key('next', T.next)}${key('again', T.again)}</div>`;
+  root.innerHTML = `<div class="task fit">${top}<div class="body s${step}">${body}</div><footer class="foot">${deck}<div class="act"></div></footer></div>`;
+  foot(); paint(); sayNow(); if (step === 2 && P.t) { own = false; light(false); }
 }
 function paint() {
   if (!P || P.over) return;
   const on = A.playing(), look = on ? 'pause' : P.ended ? 'again' : 'play', b = $('.key.big'); if (b && b.dataset.on !== look) { b.dataset.on = look; b.innerHTML = ic(on ? 'pause' : 'play', 34); }
-  const i = here(); if (b) { $('[data-do=prev]').disabled = !i; $('[data-do=next]').disabled = i === last1(); }
+  const i = here(); { $('[data-do=prev]').disabled = !i; $('[data-do=next]').disabled = i === last1(); }
   const s = $('.rail i'); if (s) { s.style.width = Math.min(100, P.t / P.p.sec * 100) + '%'; $('.seek .now').textContent = mmss(P.t); }
   const g = $('.dots'); if (g && g.dataset.i !== String(i)) dots();
+  const r = $('.read'); if (r && r.dataset.i !== String(i)) light();
   const tip = $('.tap small'); if (tip && Date.now() > mark.until) { const t = P.step === 3 && A.active() && P.hard.has(i) ? T.mark.was : T.mark.tip; if (tip.textContent !== t) tip.textContent = t; }
 }
 /** 现在是第几句 */
@@ -283,8 +300,10 @@ function dots() {
 function foot() {
   const el = $('.foot .act'); if (!el) return;
   const { step, heard } = P, set = step === 3 ? P.still : P.hard, n = set.size;
+  const spot = $('[data-do=spot]'); if (spot) spot.style.visibility = spots().length ? '' : 'hidden';
   const main = (t, d, green = heard) => `<button class="btn wide ${green ? 'primary' : ''}" ${d}>${t}</button>`, to = (i) => `data-do="step" data-i="${i}"`;
-  el.innerHTML = [
+  const home = (green) => `<a class="btn wide ${green ? 'primary' : ''}" href="#/home">${T.over.home}</a>`, { list } = P;
+  el.innerHTML = list ? (step ? (list.over ? home(true) : main(T.replay.back, 'data-do="resume"', true)) : main(T.mark.full, 'data-do="text0"', false) + (list.xs[list.k + 1] ? main(T.replay.next, 'data-do="ahead"', false) : home(heard))) : [
     () => main(heard ? T.blind.next : T.blind.go, to(1)),
     () => main(n ? T.mark.look(n) : T.mark.full, to(2)),
     () => (n ? main(T.study.next, to(3), true) + (P.again ? main(T.shadow.go, to(4), false) : '') : main(T.shadow.go, to(4), true)), // 再听以后回来看的，可以直接跟读
@@ -296,14 +315,23 @@ function foot() {
 function mark() {
   const tell = (t) => { mark.until = Date.now() + 1600; $('.tap small').textContent = t; setTimeout(paint, 1650); };
   if (!A.active() && !P.ended && !P.t) return tell(T.mark.idle);
-  const i = meant(); (P.step === 1 ? P.hard : P.still).add(i); P.sure = true; keep(); foot();
+  const i = meant(); (P.step === 1 ? P.hard : P.still).add(i); P.soft.delete(i); P.sure = true; keep(); foot();
   if (navigator.vibrate) navigator.vibrate(12); tell(T.mark.marked(i + 1));
 }
 mark.until = 0;
 /** 上一句、下一句，点了就放 */
-function jump(d) { const k = here() + d; if (k < 0 || k > last1() || P.step === 2) return; if (P.step === 4) { put(k); speak(); } else whole(ls()[k].a); }
+function jump(d) { const k = here() + d; if (k < 0 || k > last1()) return; if (P.step === 4) { put(k); speak(); } else from(k); }
 /** 这一句再放一遍 */
-function again() { const i = meant(); if (P.step < 4) return whole(ls()[i].a); if (P.now === 'all') put(i); speak(sample()); }
+function again() { const i = meant(); if (P.step < 4) return from(i); if (P.now === 'all') put(i); speak(sample()); }
+/** 从第 i 句放。看懂那一步停着的时候只放这一句，连着放的时候接着往下 */
+const from = (i) => { own = false; if (P.step === 2 && !(P.now === 'all' && A.active())) one(i); else { whole(ls()[i].a); light(); } };
+/** 看懂：只放这一句。放完停在句尾，再点播放就从下一句接着 */
+async function one(i) {
+  const me = ++run, l = ls()[i]; A.stop(); P.ended = false; P.t = P.from = l.a; P.now = 'line'; paint(); light();
+  let u; try { u = await sound(P.p.id); } catch { toast(T.err.noAudioLine); return; } if (me !== run) return; media();
+  const ok = await A.play(u, { from: l.a, to: l.b, rate: P.rate, tick: (t) => { P.t = Math.min(t, l.b); beat(); paint(); }, state: paint }); if (me !== run) return;
+  if (ok && i === last1()) P.ended = true; paint();
+}
 async function hear(id, i, rate, el) {
   const p = pieces.find((x) => x.id === id), l = p?.lines[i]; if (!l) return;
   run++; $$('.playing').forEach((x) => x.classList.remove('playing')); el?.classList.add('playing');
@@ -322,7 +350,7 @@ const sample = () => (P.now && myTurn(P.at) ? 'line' : undefined);
 function shadowBody() {
   const seg = (v, t, w = '') => `<button data-do="mode" data-v="${v}" data-w="${esc(w)}" aria-pressed="${v === P.mode && (!w || w === P.role)}">${esc(t)}</button>`, roles = P.p.act ? [...new Set([...ls()].sort((a, b) => !!b.me - !!a.me).map((l) => l.who))] : [];
   return `<div class="seg" role="group">${seg('all', T.shadow.all)}${seg('one', T.shadow.one)}${roles.map((w) => seg('act', T.shadow.act(w), w)).join('')}</div>
-  <section class="card say"><div class="top"><p class="who"></p><button class="sw" role="switch" data-do="text" aria-checked="${P.text}">${T.shadow.text}<i></i></button></div><p class="stat"></p><div class="txt"></div></section>
+  <section class="card say"><div class="cap"><p class="who"></p><button class="sw" role="switch" data-do="text" aria-checked="${P.text}">${T.shadow.text}<i></i></button></div><p class="stat"></p><div class="txt"></div></section>
   ${P.mode === 'one' ? `<div class="mic"><button class="tap" data-do="rec"></button>${['both', 'mine'].map((k) => `<button class="key" data-do="${k}">${ic('play', 20)}<small>${T.shadow[k]}</small></button>`).join('')}</div>` : P.mode === 'act' ? `<div class="mic"><button class="tap" data-do="said">${T.shadow.pass}</button></div>` : ''}`;
 }
 /** 照 P.now 把跟读这一步的字和键换一遍 */
@@ -389,14 +417,18 @@ const DO = {
   start: (b) => { const p = pieces.find((x) => x.id === b.dataset.p), in_ = route().at === 'piece'; if (P) leave(); open(p); if (in_) history.replaceState(null, '', '#/piece/' + p.id); else go('piece/' + p.id); piece(); scrollTo(0, 0); roll(); },
   kind: (b) => { S.write('kind', b.dataset.k); draw(); }, older: () => { older = !older; draw(); }, stream: () => stream(kindNow()),
   exit: () => { if (history.length > 1 && shownFrom) history.back(); else go('home', true); },
-  step: (b) => setStep(+b.dataset.i), relook: () => { const xs = sorted(P.still); for (const i of xs) P.hard.add(i); P.again = true; setStep(2, xs); }, toggle, skip, unskip, mark, finish, again,
+  step: (b) => setStep(+b.dataset.i), relook: () => { const xs = sorted(P.still); for (const i of xs) { P.hard.add(i); P.soft.delete(i); } P.again = true; setStep(2, xs, ls()[xs[0]].a); }, toggle, skip, unskip, mark, finish, again,
   prev: () => jump(-1), next: () => jump(1),
   rate: (b) => { P.rate = RATES[(RATES.indexOf(P.rate) + 1) % RATES.length]; if (!/mine|both2/.test(P.now)) A.setRate(P.rate); $('b', b).textContent = P.rate + '×'; },
-  dot: (b) => { const i = +b.dataset.i, set = P.step === 1 ? P.hard : P.still; if (!set.delete(i)) set.add(i); else if (P.step === 1) delete P.miss[i]; P.sure = true; keep(); foot(); },
-  hear: (b) => hear(P.p.id, +b.dataset.i, +b.dataset.r, b), say: (b) => hear(b.dataset.p, +b.dataset.i, 1, b),
-  unfold: (b) => { const i = +b.dataset.i; P.unfold.add(i); redo(i); hear(P.p.id, i, 1, $(`[data-l="${i}"] .key`)); },
-  flag: (b) => { const i = +b.dataset.i; if (!P.hard.delete(i)) P.hard.add(i); delete P.miss[i]; redo(i); },
-  word: (b) => { const i = +b.dataset.i, w = b.dataset.w, xs = missed(i), ys = xs.includes(w) ? xs.filter((x) => x !== w) : [...xs, w]; if (ys.length) P.miss[i] = ys; else delete P.miss[i]; redo(i); },
+  dot: (b) => { const i = +b.dataset.i, set = P.step === 1 ? P.hard : P.still; if (!set.delete(i)) set.add(i); else if (P.step === 1) { delete P.miss[i]; P.soft.delete(i); } P.sure = true; keep(); foot(); },
+  say: (b) => hear(b.dataset.p, +b.dataset.i, 1, b),
+  read: (b) => { const i = +b.dataset.i; P.unfold.add(i); redo(i); own = false; one(i); },
+  spot: () => { const xs = spots(), i = here(), fresh = !P.now && !P.t; own = false; one(xs.find((x) => x > i || (fresh && x === i)) ?? xs[0]); },
+  // 整句没懂：没标的标上，只漏了词的改成整句，再点取消
+  flag: (b) => { const i = +b.dataset.i; P.soft.delete(i); if (P.hard.has(i) && !missed(i).length) P.hard.delete(i); else { P.hard.add(i); if (!P.look.includes(i)) P.look.push(i); } delete P.miss[i]; redo(i); },
+  // 点词：看意思，也记成漏了它。soft 是只因为点了词才算进来的句子，词都取消了，这句也就不算了
+  word: (b) => { const i = +b.dataset.i, w = b.dataset.w, xs = missed(i), ys = xs.includes(w) ? xs.filter((x) => x !== w) : [...xs, w]; if (!P.hard.has(i)) { P.hard.add(i); P.soft.add(i); } if (ys.length) P.miss[i] = ys; else { delete P.miss[i]; if (P.soft.delete(i)) P.hard.delete(i); } redo(i); },
+  replay: () => replay(due()), ahead: () => { const { xs, k } = P.list; if (xs[k + 1]) replay(xs, k + 1); }, text0: () => setStep(2, undefined, P.ended ? 0 : P.t), resume: () => setStep(0, undefined, P.t),
   mode: (b) => { const { v, w } = b.dataset; if (v === P.mode && (!w || w === P.role)) return; P.mode = v; if (w) P.role = w; put(w ? 0 : P.at); $('.body').innerHTML = shadowBody(); speak(); },
   text: (b) => { P.text = !P.text; b.setAttribute('aria-checked', P.text); sayNow(); }, rec: record, both: () => speak('both'), mine: () => speak('mine'), said: () => (P.at === last1() ? curtain() : jump(1)),
   update: (b) => U.check(b), noinstall: () => { S.write('noinstall', true); draw(); }, sync: (b) => { b.disabled = true; b.textContent = T.sync.busy; sync(); },

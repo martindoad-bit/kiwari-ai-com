@@ -1,6 +1,6 @@
 // 没网也能打开。外壳放 IndexedDB，不放 Cache：主站更新时会删掉同域名下不认识的 Cache
 // VERSION 由 node kiku/tools/stamp.mjs 写，改了文件不跑它，手机上拿不到新的
-const VERSION = '5348095dc5';
+const VERSION = 'a3bd3b24c7';
 const SHELL = ['./', 'app.js', 'core.js', 'store.js', 'sync.js', 'player.js', 'copy.js', 'board.js', 'update.js', 'version.js', 'style.css', 'board.css', 'manifest.webmanifest', 'icon-180.png', 'icon-192.png', 'data/pieces.json', 'data/talk.json',
   ...['town', 'i-wen-speak', 'i-ting-listen', 'i-ting-done', 'i-stamp', 'i-flower', 'm-agency', 'm-station', 'm-home', 'i-tower', 'i-dango', 'i-taiyaki', 'i-ramen', 'i-phone', 'i-huahua-speak', 'i-key'].map((n) => `../art/${n}.webp`)];
 const BASE = new URL('./', self.location).href;
