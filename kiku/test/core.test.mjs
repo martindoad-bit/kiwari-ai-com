@@ -42,6 +42,19 @@ test('坡：落后再多、领先再多都不会压平，人总在虚线对的�
     for (const [, v] of ink) assert.ok(v >= 40 && v <= 256, `${n}：${v}`); assert.ok(!s.includes('NaN'));
   }
 });
+test('做完一篇的页：累计从几到几，刚走的一截是黄的；首页还是领先落后，3 月 31 日以后不说从几到几', () => {
+  const one = run('listen', Array(30).fill(1)), b = B.brief(one, 'listen', day(30)), c = B.card(one, 'listen', day(30), ''), big = (s) => s.match(/<p class="(?:up)?">(.*?)<\/p>/)[1].replace(/<.*?>/g, '');
+  assert.match(big(b), /29.*30/); assert.match(b, /class="new"/); assert.match(big(c), /58/); assert.doesNotMatch(c, /class="new"/);
+  const over = B.brief(run('listen', Array(92).fill(1)), 'listen', day(99)); assert.match(big(over), /180/); assert.doesNotMatch(over, /class="new"/);
+});
+test('里程碑：用户定的那几个都在，到了的亮起来', () => {
+  const marks = (k, n) => [...B.card(run(k, [n]), k, day(1), '').matchAll(/<li class="(ok)?" style="left:.*?">(.*?)<\/li>/g)].map((m) => m[2].replace(/<.*?>/g, '') + (m[1] ? '√' : ''));
+  assert.deepEqual(marks('talk', 320), ['100 加语音√', '300 和老师聊√', '600 约看房', '900 租到房']); assert.deepEqual(marks('listen', 29), ['30', '90', '180', '270']);
+});
+test('九十天：列头是这一列最上面那天的日期', () => {
+  const s = B.heat({}, 'talk', day(1)), tops = [...s.match(/class="tops">(.*?)<\/ol>/)[1].matchAll(/>([^<]+)</g)].map((m) => m[1]);
+  assert.deepEqual(tops, ['1/1', '4', '11', '18', '25', '2/1', '8', '15', '22', '3/1', '8', '15', '22', '29']); assert.equal((s.match(/title="/g) || []).length, 90);
+});
 test('凌晨三点前算前一天', () => {
   assert.equal(C.dayOf(new Date(2027, 0, 2, 2, 59).getTime()), '2027-01-01'); assert.equal(C.dayOf(new Date(2027, 0, 2, 3, 0).getTime()), '2027-01-02');
 });
