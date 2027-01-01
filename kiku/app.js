@@ -6,6 +6,8 @@ import { T } from './copy.js';
 import * as B from './board.js';
 import * as U from './update.js';
 import * as R from './read.js';
+import * as K from './stock.js';
+import { sound, stock, saved, known } from './stock.js';
 const { esc, ruby, mmss } = C;
 const $ = (q, r = document) => r.querySelector(q), $$ = (q, r = document) => [...r.querySelectorAll(q)];
 const ART = '../art/', root = $('#app');
@@ -65,32 +67,12 @@ document.addEventListener('visibilitychange', () => {
 });
 
 /* ---------- 内容和录音 ---------- */
-const urls = new Map();
-const audioOf = (id) => `./audio/${id}.mp3`;
-async function sound(id) {
-  if (urls.has(id)) return urls.get(id);
-  let b = await S.getFile('audio/' + id).catch(() => null);
-  if (!b) { const r = await fetch(audioOf(id)); if (!r.ok) throw new Error(id); b = new Blob([await r.arrayBuffer()], { type: 'audio/mpeg' }); S.putFile('audio/' + id, b).catch(() => {}); saved.add(id); }
-  const u = URL.createObjectURL(b); urls.set(id, u); return u;
-}
-const saved = new Set();
+// 怎么存、怎么删在 stock.js。sound 只给听力用，阅读用 K.story
+K.link({ pieces: () => pieces, wants: () => R.wants?.(), seen: () => { if (/^(list|read)$/.test(route().at)) draw(); }, heard: (id) => stocked(id), told: (rec) => R.stocked(rec) });
 async function refresh() {
   try { const r = await fetch('./data/pieces.json', { cache: 'no-cache' }); const j = await r.json(); if (j.pieces?.length && JSON.stringify(j.pieces) !== JSON.stringify(pieces)) { pieces = j.pieces; if (!P) draw(); } } catch { /* 没网：用手里的 */ }
   if (await R.load(true) && !P) draw();
   stock();
-}
-/** 录音一篇一篇存进手机，没网也能听。known：手机里有哪几篇已经查过，没查之前列表上不说 */
-let stocking = false, known = false;
-async function stock() {
-  if (stocking) return; stocking = true;
-  try {
-    const have = new Set(await S.fileKeys());
-    for (const k of have) if (String(k).startsWith('audio/')) saved.add(String(k).slice(6));
-    if (!known) { known = true; if (/^(list|read)$/.test(route().at)) draw(); }
-    // 配图也先存好。钥匙名跟 sw.js 里的一样，没网时由它拿出来
-    for (const n of new Set([...pieces.map((p) => p.art), ...R.arts()])) { const u = new URL(`${ART}${n}.webp`, location.href).href; if (have.has('art|' + u)) continue; const r = await fetch(u); if (r.ok) await S.putFile('art|' + u, { type: 'image/webp', body: await r.arrayBuffer() }); }
-    for (const p of [...pieces, ...R.eps()]) if (!saved.has(p.id)) { const r = await fetch(audioOf(p.id)); if (!r.ok) continue; await S.putFile('audio/' + p.id, new Blob([await r.arrayBuffer()], { type: 'audio/mpeg' })); saved.add(p.id); stocked(p.id); }
-  } catch { /* 断网了，下次接着 */ } stocking = false;
 }
 
 /* ---------- 页面 ---------- */
@@ -443,13 +425,14 @@ document.addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.target.
 $('#app').addEventListener('pointerdown', (e) => { const s = e.target.closest('.seek'); if (!s || !P) return; const r = $('.rail', s).getBoundingClientRect(), t = Math.max(0, Math.min(.995, (e.clientX - r.left) / r.width)) * P.p.sec; P.t = P.from = t; P.ended = false; if (A.active()) A.seek(t); paint(); });
 
 /* ---------- 开始 ---------- */
-R.link({ root, pic, ic, go, draw, log, sound, toast, today, saved, known: () => known, events: () => events });
+R.link({ root, pic, ic, go, draw, log: (k, more) => { log(k, more); if (k === 'read') stock(); }, text: K.text, sound: K.story, toast, today, saved: K.kept, known: () => known, events: () => events });
 (async () => {
   const books = R.load();
   try { const r = await fetch('./data/pieces.json'); pieces = (await r.json()).pieces || []; } catch { root.innerHTML = `<main><h1 class="h1">${T.err.closed}</h1><p>${T.err.first}</p></main>`; }
   await books; if (pieces.length) draw();
-  check(); navigator.storage?.persist?.().catch(() => {});
+  const synced = check(); navigator.storage?.persist?.().catch(() => {});
   // 新版装好了：没在听、没在读就重新载入一次，不然就等他离开这一篇
   U.watch(() => !P && !R.reading()); U.hello(toast);
-  stock(); setInterval(() => { if (!document.hidden) sync(); }, 300000);
+  // 新设备先对上记录，才知道他在读哪本，不然会先存错一本
+  if (S.read('synced', 0)) stock(); synced.finally(stock); setInterval(() => { if (!document.hidden) sync(); }, 300000);
 })();
