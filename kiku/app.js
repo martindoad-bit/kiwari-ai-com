@@ -4,6 +4,7 @@ import * as Y from './sync.js';
 import * as A from './player.js';
 import { T } from './copy.js';
 import * as B from './board.js';
+import * as U from './update.js';
 const { esc, ruby, mmss } = C;
 const $ = (q, r = document) => r.querySelector(q), $$ = (q, r = document) => [...r.querySelectorAll(q)];
 const ART = '../art/', root = $('#app');
@@ -92,11 +93,11 @@ async function stock() {
 /* ---------- 页面 ---------- */
 const route = () => { const [at = '', id = ''] = location.hash.replace(/^#\/?/, '').split('/'); return { at: at || 'home', id }; };
 const go = (h, swap) => { if (swap) { history.replaceState(null, '', '#/' + h); draw(); } else location.hash = '#/' + h; };
-let P = null, shown = '', renew = false;
+let P = null, shown = '';
 function draw() {
   const r = route();
   if (r.at === 'piece') { if (!P || P.p.id !== r.id) { const p = pieces.find((x) => x.id === r.id); if (!p) { if (pieces.length) go('home', true); return; } open(p); } return piece(); }
-  if (P) leave(); if (renew) return location.reload();
+  if (P) leave(); if (U.due()) return location.reload();
   const views = { home, list, log: logs }, y = shown === r.at ? scrollY : 0;
   root.innerHTML = (views[r.at] || home)() + tabs(r.at); shown = r.at; scrollTo(0, y);
 }
@@ -152,7 +153,7 @@ function logs() {
   const un = new Map(); for (const u of C.unclear(pieces, events).slice(0, 40)) un.set(u.p, [...(un.get(u.p) || []), u]);
   return `<main><h1 class="h1">${T.log.title}</h1><section class="card pad"><div class="heats">${B.heat(d, 'listen', today())}${B.heat(d, 'talk', today())}</div><table><thead><tr>${T.log.cols.map((c) => `<th>${c}</th>`).join('')}</tr></thead><tbody>${days.map((k) => { const v = d[k] || {}; return `<tr><td>${+k.slice(5, 7)}/${+k.slice(8)}</td><td>${v.listen || '–'}</td><td>${v.blind || '–'}</td><td>${v.sec ? T.log.min(Math.max(1, Math.round(v.sec / 60))) : '–'}</td><td>${v.talk || '–'}</td></tr>`; }).join('')}</tbody></table></section>
   <h2 class="h2">${T.log.unclear}</h2>${un.size ? [...un].map(([p, xs]) => `<section class="card lines"><button class="from" data-do="start" data-p="${p.id}"><b>${name(p)}</b><span>${T.log.open}</span></button>${xs.sort((a, b) => a.i - b.i).map((u) => { const l = p.lines[u.i]; return `<button class="row" data-do="say" data-p="${p.id}" data-i="${u.i}">${ic('play', 16)}<span><span lang="ja">${said(l, u.miss)}</span><small>${esc(l.zh)}</small></span></button>`; }).join('')}</section>`).join('') : `<p class="muted">${T.log.none}</p>`}
-  <div id="sync">${Y.panel(trouble)}</div>
+  <div id="sync">${Y.panel(trouble)}</div>${U.panel()}
   <p class="muted small">${T.log.voices}</p></main>`;
 }
 
@@ -322,12 +323,12 @@ function shadowBody() {
   const seg = (v, t, w = '') => `<button data-do="mode" data-v="${v}" data-w="${esc(w)}" aria-pressed="${v === P.mode && (!w || w === P.role)}">${esc(t)}</button>`, roles = P.p.act ? [...new Set([...ls()].sort((a, b) => !!b.me - !!a.me).map((l) => l.who))] : [];
   return `<div class="seg" role="group">${seg('all', T.shadow.all)}${seg('one', T.shadow.one)}${roles.map((w) => seg('act', T.shadow.act(w), w)).join('')}</div>
   <section class="card say"><div class="top"><p class="who"></p><button class="sw" role="switch" data-do="text" aria-checked="${P.text}">${T.shadow.text}<i></i></button></div><p class="stat"></p><div class="txt"></div></section>
-  ${P.mode === 'one' ? `<div class="mic"><button class="tap" data-do="rec"></button>${['both', 'mine'].map((k) => `<button class="key" data-do="${k}">${ic('play', 20)}<small>${T.shadow[k]}</small></button>`).join('')}</div>` : P.mode === 'act' ? `<div class="mic"><button class="tap" data-do="said">${T.shadow.said}</button></div>` : ''}`;
+  ${P.mode === 'one' ? `<div class="mic"><button class="tap" data-do="rec"></button>${['both', 'mine'].map((k) => `<button class="key" data-do="${k}">${ic('play', 20)}<small>${T.shadow[k]}</small></button>`).join('')}</div>` : P.mode === 'act' ? `<div class="mic"><button class="tap" data-do="said">${T.shadow.pass}</button></div>` : ''}`;
 }
 /** 照 P.now 把跟读这一步的字和键换一遍 */
 function sayNow() {
   const s = $('.say'); if (!s) return; const { at, now, mode } = P, l = ls()[at], my = myTurn(at) && !!now, had = P.tape.has(at), N = T.shadow.now;
-  $('.who', s).innerHTML = who(at); $('.stat', s).textContent = A.active() && !A.playing() ? N.pause : !now ? (P.ended ? T.shadow.over : T.shadow.idle[mode]) : my && now === 'line' ? N.demo : N[now]; $('.stat', s).className = `stat ${/turn|rec/.test(now) ? 'you' : ''}`;
+  $('.who', s).innerHTML = who(at); $('.stat', s).textContent = A.active() && !A.playing() ? N.pause : !now ? (P.ended ? T.shadow.over : T.shadow.idle[mode]) : my && now === 'line' ? N.demo : now === 'turn' && had && mode === 'one' ? N.done : N[now]; $('.stat', s).className = `stat ${/turn|rec/.test(now) ? 'you' : ''}`;
   // 不显示字的时候放图；轮到他演的那句给中文，不然不知道该说什么
   const k = P.text ? 'ja' + at : my ? 'zh' + at : '', box = $('.txt', s), zh = `<p class="zh">${esc(l.zh)}</p>`;
   if (box.dataset.k !== k) { box.dataset.k = k; box.innerHTML = k ? (P.text ? `<p class="ja ${l.ja.length > 28 ? 'long' : ''}" lang="ja">${ruby(l.ruby)}</p>${zh}` : zh) : pic(P.p.art); box.scrollTop = 0; }
@@ -398,7 +399,7 @@ const DO = {
   word: (b) => { const i = +b.dataset.i, w = b.dataset.w, xs = missed(i), ys = xs.includes(w) ? xs.filter((x) => x !== w) : [...xs, w]; if (ys.length) P.miss[i] = ys; else delete P.miss[i]; redo(i); },
   mode: (b) => { const { v, w } = b.dataset; if (v === P.mode && (!w || w === P.role)) return; P.mode = v; if (w) P.role = w; put(w ? 0 : P.at); $('.body').innerHTML = shadowBody(); speak(); },
   text: (b) => { P.text = !P.text; b.setAttribute('aria-checked', P.text); sayNow(); }, rec: record, both: () => speak('both'), mine: () => speak('mine'), said: () => (P.at === last1() ? curtain() : jump(1)),
-  noinstall: () => { S.write('noinstall', true); draw(); }, sync: (b) => { b.disabled = true; b.textContent = T.sync.busy; sync(); },
+  update: (b) => U.check(b), noinstall: () => { S.write('noinstall', true); draw(); }, sync: (b) => { b.disabled = true; b.textContent = T.sync.busy; sync(); },
 };
 let shownFrom = false; addEventListener('hashchange', () => { shownFrom = true; });
 document.addEventListener('click', (e) => { const b = e.target.closest('[data-do]'); if (b && !b.disabled) DO[b.dataset.do]?.(b); else if (!b && e.target.closest('#toast')) hush(); });
@@ -410,8 +411,7 @@ $('#app').addEventListener('pointerdown', (e) => { const s = e.target.closest('.
   try { const r = await fetch('./data/pieces.json'); pieces = (await r.json()).pieces || []; } catch { root.innerHTML = `<main><h1 class="h1">${T.err.closed}</h1><p>${T.err.first}</p></main>`; }
   if (pieces.length) draw();
   check(); navigator.storage?.persist?.().catch(() => {});
-  const sw = navigator.serviceWorker, had = !!sw?.controller;
   // 新版装好了：没在听就重新载入一次，在听就等他离开这一篇
-  sw?.addEventListener('controllerchange', () => { if (had) { renew = true; if (!P) location.reload(); } }); sw?.register('./sw.js', { scope: './' }).catch(() => {});
+  U.watch(() => !P);
   stock(); setInterval(() => { if (!document.hidden) sync(); }, 300000);
 })();
