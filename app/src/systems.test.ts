@@ -57,10 +57,10 @@ it('每个文件夹门口都有提醒（AGENTS.md），仓库里没有 CLAUDE.md
   expect([...files, ...readdirSync('.')].filter((f) => /(^|\/)CLAUDE(\.local)?\.md$/i.test(f))).toEqual([]);
 });
 
-it('改了纪律就要升一版：docs/系统.md「八条」末尾的版本加一、换暗号，再把 tools/systems.json 的 rules 里加上新版的印', () => {
+it('改了纪律就要升一版：docs/系统.md「九条」末尾的版本加一、换暗号，再把 tools/systems.json 的 rules 里加上新版的印', () => {
   const doc = readFileSync('docs/系统.md', 'utf8'), no = /^纪律版本：第 (\d+) 版 · \S+$/m.exec(doc)?.[1];
   const part = (h: string) => { const i = doc.indexOf(`\n## ${h}\n`); expect(i, `少了「${h}」一节`).toBeGreaterThan(-1); return doc.slice(i, doc.indexOf('\n## ', i + 4)); };
-  const mark = createHash('sha256').update(['先报到', '八条', '谁干什么', '干活：五步'].map(part).join('')).digest('hex').slice(0, 8);
+  const mark = createHash('sha256').update(['先报到', '九条', '谁干什么', '干活：五步'].map(part).join('')).digest('hex').slice(0, 8);
   expect({ [no!]: mark }).toEqual({ [no!]: (map.rules as Record<string, string>)[no!] });
   expect(Math.max(...Object.keys(map.rules).map(Number))).toBe(Number(no));
 });
