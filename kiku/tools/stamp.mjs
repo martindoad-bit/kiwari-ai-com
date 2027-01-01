@@ -1,4 +1,5 @@
 // 改完 kiku/ 里的文件跑一遍：按内容算出版本号写进 sw.js。加 --check 只看对不对
+// data/talk.json 不算在内：句数天天改，手机每次都拿新的，不用为它换一版
 import { readFileSync as read, writeFileSync as write } from 'node:fs';
 import { createHash } from 'node:crypto';
 const dir = new URL('../', import.meta.url), at = (f) => new URL(f, dir);

@@ -1,7 +1,7 @@
 // 没网也能打开。外壳放 IndexedDB，不放 Cache：主站更新时会删掉同域名下不认识的 Cache
 // VERSION 由 node kiku/tools/stamp.mjs 写，改了文件不跑它，手机上拿不到新的
-const VERSION = 'bb1c5eaec4';
-const SHELL = ['./', 'app.js', 'core.js', 'store.js', 'sync.js', 'player.js', 'copy.js', 'board.js', 'style.css', 'board.css', 'manifest.webmanifest', 'icon-180.png', 'icon-192.png', 'data/pieces.json',
+const VERSION = '7ba2bf05db';
+const SHELL = ['./', 'app.js', 'core.js', 'store.js', 'sync.js', 'player.js', 'copy.js', 'board.js', 'style.css', 'board.css', 'manifest.webmanifest', 'icon-180.png', 'icon-192.png', 'data/pieces.json', 'data/talk.json',
   ...['town', 'i-wen-speak', 'i-ting-listen', 'i-ting-done', 'i-stamp', 'i-flower', 'm-agency', 'm-station', 'm-home', 'i-tower', 'i-dango', 'i-taiyaki', 'i-ramen', 'i-phone', 'i-huahua-speak', 'i-key'].map((n) => `../art/${n}.webp`)];
 const BASE = new URL('./', self.location).href;
 const open = () => new Promise((ok, no) => { const r = indexedDB.open('kiku', 1); r.onupgradeneeded = () => r.result.createObjectStore('files'); r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); });
@@ -25,8 +25,8 @@ self.addEventListener('fetch', (e) => {
   const art = u.includes('/art/'); if (!art && !u.startsWith(BASE)) return;
   if (u.includes('/audio/')) return; // 录音由页面自己存
   e.respondWith((async () => {
-    // 对话清单：有网拿最新的，三秒没回来用手里的
-    if (u.endsWith('/data/pieces.json')) {
+    // 对话清单、对话句数：有网拿最新的，三秒没回来用手里的
+    if (/\/data\/(pieces|talk)\.json$/.test(u)) {
       const net = fetch(q).then(async (r) => { if (!r.ok) throw 0; await put(u, r.clone()); return r; });
       const old = await get(u); if (!old) return net;
       return Promise.race([net.catch(() => old), new Promise((ok) => setTimeout(() => ok(old), 3000))]);

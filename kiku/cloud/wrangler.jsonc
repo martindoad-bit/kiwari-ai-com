@@ -1,0 +1,14 @@
+{
+  // 每日日语的同步。放上去只要一条：npx wrangler deploy
+  "name": "kiku-sync",
+  "main": "worker.js",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": true,
+  "preview_urls": false,
+  // 在自己电脑上试的时候写 "1"，localhost 的网页也放行。放上去的这份留空
+  "vars": { "LOCAL": "" },
+  "durable_objects": { "bindings": [{ "name": "BOOK", "class_name": "Book" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Book"] }],
+  // 谁来过、传了什么，不记日志
+  "observability": { "enabled": false }
+}
