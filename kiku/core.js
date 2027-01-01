@@ -50,14 +50,88 @@ export function states(pieces, events) {
   }
   return m;
 }
-/** 下一篇：没做过、没跳过的照顺序来；都做过了，挑隔得最久的。not 是刚刚那一篇 */
+/* ---------- 选篇 ---------- */
+/** 照发生的先后排一份。几台设备的记录先到后到不一样，排过以后算出来是一个结果 */
+const inOrder = (events) => [...events].sort((a, b) => (a.at || 0) - (b.at || 0) || (a.id < b.id ? -1 : 1));
+const levelOf = (p) => p.level || 1;
+/** 超过 HIGH 算太容易，不到 LOW 算太难，中间正合适。这几个数是起点，听满 20 篇照他的记录改 */
+const HIGH = .8, LOW = .5, SOFT = .65;
+/** 一类连着跳过 2 篇，接下来 REST 篇不放这一类 */
+const REST = 6;
+/** 第二遍听懂多少句：听懂算 1，只漏了词算 0.5，没懂算 0。pct 是 0 到 100 的整数 */
+export function score(piece, e) {
+  const total = piece.lines.length; let got = total;
+  for (const i of new Set(e.hard || [])) if (piece.lines[i]) got -= e.miss?.[i]?.length ? .5 : 1;
+  return { got, total, pct: total ? Math.round(got / total * 100) : 0 };
+}
+/**
+ * 他现在合适哪一档，1 到 4。从第 1 档起，照先后一篇一篇看，每一篇只问一句：它说明他在哪儿？
+ * - 听懂超过 80%：他至少在这一篇的上面一档。篇比他的档容易，说明不了什么，不动；比他的档难，一下就跟上去，所以头几篇升得快。
+ * - 不到 50%：他最多在这一篇的下面一档。篇本来就比他的档难，听不懂是应该的，不动。
+ * - 50% 到 80%：这一档正合适，不动。篇比他的档难，说明他已经到这一档了，升上来；篇比他的档容易还不到 65%，说明原来定高了，降到这一档。
+ * 不来回跳：降过一次以后，要连着两篇超过 80% 才再升。
+ * 连续剧知道前情，好猜。听懂多少照算不打折（前情帮的忙，比自己点得准不准差的还小），只多等一集：难的一集听懂一半多，连着两集才当成他到了这一档，别的类型一篇就算。
+ * 同一篇只认第一遍，再听一遍懂得多，是记住了。跳过不算难也不算容易，不看。
+ */
+export function level(pieces, events) {
+  const by = new Map(pieces.map((p) => [p.id, p])), seen = new Set(); let lv = 1, fell = false, run = 0, tale = 0;
+  const to = (l, down = false) => { const was = lv; lv = Math.max(1, Math.min(4, l)); if (!down || lv < was) fell = down; run = tale = 0; };
+  for (const e of inOrder(events)) {
+    const p = by.get(e.p); if (e.k !== 'done' || !p || seen.has(e.p)) continue; seen.add(e.p);
+    const l = levelOf(p), { got, total } = score(p, e), x = got / total;
+    if (x > HIGH) { if (l > lv || (l === lv && (++run > 1 || !fell))) to(l + 1); }
+    else if (x < LOW) { if (l <= lv) to(l - 1, true); else if (p.ep) tale = 0; }
+    else if (l > lv) { if (!(p.ep > 1) || ++tale > 1) to(l); }
+    else if (l === lv) run = 0;
+    else if (x < SOFT) to(l, true);
+  }
+  return lv;
+}
+/**
+ * 下一篇。not 是刚刚那一篇；没给，就当是记录里最后做完或者跳过的那一篇，所以首页和做完那一页说的是同一篇。
+ * 放哪些：没听过、没跳过的新篇；新的放完了（或者只剩歇着的那一类）才轮到 old 那十篇；再没有了，从隔得最久的开始再听，上次没超过 80% 的先来。全跳过了，才把跳过的拿出来。
+ * 连续剧以外的：不跟刚刚那篇同一类，照他的档挑。这一档没有新的了，上一篇听懂一半以上就往难的找，不到一半往容易的找，先找差一档的。
+ *   一样合适的，先放剩得多、又好久没放的那一类，前面有变化，最后也不会全剩一类；再照编好的先后。
+ * 连续剧：接着他最近听完的那一集往后放。他自己点到后面去了，就从那儿接着；后面没有了，再回头补漏下的。
+ *   从第一集马上开始，以后隔一篇或者两篇放一集，照剩下的匀开，跟别的差不多一起放完。集数定死了，不能挑难易，只管什么时候放：
+ *   刚听懂 80% 以上，先给他一篇更难的，再下一篇才放剧；比他的档难一档的，上一篇听懂一半以上才放；难两档的，等别的也只剩这么难的。
+ * 一类连着跳过两篇，歇 6 篇；歇完又跳，歇 12 篇，再跳 18 篇。听完一篇这一类的，就不歇了。
+ * 挑不出来的时候，先放宽「歇着」，再放宽「不同类」。不用随机，不看现在几点。
+ */
 export function next(pieces, events, not) {
-  const st = states(pieces, events), xs = pieces.filter((p) => p.id !== not && !st.get(p.id).skip);
-  const fresh = xs.filter((p) => !st.get(p.id).done);
-  // 刚做完第 5 篇，接着第 6 篇，不跳回前面漏下的
-  const i = pieces.findIndex((p) => p.id === not), after = fresh.find((p) => pieces.indexOf(p) > i);
-  if (fresh.length) return after || fresh[0];
-  return [...xs].sort((a, b) => st.get(a.id).last - st.get(b.id).last)[0] || pieces.find((p) => p.id !== not) || pieces[0] || null;
+  const by = new Map(pieces.map((p) => [p.id, p])), place = new Map(pieces.map((p, i) => [p, i])), ev = inOrder(events), st = states(pieces, ev);
+  const log = ev.filter((e) => (e.k === 'done' || e.k === 'skip') && by.has(e.p)).map((e) => ({ skip: e.k === 'skip', e, p: by.get(e.p) })), size = log.length;
+  const last = by.get(not) || log[size - 1]?.p, done = new Map(log.filter((r) => !r.skip).map((r) => [r.p, r.e])), part = (p) => { const s = score(p, done.get(p)); return s.got / s.total; };
+  const other = (p) => !last || p.type !== last.type;
+  // 这一类隔了几篇没放（从没放过，从头数）；这一类是不是歇着
+  const since = (type) => { let i = size; while (i && log[i - 1].p.type !== type) i--; return size - i; };
+  const resting = (p) => { const xs = log.filter((r) => r.p.type === p.type); let n = 0; while (n < xs.length && xs[xs.length - 1 - n].skip) n++; return n > 1 && since(p.type) < REST * (n - 1); };
+  const open = pieces.filter((p) => p !== last && !st.get(p.id).skip), fresh = open.filter((p) => !done.has(p)), again = open.filter((p) => done.has(p));
+  const pool = [fresh.filter((p) => !p.old), fresh.filter((p) => p.old)].find((xs) => xs.some((p) => !resting(p))) || (again.length ? [] : fresh);
+  if (!pool.length) {
+    const old = (xs) => xs.sort((a, b) => st.get(a.id).last - st.get(b.id).last || place.get(a) - place.get(b)), weak = again.filter((p) => part(p) <= HIGH), xs = old(weak.length ? weak : again);
+    return xs.find((p) => other(p) && !resting(p)) || xs.find(other) || xs[0] || old(pieces.filter((p) => p !== last))[0] || last || null;
+  }
+  // x：刚刚那篇听懂多少。far：离他的档多远，0 最合适
+  const lv = level(pieces, ev), x = last && done.has(last) && !st.get(last.id).skip ? part(last) : null, fine = x === null || x >= LOW;
+  const far = (p) => { const d = levelOf(p) - lv; return d ? Math.abs(d) * 2 - (d > 0 === fine ? 1 : 0) : 0; };
+  const rest = pool.filter((p) => !p.ep), due = new Map(); for (const p of rest) due.set(p.type, (due.get(p.type) || 0) + 1 + since(p.type));
+  rest.sort((a, b) => far(a) - far(b) || due.get(b.type) - due.get(a.type) || place.get(a) - place.get(b));
+  const o = rest.find((p) => other(p) && !resting(p));
+  const eps = pool.filter((p) => p.ep).sort((a, b) => a.ep - b.ep), at = log.filter((r) => r.p.ep && !r.skip).pop()?.p.ep || 0, ep = eps.find((p) => p.ep > at) || eps[0];
+  if (ep && !resting(ep)) {
+    if (!o) return ep;
+    const gap = since(ep.type), first = gap === size, near = far(ep) <= far(o);
+    const turn = first || gap > 1 || (gap === 1 && !(x > HIGH && !near) && (eps.length * 3 >= rest.length * 2 || far(ep) < far(o)));
+    if (other(ep) && turn && (near || levelOf(ep) <= lv + (fine ? 1 : 0))) return ep;
+  }
+  return o || rest.find(other) || ep || rest[0] || null;
+}
+/** 刚做完 id 这一篇，告诉他听懂几句，下一篇比它难（1）、差不多（0）还是容易（-1）。照 next() 真放的那一篇说 */
+export function verdict(pieces, events, id) {
+  const p = pieces.find((q) => q.id === id), e = inOrder(events).filter((r) => r.k === 'done' && r.p === id).pop(), n = next(pieces, events, id);
+  const { got, total } = p && e ? score(p, e) : { got: 0, total: 0 };
+  return { got, total, move: p && n ? Math.sign(levelOf(n) - levelOf(p)) : 0 };
 }
 /** 现在放到第几句 */
 export function lineAt(lines, t) { let i = 0; for (let k = 0; k < lines.length; k++) if (t >= lines[k].a - .05) i = k; return i; }
@@ -68,7 +142,7 @@ export function unclear(pieces, events) {
   const by = new Map(pieces.map((p) => [p.id, p])), m = new Map();
   for (const e of events) if (e.k === 'done' && by.has(e.p)) {
     const p = by.get(e.p), hard = new Set(e.hard || []);
-    for (let i = 0; i < p.lines.length; i++) { const k = e.p + '/' + i; m.delete(k); if (hard.has(i)) m.set(k, { p, i, at: e.at, still: (e.still || []).includes(i) }); }
+    for (let i = 0; i < p.lines.length; i++) { const k = e.p + '/' + i; m.delete(k); if (hard.has(i)) m.set(k, { p, i, at: e.at, still: (e.still || []).includes(i), miss: e.miss?.[i] || [] }); }
   }
   return [...m.values()].reverse();
 }

@@ -9,7 +9,7 @@
 | 内容 | 对话的稿、中文、读音、词，录音怎么切 | `script/`、`tools/make_pieces.py`、`data/`、`audio/` |
 | 文案 | 用户看得见的每个字。别的文件里不写字 | `copy.js`，写法照 `../app/docs/文案.md` |
 | 看板 | 爬坡图、打卡格、到 3 月 31 日的进度 | `board.js`、`board.css`，`core.js` 里的 `PLAN`、`board()` |
-| 选篇 | 下一篇放什么、跳过以后怎么办、难度 | `core.js` 里的 `states()`、`next()` |
+| 选篇 | 下一篇放什么、跳过以后怎么办、难度 | `core.js` 里的 `states()`、`unclear()`、`score()`、`level()`、`next()`、`verdict()` |
 | 听一篇 | 盲听到跟读的五步 | `app.js` 的「听一篇」、`style.css` |
 | 播放和录音 | 出声、录音 | `player.js` |
 | 记录和同步 | 记下发生过什么，几台设备合起来 | `store.js`、`sync.js`、`core.js` 里的 `merge()`、`daily()` |
@@ -35,7 +35,7 @@
 ## 一篇长什么样（`data/pieces.json`）
 
 `{id, name, type, level: 1–4, scene, art, sec, ep?: 第几集, act?: 可以扮演, old?: 最早那十篇, lines: [{who, ja, ruby, zh, a, b, seg, w, g}]}`
-- `type`：连续剧、一个人讲、两个人聊、小知识、办事。数组的先后就是放的先后
+- `type`：连续剧、一个人讲、两个人聊、小知识、办事。先后是编好的顺序，真正放哪篇由 `next()` 定，一样合适时才看先后
 - `a`、`b`：这一句从第几秒到第几秒
 - `seg`：一句切开的词，`[带读音的字, 词典形, 读音, 中文]`。只有一样的是助词、标点，不能点。中文空着的是数字、人名
 - `w`：这句值得讲的词；`g`：语法 `[说法, 中文]`
