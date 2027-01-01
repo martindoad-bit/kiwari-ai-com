@@ -83,9 +83,9 @@ function draw() {
   const r = route(); if (R.stay(r)) return; // 还在读这一集：只换数字
   if (r.at === 'piece') { if (!P || P.p.id !== r.id) { const p = pieces.find((x) => x.id === r.id); if (!p) { if (pieces.length) go('home', true); return; } open(p); } return piece(); }
   if (P) leave(); if (U.due()) return location.reload();
-  if (r.at === 'read' && r.id) { if (R.open(r.id, shown)) shown = 'read/' + r.id; else go('read', true); return; }
-  const views = { home, list, read: R.list, log: logs }, y = shown === r.at ? scrollY : 0;
-  root.innerHTML = (views[r.at] || home)() + tabs(r.at); shown = r.at; scrollTo(0, y);
+  const at = r.at === 'read' && r.id ? 'read/' + r.id : r.at; if (at !== r.at && R.open(r.id, shown)) { shown = at; return; }
+  const views = { home, list, read: () => R.view(r.id, shown), log: logs }, html = (views[r.at] || home)(); if (!html) return go('read', true); // 没有这本书
+  const y = shown === at ? scrollY : r.at === 'read' ? R.spot(r.id, shown) : 0; root.innerHTML = html + tabs(r.at); shown = at; scrollTo(0, y);
 }
 addEventListener('hashchange', draw);
 const tabs = (at) => `<nav class="tabs">${[['home', 'home'], ['list', 'ear'], ['read', 'book'], ['log', 'log']].map(([h, i]) => `<a href="#/${h}" ${at === h ? 'aria-current="page"' : ''}>${ic(i, 23)}<span>${T.tabs[h] || T.board[h]}</span></a>`).join('')}</nav>`;
