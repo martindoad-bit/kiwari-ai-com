@@ -71,7 +71,7 @@ const ps = ['a', 'b', 'c'].map((id) => ({ id, lines: [{ a: 0, b: 2 }, { a: 2, b:
 /* ---------- 选篇 ---------- */
 const all = JSON.parse(readFileSync(new URL('../data/pieces.json', import.meta.url))).pieces, of = (id) => all.find((p) => p.id === id), news = all.filter((p) => !p.old);
 /** 一篇做完的记录：听懂 x（0 到 1），差的半句用「漏了词」补 */
-const did = (p, x, at) => { const bad = Math.round((1 - x) * p.lines.length * 2) / 2, hard = [...p.lines.keys()].slice(0, Math.ceil(bad)); return { id: `e${at}`, at, day: '2027-01-02', k: 'done', p: p.id, hard, ...(bad % 1 ? { miss: { 0: ['x'] } } : {}) }; };
+const did = (p, x, at) => { const bad = Math.round((1 - x) * p.lines.length * 2) / 2, hard = [...p.lines.keys()].slice(0, Math.ceil(bad)); return { id: `e${at}`, at, day: '2027-01-02', k: 'done', p: p.id, hard, ...(bad % 1 ? { miss: { 0: [p.lines[0].seg?.find((s) => s[3])?.[1] || 'x'] } } : {}) }; };
 /** 一个人照着 next() 听 n 篇。who(篇, 第几篇) 给听懂多少，或者 'skip' */
 function play(who, n = 40, start = []) {
   const events = start.map(([id, x], i) => did(of(id), x, i + 1)), seq = []; let last = start.length ? of(start[start.length - 1][0]) : null;
@@ -161,6 +161,38 @@ test('都听完了：隔得最久的先，上次没超过 80% 的先', () => {
 test('几台设备：记录先到后到不一样，算出来一样', () => {
   for (const f of [people.水平2第1个, people.变好]) { const { ev, id } = play(f, 25).at(-1), odd = [...ev].sort((a, b) => (a.at * 7 % 26) - (b.at * 7 % 26)); assert.notDeepEqual(odd, ev); assert.equal(C.next(all, odd).id, C.next(all, ev).id); assert.equal(C.level(all, odd), C.level(all, ev)); assert.deepEqual(C.verdict(all, odd, id), C.verdict(all, ev, id)); }
 });
+/** 造几篇短的，只写类型、档和每句的词。词中文写「人名」的是名字 */
+const tiny = (...xs) => xs.map(([id, type, level, ...lines]) => ({ id, type, level, lines: lines.map((ws) => ({ seg: [...ws.map((w) => [w, w, w, w === '佐藤' ? '人名' : '中文']), ['は']] })) }));
+test('漏过的词：一样合适的篇，先放里面有它的；别的篇里碰到、听懂了，就不再算', () => {
+  const go = (ps, ...xs) => C.next(ps, xs.map(([p, hard, miss], i) => ({ id: `${i}`, at: i + 1, day: '2027-01-02', k: 'done', p, hard, miss }))).id;
+  const ps = tiny(['a', '甲', 1, ['猫', '佐藤'], ['犬'], ['魚']], ['b', '乙', 1, ['店'], ['駅']], ['c', '丙', 1, ['猫'], ['道']], ['d', '丙', 1, ['犬'], ['駅']]);
+  assert.equal(go(ps, ['a', []]), 'c', '丙剩两篇，轮到丙，照编好的先后'); assert.equal(go(ps, ['a', [1], { 1: ['犬'] }]), 'd'); assert.equal(go(ps, ['a', [1]]), 'd', '整句没懂也算');
+  assert.equal(go(ps, ['a', [0, 1], { 0: ['猫'] }]), 'c', '点出来的词比整句没懂的重'); assert.equal(go(ps, ['a', [0, 1], { 1: ['犬'] }]), 'd');
+  const thin = tiny(['a', '甲', 1, ['猫'], ['犬'], ['魚']], ['c', '丙', 1, ['猫']], ['d', '丙', 1, ['犬']], ['e', '甲', 1, ['猫']]), two = { id: '1', at: 1, day: '2027-01-02', k: 'done', p: 'a', hard: [0, 1], miss: { 0: ['猫'], 1: ['犬'] } };
+  assert.equal(C.next(thin, [two]).id, 'd', '猫还有两篇会碰到，犬只有这一篇'); assert.equal(C.next(thin, [{ ...two, quick: 1 }]).id, 'c', '没走过标记的不看');
+  const named = tiny(['a', '甲', 1, ['佐藤'], ['駅'], ['道']], ['b', '乙', 1, ['店']], ['c', '乙', 1, ['佐藤']]); assert.equal(go(named, ['a', [0], { 0: ['佐藤'] }]), 'b', '人名不算');
+  const far = tiny(['a', '甲', 1, ['猫'], ['駅'], ['道']], ['b', '乙', 1, ['店']], ['c', '丙', 2, ['猫']], ['d', '甲', 1, ['猫']]); assert.equal(go(far, ['a', [0, 1], { 0: ['猫'] }]), 'b', '不为了它换档、不连着放同一类');
+  const back = tiny(['a', '甲', 1, ['猫'], ['駅'], ['道']], ['m', '乙', 1, ['猫'], ['駅'], ['山']], ['b', '丙', 1, ['店']], ['c', '丙', 1, ['猫']]), one = ['a', [0], { 0: ['猫'] }];
+  assert.equal(go(back, one, ['m', [2], { 2: ['山'] }]), 'b', '别的篇里听懂了'); assert.equal(go(back, one, ['m', [0], { 0: ['猫'] }]), 'c', '又漏了'); assert.equal(go(back, one, ['a', []]), 'c', '同一篇再听懂，不算补上');
+});
+test('重听：上次做完的、上周同一天做完的，各一遍，老的在前；听过的、跳过的拿掉', () => {
+  let n = 0; const e = (day, k, p, more = {}) => ({ id: `r${++n}`, at: n, day: `2027-01-${day}`, k, p, ...more }), ids = (ev, day) => C.again(all, ev, `2027-01-${day}`).map((p) => p.id);
+  const ev = [e('02', 'done', 'S01'), e('02', 'done', 'T01'), e('07', 'done', 'K01'), e('08', 'done', 'S02'), e('08', 'done', 'M01'), e('08', 'blind', 'T02'), e('08', 'sec', 'S02', { n: 60 })];
+  assert.deepEqual(ids(ev, '09'), ['S01', 'T01', 'S02', 'M01']); assert.deepEqual(ids(ev, '10'), ['S02', 'M01'], '昨天没练，看再前一次'); assert.deepEqual(ids(ev, '15'), ['S02', 'M01'], '上次就是上周那天，不重复'); assert.deepEqual(ids(ev, '30'), ['S02', 'M01'], '隔多久都只有上次那一天');
+  assert.deepEqual(ids([], '09'), []); assert.deepEqual(ids(ev, '02'), [], '第一天没有'); assert.deepEqual(ids([...ev].reverse(), '09'), ids(ev, '09'), '几台设备算出来一样');
+  assert.deepEqual(ids([...ev, e('09', 'blind', 'S01'), e('09', 'done', 'M01'), e('09', 'done', 'T03')], '09'), ['T01', 'S02'], '今天听过的拿掉，今天的新篇不算'); assert.deepEqual(ids([...ev, e('08', 'skip', 'M01'), e('09', 'skip', 'T01')], '09'), ['S01', 'S02']); assert.deepEqual(ids([...ev, e('09', 'skip', 'T01'), e('09', 'back', 'T01')], '09').length, 4);
+  assert.deepEqual(ids([...ev, e('09', 'blind', 'S02'), e('09', 'blind', 'M01')], '10'), [], '昨天再听过了，今天不再提'); assert.deepEqual(ids([...ev, e('09', 'blind', 'S02')], '15'), ['S02', 'M01'], '到了上周同一天，还是再听一遍'); assert.deepEqual(ids([...ev, e('08', 'done', '没有这篇')], '09').length, 4);
+});
+test('重听：不超过十分钟，先留听懂得少的；听掉几篇也不拿别的补', () => {
+  const day = news.slice(0, 16), ev = day.map((p, i) => ({ ...did(p, i % 3 ? .95 : .5, i + 1), day: i < 8 ? '2027-01-02' : '2027-01-08' })), xs = C.again(all, ev, '2027-01-09'), sec = (ps) => ps.reduce((n, p) => n + p.sec, 0);
+  assert.ok(sec(xs) <= 600 && sec(xs) > 500, String(sec(xs))); assert.ok(day.filter((_, i) => !(i % 3)).every((p) => xs.includes(p)), '听懂一半的都在'); assert.deepEqual(xs, day.filter((p) => xs.includes(p)), '照当初做完的先后');
+  const some = xs.slice(0, 4).map((p, i) => ({ id: `t${i}`, at: 100 + i, day: '2027-01-09', k: i % 2 ? 'skip' : 'blind', p: p.id })); assert.deepEqual(C.again(all, [...ev, ...some], '2027-01-09'), xs.slice(4));
+});
+test('他的头四篇：接着放什么', () => {
+  const ev = [['001', [2]], ['002', []], ['003', [3, 7]], ['004', [1, 2, 3, 5, 6]]].map(([p, hard], i) => ({ id: `h${i}`, at: i + 1, day: '2027-01-01', k: 'done', p, hard, still: [] }));
+  assert.deepEqual(ev.map((e) => C.score(of(e.p), e).pct), [92, 100, 82, 44]); assert.equal(C.next(all, ev).id, 'S01'); assert.deepEqual(C.again(all, ev, '2027-01-02').map((p) => p.id), ['001', '002', '003', '004']);
+  let last = '004'; for (let i = 0; i < 10; i++) { const p = C.next(all, ev, last); assert.ok(p.type !== '办事' || i > 4, '不再是电话'); ev.push({ ...did(p, .7, 10 + i) }); last = p.id; }
+});
 test('听完才点：新的一句刚开口，算上一句', () => { const l = ps[0].lines; assert.equal(C.meant(l, 2.5), 0); assert.equal(C.meant(l, 3.5), 1); assert.equal(C.meant(l, .2), 0); });
 test('没听清的句子，下次整篇听清就拿掉', () => {
   const a = ev('1', '2027-01-01', 'done', { p: 'a', hard: [0, 2] }), b = ev('2', '2027-01-02', 'done', { p: 'a', hard: [2] });
@@ -172,4 +204,8 @@ test('对话清单：编号不重，时间一句接一句，录音都在', () =>
   const { pieces } = JSON.parse(readFileSync(new URL('../data/pieces.json', import.meta.url)));
   assert.equal(new Set(pieces.map((p) => p.id)).size, pieces.length);
   for (const p of pieces) { assert.ok(readFileSync(new URL(`../audio/${p.id}.mp3`, import.meta.url)).length > 1e4); p.lines.forEach((l, i) => { assert.ok(l.b > l.a && l.zh && l.ja, p.id + i); if (i) assert.ok(l.a >= p.lines[i - 1].a + .3); assert.ok(l.b <= p.sec + 1, p.id + i); }); }
+});
+test('一篇不到一半，只降一档：篇比他的档低两档也一样', () => {
+  const ten = Array.from({ length: 10 }, () => ({})), ps = [3, 1].map((level, i) => ({ id: 'd' + i, type: ['一个人讲', '小知识'][i], level, lines: ten })), done = (i, n) => ({ id: 'd' + i, at: i + 1, day: '2027-01-01', k: 'done', p: 'd' + i, hard: Array.from({ length: n }, (_, j) => j) });
+  assert.equal(C.level(ps, [done(0, 3)]), 3); assert.equal(C.level(ps, [done(0, 3), done(1, 6)]), 2);
 });

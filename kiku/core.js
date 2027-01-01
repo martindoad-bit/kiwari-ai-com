@@ -68,7 +68,7 @@ export function score(piece, e) {
 /**
  * 他现在合适哪一档，1 到 4。从第 1 档起，照先后一篇一篇看，每一篇只问一句：它说明他在哪儿？
  * - 听懂超过 80%：他至少在这一篇的上面一档。篇比他的档容易，说明不了什么，不动；比他的档难，一下就跟上去，所以头几篇升得快。
- * - 不到 50%：他最多在这一篇的下面一档。篇本来就比他的档难，听不懂是应该的，不动。
+ * - 不到 50%：降一档，一篇最多降一档（他点头的是「减一档」；一篇生词偏的，不该让他一下掉两档）。篇本来就比他的档难，听不懂是应该的，不动。
  * - 50% 到 80%：这一档正合适，不动。篇比他的档难，说明他已经到这一档了，升上来；篇比他的档容易还不到 65%，说明原来定高了，降到这一档。
  * 不来回跳：降过一次以后，要连着两篇超过 80% 才再升。
  * 连续剧知道前情，好猜。听懂多少照算不打折（前情帮的忙，比自己点得准不准差的还小），只多等一集：难的一集听懂一半多，连着两集才当成他到了这一档，别的类型一篇就算。
@@ -81,18 +81,41 @@ export function level(pieces, events) {
     const p = by.get(e.p); if (e.k !== 'done' || e.quick || !p || seen.has(e.p)) continue; seen.add(e.p); // quick：没走过标记和看懂就点了完成，不知道听懂多少，不算
     const l = levelOf(p), { got, total } = score(p, e), x = got / total;
     if (x > HIGH) { if (l > lv || (l === lv && (++run > 1 || !fell))) to(l + 1); }
-    else if (x < LOW) { if (l <= lv) to(l - 1, true); else if (p.ep) tale = 0; }
+    else if (x < LOW) { if (l <= lv) to(Math.max(l, lv) - 1, true); else if (p.ep) tale = 0; }
     else if (l > lv) { if (!(p.ep > 1) || ++tale > 1) to(l); }
     else if (l === lv) run = 0;
     else if (x < SOFT) to(l, true);
   }
   return lv;
 }
+/** 为了漏过的词挑篇：整句没懂的，每个词算 FAINT；该轮到的那一类先，别的类够它的 TURN 也一起挑 */
+const FAINT = .2, TURN = .5;
+/** 一句里他可能漏的词，词典形。数字、人名地名不算：漏了也不用专门再碰一次 */
+const wordsOf = (l) => l.seg?.filter(([, w, , zh]) => w && zh && !/人名|地名|（姓）/.test(zh)).map(([, w]) => w) || [];
+/**
+ * 他漏过、还没补上的词：词典形 → 分量。
+ * - 点出来的词（miss）算 1。整句没懂的，不知道卡在哪个词，句子里的每个词算 FAINT；同一篇别的句子里听懂了的、以前在别的篇里听懂过的，不算。
+ * - 后来在别的篇里又碰到，那句听懂了，就是补上了，拿掉。同一篇再听一遍听懂的是记住了那句话，不拿掉。
+ * - 没走过标记就点完成的（quick）、只盲听过的，不知道漏没漏，不看。
+ */
+function slips(pieces, events) {
+  const by = new Map(pieces.map((p) => [p.id, p])), out = new Map(), knew = new Map();
+  for (const e of events) {
+    const p = by.get(e.p); if (e.k !== 'done' || e.quick || !p) continue;
+    const hard = new Set(e.hard || []), lost = new Set(), faint = new Set(), heard = new Set();
+    p.lines.forEach((l, i) => { const ws = wordsOf(l), m = hard.has(i) ? e.miss?.[i] || [] : []; for (const w of ws) (m.includes(w) ? lost : hard.has(i) && !m.length ? faint : heard).add(w); });
+    for (const w of lost) out.set(w, { n: 1, p });
+    for (const w of heard) if (!lost.has(w)) { if (out.has(w) && out.get(w).p !== p) out.delete(w); if (!knew.has(w)) knew.set(w, p); }
+    for (const w of faint) if (!lost.has(w) && !heard.has(w) && !out.has(w) && (knew.get(w) || p) === p) out.set(w, { n: FAINT, p });
+  }
+  return new Map([...out].map(([w, { n }]) => [w, n]));
+}
 /**
  * 下一篇。not 是刚刚那一篇；没给，就当是记录里最后做完或者跳过的那一篇，所以首页和做完那一页说的是同一篇。
  * 放哪些：没听过、没跳过的新篇；新的放完了（或者只剩歇着的那一类）才轮到 old 那十篇；再没有了，从隔得最久的开始再听，上次没超过 80% 的先来。全跳过了，才把跳过的拿出来。
  * 连续剧以外的：不跟刚刚那篇同一类，照他的档挑。这一档没有新的了，上一篇听懂一半以上就往难的找，不到一半往容易的找，先找差一档的。
- *   一样合适的，先放剩得多、又好久没放的那一类，前面有变化，最后也不会全剩一类；再照编好的先后。
+ *   一样合适的，先放剩得多、又好久没放的那一类，前面有变化，最后也不会全剩一类。跟它差不多该轮到的几类放在一起，先放里面有他漏过的词的；
+ *   还有很多篇都会碰到的词，不用专门挑，分量照篇数摊薄。都没有漏过的词，就照轮到的先后、编好的先后。
  * 连续剧：接着他最近听完的那一集往后放。他自己点到后面去了，就从那儿接着；后面没有了，再回头补漏下的。
  *   从第一集马上开始，以后隔一篇或者两篇放一集，照剩下的匀开，跟别的差不多一起放完。集数定死了，不能挑难易，只管什么时候放：
  *   刚听懂 80% 以上，先给他一篇更难的，再下一篇才放剧；比他的档难一档的，上一篇听懂一半以上才放；难两档的，等别的也只剩这么难的。
@@ -118,7 +141,9 @@ export function next(pieces, events, not) {
   const far = (p) => { const d = levelOf(p) - lv; return d ? Math.abs(d) * 2 - (d > 0 === fine ? 1 : 0) : 0; };
   const rest = pool.filter((p) => !p.ep), due = new Map(); for (const p of rest) due.set(p.type, (due.get(p.type) || 0) + 1 + since(p.type));
   rest.sort((a, b) => far(a) - far(b) || due.get(b.type) - due.get(a.type) || place.get(a) - place.get(b));
-  const o = rest.find((p) => other(p) && !resting(p));
+  const fit = rest.filter((p) => other(p) && !resting(p)), lost = slips(pieces, ev), has = new Map(pool.map((p) => [p, new Set(p.lines.flatMap(wordsOf).filter((w) => lost.has(w)))]));
+  const spread = (w) => pool.filter((p) => has.get(p).has(w)).length, worth = new Map(fit.map((p) => [p, [...has.get(p)].reduce((n, w) => n + lost.get(w) / spread(w), 0)]));
+  const o = fit.filter((p) => far(p) === far(fit[0]) && due.get(p.type) >= due.get(fit[0].type) * TURN).sort((a, b) => worth.get(b) - worth.get(a))[0];
   const eps = pool.filter((p) => p.ep).sort((a, b) => a.ep - b.ep), at = log.filter((r) => r.p.ep && !r.skip).pop()?.p.ep || 0, ep = eps.find((p) => p.ep > at) || eps[0];
   if (ep && !resting(ep)) {
     if (!o) return ep;
@@ -133,6 +158,23 @@ export function verdict(pieces, events, id) {
   const p = pieces.find((q) => q.id === id), e = inOrder(events).filter((r) => r.k === 'done' && r.p === id).pop(), n = next(pieces, events, id);
   const { got, total } = p && e && !e.quick ? score(p, e) : { got: 0, total: 0 };
   return { got, total, move: p && n ? Math.sign(levelOf(n) - levelOf(p)) : 0 };
+}
+/** 重听一天最多几秒 */
+const AGAIN = 600;
+/**
+ * 今天该重听的，照当初做完的先后，老的在前：听完上周的、上次的，正好接今天的新篇。today 是 '2027-01-02' 这样。
+ * - 上次：今天以前最近做完过新篇的那一天，那天做完的。隔了多少天都只看那一天，中间空着的不补；那天以后已经再听过的，不再放。
+ * - 上周：7 天前那一天做完的。那天没练就没有，不往前后找。
+ * 加起来不超过 10 分钟，超了先留当时听懂得少的。早上定好就不变：听过一篇少一篇，不拿别的补上来。
+ * 今天从头听过一遍的、跳过的、找不到的，拿掉。不听也不记，过了今天就按明天的算。
+ */
+export function again(pieces, events, today) {
+  const by = new Map(pieces.map((p) => [p.id, p])), ev = inOrder(events), past = ev.filter((e) => e.day < today), full = (e) => e.k === 'done' || e.k === 'blind';
+  const done = past.filter((e) => e.k === 'done' && by.has(e.p)), last = done.reduce((d, e) => (e.day > d ? e.day : d), ''), week = addDays(today, -7), got = new Map();
+  for (const e of done) if (e.day === week || (e.day === last && !past.some((f) => full(f) && f.p === e.p && f.day > last))) { const s = score(by.get(e.p), e); got.set(e.p, { x: e.quick ? SOFT : s.got / s.total, i: got.get(e.p)?.i ?? got.size }); }
+  const was = states(pieces, past), now = states(pieces, ev); let sec = 0;
+  return [...got].filter(([id]) => !was.get(id).skip).sort(([, a], [, b]) => a.x - b.x || a.i - b.i).filter(([id]) => { const n = by.get(id).sec || 60; return sec + n > AGAIN ? false : (sec += n); })
+    .sort(([, a], [, b]) => a.i - b.i).map(([id]) => by.get(id)).filter((p) => !now.get(p.id).skip && !ev.some((e) => full(e) && e.p === p.id && e.day === today));
 }
 /** 现在放到第几句 */
 export function lineAt(lines, t) { let i = 0; for (let k = 0; k < lines.length; k++) if (t >= lines[k].a - .05) i = k; return i; }
