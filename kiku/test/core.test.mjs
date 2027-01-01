@@ -64,6 +64,36 @@ test('九十天：列头是这一列最上面那天的日期', () => {
   const s = B.heat({}, 'talk', day(1)), tops = [...s.match(/class="tops">(.*?)<\/ol>/)[1].matchAll(/>([^<]+)</g)].map((m) => m[1]);
   assert.deepEqual(tops, ['1/1', '4', '11', '18', '25', '2/1', '8', '15', '22', '3/1', '8', '15', '22', '29']); assert.equal((s.match(/title="/g) || []).length, 90);
 });
+/* ---------- 阅读：没有目标的坡 ---------- */
+const pig = (xs, n) => { const s = B.reading(run('read', xs), day(n), '<i id="foot"></i>'), ink = s.match(/class="ink" d="M(.*?)"/)[1].split('L').map((p) => p.split(' ').map(Number)); return { s, ink, cells: [...s.matchAll(/<li class="(.*?)" title="(.*?)"><small>.*?<\/small><b>(.*?)<\/b>/g)].map((m) => [m[1].trim(), m[2], m[3]]) }; };
+test('阅读：窗口到今天为止，最多 7 天；第一次读以前的日子不画成没读；过了 3 月 31 日接着数', () => {
+  assert.deepEqual(pig([1091], 1).cells, [['ok now', '2027-01-01', '1091']]);
+  assert.deepEqual(pig([0, 0, 0, 350, 0, 400], 6).cells.map((c) => c[2]), ['350', '', '400']);
+  assert.deepEqual(pig([1091, 350, 0, 0, 0, 0, 0, 0, 159], 9).cells.map((c) => c[1].slice(-2) + c[2]), ['03', '04', '05', '06', '07', '08', '09159']);
+  const t = C.tally(run('read', Array(95).fill(400)), 'read', day(95)); assert.deepEqual([t.total, t.before, t.cells.length, t.cells[6].day, t.cells[6].today], [38000, 35200, 7, '2027-04-05', true]);
+});
+test('阅读：只说一共多少字。没有虚线、领先落后、目标；一点没读过也不画格子', () => {
+  const { s } = pig([1091, 11350], 2); assert.match(s.replace(/<.*?>/g, ''), /^\s*阅读累计 12,441 字/); assert.ok(s.endsWith('<i id="foot"></i></section>'));
+  for (const xs of [[], [1091], Array(60).fill(700)]) { const h = pig(xs, 60).s; assert.doesNotMatch(h, /class="(road|hill|legend|trip)"|进度|目标|还差|NaN|undefined/); assert.doesNotMatch(h, /class="[^"]*\bread\b/); }
+  assert.equal(pig([], 3).cells.length, 0); assert.match(pig([], 3).s, /<em>0<\/em>/);
+});
+test('阅读的坡：只涨不跌，没读的日子是平的，读得少就平缓；不出框，不压着左上角的大字', () => {
+  const week = [1091, 350, 700, 0, 400, 2600, 0];
+  for (const [xs, n] of [[[1091], 1], [[159], 1], [[1091, 0], 2], [[2800, 350, 0, 0, 0, 120, 0], 7], [[1091, ...Array(20).fill(0)], 21], [Array.from({ length: 90 }, (_, i) => week[i % 7]), 90], [Array(30).fill(12000), 30]]) {
+    const { ink } = pig(xs, n), at = `${n}：${ink}`;
+    ink.forEach(([x, y], i) => { assert.ok(y >= 50 && y <= 213, at); if (x < 226) assert.ok(y >= 86, at); if (i) assert.ok(y <= ink[i - 1][1] && x >= ink[i - 1][0], at); });
+    assert.deepEqual(ink[ink.length - 2][0], 312, '小猪总在最右边那一格上面');
+  }
+  const rise = (xs, n) => { const { ink } = pig(xs, n); return ink[0][1] - ink[ink.length - 1][1]; };
+  assert.equal(rise([1091, ...Array(20).fill(0)], 21), 0); assert.ok(rise([...Array(20).fill(700), ...Array(6).fill(0), 159], 27) < 35); assert.ok(rise(Array(27).fill(700), 27) > 120);
+});
+test('阅读以后定了目标：改 PLAN 里一个数，就换成虚线那一套', () => {
+  const days = run('read', [1091, 350, 0, 2600]); C.PLAN.goal.read = 50000;
+  try { const s = B.reading(days, day(4), ''); assert.match(s, /class="road"/); assert.match(s.replace(/<.*?>/g, ''), /进度领先 \d+ 字/); assert.match(s, /3 月 31 日目标 50,000 字/); assert.equal((s.match(/<small>\d/g) || []).length, 7); assert.doesNotMatch(s, /NaN|undefined|\d\.\d+ 字/); } finally { C.PLAN.goal.read = 0; }
+});
+test('九十天的阅读：读过就亮', () => {
+  const s = B.heat(run('read', [1091, 0, 350]), 'read', day(3)); assert.equal((s.match(/class="ok/g) || []).length, 2); assert.match(s, /<b>阅读<\/b>/); assert.doesNotMatch(s, /class="[^"]*\b(read|no)\b/);
+});
 test('凌晨三点前算前一天', () => {
   assert.equal(C.dayOf(new Date(2027, 0, 2, 2, 59).getTime()), '2027-01-01'); assert.equal(C.dayOf(new Date(2027, 0, 2, 3, 0).getTime()), '2027-01-02');
 });

@@ -1,6 +1,7 @@
 // 只算，不碰屏幕、不碰网：打卡、领先多少、下一篇放什么、几台设备的记录怎么合
-/** 到 3 月 31 日的累计目标。平均到每天是 10 句、3 篇，只用来画虚线、算领先落后；打卡不看它，有 1 句、1 篇就算。窗口：过去几天、一共几天 */
-export const PLAN = { start: '2027-01-01', days: 90, goal: { talk: 900, listen: 270 }, past: 2, window: 14 };
+/** 到 3 月 31 日的累计目标。平均到每天是 10 句、3 篇，只用来画虚线、算领先落后；打卡不看它，有 1 句、1 篇就算。窗口：过去几天、一共几天
+ * 阅读的目标他还没想好，写 0 就是没有。哪天定了，把 0 改成到 3 月 31 日一共多少字，阅读那张卡自己换成虚线那一套 */
+export const PLAN = { start: '2027-01-01', days: 90, goal: { talk: 900, listen: 270, read: 0 }, past: 2, window: { talk: 14, listen: 14, read: 7 } };
 const DAY = 86400000;
 const num = (d) => Math.round(Date.UTC(+d.slice(0, 4), +d.slice(5, 7) - 1, +d.slice(8, 10)) / DAY);
 export const addDays = (d, n) => new Date((num(d) + n) * DAY).toISOString().slice(0, 10);
@@ -30,15 +31,25 @@ export function daily(events) {
  * ahead：比虚线多几个，负数是落后。start、goal：虚线在窗口两头的数。at：人站在第几格（从窗口左边数，一天一格）
  */
 export function board(days, kind, today, plan = PLAN) {
-  const all = plan.goal[kind], rate = all / plan.days, day = dayIndex(today, plan.start), n = Math.max(0, Math.min(plan.days - 1, day)), over = day >= plan.days;
+  const all = plan.goal[kind], wide = plan.window[kind], rate = all / plan.days, day = dayIndex(today, plan.start), n = Math.max(0, Math.min(plan.days - 1, day)), over = day >= plan.days;
   const v = Array.from({ length: n + 1 }, (_, i) => days[addDays(plan.start, i)]?.[kind] || 0);
   let s = 0; const sum = v.map((x) => (s += x));
-  const from = Math.max(0, Math.min(plan.days - plan.window, n - plan.past)), before = from ? sum[from - 1] : 0;
+  const from = Math.max(0, Math.min(plan.days - wide, n - plan.past)), before = from ? sum[from - 1] : 0;
   // 今天还没过完，虚线只算到昨天为止。落后的时候，做一篇就追上一篇，当场看得见；追平以后，先补今天的量，超过今天的量才算领先。
   // 领先的时候早上打开还是昨晚那个数，不会睡一觉就少掉一天的量
   const was = s - v[n] - rate * n, gone = over ? rate : Math.max(0, Math.min(rate, was < 0 ? was + v[n] : v[n]));
-  const cells = Array.from({ length: plan.window }, (_, j) => { const i = from + j; return { day: addDays(plan.start, i), n: i <= n ? v[i] : null, sum: i <= n ? sum[i] : null, today: i === n && !over }; });
-  return { total: s, all, rate, ahead: s - rate * n - gone, from, before, start: rate * from, goal: rate * (from + plan.window), at: n - from + gone / rate, cells, last: from + plan.window === plan.days };
+  const cells = Array.from({ length: wide }, (_, j) => { const i = from + j; return { day: addDays(plan.start, i), n: i <= n ? v[i] : null, sum: i <= n ? sum[i] : null, today: i === n && !over }; });
+  return { total: s, all, rate, ahead: s - rate * n - gone, from, before, start: rate * from, goal: rate * (from + wide), at: n - from + gone / rate, cells, last: from + wide === plan.days };
+}
+/**
+ * 没有目标的那种，只有阅读：一共多少，最近几天怎么涨上来的。没有将来可画，窗口到今天为止，最多 7 天；从第一次读的那天算起，在那之前不算没读。过了 3 月 31 日接着数
+ * before：进窗口以前已经有多少。cells 里的 sum 是到那天为止一共多少
+ */
+export function tally(days, kind, today, most = PLAN.window[kind]) {
+  const had = Object.keys(days).filter((d) => days[d][kind] && d <= today).sort(), n = had.length ? Math.min(most, dayIndex(today, had[0]) + 1) : 1, from = addDays(today, 1 - n);
+  const before = had.reduce((a, d) => a + (d < from ? days[d][kind] : 0), 0); let s = before;
+  const cells = Array.from({ length: n }, (_, i) => { const day = addDays(from, i), v = days[day]?.[kind] || 0; return { day, n: v, sum: s += v, today: i === n - 1 }; });
+  return { total: s, before, cells };
 }
 /** 每一篇现在什么样 */
 export function states(pieces, events) {
