@@ -138,7 +138,7 @@ function list() {
   };
   return `<main><h1 class="h1">${T.listen}</h1><p class="muted stock">${stockText()}</p>
   <div class="kinds" role="group">${T.kinds.map((k) => `<button data-do="kind" data-k="${k}" aria-pressed="${k === kind}">${k}</button>`).join('')}</div>
-  <button class="btn wide" data-do="stream">${ic('ear', 20)}${T.list.stream(kind)}</button>
+  <button class="btn wide" data-do="stream">${ic('ear', 20)}${T.list.stream}</button>
   ${pieces.filter((p) => !p.old && p.type === kind).map(item).join('')}
   ${old.length ? `<button class="btn text" data-do="older" aria-expanded="${older}">${T.list.older(old.length, older)}</button>${older ? old.map(item).join('') : ''}` : ''}</main>`;
 }
@@ -147,7 +147,7 @@ function logs() {
   // 没听懂的句子，按篇放在一起
   const un = new Map(); for (const u of C.unclear(pieces, events).slice(0, 40)) un.set(u.p, [...(un.get(u.p) || []), u]);
   return `<main><h1 class="h1">${T.log.title}</h1><section class="card pad"><div class="heats">${B.heat(d, 'listen', today())}${B.heat(d, 'talk', today())}</div><table><thead><tr>${T.log.cols.map((c) => `<th>${c}</th>`).join('')}</tr></thead><tbody>${days.map((k) => { const v = d[k] || {}; return `<tr><td>${+k.slice(5, 7)}/${+k.slice(8)}</td><td>${v.listen || '–'}</td><td>${v.blind || '–'}</td><td>${v.sec ? T.log.min(Math.max(1, Math.round(v.sec / 60))) : '–'}</td><td>${v.talk || '–'}</td></tr>`; }).join('')}</tbody></table></section>
-  <h2 class="h2">${T.log.unclear}</h2>${un.size ? [...un].map(([p, xs]) => `<section class="card lines"><button class="from" data-do="start" data-p="${p.id}"><b>${name(p)}</b><span>${T.log.open}</span>${ic('fwd', 16)}</button>${xs.sort((a, b) => a.i - b.i).map((u) => { const l = p.lines[u.i]; return `<button class="row" data-do="say" data-p="${p.id}" data-i="${u.i}">${ic('play', 16)}<span><span lang="ja">${said(l, u.miss)}</span><small>${esc(l.zh)}</small></span></button>`; }).join('')}</section>`).join('') : `<p class="muted">${T.log.none}</p>`}
+  <h2 class="h2">${T.log.unclear}</h2>${un.size ? [...un].map(([p, xs]) => `<section class="card lines"><button class="from" data-do="start" data-p="${p.id}"><b>${name(p)}</b><span>${T.log.open}</span></button>${xs.sort((a, b) => a.i - b.i).map((u) => { const l = p.lines[u.i]; return `<button class="row" data-do="say" data-p="${p.id}" data-i="${u.i}">${ic('play', 16)}<span><span lang="ja">${said(l, u.miss)}</span><small>${esc(l.zh)}</small></span></button>`; }).join('')}</section>`).join('') : `<p class="muted">${T.log.none}</p>`}
   <h2 class="h2">${T.log.sync}</h2><section class="card pad sync">${Y.panel(trouble)}</section>
   <p class="muted small">${T.log.voices}</p></main>`;
 }
@@ -250,7 +250,7 @@ function piece() {
     const rest = ls().map((_, i) => i).filter((i) => !P.look.includes(i));
     body = `${P.look.length ? `<p class="muted">${T.study.tip}</p>${P.look.map(line).join('')}${rest.length ? `<h2 class="h2">${T.study.rest(rest.length)}</h2>` : ''}` : ''}${rest.length ? `<p class="muted">${T.study.none}</p><section class="card lines">${rest.map(line).join('')}</section>` : ''}`;
   } else if (step === 4) body = shadowBody();
-  else body = `<div class="marks"></div><button class="tap" data-do="mark">${step === 1 ? T.mark.tap : T.mark.still}<small></small></button>`;
+  else body = `${pic(p.art, 'pic')}<div class="marks"></div><button class="tap" data-do="mark">${step === 1 ? T.mark.tap : T.mark.still}<small></small></button>`;
   const key = (d, t) => `<button class="key" data-do="${d}">${ic(d, 20)}<small>${t}</small></button>`;
   const deck = step === 2 ? '' : `${step === 4 ? '' : `<div class="seek"><div class="rail"><i></i></div><div class="time"><span class="now"></span><span>${mmss(p.sec)}</span></div></div>`}<div class="keys"><button class="key" data-do="rate"><b>${P.rate}×</b><small>${T.speed}</small></button>${key('prev', T.prev)}<button class="key big" data-do="toggle" aria-label="${T.toggle}"></button>${key('next', T.next)}</div>`;
   root.innerHTML = `<div class="task ${step === 2 ? '' : 'fit'}">${top}<div class="body s${step}">${body}</div><footer class="foot">${deck}<div class="act"></div></footer></div>`;
@@ -275,7 +275,7 @@ function foot() {
     () => main(T.shadow.finish, 'data-do="finish"', true),
   ][step]();
   const m = $('.marks'); if (!m) return;
-  m.innerHTML = n ? `<span class="muted">${T.mark.undo}</span>${sorted(set).map((i) => `<button data-do="unmark" data-i="${i}">${i + 1}</button>`).join('')}` : '';
+  m.innerHTML = n ? `${sorted(set).map((i) => `<button data-do="unmark" data-i="${i}">${i + 1}</button>`).join('')}<span class="muted">${T.mark.undo}</span>` : '';
   $$('.rail b').forEach((x) => x.remove());
   const at = (i, c) => { const l = ls()[i]; return `<b class="${c}" style="left:${l.a / P.p.sec * 100}%;width:${(l.b - l.a) / P.p.sec * 100}%"></b>`; };
   $('.rail').insertAdjacentHTML('beforeend', (step === 3 ? sorted(P.hard).filter((i) => !set.has(i)).map((i) => at(i, 'was')).join('') : '') + sorted(set).map((i) => at(i, '')).join(''));
