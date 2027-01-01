@@ -1,54 +1,77 @@
-// 同步：记录放在他自己的 GitHub 私有仓库里。每台设备只写自己那个文件，只读别人的，所以不会打架
+// 【系统：记录和同步】没有登录：打开就同步，哪台设备打开都是同一份。云那头在 cloud/。什么时候叫 run() 归 app.js
 import { T } from './copy.js';
+import { esc } from './core.js';
 import { read, write, drop } from './store.js';
-const API = 'https://api.github.com/repos/';
-export const REPO = 'martindoad-bit/jp-log';
+const CLOUD = 'https://kiku-sync.martindoad.workers.dev/sync', BATCH = 200;
 export class Stop extends Error { constructor(why, text) { super(text); this.why = why; } }
-const b64 = (s) => { let o = ''; for (const c of new TextEncoder().encode(s)) o += String.fromCharCode(c); return btoa(o); };
-async function call(token, path, opt = {}) {
-  const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), 15000);
-  let r;
-  try { r = await fetch(API + path, { ...opt, cache: 'no-store', signal: ctl.signal, headers: { Authorization: 'Bearer ' + token, Accept: opt.raw ? 'application/vnd.github.raw+json' : 'application/vnd.github+json' } }); } catch { throw new Stop('net', T.sync.net); } finally { clearTimeout(t); }
-  if (r.status === 401) throw new Stop('key', T.sync.wrong);
-  if (r.status === 403 || r.status === 429) throw new Stop('deny', T.sync.deny);
-  return r;
-}
-/** 试一下钥匙能不能用 */
-export async function check(token, repo) {
-  const r = await call(token, repo);
-  if (r.status === 404) throw new Stop('repo', T.sync.missing(repo));
-  if (!r.ok) throw new Stop('other', T.sync.other);
-  const j = await r.json();
-  if (!j.private) throw new Stop('open', T.sync.open(repo));
-}
-/** 走一遍：先收别的设备的，再交自己的。返回有没有新东西 */
-export async function run(mine, device) {
-  const token = read('token', ''), repo = read('repo', REPO);
-  if (!token) return false;
-  const own = device + '.json', others = read('others', {});
-  let changed = false, mySha = null;
-  const r = await call(token, `${repo}/contents/events`);
-  if (r.status !== 404 && !r.ok) throw new Stop('other', T.sync.other);
-  const list = r.status === 404 ? [] : await r.json();
-  for (const f of Array.isArray(list) ? list : []) {
-    if (!f.name.endsWith('.json')) continue;
-    if (f.name === own) { mySha = f.sha; continue; }
-    if (others[f.name]?.sha === f.sha) continue;
-    const g = await call(token, `${repo}/contents/events/${encodeURIComponent(f.name)}`, { raw: true });
-    if (!g.ok) continue;
-    try { const j = JSON.parse(await g.text()); others[f.name] = { sha: f.sha, events: Array.isArray(j.events) ? j.events : [] }; changed = true; } catch { /* 写坏了的文件跳过，别的照收 */ }
+
+/* 手里的 others：cloud 是云上那份（book 哪一份，after 收到第几条，events 别的设备的，sent 这台的已经在云上的编号），old 是还没传上去的别处的记录。
+   app.js 只管把每一格的 events 合起来 */
+const empty = () => ({ book: '', after: 0, events: [], sent: [] });
+const real = (e) => e && e.id && e.k !== 'talk'; // 句数归 talk.json，不从云上走
+/* 以前用 GitHub 同步留下的：钥匙扔掉；收到过的记录留着，头一次同步一起传上去 */
+(() => {
+  if (read('token', '')) drop('synced');
+  for (const k of ['token', 'repo', 'sent']) drop(k);
+  const o = read('others', {}), past = Object.keys(o).filter((k) => k !== 'cloud' && k !== 'old'); if (!past.length) return;
+  const m = new Map([...past.flatMap((k) => o[k]?.events || []), ...(o.old?.events || [])].filter(real).map((e) => [e.id, e]));
+  write('others', { ...(o.cloud ? { cloud: o.cloud } : {}), ...(m.size ? { old: { events: [...m.values()] } } : {}) });
+})();
+
+let ctl = null, since = 0;
+async function post(o) {
+  const body = JSON.stringify(o);
+  for (;;) {
+    const me = ctl = new AbortController(), t = setTimeout(() => me.abort(), 15000); let r, j; since = Date.now();
+    // 不写 Content-Type，浏览器就不用先问一次能不能发。keepalive：练完马上切走，这一次也传得完
+    try { r = await fetch(CLOUD, { method: 'POST', body, cache: 'no-store', credentials: 'omit', keepalive: body.length < 20000, signal: me.signal }); j = await r.json(); } catch { if (me.signal.reason === 'again') continue; throw new Stop('net', navigator.onLine === false ? T.sync.off : T.sync.net); } finally { clearTimeout(t); }
+    if (r.status === 429) throw new Stop('busy', T.sync.many);
+    if (!r.ok || !Array.isArray(j.events)) throw new Stop('other', T.sync.other);
+    return j;
   }
-  if (changed) write('others', others);
-  const body = JSON.stringify({ device, events: mine });
-  if (mine.length && read('sent', '') !== `${repo}:${mine.length}:${mine[mine.length - 1].id}` ) {
-    const put = (sha) => call(token, `${repo}/contents/events/${own}`, { method: 'PUT', body: JSON.stringify({ message: '记录', content: b64(body), ...(sha ? { sha } : {}) }) });
-    let p = await put(mySha);
-    if (p.status === 409 || p.status === 422) { const a = await call(token, `${repo}/contents/events/${own}`); p = await put(a.ok ? (await a.json()).sha : null); }
-    if (p.status === 404) throw new Stop('repo', T.sync.cannot(repo));
-    if (!p.ok) throw new Stop('other', T.sync.other);
-    write('sent', `${repo}:${mine.length}:${mine[mine.length - 1].id}`);
-  }
-  write('synced', Date.now());
-  return changed;
 }
-export const leave = () => { for (const k of ['token', 'sent', 'synced']) drop(k); };
+let latest = [], fresh = false, going = null;
+/** 没传过的传上去，新的收下来，收到一页存一页。传没传到只看云上给没给回来，所以断在哪儿都不丢；编号一样只留一份，所以不重 */
+async function walk() {
+  const o = read('others', {}), tried = new Set(); let c = o.cloud || empty(), old = o.old?.events || [], more = true, full = false;
+  const cloud = () => new Set([...c.sent, ...c.events.map((e) => e.id)]);
+  const left = () => { const on = cloud(); return full ? [] : [...latest, ...old].filter((e) => real(e) && !on.has(e.id) && !tried.has(e.id)); };
+  for (let todo = left(); todo.length || more; todo = left()) {
+    const some = todo.slice(0, BATCH), r = await post({ events: some, after: c.after, book: c.book }); for (const e of some) tried.add(e.id);
+    // 云上换成了一份新的（删掉重放过）：以前从云上收来的，也当没传过的传回去
+    if (r.book !== c.book) { old = [...old, ...c.events]; c = { ...empty(), book: r.book }; }
+    const mine = new Set(latest.map((e) => e.id)), on = cloud();
+    for (const e of r.events) if (real(e) && !on.has(e.id)) { if (mine.has(e.id)) c.sent.push(e.id); else { c.events.push(e); fresh = true; } }
+    more = r.more && r.cursor > c.after; full ||= r.full; c.after = r.cursor;
+    const now = cloud(); old = old.filter((e) => !now.has(e.id));
+    if (!write('others', { cloud: c, ...(old.length ? { old: { events: old } } : {}) })) throw new Stop('room', T.sync.room);
+  }
+  if (full) throw new Stop('full', T.sync.full);
+  write('synced', Date.now()); const got = fresh; fresh = false; return got;
+}
+/**
+ * 对一次。返回有没有收到新东西，有就重新合一遍、重画。正在对的时候再叫，不另起一次：新记的跟着这一次走，几处一起等它。
+ * 不成就抛 Stop，message 是给用户看的话；fresh 是断之前已经收到了新东西，也要重画
+ */
+export function run(mine) {
+  latest = mine;
+  // 手机切走再切回来，路上那一次多半已经断了：等了 4 秒还没回，就重发，不干等
+  if (going) { if (Date.now() - since > 4000) ctl?.abort('again'); return going; }
+  return (going = walk().catch((e) => { if (e instanceof Stop) e.fresh = fresh; throw e; }).finally(() => { going = null; }));
+}
+/** 「记录」页最下面那一块，自带外框。平常只有一行小字，出了事才是一张卡 */
+export function panel(trouble) {
+  const at = read('synced', 0), last = at ? T.sync.last(new Date(at).toLocaleString('zh-CN', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' })) : T.sync.never;
+  return trouble ? `<section class="card pad sync"><p><b>${T.sync.bad}</b><br>${esc(trouble)}<br><small class="muted">${last}</small></p><button class="btn" data-do="sync">${T.sync.now}</button></section>`
+    : `<div class="row2"><p class="muted small wide">${last}</p><button class="btn text small" data-do="sync">${T.sync.now}</button></div>`;
+}
+
+/* 在 Claude 里说了几句：data/talk.json，{"2027-01-01":14}，Claude 维护，只有句数 */
+const said = (d) => Object.entries(d || {}).filter(([day, n]) => /^\d{4}-\d\d-\d\d$/.test(day) && Number.isFinite(n) && n > 0).map(([day, n]) => ({ id: 'talk-' + day, at: Date.parse(day + 'T03:00:00Z'), day, k: 'talk', n }));
+/** 上次存下的，不用等网。刚打开先拿它画 */
+export const talked = () => said(read('talk', {}));
+/** 有网拿最新的，没网给上次存下的 */
+export async function talk() {
+  try { const r = await fetch('./data/talk.json', { cache: 'no-cache' }), d = r.ok ? await r.json() : null; if (d && typeof d === 'object') { write('talk', d); return said(d); } } catch { /* 没网：用存下的 */ }
+  return talked();
+}

@@ -12,7 +12,7 @@
 | 选篇 | 下一篇放什么、跳过以后怎么办、难度 | `core.js` 里的 `states()`、`unclear()`、`score()`、`level()`、`next()`、`verdict()` |
 | 听一篇 | 盲听到跟读的五步 | `app.js` 的「听一篇」、`style.css` |
 | 播放和录音 | 出声、录音 | `player.js` |
-| 记录和同步 | 记下发生过什么，几台设备合起来 | `store.js`、`sync.js`、`core.js` 里的 `merge()`、`daily()` |
+| 记录和同步 | 记下发生过什么，几台设备合起来 | `store.js`、`sync.js`、`cloud/`、`data/talk.json`、`core.js` 里的 `merge()`、`daily()` |
 | 离线 | 没网也能打开 | `sw.js`、`tools/stamp.mjs` |
 
 用户定过的（2027-01-01），进度和打卡是两件事：
@@ -42,9 +42,12 @@
 
 ## 记录
 
-在私有仓库 `martindoad-bit/jp-log`，`events/<设备>.json`，每台设备只写自己的。**这个仓库是公开的，学习记录和钥匙不放进来**（只有开头那天的 14 句写在 app.js 的 SEED 里，那天还没有这个 App）。
+没有登录，打开就同步，用户定的（2027-01-01）：「那就不要账号密码，现在没有别人用，你就确定我全平台都同步就行了。不要我手机上打开进度不对，哪个平台打开都是一样的。」
 
-`{"device":"claude","events":[{"id":"talk-2027-01-02","at":毫秒,"day":"2027-01-02","k":"talk","n":12}]}`
+- 听力：App 记下的传到云上合成一份，每台设备手里也有一整份，没网照样能用。云是 `cloud/` 里那个很小的服务，怎么放上去看 `cloud/README.md`。地址写在 `sync.js` 和 `index.html` 两处
+- 看他听了多少：打开 `https://kiku-sync.martindoad.workers.dev/log`
+- 对话：Claude 改 `data/talk.json`，`{"2027-01-02":12}` 是那天一共说了几句，当天多练了就改那天的数。推上去就行，不用跑 `stamp.mjs`。**这个仓库是公开的，只写句数**
+- 存下的只追加，不改不删。一条：`{"id":"随机","at":毫秒,"day":"2027-01-02","k":"done","p":"S01","hard":[3]}`
+- 要记一种新的 `k`：先加进 `cloud/worker.js` 的 `KINDS`、放上去，再改 App，不然那一种传不上去
 
-Claude 写 `events/claude.json`：一天一条，`id` 是 `talk-日期`，当天多练了就改同一条的 `n`。
 App 写的 `k`：`blind` 盲听完一遍，`done` 精听完（`hard` 第二遍没听懂的句子，从 0 数；`miss` 里面只漏了词的，`{句: [词典形]}`；`still` 看懂以后再听还没懂的），`skip` 跳过，`why` 跳过的理由（只有最早几条，后来不问了），`sec` 练了几秒。`p` 是对话编号。
