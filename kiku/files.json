@@ -1,29 +1,30 @@
 {
- "version": "f214d85703",
- "built": "1 月 1 日 22:23",
- "at": 1798809811472,
+ "version": "c6b9b6b072",
+ "built": "1 月 1 日 23:17",
+ "at": 1798813028414,
  "files": {
   "index.html": "ffff3d0f8571ec53",
-  "app.js": "d2a38fe9547d6127",
-  "core.js": "36079e494d0e37f7",
+  "app.js": "85d2b98533ba9b0a",
+  "core.js": "06bf1f8c486857e1",
   "store.js": "9b31978f3ab3f4e7",
   "sync.js": "29a5f4a0624a82d4",
   "player.js": "25b50a8e9138c120",
-  "copy.js": "162370d5d8a7154e",
-  "board.js": "ed37108646e017e1",
+  "copy.js": "93f4b197be736cbe",
+  "board.js": "a842791b8b098c40",
   "update.js": "6ea334d77d99db27",
-  "read.js": "ed4187ef94eeaed3",
+  "stock.js": "287d8c29fcf263c2",
+  "read.js": "9822cc8071348e8a",
   "style.css": "9f7835c6eb824afc",
-  "board.css": "1c9904bffc3c5e6c",
-  "read.css": "f74ff1be2263546e",
+  "board.css": "e8de1b45cd371379",
+  "read.css": "8d52ca99fdc91ca2",
   "manifest.webmanifest": "b56aae09a3918a21",
   "icon-180.png": "dcd01e96c9abdceb",
   "icon-192.png": "9583e983feb54234",
-  "version.js": "48d65a9c73fcda20"
+  "version.js": "7ca409c9d5e5f00b"
  },
  "data": {
   "data/pieces.json": "8823c1921026ecb4",
-  "data/read.json": "a8be386e2df24039",
+  "data/books.json": "8bfa4ae2fcff45d0",
   "data/talk.json": null
  },
  "art": [
