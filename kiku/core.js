@@ -68,7 +68,7 @@ export function score(piece, e) {
 /**
  * 他现在合适哪一档，1 到 4。从第 1 档起，照先后一篇一篇看，每一篇只问一句：它说明他在哪儿？
  * - 听懂超过 80%：他至少在这一篇的上面一档。篇比他的档容易，说明不了什么，不动；比他的档难，一下就跟上去，所以头几篇升得快。
- * - 不到 50%：他最多在这一篇的下面一档。篇本来就比他的档难，听不懂是应该的，不动。
+ * - 不到 50%：降一档，一篇最多降一档（他点头的是「减一档」；一篇生词偏的，不该让他一下掉两档）。篇本来就比他的档难，听不懂是应该的，不动。
  * - 50% 到 80%：这一档正合适，不动。篇比他的档难，说明他已经到这一档了，升上来；篇比他的档容易还不到 65%，说明原来定高了，降到这一档。
  * 不来回跳：降过一次以后，要连着两篇超过 80% 才再升。
  * 连续剧知道前情，好猜。听懂多少照算不打折（前情帮的忙，比自己点得准不准差的还小），只多等一集：难的一集听懂一半多，连着两集才当成他到了这一档，别的类型一篇就算。
@@ -81,7 +81,7 @@ export function level(pieces, events) {
     const p = by.get(e.p); if (e.k !== 'done' || e.quick || !p || seen.has(e.p)) continue; seen.add(e.p); // quick：没走过标记和看懂就点了完成，不知道听懂多少，不算
     const l = levelOf(p), { got, total } = score(p, e), x = got / total;
     if (x > HIGH) { if (l > lv || (l === lv && (++run > 1 || !fell))) to(l + 1); }
-    else if (x < LOW) { if (l <= lv) to(l - 1, true); else if (p.ep) tale = 0; }
+    else if (x < LOW) { if (l <= lv) to(Math.max(l, lv) - 1, true); else if (p.ep) tale = 0; }
     else if (l > lv) { if (!(p.ep > 1) || ++tale > 1) to(l); }
     else if (l === lv) run = 0;
     else if (x < SOFT) to(l, true);

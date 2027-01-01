@@ -9,7 +9,7 @@
 | 内容 | 对话的稿、中文、读音、词，录音怎么切 | `script/`、`tools/make_pieces.py`、`data/`、`audio/` |
 | 文案 | 用户看得见的每个字。别的文件里不写字 | `copy.js`，写法照 `../app/docs/文案.md` |
 | 看板 | 爬坡图、打卡格、到 3 月 31 日的进度 | `board.js`、`board.css`，`core.js` 里的 `PLAN`、`board()` |
-| 选篇 | 下一篇放什么、跳过以后怎么办、难度 | `core.js` 里的 `states()`、`unclear()`、`score()`、`level()`、`next()`、`verdict()` |
+| 选篇 | 下一篇放什么、跳过以后怎么办、难度 | `core.js` 里的 `states()`、`unclear()`、`score()`、`level()`、`next()`、`verdict()`、`again()` |
 | 听一篇 | 盲听到跟读的五步 | `app.js` 的「听一篇」、`style.css` |
 | 播放和录音 | 出声、录音 | `player.js` |
 | 记录和同步 | 记下发生过什么，几台设备合起来 | `store.js`、`sync.js`、`cloud/`、`data/talk.json`、`core.js` 里的 `merge()`、`daily()` |

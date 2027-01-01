@@ -205,3 +205,7 @@ test('对话清单：编号不重，时间一句接一句，录音都在', () =>
   assert.equal(new Set(pieces.map((p) => p.id)).size, pieces.length);
   for (const p of pieces) { assert.ok(readFileSync(new URL(`../audio/${p.id}.mp3`, import.meta.url)).length > 1e4); p.lines.forEach((l, i) => { assert.ok(l.b > l.a && l.zh && l.ja, p.id + i); if (i) assert.ok(l.a >= p.lines[i - 1].a + .3); assert.ok(l.b <= p.sec + 1, p.id + i); }); }
 });
+test('一篇不到一半，只降一档：篇比他的档低两档也一样', () => {
+  const ten = Array.from({ length: 10 }, () => ({})), ps = [3, 1].map((level, i) => ({ id: 'd' + i, type: ['一个人讲', '小知识'][i], level, lines: ten })), done = (i, n) => ({ id: 'd' + i, at: i + 1, day: '2027-01-01', k: 'done', p: 'd' + i, hard: Array.from({ length: n }, (_, j) => j) });
+  assert.equal(C.level(ps, [done(0, 3)]), 3); assert.equal(C.level(ps, [done(0, 3), done(1, 6)]), 2);
+});
