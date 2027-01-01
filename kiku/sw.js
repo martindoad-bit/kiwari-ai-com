@@ -1,37 +1,75 @@
-// 没网也能打开。外壳放 IndexedDB，不放 Cache：主站更新时会删掉同域名下不认识的 Cache
-// VERSION 由 node kiku/tools/stamp.mjs 写，改了文件不跑它，手机上拿不到新的
-const VERSION = 'f0fd54a206';
-const SHELL = ['./', 'app.js', 'core.js', 'store.js', 'sync.js', 'player.js', 'copy.js', 'board.js', 'update.js', 'version.js', 'read.js', 'style.css', 'board.css', 'read.css', 'manifest.webmanifest', 'icon-180.png', 'icon-192.png', 'data/pieces.json', 'data/read.json', 'data/talk.json',
-  ...['town', 'i-wen-speak', 'i-ting-listen', 'i-ting-done', 'i-stamp', 'i-flower', 'm-agency', 'm-station', 'm-home', 'i-tower', 'i-dango', 'i-taiyaki', 'i-ramen', 'i-phone', 'i-huahua-speak', 'i-huahua', 'i-huahua-joy', 'i-key'].map((n) => `../art/${n}.webp`)];
-const BASE = new URL('./', self.location).href;
-const open = () => new Promise((ok, no) => { const r = indexedDB.open('kiku', 1); r.onupgradeneeded = () => r.result.createObjectStore('files'); r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); });
+// 【系统：离线】没网也能打开；有网的时候，每次打开都是最新的。
+// 网上有哪一版、每个文件该是什么内容，写在 files.json 里（node kiku/tools/stamp.mjs 生成）。每个文件核对过内容才收，齐了才整版换上：
+// 刚发布那几分钟，网上的文件有新有旧，不核对就会把旧的当成新的存下来，以后一直说「已经是最新版」。
+// 东西放 IndexedDB，不放 Cache：主站更新时会删掉同域名下不认识的 Cache
+const VERSION = '2'; // 这个文件自己的版本，平时不动。1 月 1 日 22 点以前的老版本靠这一行认出有新的，别删
+const BASE = new URL('./', self.location).href, NOW = 'shell|now', NEXT = 'shell|next';
+/** 打开的时候最多等多久（毫秒）：问一句有没有新的；有新的，一共等到把它下齐。等不到就先开手里的，背后接着下 */
+const WAIT = { ask: 2500, all: 9000 };
+const open = () => new Promise((ok, no) => { const r = indexedDB.open('kiku', 1); r.onupgradeneeded = () => r.result.createObjectStore('files'); r.onsuccess = () => { r.result.onclose = () => { conn = null; }; ok(r.result); }; r.onerror = () => no(r.error); });
 let conn = null;
-const act = async (mode, f) => { const d = await (conn ??= open()); return new Promise((ok, no) => { const t = d.transaction('files', mode), r = f(t.objectStore('files')); t.oncomplete = () => ok(r.result); t.onerror = t.onabort = () => no(t.error); }); };
-const clean = (u) => { const x = new URL(u, BASE); x.search = x.hash = ''; return x.href.replace(/index\.html$/, ''); };
-const key = (u) => `${u.includes('/art/') ? 'art' : 'shell/' + VERSION}|${u}`;
-const get = async (u) => { const v = await act('readonly', (s) => s.get(key(u))); return v && new Response(v.body, { headers: { 'Content-Type': v.type } }); };
-const put = async (u, r) => { const v = { type: r.headers.get('Content-Type') || 'application/octet-stream', body: await r.arrayBuffer() }; await act('readwrite', (s) => s.put(v, key(u))); };
-self.addEventListener('install', (e) => e.waitUntil((async () => {
-  await Promise.all(SHELL.map(async (p) => { const u = clean(p), r = await fetch(u, { cache: 'no-cache' }); if (!r.ok) throw new Error(u); await put(u, r); }));
-  await self.skipWaiting();
-})()));
-self.addEventListener('activate', (e) => e.waitUntil((async () => {
-  for (const k of await act('readonly', (s) => s.getAllKeys())) if (String(k).startsWith('shell/') && !String(k).startsWith(`shell/${VERSION}|`)) await act('readwrite', (s) => s.delete(k));
-  await self.clients.claim();
-})()));
+/** iPhone 上连着的库会自己断，断了重开一次 */
+const act = async (mode, f, once) => { try { const d = await (conn ??= open()); return await new Promise((ok, no) => { const t = d.transaction('files', mode), r = f(t.objectStore('files')); t.oncomplete = () => ok(r.result); t.onerror = t.onabort = () => no(t.error); }); } catch (e) { conn = null; if (once) throw e; return act(mode, f, true); } };
+const get = (k) => act('readonly', (s) => s.get(k)), put = (k, v) => act('readwrite', (s) => s.put(v, k)), drop = (k) => act('readwrite', (s) => s.delete(k));
+const give = (v) => v && new Response(v.body, { headers: { 'Content-Type': v.type } }), pack = async (r) => ({ type: r.headers.get('Content-Type') || 'application/octet-stream', body: await r.arrayBuffer() });
+const fileKey = (p, h) => `file|${p}|${h}`, artKey = (n) => 'art|' + new URL(`../art/${n}.webp`, BASE).href, sleep = (ms) => new Promise((ok) => setTimeout(ok, ms));
+const sum = async (b) => [...new Uint8Array(await crypto.subtle.digest('SHA-256', b))].map((x) => x.toString(16).padStart(2, '0')).join('').slice(0, 16);
+
+/** 拿一个文件，内容对得上才要。对不上，换个网址再拿一次；还不对，就是网上还没换齐 */
+async function grab(p, h) {
+  for (const q of [h, `${h}-${Date.now().toString(36)}`]) { const r = await fetch(`${BASE}${p}?v=${q}`, { cache: 'reload' }); if (!r.ok) throw new Error(p); const v = await pack(r); if (await sum(v.body) === h) return v; }
+  throw new Error(`还没换齐：${p}`);
+}
+/** 内容（对话、故事）随时会换，不跟着版本走：页面要的时候先拿网上的，这里只管手里总有一份 */
+async function stockData(m) {
+  await Promise.all(Object.entries(m.data).map(async ([p, h]) => { const had = await get('data|' + p); if (had && (!h || had.h === h)) return; try { const r = await fetch(`${BASE}${p}`, { cache: 'no-cache' }); if (!r.ok) throw new Error(p); const v = await pack(r); await put('data|' + p, { ...v, h: await sum(v.body) }); } catch (e) { if (!had) throw e; } }));
+}
+/** 图少一张不要紧，页面自己会再去拿。不为它耽误换新版 */
+async function stockArt(m) { const have = new Set(await act('readonly', (s) => s.getAllKeys())); for (const n of m.art) if (!have.has(artKey(n))) try { const r = await fetch(`../art/${n}.webp`); if (r.ok) await put(artKey(n), await pack(r)); } catch { /* 下次再说 */ } }
+
+let busy = null, asked = false, sweeping = null;
+/** 去网上看一眼。有新的：下齐、核对、放好，等下一次打开换上。回网上那一版是哪一版；没连上、没换齐就抛错 */
+const look = () => (busy ??= (async () => {
+  asked = false; const r = await fetch(`${BASE}files.json?t=${Date.now()}`, { cache: 'no-store' }); if (!r.ok) throw new Error('files.json'); const m = await r.json(), now = await get(NOW); asked = true;
+  // 刚换上新的，又看到更早的一版：是网上还没换齐，不往回换。过了二十分钟还是它，才是真的退回去了
+  if (now && (now.version === m.version || (m.at < now.at && Date.now() - now.got < 1200000))) return now;
+  if ((await get(NEXT))?.version !== m.version) {
+    await sweeping;
+    await Promise.all(Object.entries(m.files).map(async ([p, h]) => { if (!(await get(fileKey(p, h)))) await put(fileKey(p, h), await grab(p, h)); }));
+    await stockData(m); await put(NEXT, m);
+  }
+  return m;
+})().finally(() => { busy = null; }));
+/** 放好的那一版换上。只在打开页面的那一下换，所以一个页面里的文件总是同一版 */
+async function turn() { const m = await get(NEXT); if (!m) return get(NOW); const now = { ...m, got: Date.now() }; await put(NOW, now); await drop(NEXT); return now; }
+/** 用不着的旧文件丢掉，录音和图不动。正在下新的就先不丢：刚下好、还没登记的会被当成没用的 */
+const tidy = () => (busy ? Promise.resolve() : (sweeping ??= sweep().catch(() => {}).finally(() => { sweeping = null; }))).then(async () => { const now = await get(NOW); if (now) await stockArt(now); });
+async function sweep() {
+  const [now, next] = [await get(NOW), await get(NEXT)], keep = new Set([now, next].flatMap((m) => (m ? Object.entries(m.files).map(([p, h]) => fileKey(p, h)) : [])));
+  for (const k of await act('readonly', (s) => s.getAllKeys())) if (/^(file\||shell\/)/.test(k) && !keep.has(k)) await drop(k);
+}
+async function page(e) {
+  const had = await get(NOW).catch(() => null);
+  if (!had || navigator.onLine !== false) { const c = look().catch(() => {}); e.waitUntil(c); await Promise.race([c, sleep(WAIT.ask)]); if (busy && (asked || !had)) await Promise.race([c, sleep(WAIT.all - WAIT.ask)]); }
+  const m = await turn().catch(() => had), v = m && await get(fileKey('index.html', m.files['index.html'])).catch(() => null); e.waitUntil(tidy().catch(() => {}));
+  return give(v) || fetch(e.request);
+}
+self.addEventListener('install', (e) => e.waitUntil((async () => { await look(); if (!(await get(NOW))) await turn(); await self.skipWaiting(); })()));
+self.addEventListener('activate', (e) => { e.waitUntil(self.clients.claim()); e.waitUntil(tidy().catch(() => {})); });
+/** 页面来问：网上是哪一版。有新的，答的时候已经放好了，它重新载入就是新的 */
+self.addEventListener('message', (e) => { const to = e.ports[0]; if (e.data?.do === 'look' && to) e.waitUntil(look().then((m) => to.postMessage({ version: m.version }), () => to.postMessage({}))); });
 self.addEventListener('fetch', (e) => {
-  const q = e.request, u = clean(q.url);
-  if (q.method !== 'GET' || new URL(u).origin !== self.location.origin) return;
-  const art = u.includes('/art/'); if (!art && !u.startsWith(BASE)) return;
-  if (u.includes('/audio/')) return; // 录音由页面自己存
+  const q = e.request, x = new URL(q.url); if (q.method !== 'GET' || x.origin !== self.location.origin) return; x.search = x.hash = '';
+  const art = x.pathname.includes('/art/'), p = x.href.startsWith(BASE) ? x.href.slice(BASE.length) : null; if (!art && p === null) return;
+  if (p?.startsWith('audio/')) return; // 录音由页面自己存
+  if (p === '' || p === 'index.html') { if (q.mode === 'navigate') e.respondWith(page(e)); return; }
   e.respondWith((async () => {
-    // 听力、阅读的内容，对话句数：有网拿最新的，三秒没回来用手里的
-    if (/\/data\/(pieces|read|talk)\.json$/.test(u)) {
-      const net = fetch(q).then(async (r) => { if (!r.ok) throw 0; await put(u, r.clone()); return r; });
-      const old = await get(u); if (!old) return net;
-      return Promise.race([net.catch(() => old), new Promise((ok) => setTimeout(() => ok(old), 3000))]);
+    if (art) { const hit = await get('art|' + x.href).catch(() => null); if (hit) return give(hit); const r = await fetch(q); if (r.ok) { const c = r.clone(); e.waitUntil(pack(c).then((v) => put('art|' + x.href, v)).catch(() => {})); } return r; }
+    // 内容：有网拿最新的，三秒没回来用手里的
+    if (/^data\/[\w-]+\.json$/.test(p)) {
+      const old = await get('data|' + p).catch(() => null), net = fetch(q).then(async (r) => { if (!r.ok) throw new Error(p); const v = await pack(r.clone()); await put('data|' + p, { ...v, h: await sum(v.body) }).catch(() => {}); return r; }); if (!old) return net;
+      return Promise.race([net.catch(() => give(old)), sleep(3000).then(() => give(old))]);
     }
-    const hit = await get(u).catch(() => null); if (hit) return hit;
-    const r = await fetch(q); if (r.ok && art) e.waitUntil(put(u, r.clone())); return r;
+    const h = (await get(NOW).catch(() => null))?.files[p], v = h && await get(fileKey(p, h)).catch(() => null); return give(v) || fetch(q);
   })());
 });

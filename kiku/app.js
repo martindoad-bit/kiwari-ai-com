@@ -124,7 +124,7 @@ const draft = () => { const d = S.read('draft', null), p = d && pieces.find((x) 
 const day = () => { const m = Math.round((C.daily(events)[today()]?.sec || 0) / 60), [, mo, da] = today().split('-'); return T.date(+mo, +da, C.dayIndex(today()) + 1) + (stale ? T.stale : m ? T.minutes(m) : ''); };
 function home() {
   const w = draft(), n = w || (pieces.length ? C.next(pieces, events) : null), old = due();
-  return `<main class="home ${stale ? 'stale' : ''}"><div class="sky"><h1>${T.app}</h1><p>${day()}</p></div><div class="two">
+  return `<main class="home ${stale ? 'stale' : ''}"><div class="sky">${U.key()}<h1>${T.app}</h1><p>${day()}</p></div><div class="two">
   ${card('listen', n ? `<button class="btn primary wide" data-do="start" data-p="${n.id}">${ic('play', 20)}<span>${w ? T.resume(name(n)) : T.start(name(n))}</span></button>${old.length ? `<button class="btn wide" data-do="replay">${T.replay.start(old.length, Math.max(1, Math.round(old.reduce((a, p) => a + p.sec, 0) / 60)))}</button>` : ''}` : `<p class="muted pad">${T.loading}</p>`)}
   ${card('talk', `<a class="btn wide" href="https://claude.ai/recents" target="_blank" rel="noopener">${T.claude}</a>`)}${B.reading(C.daily(events), today(), R.foot())}</div>${install()}</main>`;
 }
@@ -435,7 +435,7 @@ const DO = {
   replay: () => replay(due()), ahead: () => { const { xs, k } = P.list; if (xs[k + 1]) replay(xs, k + 1); }, text0: () => setStep(2, undefined, P.ended ? 0 : P.t), resume: () => setStep(0, undefined, P.t),
   mode: (b) => { const { v, w } = b.dataset; if (v === P.mode && (!w || w === P.role)) return; P.mode = v; if (w) P.role = w; put(w ? 0 : P.at); $('.body').innerHTML = shadowBody(); speak(); },
   text: (b) => { P.text = !P.text; b.setAttribute('aria-checked', P.text); sayNow(); }, rec: record, both: () => speak('both'), mine: () => speak('mine'), said: () => (P.at === last1() ? curtain() : jump(1)),
-  update: (b) => U.check(b), noinstall: () => { S.write('noinstall', true); draw(); }, sync: (b) => { b.disabled = true; b.textContent = T.sync.busy; sync(); }, ...R.DO,
+  update: (b) => U.check(b, toast), noinstall: () => { S.write('noinstall', true); draw(); }, sync: (b) => { b.disabled = true; b.textContent = T.sync.busy; sync(); }, ...R.DO,
 };
 let shownFrom = false; addEventListener('hashchange', () => { shownFrom = true; });
 document.addEventListener('click', (e) => { const b = e.target.closest('[data-do]'); if (b && !b.disabled) DO[b.dataset.do]?.(b); else if (!b && e.target.closest('#toast')) hush(); });
@@ -450,6 +450,6 @@ R.link({ root, pic, ic, go, draw, log, sound, toast, today, saved, known: () => 
   await books; if (pieces.length) draw();
   check(); navigator.storage?.persist?.().catch(() => {});
   // 新版装好了：没在听、没在读就重新载入一次，不然就等他离开这一篇
-  U.watch(() => !P && !R.reading());
+  U.watch(() => !P && !R.reading()); U.hello(toast);
   stock(); setInterval(() => { if (!document.hidden) sync(); }, 300000);
 })();

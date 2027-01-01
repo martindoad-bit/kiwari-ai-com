@@ -14,7 +14,7 @@
 | 阅读 | 看连载小故事的那一页和目录。跟听力是两条线 | `read.js`、`read.css`、`test/apart.test.mjs`，`app.js` 里只有接它的几行 |
 | 播放和录音 | 出声、录音 | `player.js` |
 | 记录和同步 | 记下发生过什么，几台设备合起来 | `store.js`、`sync.js`、`cloud/`、`data/talk.json`、`core.js` 里的 `merge()`、`daily()` |
-| 离线 | 没网也能打开；有新版自己换上 | `sw.js`、`update.js`、`version.js`、`tools/stamp.mjs` |
+| 离线 | 没网也能打开；有网的时候每次打开都是最新的 | `sw.js`、`update.js`、`version.js`、`files.json`、`fresh.html`、`fresh.js`、`tools/stamp.mjs` |
 
 用户定过的（2027-01-01），进度和打卡是两件事：
 - 进度：虚线是平均每天对话 10 句、听力 3 篇，到 3 月 31 日 900 句、270 篇；实线是累计。领先还是落后，写清数目。
@@ -49,6 +49,8 @@
 一天多少、怎么算听懂、放完接什么，要改先问他。
 
 - 改了任何文件：`node kiku/tools/stamp.mjs`（写版本号，不跑手机上拿不到新的），再 `node --test kiku/test/*.test.mjs`
+- 换新版（2027-01-01，他：「我现在手机打开，就是更新不到最新版本」「每次网页打开都是最新版本」）：刚发布那几分钟，网上的文件有新有旧，手机这时候打开，会把旧文件当成新版存下来，以后一直说已经是最新版。现在照 `files.json` 一个一个核对内容，齐了才整版换；打开时先问网上，最多等 2.5 秒，有新的最多等 9 秒，等不到先开手里的。首页右上角和记录页都有「检查更新」。卡住了打开 `https://kiwari-ai.com/kiku/fresh.html`，旧页面全丢掉重拿，记录、录音不动
+- App 多用一个文件（新的 `.js`、`.css`、图）：加进 `tools/stamp.mjs` 最上面的单子，测试会查漏
 - 外壳、录音放 IndexedDB，不放 Cache：主站更新会清掉不认识的 Cache
 - 加对话：稿放 `script/编号.json`，编号接到 `script/order.json` 后面，录音放 `audio/编号.mp3`，再跑 `python3 kiku/tools/make_pieces.py`。编号用过就不改，记录靠它认
 
