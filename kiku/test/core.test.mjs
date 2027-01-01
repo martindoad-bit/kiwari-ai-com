@@ -239,3 +239,9 @@ test('一篇不到一半，只降一档：篇比他的档低两档也一样', ()
   const ten = Array.from({ length: 10 }, () => ({})), ps = [3, 1].map((level, i) => ({ id: 'd' + i, type: ['一个人讲', '小知识'][i], level, lines: ten })), done = (i, n) => ({ id: 'd' + i, at: i + 1, day: '2027-01-01', k: 'done', p: 'd' + i, hard: Array.from({ length: n }, (_, j) => j) });
   assert.equal(C.level(ps, [done(0, 3)]), 3); assert.equal(C.level(ps, [done(0, 3), done(1, 6)]), 2);
 });
+test('App 用到的文件，离线单子和版本号都算上了：漏一个，没网整个打不开', () => {
+  const at = (f) => new URL('../' + f, import.meta.url), read = (f) => readFileSync(at(f), 'utf8'), shell = /const SHELL = \[([\s\S]*?)\];/.exec(read('sw.js'))[1], stamp = read('tools/stamp.mjs');
+  const js = new Set(['app.js']); for (const f of js) for (const [, g] of read(f).matchAll(/^import .*?'\.\/([\w.-]+)'/gm)) js.add(g);
+  const css = [...read('index.html').matchAll(/href="\.\/([\w-]+\.css)"/g)].map((m) => m[1]), data = [...js].flatMap((f) => [...read(f).matchAll(/'\.\/(data\/[\w-]+\.json)'/g)].map((m) => m[1]));
+  for (const f of [...js, ...css, ...data]) { assert.ok(shell.includes(`'${f}'`), `sw.js 的 SHELL 里没有 ${f}`); if (!/version\.js|talk\.json/.test(f)) assert.ok(stamp.includes(`'${f}'`), `stamp.mjs 里没有 ${f}`); }
+});
