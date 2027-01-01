@@ -15,6 +15,14 @@ const give = (v) => v && new Response(v.body, { headers: { 'Content-Type': v.typ
 const fileKey = (p, h) => `file|${p}|${h}`, artKey = (n) => 'art|' + new URL(`../art/${n}.webp`, BASE).href, sleep = (ms) => new Promise((ok) => setTimeout(ok, ms));
 const sum = async (b) => [...new Uint8Array(await crypto.subtle.digest('SHA-256', b))].map((x) => x.toString(16).padStart(2, '0')).join('').slice(0, 16);
 
+/** 阅读改版以前的版本存的阅读录音，跟听力的放在一起，就是这 67 条。stock.js 里也有一份，平时由它收拾 */
+const OLD = /^audio\/R(0[1-7]|[2-6]-(0[1-9]|1[0-2]))$/;
+let making = null;
+/** 手机满了，新版放不进来：删几条阅读的录音腾地方，以后会自己再下载。先删老版本存的，再删现在存的。听力的不动 */
+const room = () => (making ??= (async () => { const ks = (await act('readonly', (s) => s.getAllKeys())).map(String), old = ks.filter((k) => OLD.test(k)), out = old.length ? old : ks.filter((k) => k.startsWith('read/')).slice(-5); if (!out.length) throw new Error('满了'); for (const k of out) await drop(k); await sleep(1000); })().finally(() => { making = null; }));
+/** 换新版要用的，写不进去就腾了地方再写。地方要过一会儿才真的空出来，所以多试几次 */
+const keep = async (k, v) => { for (let i = 0; ; i++) try { return await put(k, v); } catch (e) { if (i > 3 || !/Quota|Unknown/.test(e?.name)) throw e; await room(); } };
+
 /** 拿一个文件，内容对得上才要。对不上，换个网址再拿一次；还不对，就是网上还没换齐 */
 async function grab(p, h) {
   for (const q of [h, `${h}-${Date.now().toString(36)}`]) { const r = await fetch(`${BASE}${p}?v=${q}`, { cache: 'reload' }); if (!r.ok) throw new Error(p); const v = await pack(r); if (await sum(v.body) === h) return v; }
@@ -22,7 +30,7 @@ async function grab(p, h) {
 }
 /** 内容（对话、故事）随时会换，不跟着版本走：页面要的时候先拿网上的，这里只管手里总有一份 */
 async function stockData(m) {
-  await Promise.all(Object.entries(m.data).map(async ([p, h]) => { const had = await get('data|' + p); if (had && (!h || had.h === h)) return; try { const r = await fetch(`${BASE}${p}`, { cache: 'no-cache' }); if (!r.ok) throw new Error(p); const v = await pack(r); await put('data|' + p, { ...v, h: await sum(v.body) }); } catch (e) { if (!had) throw e; } }));
+  await Promise.all(Object.entries(m.data).map(async ([p, h]) => { const had = await get('data|' + p); if (had && (!h || had.h === h)) return; try { const r = await fetch(`${BASE}${p}`, { cache: 'no-cache' }); if (!r.ok) throw new Error(p); const v = await pack(r); await keep('data|' + p, { ...v, h: await sum(v.body) }); } catch (e) { if (!had) throw e; } }));
 }
 /** 图少一张不要紧，页面自己会再去拿。不为它耽误换新版 */
 async function stockArt(m) { const have = new Set(await act('readonly', (s) => s.getAllKeys())); for (const n of m.art) if (!have.has(artKey(n))) try { const r = await fetch(`../art/${n}.webp`); if (r.ok) await put(artKey(n), await pack(r)); } catch { /* 下次再说 */ } }
@@ -35,8 +43,8 @@ const look = () => (busy ??= (async () => {
   if (now && (now.version === m.version || (m.at < now.at && Date.now() - now.got < 1200000))) return now;
   if ((await get(NEXT))?.version !== m.version) {
     await sweeping;
-    await Promise.all(Object.entries(m.files).map(async ([p, h]) => { if (!(await get(fileKey(p, h)))) await put(fileKey(p, h), await grab(p, h)); }));
-    await stockData(m); await put(NEXT, m);
+    await Promise.all(Object.entries(m.files).map(async ([p, h]) => { if (!(await get(fileKey(p, h)))) await keep(fileKey(p, h), await grab(p, h)); }));
+    await stockData(m); await keep(NEXT, m);
   }
   return m;
 })().finally(() => { busy = null; }));
@@ -45,8 +53,11 @@ async function turn() { const m = await get(NEXT); if (!m) return get(NOW); cons
 /** 用不着的旧文件丢掉，录音和图不动。正在下新的就先不丢：刚下好、还没登记的会被当成没用的 */
 const tidy = () => (busy ? Promise.resolve() : (sweeping ??= sweep().catch(() => {}).finally(() => { sweeping = null; }))).then(async () => { const now = await get(NOW); if (now) await stockArt(now); });
 async function sweep() {
-  const [now, next] = [await get(NOW), await get(NEXT)], keep = new Set([now, next].flatMap((m) => (m ? Object.entries(m.files).map(([p, h]) => fileKey(p, h)) : [])));
-  for (const k of await act('readonly', (s) => s.getAllKeys())) if (/^(file\||shell\/)/.test(k) && !keep.has(k)) await drop(k);
+  const [now, next] = [await get(NOW), await get(NEXT)], used = new Set([now, next].flatMap((m) => (m ? Object.entries(m.files).map(([p, h]) => fileKey(p, h)) : [])));
+  const all = await act('readonly', (s) => s.getAllKeys()), lump = all.find((k) => /^shell\/.*\/data\/read\.json$/.test(k));
+  // 老版本的书全在这一份里：换个名字留下，stock.js 拆成一本一本，换上新版正好没网也能接着读
+  if (lump && !all.includes('data|data/read.json')) await put('data|data/read.json', await get(lump)).catch(() => {});
+  for (const k of all) if (/^(file\||shell\/)/.test(k) && !used.has(k)) await drop(k);
 }
 async function page(e) {
   const had = await get(NOW).catch(() => null);

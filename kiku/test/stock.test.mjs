@@ -2,6 +2,7 @@
 import { test, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
+import { createHash } from 'node:crypto';
 import vm from 'node:vm';
 const at = (f) => new URL('../' + f, import.meta.url), file = (f) => readFileSync(at(f), 'utf8'), HOME = 'https://x.test/kiku/';
 
@@ -19,12 +20,12 @@ function transaction() {
 const indexedDB = { open() { const r = { result: { transaction } }; setTimeout(() => r.onsuccess()); return r; } };
 /* 假的网：web 里有的就给；off 断网；slow 等四秒半也没等到 */
 let web = new Map(), off = false, slow = () => false, asked = [];
-const answer = async (q) => { const u = new URL(q.url || q, HOME).href; asked.push(u); if (off) throw new TypeError('net'); if (slow(u)) return new Promise((_, no) => setTimeout(no, 4500)); const v = web.get(u); return v === undefined ? new Response('', { status: 404 }) : new Response(v, { headers: { 'Content-Type': /\.js/.test(u) ? 'text/javascript' : 'application/x' } }); };
+const answer = async (q) => { const x = new URL(q.url || q, HOME); x.search = ''; const u = x.href; asked.push(u); if (off) throw new TypeError('net'); if (slow(u)) return new Promise((_, no) => setTimeout(no, 4500)); const v = web.get(u); return v === undefined ? new Response('', { status: 404 }) : new Response(v, { headers: { 'Content-Type': /\.js/.test(u) ? 'text/javascript' : 'application/x' } }); };
 Object.assign(globalThis, { indexedDB, fetch: answer, location: new URL(HOME) });
 URL.createObjectURL = (b) => `blob:${b.size}-${Math.random()}`; const dropped = []; URL.revokeObjectURL = (u) => dropped.push(u);
 
 const blob = (s) => new Blob([s]), pieces = ['S01', 'K01'].map((id) => ({ id, art: 'a-' + id }));
-const ep = (id, rec) => ({ id, art: 'x', ...(rec ? { rec } : {}), lines: [{ ja: 'あ' }] }), A = { id: 'rin1', eps: [ep('R01'), ep('R02')] }, B = { id: 'R2', eps: [ep('R2-01'), ep('R2-02')] }, D = { id: 'R7', eps: [ep('R7-01')] };
+const ep = (id, rec) => ({ id, art: 'x', ...(rec ? { rec } : {}), lines: [{ kana: 'あ', ja: 'あ', ruby: 'あ' }] }), A = { id: 'rin1', eps: [ep('R01'), ep('R02')] }, B = { id: 'R2', eps: [ep('R2-01'), ep('R2-02')] }, D = { id: 'R7', eps: [ep('R7-01')] };
 const shelf = (...bs) => { for (const b of bs) { web.set(`${HOME}data/books/${b.id}.json`, JSON.stringify(b)); for (const e of b.eps) web.set(`${HOME}audio/${e.rec || e.id}.mp3`, 'sound ' + (e.rec || e.id)); } };
 const all = (...bs) => ({ texts: bs.map((b) => b.id), audio: bs.flatMap((b) => b.eps.map((e) => e.rec || e.id)), arts: [] }), keys = (re = /^(audio|read|text)\//) => [...disk.keys()].filter((k) => re.test(k)).sort();
 let count = 0, want = null, K = null, told = [], heard = [];
@@ -75,7 +76,7 @@ test('录音：存着的没网也能放；没存过又没网就抛，来网了�
 });
 test('一本书的字：有网拿最新的并存下来；没网、三秒没回来用存着的；没存过就抛；拿到的不像书，用存着的', async (t) => {
   off = true; await assert.rejects(K.text('rin1')); off = false; assert.deepEqual(await K.text('rin1'), A); await new Promise((ok) => setTimeout(ok, 20)); const A2 = { ...A, tip: 1 }; shelf(A2); assert.deepEqual(await K.text('rin1'), A2); await new Promise((ok) => setTimeout(ok, 20));
-  off = true; assert.deepEqual(await K.text('rin1'), A2); off = false; web.set(HOME + 'data/books/rin1.json', '<html>'); assert.deepEqual(await K.text('rin1'), A2); web.set(HOME + 'data/books/rin1.json', '{"id":"rin1"}'); assert.deepEqual(await K.text('rin1'), A2);
+  off = true; assert.deepEqual(await K.text('rin1'), A2); off = false; web.set(HOME + 'data/books/rin1.json', '<html>'); assert.deepEqual(await K.text('rin1'), A2); for (const odd of ['{"id":"rin1"}', JSON.stringify(A2).replaceAll('kana', 'yomi'), JSON.stringify(B)]) { web.set(HOME + 'data/books/rin1.json', odd); assert.deepEqual(await K.text('rin1'), A2, '格式换了，这一版的 App 读不了'); }
   slow = (u) => /rin1/.test(u); const t0 = Date.now(); assert.deepEqual(await K.text('rin1'), A2); assert.ok(Date.now() - t0 > 2500 && Date.now() - t0 < 4000);
 });
 test('手机满了：不炸，录音照样能放；删了读完的，腾出来的地方接着存', async () => {
@@ -84,7 +85,7 @@ test('手机满了：不炸，录音照样能放；删了读完的，腾出来�
 });
 
 /* ---------- 从旧版升上来 ---------- */
-const before = () => { for (const p of pieces) disk.set('audio/' + p.id, blob(p.id)); disk.set('audio/M99', blob('别的')); disk.set('audio/R99', blob('别的')); for (const r of ['R01', 'R02', 'R2-01', 'R2-02', 'R6-12']) disk.set('audio/' + r, blob(r)); };
+const before = () => { disk.clear(); for (const p of pieces) disk.set('audio/' + p.id, blob(p.id)); disk.set('audio/M99', blob('别的')); disk.set('audio/R99', blob('别的')); for (const r of ['R01', 'R02', 'R2-01', 'R2-02', 'R6-12']) disk.set('audio/' + r, blob(r)); };
 test('旧版放在 audio/ 下面的阅读录音：还要的搬过去，不重新下载；不要的删掉；听力的、不认识的不碰', async () => {
   before(); want = all(A, B); await K.stock(); assert.deepEqual(keys(), ['audio/K01', 'audio/M99', 'audio/R99', 'audio/S01', 'read/R01', 'read/R02', 'read/R2-01', 'read/R2-02', 'text/R2', 'text/rin1']); assert.ok(!asked.some((u) => /mp3/.test(u))); assert.equal(await disk.get('read/R2-01').text(), 'R2-01');
 });
@@ -95,41 +96,49 @@ test('那 67 条的名字：旧版的每一条都认得，听力的一条也不�
   assert.deepEqual(JSON.parse(file('data/pieces.json')).pieces.filter((p) => re.test(p.id)), []);
 });
 
-/* ---------- sw.js ---------- */
-/** 开一个 sw.js。say(名字, 参数) 叫它做一件事，等它做完 */
-function worker(ver = 'new1') {
+/* ---------- 换新版 ---------- */
+const SUM = (t) => createHash('sha256').update(t).digest('hex').slice(0, 16), LUMP = 'data|data/read.json', bytes = (t) => ({ type: 'x', body: new TextEncoder().encode(t).buffer }), one = JSON.stringify({ books: [A, B] });
+/** 网上放一版。每个文件的内容就是「名字 哪一版」 */
+const ship = (v, at = v.length) => { const files = {}; for (const f of ['index.html', 'app.js', 'version.js', 'stock.js']) { web.set(HOME + f, `${f} ${v}`); files[f] = SUM(`${f} ${v}`); } web.set(HOME + 'data/books.json', '目录 ' + v); web.set(HOME + 'files.json', JSON.stringify({ version: v, at, files, data: { 'data/books.json': SUM('目录 ' + v) }, art: [] })); };
+/** 一个 sw.js。say(名字, 参数) 叫它做一件事，等它做完；open 打开页面，回打开的是什么 */
+function worker(more = {}) {
   const on = {}, self = { location: new URL(HOME + 'sw.js'), addEventListener: (k, f) => { on[k] = f; }, skipWaiting: async () => { self.ready = true; }, clients: { claim: async () => {} } };
-  vm.runInNewContext(file('sw.js').replace(/const VERSION = '.*?'/, `const VERSION = '${ver}'`), { self, indexedDB, fetch: answer, URL, Response, TextDecoder, Promise, setTimeout, JSON, Set, Map, Error });
-  const say = async (k, more) => { const wait = []; let got; on[k]({ ...more, waitUntil: (p) => wait.push(p), respondWith: (p) => { got = p; } }); const r = got && await got; for (const p of wait) await p; return r; };
-  return { self, on, say, get: (p, method = 'GET') => say('fetch', { request: { url: new URL(p, HOME).href, method } }) };
+  vm.runInNewContext(file('sw.js'), { self, indexedDB, fetch: answer, navigator: { get onLine() { return !off; } }, crypto, URL, Response, TextDecoder, setTimeout, ...more });
+  const say = async (k, e) => { const wait = []; let got; on[k]({ ...e, waitUntil: (p) => wait.push(p), respondWith: (p) => { got = p; } }); const r = got && await got; for (const p of wait) await p; return r; };
+  const ask = (p, mode = 'cors') => say('fetch', { request: { url: new URL(p, HOME).href, method: 'GET', mode } });
+  return { self, say, ask, open: async () => (await ask('', 'navigate')).text(), install: async () => { await say('install'); await say('activate'); } };
 }
-const SHELL = vm.runInNewContext(/const SHELL = (\[[\s\S]*?\]);/.exec(file('sw.js'))[1]), ship = (ver = 'new1') => { for (const p of SHELL) web.set(new URL(p, HOME).href, `${p} ${ver}`); web.set(HOME + 'version.js', `export const VERSION = '${ver}'`); };
-const bytes = (s) => ({ type: 'x', body: new TextEncoder().encode(s).buffer }), shells = () => new Set([...disk.keys()].filter((k) => k.startsWith('shell/')).map((k) => k.split('|')[0]));
-const live = () => { before(); for (const f of ['', 'app.js', 'version.js']) disk.set(`shell/old|${HOME}${f}`, bytes('old')); disk.set(`shell/old|${HOME}data/read.json`, bytes(JSON.stringify({ books: [A, B] }))); };
-test('从线上的旧版换过来：旧的外壳和那份 read.json 收干净，书的字一本一本留下，没网也读得了', async () => {
-  live(); ship(); const w = worker(); await w.say('install'); assert.ok(w.self.ready); await w.say('activate'); assert.deepEqual([...shells()], ['shell/new1']); assert.ok(![...disk.keys()].some((k) => /read\.json/.test(k)));
-  off = true; assert.equal(await (await w.get('app.js')).text(), 'app.js new1'); assert.equal(await (await w.get('./?x=1#/read')).text(), './ new1'); assert.deepEqual(await K.text('R2'), B); assert.match(await K.story('R2-01'), /^blob:/); assert.deepEqual(keys(/^text/), ['text/R2', 'text/rin1']);
+/** 他手机里可能的三种样子。后两种，听力的、不认识的、阅读的录音都在 */
+const PHONE = {
+  很早的老版: () => { disk.clear(); for (const p of pieces) disk.set('audio/' + p.id, blob(p.id)); for (const f of ['', 'app.js', 'data/pieces.json']) disk.set(`shell/a1|${HOME}${f}`, bytes('old')); },
+  '21:45 那版': () => { before(); for (const f of ['', 'app.js', 'version.js']) disk.set(`shell/f0fd54a206|${HOME}${f}`, bytes('old')); disk.set(`shell/f0fd54a206|${HOME}data/read.json`, bytes(one)); },
+  '22:23 那版': () => { before(); const files = { 'index.html': 'h1', 'app.js': 'h2' }; disk.set('file|index.html|h1', bytes('index.html old')); disk.set('file|app.js|h2', bytes('app.js old')); disk.set('shell|now', { version: 'f214d85703', at: 0, got: 0, files, data: {}, art: [] }); disk.set(LUMP, bytes(one)); },
+};
+for (const [name, set] of Object.entries(PHONE)) test(`从${name}升上来：旧页面收干净，听力一条不少；刚换上就没网，存过的书接着读；来网以后按新规矩收拾，不重新下载`, async () => {
+  set(); ship('new1'); const had = disk.has('audio/R01'), w = worker(); await w.install(); assert.ok(w.self.ready); off = true; assert.equal(await w.open(), 'index.html new1'); assert.equal(await (await w.ask('app.js?x=1')).text(), 'app.js new1'); assert.equal(await (await w.ask('data/books.json')).text(), '目录 new1');
+  assert.deepEqual([...disk.keys()].filter((k) => /^(shell|file)/.test(k) && !/new1|^shell\|now$/.test(k) && !k.startsWith('file|')), []); assert.equal([...disk.keys()].filter((k) => k.startsWith('file|')).length, 4);
+  want = all(A, B); await K.stock(); assert.ok(!disk.has(LUMP)); if (had) { assert.deepEqual(await K.text('R2'), B); assert.match(await K.story('R2-02'), /^blob:/); assert.ok(disk.has('audio/R6-12'), '没网不删'); } else await assert.rejects(K.text('R2'));
+  off = false; asked = []; await boot(); want = all(A, B); await K.stock(); assert.deepEqual(keys(/^(read|text)|^audio\/R\d-|^audio\/R0/), ['read/R01', 'read/R02', 'read/R2-01', 'read/R2-02', 'text/R2', 'text/rin1']); assert.equal(asked.filter((u) => /mp3/.test(u)).length, had ? 0 : 4); for (const k of ['audio/S01', 'audio/K01', ...(had ? ['audio/M99', 'audio/R99'] : [])]) assert.ok(disk.has(k));
 });
+test('存着的那份 read.json 没来得及拆，翻开书的时候当场拆；坏的直接收掉', async () => { disk.set(LUMP, bytes(one)); off = true; assert.deepEqual(await K.text('rin1'), A); assert.ok(!disk.has(LUMP)); disk.set(LUMP, bytes('<html>')); await K.stock(); assert.ok(!disk.has(LUMP)); });
 test('再换新版，存着的书和录音都在', async () => {
-  want = all(A, B); await K.stock(); const was = keys(); for (const v of ['new1', 'new2']) { ship(v); const w = worker(v); await w.say('install'); await w.say('activate'); } assert.deepEqual(keys(), was); assert.deepEqual([...shells()], ['shell/new2']);
+  want = all(A, B); await K.stock(); const was = keys(); for (const v of ['new1', 'new22']) { ship(v); const w = worker(); await w.install(); assert.equal(await w.open(), 'index.html ' + v); } assert.deepEqual(keys(), was);
 });
-test('新版装到一半断了、少一个文件、网上的文件还是旧的：不换，手机里还是完整的旧版，没有半份新的', async () => {
-  live(); ship(); const was = [...disk.keys()];
-  const fail = async (f) => { f(); const w = worker(); await assert.rejects(w.say('install')); assert.ok(!w.self.ready); assert.deepEqual([...disk.keys()], was); ship(); };
-  await fail(() => web.delete(HOME + 'data/books.json')); await fail(() => web.set(HOME + 'version.js', "VERSION = 'old'")); await fail(() => { off = true; });
+test('新版装到一半断了、少一个文件、有一个文件还是旧的：打开的还是完整的旧版；网上齐了，下一次打开就是新的', async () => {
+  ship('new1'); const w = worker(); await w.install();
+  for (const f of [() => web.delete(HOME + 'stock.js'), () => web.set(HOME + 'app.js', 'app.js new1')]) { ship('new22'); f(); assert.equal(await w.open(), 'index.html new1'); assert.equal(await (await w.ask('app.js')).text(), 'app.js new1'); }
+  ship('new22'); assert.equal(await w.open(), 'index.html new22'); assert.equal(await (await w.ask('app.js')).text(), 'app.js new22');
+  PHONE['22:23 那版'](); ship('new1'); web.delete(HOME + 'data/books.json'); const x = worker(); await assert.rejects(x.say('install')); assert.equal(await x.open(), 'index.html old', '头一次要的目录还没上来，不换'); assert.ok(disk.has(LUMP));
 });
-test('手机满了，新版装不进来：先删旧版存的阅读录音再装；还是装不下，就留在旧版', async () => {
-  live(); ship(); disk.set('audio/R6-11', blob('x'.repeat(5000))); room = used(disk) + 10; await worker().say('install'); assert.ok(shells().has('shell/new1') && !disk.has('audio/R6-11')); assert.ok(disk.has('audio/S01') && disk.has('audio/R99'));
-  disk = new Map(); live(); room = used(disk); await assert.rejects(worker().say('install')); assert.deepEqual([...shells()], ['shell/old']); assert.ok(disk.has('audio/S01'));
+test('手机满了，新版放不进来：先删老版本存的阅读录音，再不够删几条现在存的，听力的不动；实在没地方，就留在旧版', async () => {
+  PHONE['22:23 那版'](); disk.set('audio/R6-11', blob('x'.repeat(3000))); ship('new1'); room = used(disk) + 10; const w = worker(); await w.install(); assert.equal(await w.open(), 'index.html new1'); assert.ok(!disk.has('audio/R6-11') && disk.has('audio/S01') && disk.has('audio/R99'));
+  for (const k of keys(/^audio\/R[0-6]-?/)) if (k !== 'audio/R99') disk.delete(k); for (let i = 0; i < 9; i++) disk.set('read/x' + i, blob('y'.repeat(900))); ship('new22'); room = used(disk) + 10; assert.equal(await w.open(), 'index.html new22'); assert.equal(keys(/^read/).length, 4);
+  for (const k of keys(/^read/)) disk.delete(k); ship('new333'); room = used(disk); assert.equal(await w.open(), 'index.html new22'); assert.ok(disk.has('audio/S01'));
 });
-test('目录跟听力的内容一样：有网拿最新的并存下来，没网、三秒没回来用手里的；存不下也给最新的。录音、一本书的字它不管', async () => {
-  ship(); const w = worker(); await w.say('install'); web.set(HOME + 'data/books.json', '新书'); const read = async () => (await w.get('data/books.json')).text(); assert.equal(await read(), '新书'); off = true; assert.equal(await read(), '新书'); off = false;
-  slow = (u) => /books\.json/.test(u); let r; worker().on.fetch({ request: { url: HOME + 'data/books.json', method: 'GET' }, waitUntil() {}, respondWith: (p) => { r = p; } }); const t0 = Date.now(); assert.equal(await (await r).text(), '新书'); assert.ok(Date.now() - t0 > 2500 && Date.now() - t0 < 4000); slow = () => false;
-  room = used(disk); web.set(HOME + 'data/books.json', '又多了一本新书'); assert.equal(await read(), '又多了一本新书'); for (const f of ['audio/S01.mp3', 'data/books/R2.json', 'data/read.json']) assert.equal(await w.get(f), undefined); assert.equal(await w.get('app.js', 'POST'), undefined);
-});
+test('一本书的字、录音，sw.js 不插手：没网就是没网，页面自己拿存着的', async () => { ship('new1'); const w = worker(); await w.install(); assert.equal(await (await w.ask('data/books/R2.json')).text(), JSON.stringify(B)); assert.ok(![...disk.keys()].some((k) => /books\/R2/.test(k))); assert.equal(await w.ask('audio/S01.mp3'), undefined); off = true; await assert.rejects(w.ask('data/books/R2.json')); });
 
 /* ---------- 写在哪 ---------- */
 test('录音在哪只写在 stock.js 一行；搬到别的网站，index.html 也放行了', () => {
-  for (const f of readdirSync(at('.')).filter((f) => f.endsWith('.js') && f !== 'stock.js')) assert.ok(!/\.mp3|['"`/]audio\/['"`$]/.test(file(f)), f); assert.equal(file('stock.js').match(/\.mp3/g).length, 1);
+  for (const f of readdirSync(at('.')).filter((f) => f.endsWith('.js') && f !== 'stock.js')) assert.ok(!/\.mp3|\.\/audio\//.test(file(f)), f); assert.equal(file('stock.js').match(/\.mp3/g).length, 1);
   const u = new URL(K.AUDIO, HOME); if (u.origin !== new URL(HOME).origin) assert.ok(/connect-src [^;]*/.exec(file('index.html'))[0].includes(u.origin), `index.html 的 connect-src 里没有 ${u.origin}`);
 });

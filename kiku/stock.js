@@ -1,11 +1,11 @@
-// 【系统：离线】录音和书存在手机里：拿、存、删。听力的录音全存，永远不删；阅读只存正在读的书和接下来那一本，别的删掉
+// 【系统：离线】录音和书存在手机里：拿、存、删。听力的录音全存，永远不删；阅读只存 R.wants() 要的那几本（正在读的、开了头没读完的、接下来那一本），别的删掉
 // 手机里（IndexedDB）的名字：audio/编号 听力的录音，read/名字 阅读的录音，text/编号 一本书的字，art|网址 图（跟 sw.js 一个写法，没网时由它拿出来）。
 // 都不带版本号，换新版不会丢。页面、样式、目录归 sw.js
 import * as S from './store.js';
 /** 录音在哪，只写在这一行。搬到别的网站就改这里；那边要允许别的网站来拿（CORS），index.html 的 connect-src 也要加上它，漏了测试会说 */
 export const AUDIO = './audio/';
-const BOOK = (id) => `./data/books/${id}.json`, HOUR = 3600000;
-/** 2027-01-01 以前的版本把阅读的录音也放在 audio/ 下面，就是这 67 条。别的 audio/ 都是听力的 */
+const BOOK = (id) => `./data/books/${id}.json`, HOUR = 3600000, LUMP = 'data|data/read.json';
+/** 阅读改版以前的版本（2027-01-01），把阅读的录音也放在 audio/ 下面，就是这 67 条。别的 audio/ 都是听力的。sw.js 里也有一份 */
 const OLD = /^R(0[1-7]|[2-6]-(0[1-9]|1[0-2]))$/;
 
 /** app.js 交进来的：pieces 听力有哪些篇，wants 阅读要哪些，seen 手机里有哪些变了，heard、told 存好了一条听力、阅读的录音 */
@@ -48,12 +48,17 @@ export function story(rec) {
 }
 const unlink = (rec) => { links.get(rec)?.then(URL.revokeObjectURL, () => {}); links.delete(rec); };
 
-/** 存着的字变回一本书。不像一本书的（格式换过、拿到的是别的东西），当没有 */
-const parse = (t, id) => { try { const b = JSON.parse(t); return b.id === id && b.eps.length && b.eps.every((e) => e.id && e.lines.length) ? b : null; } catch { return null; } };
+/** 存着的字变回一本书。书和 App 各换各的，不一定是同一批：这一版的 App 读不了的（格式换过、拿到的是别的东西），当没有 */
+const parse = (t, id) => { try { const b = JSON.parse(t); return b.id === id && b.eps.length && b.eps.every((e) => e.id && e.lines.length && e.lines.every((l) => typeof l.kana === 'string' && typeof l.ruby === 'string')) ? b : null; } catch { return null; } };
+/** 以前的版本，所有书的字在一份 read.json 里：拆成一本一本，再把它收掉。刚换上新版就没网，也能接着读 */
+const split = () => once(LUMP, async () => {
+  const v = await S.getFile(LUMP); if (!v) return; let bs = []; try { bs = JSON.parse(new TextDecoder().decode(v.body)).books; } catch { /* 坏的，直接收掉 */ }
+  for (const b of bs) if (!(await S.getFile('text/' + b.id))) await S.putFile('text/' + b.id, JSON.stringify(b)); await S.delFile(LUMP);
+}).catch(() => {});
 /** 最近一次从网上拿到书是什么时候 */
 let met = 0;
 const book = (id) => once('text/' + id, async () => {
-  const old = await S.getFile('text/' + id).catch(() => null), mine = parse(old, id), stop = new AbortController(), t = setTimeout(() => stop.abort(), 20000);
+  const got = () => S.getFile('text/' + id).catch(() => null), old = (await got()) || (await split(), await got()), mine = parse(old, id), stop = new AbortController(), t = setTimeout(() => stop.abort(), 20000);
   const net = (async () => {
     const r = await fetch(BOOK(id), { cache: 'no-cache', signal: stop.signal }), s = r.ok ? await r.text() : '', b = parse(s, id); if (!b) throw new Error(id); met = Date.now();
     if (s !== old) S.putFile('text/' + id, s).catch(() => {}); return b;
@@ -95,11 +100,11 @@ export async function stock() {
   on = false;
 }
 async function round() {
-  const from = Date.now();
+  const from = Date.now(); await split();
   const have = new Set((await S.fileKeys()).map(String));
   for (const k of have) { const [, kind, id] = /^(audio|read)\/(.+)$/.exec(k) || []; if (id) (kind === 'read' || OLD.test(id) ? kept : saved).add(id); }
   if (!known) { known = true; H.seen(); }
-  const books = new Map(); for (const id of wants().texts) { const b = await book(id).catch(() => null); if (b) books.set(id, b); }
+  const books = new Map(); await Promise.all(wants().texts.map(async (id) => { const b = await book(id).catch(() => null); if (b) books.set(id, b); }));
   const w = wants(), { audio, arts, sure } = plan(w, books), ps = H.pieces();
   // 没网的时候不删：删了拿不回来
   if (sure && met >= from && ps.length && (await tidy(have, w.texts, audio).catch(() => 1))) H.seen();
