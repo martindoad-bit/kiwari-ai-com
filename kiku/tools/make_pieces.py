@@ -3,8 +3,14 @@
 要装：pip install fugashi unidic-lite；ffmpeg。
 稿：script/编号.json，一篇一个；放的先后：script/order.json，新的加在后面。编号用过就不改，记录靠它认。
 录音：audio/编号.mp3。每句的起止：data/voice.json 有就用它；没有就找句子之间的停顿（配音时每行留半秒以上）。
-最早那十篇从波波岛挑的（001–010）留在 data/old.json，不再生成。"""
-import json, os, re, subprocess, sys
+最早那十篇从波波岛挑的（001–010）留在 data/old.json，不再生成；解释错了直接改那里的 seg 和 w。
+单词解释写在三处，越往后越优先，都没有才查词典：
+  script/extra.json  每篇都这么讲的：{"词": ["读音", "中文"]}。几个小词连着的也认（「だれも」「ほうがいい」）；前面加 ^ 是只在一句话开头才认（「^でも」）；
+                     〜そうだ、〜ようだ、〜みたい 是「听说、好像、像」，跟「そう」「様」分开
+  稿里的 words       这一篇都这么讲的：["词", "读音", "中文"]
+  稿里的 fix         只有这一句这么讲的：[第几句, "词", "读音", "中文"]，「词」是句子里连着的一串，最多四个小词
+中文只写这一句里的意思，最多两个近义的说法。三处都能在最后再加一样：点开时显示的词典形。没认出来的，跑的时候会报。"""
+import collections, json, os, re, subprocess, sys
 import fugashi
 K = 'kiku/'; load = lambda p: json.load(open(p, encoding='utf-8'))
 WORDS, VOCAB, T = load('content/words.json'), load('content/vocab.json')['words'], fugashi.Tagger()
@@ -18,13 +24,15 @@ def units(ruby):
     for m in re.finditer(r'\{([^|{}]+)\|([^{}]+)\}|([^{}])', ruby): out.append((m[1], m[2]) if m[1] else (m[3], None))
     return out
 
-def gloss(base, lemma, surf, mine):
-    for w in (surf, base, lemma):
-        if w and w in mine: return [w, *mine[w]]
-    if surf in EXTRA: return [surf, *EXTRA[surf]]
+def gloss(base, neg, lemma, surf, mine):
+    say = lambda w, v: [*(v[2:] or [w]), *v[:2]]  # 第三样有就是词典形：写 ["動かせなくて", "うごかせる", "搬得动", "動かせる"]，点开显示的是 動かせる
+    for w in (surf, neg, base, lemma):
+        if w and w in mine: used.add(w); return say(w, mine[w])
+    for w in (surf, neg):
+        if w in EXTRA: return say(w, EXTRA[w])
     for w in (base, surf, lemma):
         if not w: continue
-        if w in EXTRA: return [w, *EXTRA[w]]
+        if w in EXTRA: return say(w, EXTRA[w])
         if w in WORDS: return [w, WORDS[w]['read'], WORDS[w]['zh']]
         if w in VOCAB: return [w, VOCAB[w]['kana'], VOCAB[w]['zh']]
     return None
@@ -32,39 +40,54 @@ def gloss(base, lemma, surf, mine):
 def split(ja, ruby, mine):
     """一句切成一个一个能点的词：[带读音的字, 词典形, 读音, 中文]；助词、标点只有第一样"""
     toks, at = [], 0
-    for t in T(ja):
-        at = ja.index(t.surface, at); f = t.feature; verb = toks and toks[-1]['k'] in ('動詞', '形容詞')
-        tail = f.pos1 == '助動詞' or f.pos1 == '接尾辞' or (f.pos1 == '助詞' and f.pos2 == '接続助詞' and t.surface in ('て', 'で', 'ば', 'ちゃ', 'じゃ')) or (f.pos1 in ('動詞', '形容詞') and f.pos2 == '非自立可能' and verb and ja[:at].endswith(('て', 'で', 'ちゃ')))
-        word = f.pos1 in HEAD
-        if toks and toks[-1]['k'] and (tail and (f.pos1 != '助動詞' or verb) or toks[-1]['k'] == '接頭辞'):
-            g = toks[-1]; g['e'] = at + len(t.surface)
-            if g['k'] == '接頭辞': g.update(k=f.pos1, base=f.orthBase or t.surface, lemma=(f.lemma or '').split('-')[0])
-        else: toks.append(dict(a=at, e=at + len(t.surface), k=f.pos1 if word else '', base=f.orthBase or t.surface, lemma=(f.lemma or '').split('-')[0], num=f.pos2 == '数詞'))
-        at += len(t.surface)
-    # 词组：稿里解释过的、词典里有的，两三个词并成一个
+    for surface, f in ((x, t.feature) for t in T(ja) for x in (re.split('(、)', t.surface) if t.feature.pos2 == '数詞' else [t.surface])):
+        at = ja.index(surface, at); p = toks[-1] if toks else dict(k=''); verb = p['k'] in ('動詞', '形容詞'); te = ja[:at].endswith(('て', 'で'))
+        tail = f.pos1 == '助動詞' and not (te and f.lemma in ('です', 'だ')) or f.pos1 == '接尾辞' or (f.pos1 == '助詞' and f.pos2 == '接続助詞' and surface in ('て', 'で', 'ば', 'ちゃ', 'じゃ')) or (f.pos1 in ('動詞', '形容詞') and f.pos2 == '非自立可能' and verb and (te or ja[:at].endswith('ちゃ') or f.lemma == '無い' and ja[:at].endswith('く')))
+        word = f.pos1 in HEAD and surface != '、'; lemma = (f.lemma or '').split('-')[0]; does = lemma == '為る' and p.get('does')  # 心配する、電話する：合成一个词
+        if p['k'] and (does or tail and (f.pos1 != '助動詞' or verb) or p['k'] == '接頭辞'):
+            p['e'] = at + len(surface)
+            if does: p.update(k='動詞', lemma=p['base'], base=p['base'] + 'する')
+            elif p['k'] == '接頭辞': p.update(k=f.pos1, base=f.orthBase or surface, lemma=lemma)
+            elif p['cnt']: p.update(base=ja[p['a']:p['e']], lemma='', num=False)  # 五人、三日後：数字带着后面的单位算一个词
+            elif verb and f.pos1 == '接尾辞': p.update(k='名詞', base=ja[p['a']:p['e']], lemma='')  # 作り方、言いすぎ
+            if lemma in ('無い', 'ない', 'ず') and not p['neg']: p['neg'] = p['stem'] + 'ない'  # しれません、しれない 都认成 しれない
+        else:
+            toks.append(dict(a=at, e=at + len(surface), k=f.pos1 if word else '', base=surface if f.pos2 == '数詞' else f.orthBase or surface, lemma=lemma, num=f.pos2 == '数詞', cnt=f.pos2 == '数詞', stem=surface, neg=''))
+            if f.pos2 == '助動詞語幹': toks[-1].update(base='〜' + surface + ('だ' if surface != 'みたい' else ''), lemma='', like=True)  # だそうです（听说）、のようです（好像），跟「そう」「様」不是一个词
+        toks[-1]['does'] = 'サ変' in (f.pos3 or ''); at += len(surface)
+    # 词组：两三个词并成一个。稿里写的（words、fix）和 extra.json 里的，从助词开始也行，「^でも」是只在一句话开头才认；词典里有的，两头都得是词
     i = 0
     while i < len(toks):
-        for n in (4, 3, 2):
+        head = not toks[i]['a'] or ja[toks[i]['a'] - 1] in '。、！？…「『'
+        for n in (4, 3, 2, 1):
             g = toks[i:i + n]
-            if len(g) == n and g[0]['k'] and g[-1]['k'] and all(x['e'] == y['a'] for x, y in zip(g, g[1:])):
-                s = ja[g[0]['a']:g[-1]['e']]; b = ja[g[0]['a']:g[-1]['a']] + g[-1]['base']
-                hit = next((w for w in (s, b) if w in mine or w in WORDS or w in VOCAB), None)
-                if hit or all(x['num'] for x in g[:-1]) and not g[-1]['num'] and g[-1]['k'] == '名詞' and g[0]['num']:
-                    toks[i:i + n] = [dict(g[0], e=g[-1]['e'], base=hit or s, lemma='', k='名詞' if not hit else g[0]['k'], num=False)]; break
+            if len(g) == n and all(x['e'] == y['a'] for x, y in zip(g, g[1:])):
+                s, pre = ja[g[0]['a']:g[-1]['e']], ja[g[0]['a']:g[-1]['a']]; forms = [s, pre + g[-1]['base'], *([pre + g[-1]['neg']] if g[-1]['neg'] else [])]
+                hit = next((w for w in forms if w in mine or w in EXTRA and not g[0].get('like')), None) if n > 1 or s in mine else None
+                hit = hit or (next(('^' + w for w in forms if '^' + w in EXTRA), None) if head else None)
+                ends = n > 1 and g[0]['k'] and g[-1]['k']
+                hit = hit or (next((w for w in forms[:2] if w in WORDS or w in VOCAB), None) if ends else None)
+                if hit or ends and all(x['num'] for x in g[:-1]) and not g[-1]['num'] and g[-1]['k'] == '名詞':
+                    toks[i:i + n] = [dict(g[0], e=g[-1]['e'], base=hit or s, lemma='', neg='', k=g[0]['k'] or '詞組' if hit else '名詞', num=False, like=True)]; break
         i += 1
     # 读音那一格不能从中间切开
     U, pos, cells = units(ruby), 0, []
     for c, r in U: cells.append((pos, pos + len(c), c, r)); pos += len(c)
     i = 0
     while i < len(toks) - 1:
-        if any(a < toks[i]['e'] < e for a, e, _, _ in cells): toks[i]['e'] = toks[i + 1]['e']; toks[i]['k'] = toks[i]['k'] or toks[i + 1]['k']; toks[i]['base'] = ja[toks[i]['a']:toks[i]['e']]; del toks[i + 1]
+        if any(a < toks[i]['e'] < e for a, e, _, _ in cells): toks[i]['e'] = toks[i + 1]['e']; toks[i]['k'] = toks[i]['k'] or toks[i + 1]['k']; toks[i]['base'] = ja[toks[i]['a']:toks[i]['e']]; toks[i]['neg'] = ''; del toks[i + 1]
         else: i += 1
     out, last = [], 0
     for t in toks:
         if t['a'] > last: out.append([ja[last:t['a']]])
-        txt = ''.join(f'{{{c}|{r}}}' if r else c for a, e, c, r in cells if t['a'] <= a < t['e']); last = t['e']
+        surf = ja[t['a']:t['e']]; here = [(c, r) for a, e, c, r in cells if t['a'] <= a < t['e']]; txt = ''.join(f'{{{c}|{r}}}' if r else c for c, r in here); last = t['e']
         if not t['k']: out.append([txt]); continue
-        surf = ja[t['a']:t['e']]; g = gloss(t['base'], t['lemma'], surf, mine) or [t['base'] if re.search('[一-龯ァ-ヶ]', t['base']) or not re.search('[一-龯]', surf) else surf, '', '']
+        g = gloss(t['base'], t['neg'], t['lemma'], t['base'] if t.get('like') else surf, mine)
+        if not g and re.fullmatch('[ぁ-ん]', surf): out.append([txt]); continue
+        g = g or [t['base'] if re.search('[一-龯ァ-ヶ]', t['base']) or not re.search('[一-龯]', surf) else surf, '', '']
+        g[0] = g[0].lstrip('^〜'); say = H(''.join(r or c for c, r in here))
+        if '・' in g[1]: g[1] = next((r for r in g[1].split('・') if say.startswith(H(r))), g[1])  # 何（なん・なに）：这一句里怎么读就写哪个
+        if g[1] == H(g[0]): g[1] = g[0]  # 全是假名的，不用再标一遍
         out.append([txt, *g])
     if last < len(ja): out.append([ja[last:]])
     assert ''.join(re.sub(r'\{([^|]+)\|[^}]+\}', r'\1', s[0]) for s in out) == ja, (ja, out)
@@ -86,23 +109,31 @@ def times(pid, n):
     s = next((b for a, b in gaps if a <= .05), 0); e = next((a for a, b in gaps if b >= whole - .05), whole); edge = [s] + [x for g in cut for x in g] + [e]
     return [(max(0, edge[i * 2] - .08), min(whole, edge[i * 2 + 1] + .12)) for i in range(n)], whole
 
-out, miss = [], {}
+out, miss, used = [], {}, set()
 for pid in load(K + 'script/order.json'):
     p = load(f'{K}script/{pid}.json')
     if not os.path.exists(f'{K}audio/{pid}.mp3'): print('  没有录音，先不放：', pid); continue
-    mine = {w: (r, z) for w, r, z in p['words']}; tt, whole = times(pid, len(p['lines'])); lines = []
+    mine = {w: v for w, *v in p['words']}; tt, whole = times(pid, len(p['lines'])); lines, hits = [], set()
     for i, (l, (a, b)) in enumerate(zip(p['lines'], tt), 1):
-        own = {**mine, **{w: (r, z) for n, w, r, z in p.get('fix', []) if n == i}}  # fix：只在这一句里这么讲，[第几句, 词, 读音, 中文]
-        seg = split(l['ja'], l['ruby'], own); w, seen = [], set()
+        here = {w: v for n, w, *v in p.get('fix', []) if n == i}; used.clear()  # fix：只在这一句里这么讲，[第几句, 词, 读音, 中文]
+        seg = split(l['ja'], l['ruby'], {**mine, **here}); w, seen = [], set(); hits |= used
+        if here.keys() - used: print(f'  {pid} 第 {i} 句，fix 没认出来：', '、'.join(here.keys() - used))
         for s in seg:
             if len(s) > 1 and s[3] and s[1] not in seen: seen.add(s[1]); w.append(s[1:])
             if len(s) > 1 and not s[3]: miss.setdefault(s[1], pid)
-        w.sort(key=lambda x: x[0] not in mine)
-        lines.append(dict(who=l['who'], ja=l['ja'], ruby=l['ruby'], zh=l['zh'], a=round(a, 2), b=round(b, 2), seg=seg, w=w[:6], g=[[g, z] for n, g, z in p['gram'] if n == i], **({'me': True} if l['who'] == p.get('you') else {})))
+        w.sort(key=lambda x: 1 if x[2].endswith('人名') else 0 if x[0] not in mine else -1)
+        lines.append(dict(who=l['who'], ja=l['ja'], ruby=l['ruby'], zh=l['zh'], a=round(a, 2), b=round(b, 2), seg=seg, w=w, g=[[g, z] for n, g, z in p['gram'] if n == i], **({'me': True} if l['who'] == p.get('you') else {})))
+    if mine.keys() - hits: print(f'  {pid} words 没用上：', '、'.join(w for w in mine if w not in hits))
     x = dict(id=pid, name=p['name'], type=p['type'], level=p['level'], scene=p['scene'], art=p['pic'], sec=round(whole), lines=lines)
     if p['type'] == '连续剧': x['ep'] = int(pid[1:])
     if p['type'] == '办事': x['act'] = True  # 可以扮演其中一个人
     out.append(x)
+# 单子一句最多六个词：稿里解释过的先留，再留四十篇里少见的；「でも」「私」到处都有，让出来。没进单子的，点一下还是有
+often = collections.Counter(w[0] for p in out for l in p['lines'] for w in l['w'])
+for p in out:
+    told = {(v[2:] or [w])[0] for w, *v in load(f"{K}script/{p['id']}.json")['words']}
+    for l in p['lines']:
+        keep = sorted(l['w'], key=lambda w: (w[0] not in told, w[2].endswith('人名'), often[w[0]]))[:6]; l['w'] = [w for w in l['w'] if w in keep]
 old = load(K + 'data/old.json')
 json.dump({'pieces': out + old}, open(K + 'data/pieces.json', 'w', encoding='utf-8'), ensure_ascii=False, separators=(',', ':'))
 print(len(out), '篇新的，', len(old), '篇旧的；', round(sum(p['sec'] for p in out) / 60, 1), '分钟')
