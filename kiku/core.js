@@ -33,8 +33,9 @@ export function board(days, kind, today, plan = PLAN) {
   const v = Array.from({ length: n + 1 }, (_, i) => days[addDays(plan.start, i)]?.[kind] || 0);
   let s = 0; const sum = v.map((x) => (s += x));
   const from = Math.max(0, Math.min(plan.days - plan.window, n - plan.past)), before = from ? sum[from - 1] : 0;
-  // 今天还没过完，做了多少算走了多少：早上打开，领先落后跟昨晚一样，不会睡一觉就少掉一天的量。没做满的，过了今天才算进去
-  const gone = over ? rate : Math.min(rate, v[n]);
+  // 今天还没过完，虚线只算到昨天为止。落后的时候，做一篇就追上一篇，当场看得见；追平以后，先补今天的量，超过今天的量才算领先。
+  // 领先的时候早上打开还是昨晚那个数，不会睡一觉就少掉一天的量
+  const was = s - v[n] - rate * n, gone = over ? rate : Math.max(0, Math.min(rate, was < 0 ? was + v[n] : v[n]));
   const cells = Array.from({ length: plan.window }, (_, j) => { const i = from + j; return { day: addDays(plan.start, i), n: i <= n ? v[i] : null, sum: i <= n ? sum[i] : null, today: i === n && !over }; });
   return { total: s, all, rate, ahead: s - rate * n - gone, from, before, start: rate * from, goal: rate * (from + plan.window), at: n - from + gone / rate, cells, last: from + plan.window === plan.days };
 }
@@ -77,7 +78,7 @@ export function level(pieces, events) {
   const by = new Map(pieces.map((p) => [p.id, p])), seen = new Set(); let lv = 1, fell = false, run = 0, tale = 0;
   const to = (l, down = false) => { const was = lv; lv = Math.max(1, Math.min(4, l)); if (!down || lv < was) fell = down; run = tale = 0; };
   for (const e of inOrder(events)) {
-    const p = by.get(e.p); if (e.k !== 'done' || !p || seen.has(e.p)) continue; seen.add(e.p);
+    const p = by.get(e.p); if (e.k !== 'done' || e.quick || !p || seen.has(e.p)) continue; seen.add(e.p); // quick：没走过标记和看懂就点了完成，不知道听懂多少，不算
     const l = levelOf(p), { got, total } = score(p, e), x = got / total;
     if (x > HIGH) { if (l > lv || (l === lv && (++run > 1 || !fell))) to(l + 1); }
     else if (x < LOW) { if (l <= lv) to(l - 1, true); else if (p.ep) tale = 0; }
@@ -101,7 +102,7 @@ export function level(pieces, events) {
 export function next(pieces, events, not) {
   const by = new Map(pieces.map((p) => [p.id, p])), place = new Map(pieces.map((p, i) => [p, i])), ev = inOrder(events), st = states(pieces, ev);
   const log = ev.filter((e) => (e.k === 'done' || e.k === 'skip') && by.has(e.p)).map((e) => ({ skip: e.k === 'skip', e, p: by.get(e.p) })), size = log.length;
-  const last = by.get(not) || log[size - 1]?.p, done = new Map(log.filter((r) => !r.skip).map((r) => [r.p, r.e])), part = (p) => { const s = score(p, done.get(p)); return s.got / s.total; };
+  const last = by.get(not) || log[size - 1]?.p, done = new Map(log.filter((r) => !r.skip).map((r) => [r.p, r.e])), part = (p) => { const e = done.get(p), s = score(p, e); return e.quick ? SOFT : s.got / s.total; };
   const other = (p) => !last || p.type !== last.type;
   // 这一类隔了几篇没放（从没放过，从头数）；这一类是不是歇着
   const since = (type) => { let i = size; while (i && log[i - 1].p.type !== type) i--; return size - i; };
@@ -130,7 +131,7 @@ export function next(pieces, events, not) {
 /** 刚做完 id 这一篇，告诉他听懂几句，下一篇比它难（1）、差不多（0）还是容易（-1）。照 next() 真放的那一篇说 */
 export function verdict(pieces, events, id) {
   const p = pieces.find((q) => q.id === id), e = inOrder(events).filter((r) => r.k === 'done' && r.p === id).pop(), n = next(pieces, events, id);
-  const { got, total } = p && e ? score(p, e) : { got: 0, total: 0 };
+  const { got, total } = p && e && !e.quick ? score(p, e) : { got: 0, total: 0 };
   return { got, total, move: p && n ? Math.sign(levelOf(n) - levelOf(p)) : 0 };
 }
 /** 现在放到第几句 */

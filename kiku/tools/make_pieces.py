@@ -19,10 +19,11 @@ def units(ruby):
     return out
 
 def gloss(base, lemma, surf, mine):
-    if surf in EXTRA and surf not in mine: return [surf, *EXTRA[surf]]
+    for w in (surf, base, lemma):
+        if w and w in mine: return [w, *mine[w]]
+    if surf in EXTRA: return [surf, *EXTRA[surf]]
     for w in (base, surf, lemma):
         if not w: continue
-        if w in mine: return [w, *mine[w]]
         if w in EXTRA: return [w, *EXTRA[w]]
         if w in WORDS: return [w, WORDS[w]['read'], WORDS[w]['zh']]
         if w in VOCAB: return [w, VOCAB[w]['kana'], VOCAB[w]['zh']]
@@ -91,7 +92,8 @@ for pid in load(K + 'script/order.json'):
     if not os.path.exists(f'{K}audio/{pid}.mp3'): print('  没有录音，先不放：', pid); continue
     mine = {w: (r, z) for w, r, z in p['words']}; tt, whole = times(pid, len(p['lines'])); lines = []
     for i, (l, (a, b)) in enumerate(zip(p['lines'], tt), 1):
-        seg = split(l['ja'], l['ruby'], mine); w, seen = [], set()
+        own = {**mine, **{w: (r, z) for n, w, r, z in p.get('fix', []) if n == i}}  # fix：只在这一句里这么讲，[第几句, 词, 读音, 中文]
+        seg = split(l['ja'], l['ruby'], own); w, seen = [], set()
         for s in seg:
             if len(s) > 1 and s[3] and s[1] not in seen: seen.add(s[1]); w.append(s[1:])
             if len(s) > 1 and not s[3]: miss.setdefault(s[1], pid)

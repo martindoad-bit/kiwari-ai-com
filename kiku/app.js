@@ -105,17 +105,17 @@ const tabs = (at) => `<nav class="tabs">${[['home', 'home'], ['list', 'ear'], ['
 /* 弹一句话。停多久看字数；听一篇的时候出在最上面，下面的东西让开，不盖住键。点一下就收 */
 let toasting = 0;
 const hush = () => { clearTimeout(toasting); $('#toast').hidden = true; root.style.removeProperty('--toast'); };
-function toast(t, act = '') {
+function toast(t, act = '', more = 0) {
   const el = $('#toast'); el.innerHTML = `<span>${esc(t)}</span>${act}`; el.className = P && !P.over ? 'top' : ''; el.hidden = false;
   if (el.className) root.style.setProperty('--toast', el.offsetHeight + 8 + 'px');
-  clearTimeout(toasting); toasting = setTimeout(hush, Math.max(3500, 1500 + t.length * 170) + (act ? 3000 : 0));
+  clearTimeout(toasting); toasting = setTimeout(hush, Math.max(3500, 1500 + t.length * 170) + more);
 }
 
 /** 一篇叫什么。连续剧前面带第几集 */
 const name = (p) => esc(p.ep ? T.ep(p.ep, p.name) : p.name);
 const card = (kind, foot) => B.card(C.daily(events), kind, today(), foot);
 /** 这台设备上听到一半的那篇。后来在别的设备上听完了，就不接着听了 */
-const draft = () => { const d = S.read('draft', null), p = d && pieces.find((x) => x.id === d.p); return p && d.step > 0 && !events.some((e) => e.k === 'done' && e.p === d.p && e.at > (d.at || 0)) ? p : null; };
+const draft = () => { const d = S.read('draft', null), p = d && pieces.find((x) => x.id === d.p); return p && (d.step > 0 || d.t > 5) && !events.some((e) => e.k === 'done' && e.p === d.p && e.at > (d.at || 0)) ? p : null; };
 const day = () => { const m = Math.round((C.daily(events)[today()]?.sec || 0) / 60), [, mo, da] = today().split('-'); return T.date(+mo, +da, C.dayIndex(today()) + 1) + (stale ? T.stale : m ? T.minutes(m) : ''); };
 function home() {
   const w = draft(), n = w || (pieces.length ? C.next(pieces, events) : null);
@@ -159,7 +159,7 @@ function logs() {
 /* ---------- 听一篇 ---------- */
 // 五步都是同一个架子：上面是步骤，中间是这一步要看、要点的，最下面固定是播放和一个主要的键。
 // 主要的键放完整篇才变深绿（看懂、跟读没有「放完」，一直是深绿）
-let busy = false, run = 0, hold = 0, gone = null;
+let busy = false, run = 0, gone = null;
 const ls = () => P.p.lines, last1 = () => ls().length - 1;
 const sorted = (set) => [...set].sort((a, b) => a - b);
 const state = () => ({ p: P.p.id, at: Date.now(), step: P.step, t: P.t, hard: [...P.hard], miss: P.miss, still: [...P.still], sure: P.sure });
@@ -167,10 +167,10 @@ const state = () => ({ p: P.p.id, at: Date.now(), step: P.step, t: P.t, hard: [.
 function open(p, d = draft() === p ? S.read('draft', null) : null) {
   A.stop(); const end = d?.t > p.sec - .5; // 上次已经放到头：停在放完的样子，不重放
   P = { p, step: d?.step ?? 0, t: d?.t ?? 0, hard: new Set(d?.hard), miss: { ...d?.miss }, still: new Set(d?.still), sure: !!d && (d.sure ?? true), look: null, unfold: new Set(), heard: end, ended: end, rate: 1, auto: '', over: false,
-    mode: 'all', role: (p.lines.find((l) => l.me) || p.lines[0]).who, at: 0, text: false, rec: { all: S.read('recAll', false), one: S.read('rec', true) }, tape: new Map() };
+    mode: 'all', role: (p.lines.find((l) => l.me) || p.lines[0]).who, at: 0, text: false, rec: S.read('recOn', false), tape: new Map() };
   P.look = sorted(P.hard); last = Date.now(); touched = last; sound(p.id).catch(() => {});
 }
-function keep() { if (P && !P.over && P.step > 0) S.write('draft', state()); }
+function keep() { if (P && !P.over && (P.step > 0 || (P.t > 5 && !P.auto))) S.write('draft', state()); }
 function leave() { run++; busy = false; A.stop(); A.hangUp(); beat(); bank(); keep(); for (const u of P.tape.values()) URL.revokeObjectURL(u); P = null; acc = 0; media(); hush(); }
 function setStep(n, look = sorted(P.hard)) { run++; busy = false; A.stop(); A.hangUp(); P.step = n; P.t = 0; P.heard = P.ended = false; P.at = 0; P.auto = ''; P.look = look; P.unfold.clear(); if (n === 2) P.sure = true; if (n === 3) P.still = new Set(); keep(); piece(); scrollTo(0, 0); roll(); }
 /** 进到要出声的一步就开始放。只能由点击叫到这里 */
@@ -183,7 +183,7 @@ async function whole(from = 0) {
   const ok = await A.play(u, { from, rate: P.rate, tick: (t) => { P && (P.t = t); beat(); paint(); }, state: paint });
   if (me !== run || !P) return;
   if (!ok) { paint(); return; }
-  P.heard = P.ended = true; P.t = p.sec; hold = Date.now() + 400;
+  P.heard = P.ended = true; P.t = p.sec;
   if (P.step === 1) { P.sure = true; keep(); }
   if (P.step === 0) { log('blind', { p: p.id }); if (P.auto) return stream(P.auto, p.id); }
   foot(); paint();
@@ -213,7 +213,7 @@ function toggle() { if (!P) return; if (P.step === 4) return busy ? halt() : sha
 function skip() {
   const { p, auto } = P; gone = { ...state(), auto }; log('skip', { p: p.id }); S.drop('draft');
   if (auto) stream(auto, p.id); else { const n = C.next(pieces, events, p.id); beat(); bank(); run++; busy = false; A.stop(); A.hangUp(); open(n, null); history.replaceState(null, '', '#/piece/' + n.id); piece(); scrollTo(0, 0); whole(); }
-  toast(T.skip.said(p.name), `<button data-do="unskip">${T.skip.undo}</button>`);
+  toast(T.skip.said(p.name), `<button data-do="unskip">${T.skip.undo}</button>`, 7000);
 }
 function unskip() {
   const p = pieces.find((x) => x.id === gone?.p); if (!p) return hush(); log('back', { p: p.id });
@@ -274,7 +274,7 @@ function foot() {
   el.innerHTML = [
     () => main(heard ? T.blind.next : T.blind.go, to(1)),
     () => main(n ? T.mark.look(n) : T.mark.full, to(2)),
-    () => (n ? main(T.study.next, to(3), true) : main(T.shadow.go, to(4), true)),
+    () => (n ? main(T.study.next, to(3), true) + (P.again ? main(T.shadow.go, to(4), false) : '') : main(T.shadow.go, to(4), true)), // 再听以后回来看的，可以直接跟读
     () => (n ? main(T.mark.relook(n), 'data-do="relook"') + main(T.shadow.go, to(4), false) : main(T.shadow.go, to(4))),
     () => main(T.shadow.finish, 'data-do="finish"', true),
   ][step]();
@@ -305,7 +305,7 @@ async function hear(id, i, rate, el) {
 }
 
 /* 跟读。放一句，停下来等他说；一句接一句是全篇，停在这一句是单句，扮演就不放他那个人的 */
-const recOn = () => P.mode !== 'act' && P.rec[P.mode];
+const recOn = () => P.mode !== 'act' && P.rec;
 const myTurn = (i) => P.mode === 'act' && ls()[i].who === P.role;
 function shadowBody() {
   const modes = ['all', 'one', ...(P.p.act ? ['act'] : [])], seg = (d, xs, on) => `<div class="seg" role="group">${xs.map(([v, t]) => `<button data-do="${d}" data-v="${esc(v)}" aria-pressed="${v === on}">${esc(t)}</button>`).join('')}</div>`, sw = (d, t, on) => `<button class="sw" role="switch" data-do="${d}" aria-checked="${on}">${t}<i></i></button>`;
@@ -332,7 +332,7 @@ async function shadow() {
   /** 空着等他说。开了录音就录下来，录到了回 true */
   const turn = async (i) => {
     const l = ls()[i], act = P.mode === 'act', room = (l.b - l.a) / P.rate * (act ? 1.5 : 1.25) + (act ? 1.5 : .9); let r = null;
-    if (recOn()) try { r = await A.record(); } catch (e) { if (!live()) return; P.rec[P.mode] = false; $('.sw[data-do=rec]')?.setAttribute('aria-checked', 'false'); toast(e?.name === 'NotAllowedError' ? T.err.micDenied : T.err.micBroken); }
+    if (recOn()) try { r = await A.record(); } catch (e) { if (!live()) return; P.rec = false; $('.sw[data-do=rec]')?.setAttribute('aria-checked', 'false'); toast(e?.name === 'NotAllowedError' ? T.err.micDenied : T.err.micBroken); }
     if (!live()) { if (r) A.hangUp(); return; }
     phase(1, room); await wait(room); if (!live() || !r) return;
     const b = await r.stop(); if (!b || !live()) return; if (P.tape.has(i)) URL.revokeObjectURL(P.tape.get(i)); P.tape.set(i, URL.createObjectURL(b)); return true;
@@ -345,7 +345,7 @@ async function shadow() {
       if (got) { phase(2); await say(l); if (!live()) return; await wait(.15); if (!live()) return; phase(3); await A.play(P.tape.get(i)); if (!live()) return; }
     }
     await wait(.4); if (!live()) return;
-    if (P.mode !== 'one') { P.at = (i + 1) % ls().length; if (!P.at) { await wait(1); if (!live()) return; } }
+    if (P.mode !== 'one') { P.at = (i + 1) % ls().length; if (!P.at) { if (P.mode === 'act') return halt(); await wait(1); if (!live()) return; } }
   }
 }
 /** 换了要从头来的东西：停下，换，刚才在放就接着放 */
@@ -354,13 +354,15 @@ const move = (d) => swap(() => { P.at = (P.at + d + ls().length) % ls().length; 
 function finish() {
   run++; busy = false; A.stop(); A.hangUp(); beat(); bank();
   const hard = sorted(new Set([...P.hard, ...P.still])), miss = Object.fromEntries(hard.filter((i) => missed(i).length).map((i) => [i, missed(i)]));
-  log('done', { p: P.p.id, hard, ...(Object.keys(miss).length ? { miss } : {}), still: sorted(P.still) }); P.over = true; S.drop('draft'); media(); hush(); piece(); scrollTo(0, 0);
+  log('done', { p: P.p.id, hard, ...(Object.keys(miss).length ? { miss } : {}), still: sorted(P.still), ...(P.sure ? {} : { quick: 1 }) }); P.over = true; S.drop('draft'); media(); hush(); piece(); scrollTo(0, 0);
 }
 function over() {
   const d = C.daily(events), n = C.next(pieces, events, P.p.id), v = C.verdict(pieces, events, P.p.id);
+  // 连续剧听完一集，正想知道后面：下一篇轮到别的，也给他一个接着听的键
+  const ep = P.p.ep && !n.ep ? pieces.find((p) => p.type === P.p.type && p.ep === P.p.ep + 1 && !C.states(pieces, events).get(p.id).done) : null;
   // 没走过「标记」和「看懂」就点了完成：不知道他听懂多少，不说。下一篇是连续剧，键上写着第几集，不说难易：轮到哪集是哪集
   const said = [P.sure && v.total ? T.over.got(v.got, v.total) : '', n.ep || !v.total ? '' : T.over.move[Math.sign(v.move) + 1]].filter(Boolean);
-  return `<main class="over"><div class="stamp">${pic('i-stamp')}</div><h1 class="h1">${T.over.title(d[today()].listen)}</h1>${said.length ? `<p>${said.join('')}</p>` : ''}${B.brief(d, 'listen', today())}<button class="btn primary wide" data-do="start" data-p="${n.id}">${T.over.next(name(n))}</button><a class="btn wide" href="#/home">${T.over.home}</a></main>`;
+  return `<main class="over"><div class="stamp">${pic('i-stamp')}</div><h1 class="h1">${T.over.title(d[today()].listen)}</h1>${said.length ? `<p>${said.join('')}</p>` : ''}${B.brief(d, 'listen', today())}<button class="btn primary wide" data-do="start" data-p="${n.id}">${T.over.next(name(n))}</button>${ep ? `<button class="btn wide" data-do="start" data-p="${ep.id}">${T.over.ep(ep.ep)}</button>` : ''}<a class="btn wide" href="#/home">${T.over.home}</a></main>`;
 }
 
 /* ---------- 点了什么 ---------- */
@@ -369,7 +371,7 @@ const DO = {
   start: (b) => { const p = pieces.find((x) => x.id === b.dataset.p), in_ = route().at === 'piece'; if (P) leave(); open(p); if (in_) history.replaceState(null, '', '#/piece/' + p.id); else go('piece/' + p.id); piece(); scrollTo(0, 0); roll(); },
   kind: (b) => { S.write('kind', b.dataset.k); draw(); }, older: () => { older = !older; draw(); }, stream: () => stream(kindNow()),
   exit: () => { if (history.length > 1 && shownFrom) history.back(); else go('home', true); },
-  step: (b) => setStep(+b.dataset.i), relook: () => { const xs = sorted(P.still); for (const i of xs) P.hard.add(i); setStep(2, xs); }, toggle, skip, unskip, mark, finish,
+  step: (b) => setStep(+b.dataset.i), relook: () => { const xs = sorted(P.still); for (const i of xs) P.hard.add(i); P.again = true; setStep(2, xs); }, toggle, skip, unskip, mark, finish,
   prev: () => (P.step === 4 ? move(-1) : jump(-1)), next: () => (P.step === 4 ? move(1) : jump(1)),
   rate: (b) => { P.rate = RATES[(RATES.indexOf(P.rate) + 1) % RATES.length]; A.setRate(P.rate); $('b', b).textContent = P.rate + '×'; },
   unmark: (b) => { const i = +b.dataset.i; (P.step === 1 ? P.hard : P.still).delete(i); if (P.step === 1) delete P.miss[i]; keep(); foot(); },
@@ -379,12 +381,12 @@ const DO = {
   word: (b) => { const i = +b.dataset.i, w = b.dataset.w, xs = missed(i), ys = xs.includes(w) ? xs.filter((x) => x !== w) : [...xs, w]; if (ys.length) P.miss[i] = ys; else delete P.miss[i]; redo(i); },
   mode: (b) => { const v = b.dataset.v; if (v === P.mode) return; if (v === 'act') halt(); swap(() => { P.mode = v; if (v === 'act') P.at = 0; }); }, // 扮演先停下：还没选演谁，不催他开口
   role: (b) => swap(() => { P.role = b.dataset.v; P.at = 0; }),
-  rec: () => { if (!recOn() && !A.canRecord()) return toast(T.err.micNone); swap(() => { const k = P.mode; P.rec[k] = !P.rec[k]; S.write(k === 'one' ? 'rec' : 'recAll', P.rec[k]); }); },
+  rec: () => { if (!recOn() && !A.canRecord()) return toast(T.err.micNone); swap(() => { P.rec = !P.rec; S.write('recOn', P.rec); }); },
   text: (b) => { P.text = !P.text; b.setAttribute('aria-checked', P.text); sayNow(); },
   noinstall: () => { S.write('noinstall', true); draw(); }, sync: (b) => { b.disabled = true; b.textContent = T.sync.busy; sync(); },
 };
 let shownFrom = false; addEventListener('hashchange', () => { shownFrom = true; });
-document.addEventListener('click', (e) => { const b = e.target.closest('[data-do]'); if (b && !b.disabled && !(Date.now() < hold && b.closest('.act'))) DO[b.dataset.do]?.(b); else if (!b && e.target.closest('#toast')) hush(); });
+document.addEventListener('click', (e) => { const b = e.target.closest('[data-do]'); if (b && !b.disabled) DO[b.dataset.do]?.(b); else if (!b && e.target.closest('#toast')) hush(); });
 document.addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.target.matches?.('.w')) e.target.click(); });
 $('#app').addEventListener('pointerdown', (e) => { const s = e.target.closest('.seek'); if (!s || !P) return; const r = s.getBoundingClientRect(), t = Math.max(0, Math.min(.995, (e.clientX - r.left) / r.width)) * P.p.sec; P.t = t; P.ended = false; if (A.active()) A.seek(t); paint(); });
 

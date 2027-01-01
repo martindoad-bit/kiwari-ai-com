@@ -26,8 +26,17 @@ test('领先、落后：跟虚线比。今天还没过完，做了多少算走�
   const at = (k, xs, n) => C.board(run(k, xs), k, day(n)).ahead;
   assert.equal(at('talk', [14], 1), 4); assert.equal(at('talk', [14], 2), 4, '早上打开跟昨晚一样'); assert.equal(at('talk', [14, 1], 2), 4); assert.equal(at('talk', [14, 1], 3), -5, '没做满的，过了那天才算进去');
   assert.equal(at('listen', [], 1), 0); assert.equal(at('listen', [3, 3, 3], 3), 0);
-  const one = Array(30).fill(1), b = C.board(run('listen', one), 'listen', day(30)); assert.equal(b.ahead, -58); assert.equal(b.total, 30); assert.equal(at('talk', one, 30), -261);
+  const one = Array(30).fill(1), b = C.board(run('listen', one), 'listen', day(30)); assert.equal(b.ahead, -57); assert.equal(b.total, 30); assert.equal(at('talk', one, 30), -260);
   assert.equal(at('listen', Array(90).fill(3), 90), 0); assert.equal(at('listen', Array(92).fill(1), 99), -180, '过了 3 月 31 日就停在那天');
+});
+test('落后的时候，做一篇追上一篇；追平以后先补今天的，超过今天的量才算领先', () => {
+  const at = (n) => C.board(run('listen', [4, 1, 0, 0, n]), 'listen', day(5)).ahead;
+  assert.deepEqual([0, 1, 2, 6, 7, 8, 9, 10, 11].map(at), [-7, -6, -5, -1, 0, 0, 0, 0, 1]);
+  assert.deepEqual([0, 3, 4].map((n) => C.board(run('listen', [4, n]), 'listen', day(2)).ahead), [1, 1, 2]);
+});
+test('没走过标记和看懂就点了完成：不说听懂几句，也不升档', () => {
+  const ps = [{ id: 'x', type: '一个人讲', level: 2, lines: [{}, {}] }, { id: 'y', type: '两个人聊', level: 2, lines: [{}, {}] }], e = { id: '1', at: 1, day: '2027-01-01', k: 'done', p: 'x', hard: [] };
+  assert.equal(C.level(ps, [e]), 3); assert.equal(C.level(ps, [{ ...e, quick: 1 }]), 1); assert.equal(C.verdict(ps, [{ ...e, quick: 1 }], 'x').total, 0);
 });
 test('打卡：有 1 句、1 篇就算，做多做少一个样子', () => {
   const cells = (xs, n) => [...B.brief(run('listen', xs), 'listen', day(n)).matchAll(/<li class="(.*?)"/g)].map((m) => m[1].trim());
@@ -44,7 +53,7 @@ test('坡：落后再多、领先再多都不会压平，人总在虚线对的�
 });
 test('做完一篇的页：累计从几到几，刚走的一截是黄的；首页还是领先落后，3 月 31 日以后不说从几到几', () => {
   const one = run('listen', Array(30).fill(1)), b = B.brief(one, 'listen', day(30)), c = B.card(one, 'listen', day(30), ''), big = (s) => s.match(/<p class="(?:up)?">(.*?)<\/p>/)[1].replace(/<.*?>/g, '');
-  assert.match(big(b), /29.*30/); assert.match(b, /class="new"/); assert.match(big(c), /58/); assert.doesNotMatch(c, /class="new"/);
+  assert.match(big(b), /29.*30/); assert.match(b, /class="new"/); assert.match(big(c), /57/); assert.doesNotMatch(c, /class="new"/);
   const over = B.brief(run('listen', Array(92).fill(1)), 'listen', day(99)); assert.match(big(over), /180/); assert.doesNotMatch(over, /class="new"/);
 });
 test('里程碑：用户定的那几个都在，到了的亮起来', () => {
