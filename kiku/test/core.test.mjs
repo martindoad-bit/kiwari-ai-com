@@ -84,11 +84,14 @@ test('阅读：累计是一共多少字，不只这 7 天；是卡上唯一的�
   for (const xs of [[], [1091], Array(60).fill(700)]) { const h = pig(xs, 60).s; assert.equal(h.match(/<em>/g).length, 1); assert.doesNotMatch(h, /class="(road|hill|legend|trip|climb)"|进度|目标|还差|NaN|undefined/); assert.doesNotMatch(h, /class="[^"]*\bread\b/); }
   assert.match(pig([], 3).s, /<em>0<\/em>/);
 });
-test('阅读的柱子：读得多就高，照比例；读得再少也有一格高，写着数；只读一两集不撑满；不出框，花花头上留得下', () => {
+test('阅读的柱子：读得多就比读得少的高，差得再悬殊、差得再少都看得出先后；一样多就一样高；只读一两集不撑满；不出框，花花头上留得下', () => {
   const tall = (xs, n) => pig(xs, n).cells.map((c) => c[3]), odd = [120, 0, 4800, 350, 0, 0, 9600];
-  assert.deepEqual(tall(odd, 7), [24, 24, 41, 24, 24, 24, 82]); assert.deepEqual(pig(odd, 7).cells.map((c) => c[2]), ['120', '', '4800', '350', '', '', '9600']);
-  assert.deepEqual(tall([400, 800], 2).slice(0, 2), [30, 60]); assert.ok(tall([159], 1)[0] === 24);
-  for (const [xs, n] of [[[1091], 1], [[12345, 10], 2], [[10, 12345], 2], [Array(30).fill(12000), 30], [[...Array(29).fill(300), 9999], 30]]) for (const [c, , , h] of pig(xs, n).cells) assert.ok(h >= 24 && h <= (c.includes('now') ? 82 : 124), `${n}：${h}`);
+  assert.deepEqual(pig(odd, 7).cells.map((c) => c[2]), ['120', '', '4800', '350', '', '', '9600']); assert.ok(Math.max(...tall([450, 160, 300], 3)) < 70); assert.ok(tall([159], 1)[0] < 40);
+  const weeks = [[1091], odd, [90, 150, 160, 300, 0, 1200, 400], [160, 0, 300, 150, 0, 450, 90], [12345, 10], [10, 12345], [90, 150, 160, 300, 400, 1200, 9600], [1, 2, 3, 4, 5, 6, 99999], [800, 801, 800, 0, 802], Array(7).fill(12000), [9999, ...Array(5).fill(300), 9998]];
+  for (const xs of weeks) {
+    const hs = tall(xs, xs.length);
+    xs.forEach((a, i) => { const h = hs[i], at = `${xs}：${hs}`; if (!a) return assert.equal(h, 24, at); assert.ok(h >= 24 && h <= (i === xs.length - 1 ? 82 : 124), at); xs.forEach((b, k) => { if (b === a) assert.equal(hs[k], h, at); else if (b && b < a) assert.ok(h - hs[k] >= 3, at); }); });
+  }
 });
 test('阅读的花花：只有一个，站在今天那一格上，读过了拍手；读屏念得出每一天', () => {
   for (const [xs, n, art] of [[[1091], 1, 'i-huahua-joy'], [[], 1, 'i-huahua'], [[500, 0, 0], 3, 'i-huahua'], [Array(40).fill(300), 40, 'i-huahua-joy']]) {

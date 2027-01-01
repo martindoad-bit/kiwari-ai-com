@@ -49,13 +49,15 @@ const face = (b, kind, just) => `<div class="top">${head(b, kind, just)}${climb(
 export function card(days, kind, today, foot) { const b = C.board(days, kind, today); return `<section class="card kpi ${kind}">${face(b, kind)}${trip(b, kind)}${foot}</section>`; }
 /** 一篇做完时看的。3 月 31 日以后做的不算进累计，就不说从几到几 */
 export function brief(days, kind, today) { const b = C.board(days, kind, today); return `<section class="card kpi ${kind}">${face(b, kind, b.cells.some((c) => c.today && c.n))}</section>`; }
-/** 没有目标的看板，只有阅读：7 天，一天一根柱子，照这天的字数画。格子跟听力、对话的是同一种，读了的长高；读得再少也有 LOW 高，放得下数字。花花站在今天那一根上，读过了拍手。
+/** 没有目标的看板，只有阅读：7 天，一天一根柱子。格子跟听力、对话的是同一种，读了的长高。花花站在今天那一根上，读过了拍手。
+ * 柱子三段叠起来：LOW 是放数字的那一格，读得再少也有；往上照这天的字数长；这几天里每比一个更少的日子多，再垫 STEP，差得再悬殊也看得出谁多谁少。
  * ROOF 柱子最高多少，PIG 花花多高，PER 一个字最多多高：一天只读一两集，柱子就照实矮，不撑满 */
-const ROOF = 124, PIG = 42, LOW = 24, PER = .075;
+const ROOF = 124, PIG = 42, LOW = 24, STEP = 3, PER = .06;
 function week(t) {
-  const u = W.unit.read, past = t.cells.filter((c) => c.n !== null), unit = Math.min(PER, ...past.map((c) => (c.today ? ROOF - PIG : ROOF) / (c.n || 1)));
+  const u = W.unit.read, past = t.cells.filter((c) => c.n !== null), base = (c) => LOW + STEP * new Set(past.filter((o) => o.n && o.n < c.n).map((o) => o.n)).size;
+  const unit = Math.min(PER, ...past.map((c) => ((c.today ? ROOF - PIG : ROOF) - base(c)) / (c.n || 1))), tall = (c) => c.n && Math.round(base(c) + c.n * unit);
   const say = past.map((c) => `${T.date(+c.day.slice(5, 7), +c.day.slice(8), C.dayIndex(c.day) + 1)}：${c.n} ${u}`).join('；');
-  return `<div class="week" role="img" aria-label="${W.lately(past.length, past.reduce((n, c) => n + c.n, 0), u)}。${say}"><ol class="cells">${t.cells.map((c) => cell(c, c.today ? pic(c.n ? LOOK.read.joy : LOOK.read.me) : '', c.n && Math.max(LOW, Math.round(c.n * unit)))).join('')}</ol></div>`;
+  return `<div class="week" role="img" aria-label="${W.lately(past.length, past.reduce((n, c) => n + c.n, 0), u)}。${say}"><ol class="cells">${t.cells.map((c) => cell(c, c.today ? pic(c.n ? LOOK.read.joy : LOOK.read.me) : '', tall(c))).join('')}</ol></div>`;
 }
 /** 首页的阅读。没有目标：一共多少字，这几天每天多少字。core.js 的 PLAN.goal.read 不是 0 了，就跟听力、对话一个画法 */
 export function reading(days, today, foot) {
