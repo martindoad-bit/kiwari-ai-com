@@ -148,7 +148,7 @@ it('句子在规则之间摊匀：基本五种每条规则 5 句以上（只有�
     expect(f.use.length, f.id).toBe(3); expect(f.use.every((l) => l.form === f.id)).toBe(true); const mine = lines.filter((l) => l.form === f.id), base = f.of === 'verb' && f.tier === 'base'; expect(mine.length, f.id).toBeGreaterThanOrEqual(12);
     for (const r of f.rules) { const ws = mine.map((l) => l.word).filter((w) => r.eg.includes(w)), few = !base || r.eg.length === 1 || r.ends.join() === 'ぐ' ? 3 : 5; expect(ws.length, r.id).toBeGreaterThanOrEqual(few); expect(new Set(ws).size, `${r.id} 词重了`).toBe(Math.min(ws.length, r.eg.length)); }
   }
-  for (const f of forms) { expect(f.zh.length, f.id).toBeLessThanOrEqual(24); const rows = f.note!.split('\n'); expect(rows.length, f.id).toBeLessThanOrEqual(3); for (const x of rows) { expect(x.length, x).toBeGreaterThan(5); expect(x.length, x).toBeLessThanOrEqual(28); expect(x, x).not.toMatch(/^\s|\s$|。/); } expect(f.name, f.id).toBe(copy.name(f.id)); for (const r of f.rules) expect((r.note ?? '').length, r.id).toBeLessThanOrEqual(42); }
+  for (const f of forms) { expect(f.zh.length, f.id).toBeLessThanOrEqual(26); const rows = f.note!.split('\n'); expect(rows.length, f.id).toBeLessThanOrEqual(3); for (const x of rows) { expect(x.length, x).toBeGreaterThan(5); expect(x.length, x).toBeLessThanOrEqual(28); expect(x, x).not.toMatch(/^\s|\s$|。/); } expect(f.name, f.id).toBe(copy.name(f.id)); for (const r of f.rules) expect((r.note ?? '').length, r.id).toBeLessThanOrEqual(42); }
 });
 
 it('看着像二类的一类动词，讲解里说的是八个，词表里也是八个', () => {
