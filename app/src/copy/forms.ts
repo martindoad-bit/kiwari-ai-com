@@ -59,8 +59,16 @@ const TYPES: Record<Of, Record<string, string>> = { verb: { 1: '一类', 2: '二
 /** 【学习】一条规则：「む、ぶ、ぬ → んで」。没有词尾的（静か → 静かな）是直接加，前后一样的（高い店）是不用变 */
 const arrow = (ends: string[], to: string[]) => (ends.join() === to.join() ? `${ends.join('、')}不用变` : ends.join('') ? `${ends.join('、')} → ${to.join('、')}` : `直接加${to.join('、')}`);
 
+/** 错过的一条规则。kinds：它管着哪几类词 */
+interface Missed { ends: string[]; to: string[]; kinds: string[] }
+/** 光看词尾分不出是哪一类的，才写是哪一类：「二类，」。る、ます 一类二类都有；い 是 きれい 也有；没有词尾的是な形容词。几类都一样变的（ば形、被动形的る）不写，む、する、いい 这些一看就知道，也不写 */
+const kindOf = ({ ends, kinds }: Missed) => (kinds.length === 1 && ends.some((e) => ['る', 'ます', 'い', ''].includes(e)) ? `${kinds[0]}，` : '');
+
 /** 接在「错在哪」后面：该变什么。「：ぐ → いだ」。光说「不加する」，连错三天也不知道该变什么 */
 const then = ({ ends, to }: Pair) => (ends && to ? `：${arrow(ends, to)}` : '');
+
+/** す结尾的：「探す是把す变成して」 */
+const turned = (word: string, to: string[]) => `${word}是把す变成${to.join('、')}`;
 
 /** 【学习】为什么是这一类：看る前面的音 */
 function kind({ ja, kana, type }: Word, like = false): string {
@@ -83,10 +91,13 @@ const ODD: Record<string, (word: string) => string> = {
 };
 /** 【学习】错在哪，该变什么，一种一句 */
 const WHY: { [C in Why['code']]: (x: Extract<Why, { code: C }>, w: Word) => string } = {
-  // る结尾的，一类、二类变法不一样，先说它是哪一类：「食べる是二类：る → て」。any 是哪一类都一样变（ば形、被动形），说了反倒像只有二类这样
-  rule: ({ ends, to, any }, w) => `${w.of === 'verb' && w.kana.endsWith('る') && !any ? `${w.ja}是${TYPES.verb[w.type]}：` : ''}${arrow(ends, to)}`,
+  // る结尾的，一类、二类变法不一样，先说它是哪一类：「食べる是二类：る → て」。any 是哪一类都一样变（ば形、被动形），说了反倒像只有二类这样。
+  // な形容词也说：「便利是な形容词：直接加で」，光写「直接加で」，不知道哪些词能直接加
+  // す → して 要说清是す自己变来的：刚说过「不加する」，只写「す → して」，他会问到底加不加
+  rule: ({ ends, to, any }, w) => ends.join() === 'す' && to[0].startsWith('し') ? `${turned(w.ja, to)}，不是加上去` : `${!any && (w.of === 'verb' ? w.kana.endsWith('る') : w.type === 2) ? `${w.ja}是${TYPES[w.of][w.type]}：` : ''}${arrow(ends, to)}`,
   voice: ({ ends, to, more }) => dots(to, more) + arrow(ends, to),
-  suru: (x) => `${x.word}自己就是动词，不加する${then(x)}`,
+  // 顺带说它是哪一类：る结尾的，光说「不加する」，还是不知道る变成什么。来る 也是三类，跟する一样，说是三类反倒乱
+  suru: (x, w) => x.ends?.join() === 'す' && x.to ? `${turned(x.word, x.to)}，不加する` : `${x.word}${w.type !== 3 && w.kana.endsWith('る') ? `是${TYPES.verb[w.type]}` : '自己就是动词'}，不加する${then(x)}`,
   as2: (x, w) => kind(w, x.like) + then(x),
   as1: (x, w) => kind(w) + then(x),
   odd: (x) => (ODD[x.base]?.(x.word) ?? `${x.word}不照规则变，单独记`) + then(x),
@@ -100,17 +111,18 @@ const WHY: { [C in Why['code']]: (x: Extract<Why, { code: C }>, w: Word) => stri
 };
 
 /**
- * 【学习】放进去也说得通，可原句用的是另一种：差在哪。键是「原句的形/他选的形」，值是他选的、原句的各怎么样，接成「しよう也对，是咱们一起；原句しろ是命令」。
- * 一对一对写，不照形各写一个：同一个辞书形，跟ます形比是「跟熟人说」，跟命令形比是「口气平一点」。他碰得到的都在这里（forms.test.ts 拿真的句子对过），没写的只说原句是什么
+ * 【学习】放进去也说得通，可原句用的是另一种：差在哪。键是「原句的形/他选的形」，值是他选的、原句的各怎么样，接成「黙って也对，是请人做；原句黙れ是命令」。
+ * 一对一对写，不照形各写一个：同一个辞书形，跟た形比是「意思一样」，跟命令形比是「大人训孩子的喊法」。他碰得到的都在这里（forms.test.ts 拿真的句子对过），没写的只说原句是什么。
+ * 这一回算没练过，不算对也不算错：不写，他看见「答对了」就往下走，写了反倒要想
  */
 const ALSO: Record<string, [mine: string, theirs: string]> = {
-  'masu/dic': ['是跟熟人说', '更客气'], 'dic/masu': ['更客气', '是平常的说法'],
+  'dic/masu': ['更客气', '是平常的说法'],
   // 近くにコンビニはないか
   'masu/nai': ['是反着问', '是正着问'],
   // 〜ほうがいい ／ 〜時に
   'ta/dic': ['意思一样', '更常说'], 'dic/ta': ['是做完以后', '是正要做'],
-  'do/yo': ['是咱们一起', '是命令'], 'do/te': ['是请人做', '是命令'], 'do/dic': ['口气平一点', '是命令'], 'do/ba': ['是劝一句', '是命令'],
-  'yo/do': ['是命令', '是咱们一起'], 'yo/ba': ['是劝一句', '是咱们一起'],
+  'do/te': ['是请人做', '是命令'], 'do/dic': ['是大人训孩子的喊法', '是命令'], 'do/ba': ['是劝一句', '是命令'],
+  'yo/ba': ['是劝一句', '是咱们一起'],
   // 安く、おいしい ／ 安いけど、狭かった
   'a-te/a-ku': ['写文章用', '说话用'], 'a-ta/a-na': ['没说是以前', '说的是以前'],
 };
@@ -155,8 +167,8 @@ export const forms = {
      * 练一条规则的（te.mu）还是「练て形」：标题写上是哪一条，就是答案
      */
     go: (form: string, rule?: string) => (rule === 'use' ? `${name(form)}${LINE}` : `练${name(form)}`),
-    /** 怎么算已掌握（裁决 146），点了问号才出，跟单词页一样。「每一行」是规则和放进句子的那几行 */
-    about: `每一行，最近五次都答对，又不全在同一天，就算${names.known}。答错会回到「${names.learning}」。`,
+    /** 怎么算已掌握（裁决 146），点了问号才出，跟单词页一样。「每一行」是规则和放进句子的那几行。写「以上」：头五次都在今天、第六次在明天，也算（grow.ts 的 stateOf） */
+    about: `每一行，连着答对五次以上，又不全在同一天，就算${names.known}。答错会回到「${names.learning}」。`,
   },
 
   /* ---------- 练 ---------- */
@@ -168,7 +180,7 @@ export const forms = {
   why: (why: Why, word: Word): string => (WHY[why.code] as (x: Why, w: Word) => string)(why, word),
   /**
    * 【学习】算对（judge 的 also），可念出来的原句用的是另一种：差在哪。right 是原句的样子（q.right.ja），x 是他选的样子和两种形：{ ...res.also, made: res.made }。
-   * 光说「也对」，一路选「〜よう」也全对，他会以为命令形就是它
+   * 光说「也对」，他会以为两种形一样
    */
   also: (right: string, x?: { made: string; want: string; got: string }) => { const d = x && ALSO[`${x.want}/${x.got}`]; return d ? `${x.made}也对，${d[0]}；原句${right}${d[1]}` : `也对，原句用的是${right}`; },
   /** 【学习】答错了（点「不知道」的也算）、隔几题又来的那道，题面上面的小签。换了个词、换了一句，只有一个词的规则（行く）还是它：所以不写「再问一次」「换一题」 */
@@ -178,8 +190,13 @@ export const forms = {
   over: {
     /** 【学习】ok：头一回就答对的几题，all：这一组几题，又来的不算 */
     title: (ok: number, all: number) => (!ok ? '这一组做完了' : ok < all ? `这一组 ${all} 题，${ok} 题一次答对` : all > 1 ? `${all} 题都答对了` : '答对了'),
-    /** 「需要再练」下面，一条一行，点了是那种形。what 是 arrow 给的，放进句子错的写 page.line。分类的规则词尾写法一样（食べる、帰る都是 iる、eる），what 写他错的那个词 */
-    missed: (form: string, what: string) => `${name(form)}：${what}`,
+    /**
+     * 「需要再练」下面，一条一行，点了是那种形。what 三种：
+     *   规则错的，给 { ends, to, kinds }。kinds 是这条规则管的那几类（types 里的名字，看规则的 eg，不是看他错的那个词）：「て形：二类，る → て」
+     *   放进句子错的，写 page.line
+     *   分类错的，写那个词：食べる、帰る 的词尾写法一样（iる、eる），写规则分不出
+     */
+    missed: (form: string, what: string | Missed) => `${name(form)}：${typeof what === 'string' ? what : kindOf(what) + arrow(what.ends, what.to)}`,
   },
 
   /* ---------- 看中文说 /forms/verb/say ---------- */
