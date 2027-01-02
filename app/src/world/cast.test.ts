@@ -11,6 +11,13 @@ const art = new URL('../../site/art/', import.meta.url);
 /** 美术包 v3 交的正式的九位（tools/make-faces.py 的 REAL）：平常用，嘴角带一点笑 */
 const V3 = 'reception-f chief-m clerk-m clerk-f counter-m counter-f client-m client-f station-m'.split(' ');
 const faces = (rs: { face: string }[]) => rs.flatMap((r) => r.face.split(' ')), list = (x: Record<string, string>) => Object.values(x).flatMap((s) => s.split(' '));
+/** 一张 webp 多宽多高、带不带透明。带透明的只有两种写法：VP8X（有损的）、VP8L（无损的，宽高和透明挤在第 21 到 24 字节）。别的写法说出是什么，对不上就红 */
+function shape(b: Buffer): { w: number; h: number; alpha: boolean } | string {
+  const kind = b.toString('latin1', 0, 4) + b.toString('latin1', 8, 16);
+  if (kind === 'RIFFWEBPVP8X') return { w: b.readUIntLE(24, 3) + 1, h: b.readUIntLE(27, 3) + 1, alpha: (b[20] & 0x10) > 0 };
+  if (kind === 'RIFFWEBPVP8L' && b[20] === 0x2f) { const n = b.readUInt32LE(21); return { w: (n & 0x3fff) + 1, h: ((n >>> 14) & 0x3fff) + 1, alpha: ((n >>> 28) & 1) > 0 }; }
+  return kind;
+}
 /** 每一句：在哪段、谁、哪张脸。长对话照它本来那段算 */
 const said = [...clips, ...longs].flatMap((c) => c.lines.filter((l) => !l.isMe).map((l) => ({ at: homeOf(c, l), who: l.speaker, face: faceOf(c, l) })));
 
@@ -35,7 +42,7 @@ describe('正式的九位，和出事的段落', () => {
   });
   it('每张脸都是 96 见方、透明底的 webp', () => {
     const fs = readdirSync(art).filter((f) => /^f-.*\.webp$/.test(f)); expect(fs.length).toBeGreaterThanOrEqual(60);
-    for (const f of fs) { const b = readFileSync(new URL(f, art)); expect([b.toString('latin1', 0, 4), b.toString('latin1', 8, 16), b.readUIntLE(24, 3) + 1, b.readUIntLE(27, 3) + 1, (b[20] & 0x10) > 0], f).toEqual(['RIFF', 'WEBPVP8X', 96, 96, true]); }
+    for (const f of fs) expect(shape(readFileSync(new URL(f, art))), f).toEqual({ w: 96, h: 96, alpha: true });
     for (const f of [...V3, ...CALM]) expect(fs, f).toContain(`f-${f}.webp`);
   });
 });
