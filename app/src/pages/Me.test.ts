@@ -13,6 +13,7 @@ import { emptyLearn } from '../store/shape';
 import type { Learn } from '../types';
 import { unitName } from './ca-kit';
 import Me from './Me';
+import { Help } from './MeDone';
 import Settings from './Settings';
 
 /** 测试里拨的：图鉴、练习时间、变形的开关、谁的记录（五份）、云、这台设备存不存得了、怎么添加到主屏幕（null 是不用加）。开关两头都自己拨，不看 flags.ts 现在写的是开是关：哪天关掉它，这里不拦 */
@@ -141,6 +142,10 @@ describe('练到哪了', () => {
     // 跟单词、句子挨着，在对话上面：点得动的在一起
     const html = draw(Me), at = ['href="#/lines"', 'href="#/forms/verb"', 'href="#/forms/adj"', 'class="li md-got flat"'].map((k) => html.indexOf(k)); expect(at.every((n) => n > 0)).toBe(true); expect([...at].sort((a, b) => a - b)).toEqual(at);
     set.formsOn = false; expect(rows('読む/type', '高い/a-nai')).toEqual([]);
+  });
+  it('学习进度的问号：单词句子、变形、对话各一段，各说各的怎么算；没有变形那两行，不说变形的', () => {
+    const says = (shapes: boolean) => [...renderToStaticMarkup(createElement(Help, { shapes })).matchAll(/<p>(.*?)<\/p>/gs)].map(([, x]) => text(x));
+    expect(says(true)).toEqual([words.about, forms.how, words.things.how]); expect(says(false)).toEqual([words.about, words.things.how]);
   });
   it('今天没练、以前练过：不放头一回那张画，这周照样看得见；这周也没有，七根柱子不出', () => {
     set.spent = spent({ [D - 1]: { hear: 720 } }); set.learn = { ...used(), clips: {} }; const html = draw(Me); expect(text(html)).toContain(words.today.none); expect(html).not.toContain('s-second-'); expect(text(html)).toContain(words.time.week);

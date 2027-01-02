@@ -27,22 +27,22 @@ function Got({ to, name, about, bar }: { to?: string; name: string; about?: stri
   return to ? <Link className="li md-got" to={to}>{inside}<ChevronRight size={20} aria-hidden="true" /></Link> : <div className="li md-got flat">{inside}</div>;
 }
 /** 动词变形、形容词变形：学到哪种形，只看记录，不等变形的内容下来。没练过的不出。不画条：练熟几种不是目标，不写还差多少 */
-function Forms() {
-  const box = useForms();
-  return (['verb', 'adj'] as const).map((of) => { const form = formsLine(box, of); return form ? (
-    <Link key={of} className="li md-got" to={`/forms/${of}`}><span className="grow"><b>{forms.title[of]}</b><span className="md-key">{forms.line(of, form)}</span></span><ChevronRight size={20} aria-hidden="true" /></Link>
-  ) : null; });
-}
+const Form = ({ of, form }: { of: 'verb' | 'adj'; form: string }) => (
+  <Link className="li md-got" to={`/forms/${of}`}><span className="grow"><b>{forms.title[of]}</b><span className="md-key">{forms.line(of, form)}</span></span><ChevronRight size={20} aria-hidden="true" /></Link>
+);
+/** 点了问号：怎么算掌握。shapes：下面有变形那两行，才说变形的 */
+export const Help = ({ shapes }: { shapes: boolean }) => <div className="md-help"><p><Zh>{words.about}</Zh></p>{shapes ? <p><Zh>{forms.how}</Zh></p> : null}<p><Zh>{words.things.how}</Zh></p></div>;
 export function Learned({ p }: { p: Progress }) {
-  const [open, set] = useState(false);
+  const [open, set] = useState(false), box = useForms();
+  const shapes = FLAGS.forms ? (['verb', 'adj'] as const).flatMap((of) => { const form = formsLine(box, of); return form ? [{ of, form }] : []; }) : [];
   return (
     <section>
       <div className="md-top"><h2 className="ca-h2">{words.title}</h2><IconBtn label={names.known} aria-expanded={open} onClick={() => set(!open)}><CircleHelp size={20} /></IconBtn></div>
-      {open ? <div className="md-help"><p><Zh>{words.about}</Zh></p><p><Zh>{words.things.how}</Zh></p></div> : null}
+      {open ? <Help shapes={shapes.length > 0} /> : null}
       <div className="box">
         {FLAGS.words ? <Got to="/words" name={names.vocab} bar={p.words} /> : null}
         {FLAGS.lines ? <Got to="/lines" name={names.sentences} bar={p.lines} /> : null}
-        {FLAGS.forms ? <Forms /> : null}
+        {shapes.map((x) => <Form key={x.of} {...x} />)}
         <Got name={words.things.name} about={words.things.about} bar={p.things} />
       </div>
     </section>
