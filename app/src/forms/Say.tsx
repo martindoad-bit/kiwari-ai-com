@@ -18,6 +18,7 @@ import { useKeys } from '../ui/keys';
 import { Settle } from '../ui/settle';
 import { says, type SayQ } from '.';
 import type { FormsData, Of } from './data';
+import { pixOf } from './Go';
 import { Bent, cx, ofIn, shapeOf, useBank, useGuard, useKana } from './parts';
 
 export function FormsSay({ of }: { of: string }) {
@@ -84,7 +85,7 @@ function Over({ log }: { log: { q: SayQ; wrong: string[] }[] }) {
   const kana = useKana(), bad = log.filter((l) => l.wrong.length);
   return (
     <div className="fm-over">
-      <header><Pix name="wen-done" size={96} /><h1><Zh>{words.say.over(log.length - bad.length, log.length)}</Zh></h1></header>
+      <header><Pix name={pixOf(log.length - bad.length, log.length)} size={96} /><h1><Zh>{words.say.over(log.length - bad.length, log.length)}</Zh></h1></header>
       {bad.length ? <section><h2 className="fm-h2">{quiz.over.wrong}</h2><div className="box">{bad.map(({ q, wrong }) => <div key={q.word.id} className="li fm-bad"><b><Ja p={q.word} kana={kana} /></b><span className="grow">{q.shapes.filter((s) => wrong.includes(s.id)).map((s) => <Bent key={s.id} p={s} tail={shapeOf(q.word, s.form).tail} kana={kana} />)}</span></div>)}</div></section> : null}
     </div>
   );

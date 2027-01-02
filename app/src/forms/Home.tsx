@@ -4,11 +4,11 @@
  * 往下是所有的形，点开是讲解，不锁；最下面是动词表。返回：从哪来回哪去，直接打开的回寺子屋。
  */
 import { useMemo } from 'react';
-import { ChevronRight } from 'lucide-react';
+import { ChevronRight, VolumeX } from 'lucide-react';
 import { readyToSay } from '../audio';
-import { common, forms as words } from '../copy';
+import { common, forms as words, review } from '../copy';
 import { Missing, Top, useKeepScroll } from '../pages/ca-kit';
-import { QuietBtn, useDay, useQuiet } from '../quiz';
+import { useDay, useQuiet } from '../quiz';
 import { go } from '../router';
 import { useForms } from '../store';
 import { Btn, Link, Pix, Zh } from '../ui';
@@ -43,7 +43,8 @@ export function Now({ form, first, fresh, say, onGo, onSay }: { form: Form | nul
       <div><Pix name="wen-read" size={88} /><div>{small ? <small>{small}</small> : null}<h2><Zh>{form ? words.name(form.id) : words.mix.name}</Zh></h2><p><Zh>{form ? form.zh : words.mix.about}</Zh></p></div></div>
       <Btn big wide kind="primary" data-main onClick={onGo}>{fresh ? words.start : words.go}</Btn>
       {say ? <Btn wide onClick={onSay}>{words.say.title}</Btn> : null}
-      <QuietBtn on={quiet} turn={turn} />
+      {/* 做成开关：写成一行绿字，有人以为点了就开始练 */}
+      <button type="button" role="switch" aria-checked={quiet} className="fm-quiet" onClick={turn}><VolumeX size={19} aria-hidden="true" /><span>{review.quiet}</span><i aria-hidden="true"><b /></i></button>
     </div>
   );
 }

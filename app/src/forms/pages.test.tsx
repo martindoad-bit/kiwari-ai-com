@@ -9,13 +9,13 @@ import type { Sound } from '../quiz';
 import { formRow, type Ask, type LineQ, type TailQ } from '.';
 import type { FormsData } from './data';
 import { boxOf, data, empty, hit, mark } from './forms.fixture';
-import { Card, Keys, Over, Practice } from './Go';
+import { Card, Keys, Over, pixOf, Practice } from './Go';
 import { Now } from './Home';
 import { Lesson, saysMore } from './parts';
 import { FormGo, FormOne, Forms, FormsGo, FormsSay, FormsWords } from './pages';
 import { keep, Word } from './Say';
 import { All } from './Table';
-import { alongOf, answer, begin, goesOn, learnt, missedOf, MOST, NONE, nowOf, onward, REST, scoreOf, SLIP, slipped, step, teachOf, type Walk } from './walk';
+import { alongOf, answer, begin, goesOn, goOf, learnt, missedOf, MOST, NONE, nowOf, onward, REST, scoreOf, SLIP, slipped, step, teachOf, type Walk } from './walk';
 
 /** 现在的记录、显不显示假名，页面从这里拿：没有浏览器的时候 useLearn 画不出来，换一个 */
 const now = vi.hoisted(() => ({ box: { tries: {}, seen: {} }, kana: true }));
@@ -53,6 +53,11 @@ describe('也对', () => {
     const x = answer(w!, 'ta', data, DAY, b.save); expect(x.res).toMatchObject({ ok: true, also: { want: 'te', got: 'ta' } }); expect(b.got).toEqual([]); expect(x.qs).toBe(w!.qs); expect(goesOn(x, false)).toBe(true); expect(scoreOf(x.log)).toEqual({ ok: 1, all: 1 }); expect(missedOf(x.log)).toEqual([]);
     answer(w!, 'te', data, DAY, b.save); expect(b.got).toEqual([['待つ/te', true, 'line']]);
   });
+});
+
+it('放进句子点错成了别的形，那种形也记一笔错；也只记头一下；点「不知道」没有错成谁，只记一笔', () => {
+  const row = (key: string) => { const b = book(); let w: Walk | undefined; for (const s of 'abcdefghijklmnopqrst') { const x = begin(data, boxOf({}, { te: 1 }), DAY, { of: 'verb', form: 'te', rule: 'use' }, s), at = x.qs.findIndex((q) => q.k === 'line' && q.word.id === '待つ' && q.form === 'te'); if (at >= 0) { w = { ...x, qs: x.qs.map((q) => ({ ...q, teach: undefined })), at }; break; } } const x = answer(w!, key, data, DAY, b.save); answer(x, 'te', data, DAY, b.save); return b.got; };
+  expect(row('nai')).toEqual([['待つ/te', false, 'line'], ['待つ/nai', false, 'line']]); expect(row(NONE)).toEqual([['待つ/te', false, 'line']]); expect(row('te')).toEqual([['待つ/te', true, 'line']]);
 });
 
 it('自己走到下一题，他正要按「继续」：0.8 秒里落下的手指，「不知道」不接；他自己按着走的不多等', () => { expect([slipped(1000, 900), slipped(1000, 1000 + SLIP - 1), slipped(1000, 1000 + SLIP), slipped(null, 1000)]).toEqual([true, true, false, false]); expect(SLIP).toBeGreaterThan(400); });
@@ -136,7 +141,7 @@ describe('画出来', () => {
   it('又来的那题写「再来一题」，不写「再问一次」：换了一个词', () => { const q = { ...find('tail', 'te', '読む'), re: true as const }, s = text(draw(q)); expect(s).toContain(words.again); expect(s).not.toContain(quiz.again); });
   it('讲解：每条规则一行。「练」和小签只有一种形那一页有', () => {
     const form = data.forms.find((f) => f.id === 'te')!, a = html(Lesson, { data, form, sound }), b = html(Lesson, { data, form, sound, row: formRow(data, boxOf({ '読む/te': [hit(DAY)] }), 'te', DAY)!, onOnly: no });
-    expect([a, b].map((s) => many(s, 'class="fm-rule"'))).toEqual([form.rules.length, form.rules.length]); expect(a).not.toContain('fm-only'); expect(many(b, 'fm-only')).toBe(form.rules.length + 1); expect([a, b].map((s) => many(s, 'qz-tag'))).toEqual([0, 1]);
+    expect([a, b].map((s) => many(s, 'class="fm-rule"'))).toEqual([form.rules.length, form.rules.length]); expect(a).not.toContain('fm-only'); expect(many(b, 'fm-only')).toBe(form.rules.length + 1); expect([a, b].map((s) => many(s, 'qz-tag'))).toEqual([0, 1]); expect(text(b)).toContain(words.page.ask); expect(text(a)).not.toContain(words.page.ask);
   });
   it('答错了点开讲解：刚错的那一条标出来，只标一条；平常看的不标', () => {
     const form = data.forms.find((f) => f.id === 'te')!, a = html(Lesson, { data, form, sound, now: 'te.mu' }), at = a.split('class="fm-rule').findIndex((x) => x.startsWith(' now"'));
@@ -152,7 +157,8 @@ describe('画出来', () => {
     expect(text(card({ fresh: true }))).toContain(words.start); expect(text(card({}))).toContain(words.now.on); expect(text(card({ first: true }))).toContain(words.now.next); expect(text(card({ form: null, say: true }))).toMatch(new RegExp(`${words.mix.name}.*${words.say.title}`));
     for (const p of [{}, { fresh: true }, { form: null, say: true }]) expect(greens(card(p))).toBe(1);
   });
-  it('一组完了：都对了没有「需要再练」；错过的才列', () => { const a = play(open(), book()), b = play(open(), book(), (i) => i === 0); expect(text(html(Over, { log: a.log, data, sound }))).not.toContain(quiz.over.wrong); expect(text(html(Over, { log: b.log, data, sound }))).toContain(quiz.over.wrong); });
+  it('「不方便出声」是开关：名字不变，开着关着看得出', () => { const s = html(Now, { form: null, first: false, fresh: false, say: false, onGo: no, onSay: no }); expect(s).toMatch(/role="switch" aria-checked="false"/); expect(text(s)).toContain(review.quiet); expect(text(s)).not.toContain(review.loud); });
+  it('一组完了：都对了没有「需要再练」；错过的才列', () => { const a = play(open(), book()), b = play(open(), book(), (i) => i === 0); expect(text(html(Over, { log: a.log, data, onOnly: no }))).not.toContain(quiz.over.wrong); expect(text(html(Over, { log: b.log, data, onOnly: no }))).toContain(quiz.over.wrong); });
 });
 
 describe('真的变形库', () => {
@@ -167,8 +173,13 @@ describe('真的变形库', () => {
 
 describe('需要再练', () => {
   const fake = (form: string, word: string): Ask => { const r = formRow(data, empty, form, DAY)!.rules.find((x) => x.rule.eg.includes(word))!.rule, w = data.words.find((x) => x.id === word)!; return { k: 'tail', id: `${word}/${form}`, form, rule: r, word: w, right: w.shapes[form] ?? w, from: w, stem: '', keys: [], key: '' } as unknown as Ask; };
-  const logOf = (...xs: [string, string][]) => xs.map(([f, w]) => ({ q: fake(f, w), ok: false })), list = (...xs: [string, string][]) => text(html(Over, { log: logOf(...xs), data, sound }));
+  const logOf = (...xs: [string, string][]) => xs.map(([f, w]) => ({ q: fake(f, w), ok: false })), list = (...xs: [string, string][]) => text(html(Over, { log: logOf(...xs), data, onOnly: no }));
   it('写着规则管的是哪一类：て形的 る → て 只管二类，不写就像是る结尾的都变て', () => { const [one, two] = [words.types.verb[1], words.types.verb[2]], s = list(['te', '食べる'], ['te', '帰る']); expect(s).toContain(words.over.missed('te', { ends: ['る'], to: ['て'], kinds: [two] })); expect(s).toContain(words.over.missed('te', { ends: ['う', 'つ', 'る'], to: ['って'], kinds: [one] })); });
+  it('点了就去练那一条：规则错的练那条规则，放进句子错的练放进句子', () => {
+    const w = play(open(boxOf({}, { te: DAY }), { of: 'verb', form: 'te' }), book(), () => true), xs = missedOf(w.log); expect(xs.some((m) => m.line)).toBe(true); expect(xs.some((m) => !m.line)).toBe(true);
+    for (const m of xs) { const [, form, rule] = /^\/form\/(.+)\/go\?rule=(.+)$/.exec(goOf(m))!; expect(form).toBe(m.form); expect(m.line ? rule === 'use' : rule === m.rule).toBe(true); expect(begin(data, empty, DAY, { of: 'verb', form, rule }, 'a').qs.length, goOf(m)).toBeGreaterThan(0); }
+  });
+  it('小人：对了一半以上才拍手', () => { expect([[1, 18], [8, 18], [9, 18], [18, 18], [0, 3]].map(([ok, all]) => pixOf(ok, all) === 'wen-done')).toEqual([false, false, true, true, false]); });
   it('词尾一样、规则不一样的，各写一行：ます形的 る，一类变ります，二类变ます', () => { const xs: [string, string][] = [['masu', '帰る'], ['masu', '食べる'], ['masu', '見る']], s = list(...xs); for (const to of ['ります', 'ます']) expect(s).toContain(`る → ${to}`); expect(missedOf(logOf(...xs))).toHaveLength(2); });
 });
 

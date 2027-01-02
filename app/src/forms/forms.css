@@ -10,7 +10,8 @@
 /* ---------- 变形首页 ---------- */
 .fm-now{display:flex;flex-direction:column;gap:12px;padding:14px 16px 10px} .fm-now>div:first-child{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:12px;margin-left:-4px}
 .fm-now small{display:block;font-size:calc(14px*var(--fz));font-weight:700;line-height:1.4;color:var(--accent)} .fm-now h2{font-size:calc(23px*min(var(--fz),1.2));font-weight:700;line-height:1.35} .fm-now p{margin-top:2px;font-size:calc(15px*var(--fz));line-height:1.45;color:var(--muted)}
-.fm-now>.qz-link{align-self:center;margin-top:-4px}
+.fm-quiet{display:flex;align-items:center;gap:9px;min-height:46px;margin:0 -16px -10px;padding:4px 16px 5px;border-top:1.5px dashed var(--dash);text-align:left;font-size:calc(15px*min(var(--fz),1.24));font-weight:600;color:var(--muted)} .fm-quiet span{flex:1} .fm-quiet svg{flex:none}
+.fm-quiet i{flex:none;width:46px;height:28px;padding:2px;border:1.5px solid var(--edge);border-radius:11px;background:var(--soft);box-shadow:inset 0 2px var(--edge);transition:background .15s} .fm-quiet i b{display:block;width:21px;height:21px;border:1.5px solid var(--pen);border-radius:8px;background:var(--cream);transition:transform .15s} .fm-quiet[aria-checked=true]{color:var(--ink)} .fm-quiet[aria-checked=true] i{background:var(--mid);border-color:var(--accent-press);box-shadow:inset 0 2px var(--accent)} .fm-quiet[aria-checked=true] i b{transform:translateX(18px)}
 .fm-tier{margin-top:22px} .fm-last{margin-top:22px}
 .fm-li{min-height:64px} .fm-li small{display:block;font-size:calc(14.5px*var(--fz));line-height:1.45;color:var(--muted)} .fm-page .li>svg{flex:none;color:var(--muted)}
 
@@ -34,7 +35,7 @@
 .fm-note{font-size:calc(14px*var(--fz));line-height:1.35;color:var(--muted)}
 .fm-only{flex:none;position:relative;min-height:38px;min-width:42px;padding:0;border-radius:10px;font-size:calc(15px*min(var(--fz),1.16))} .fm-only::after{content:'';position:absolute;inset:-4px -5px}
 .fm-uses{min-height:50px} .fm-uses b{font-size:calc(16px*var(--fz));font-weight:700}
-.fm-ask{display:grid;place-items:center;width:44px;height:44px;margin:-10px 0 -10px 2px;color:var(--muted)} .fm-about{margin:-2px 4px 10px;font-size:calc(15px*var(--fz));line-height:1.6;color:var(--muted);animation:fade .16s}
+.fm-ask{display:inline-flex;align-items:center;gap:4px;min-height:44px;margin:-10px 0 -10px auto;padding-left:8px;font-size:calc(14.5px*min(var(--fz),1.24));font-weight:600;color:var(--muted)} .fm-about{margin:-2px 4px 10px;font-size:calc(15px*var(--fz));line-height:1.6;color:var(--muted);animation:fade .16s}
 .fm-more h2{margin-bottom:2px} .fm-more li{position:relative;margin:0 4px;padding-left:15px;font-size:calc(15px*var(--fz));line-height:1.5} .fm-more li+li{margin-top:3px} .fm-more li::before{content:'';position:absolute;left:2px;top:.62em;width:6px;height:6px;border-radius:50%;background:var(--edge)} .fm-main{margin-top:16px}
 
 /* ---------- 练 ---------- */
@@ -51,7 +52,8 @@
 .fm-q del{--rt:calc(11px*min(var(--fz),1.1));position:relative;font-size:.68em;font-weight:600;color:var(--warm);text-decoration:none;white-space:nowrap} .fm-q del rt{color:inherit;opacity:.8} /* 划掉用画的：带注音的字里头是一块一块的，删除线画不进去 */ .fm-q del::after{content:'';position:absolute;left:-2px;right:-2px;bottom:.5em;height:2px;border-radius:1px;background:currentColor} .fm-got{color:var(--ink)} [data-look=right] .fm-got{animation:fm-in .2s} @keyframes fm-in{from{transform:scale(.86)}60%{transform:scale(1.06)}}
 .fm-card[data-look=right]{border-color:var(--accent);background:#f1f4d8}
 .fm-say{font-size:calc(20px*min(var(--fz),1.24));font-weight:700;line-height:1.45} .fm-sen{font-size:calc(23px*min(var(--fz),1.2));font-weight:600;line-height:1.7} .fm-sen .ja.rb{line-height:1.9} .fm-sen .fm-gap{width:3.2em;height:1.35em} .fm-sen del{margin-right:8px;font-size:.8em}
-.fm-use1{display:flex;align-items:baseline;gap:10px;padding:2px 14px 3px;border:1.5px solid var(--edge);border-radius:12px;background:var(--cream);font-size:calc(18px*min(var(--fz),1.2));font-weight:700} .fm-use1>.ja{flex:none;white-space:nowrap} .fm-use1>span:last-child{font-size:calc(15px*min(var(--fz),1.24));font-weight:400;color:var(--muted)}
+/* 用哪个词。不画框：画了像按钮，点了又没反应 */
+.fm-use1{display:flex;align-items:baseline;justify-content:center;gap:10px;padding:9px 18px 0;border-top:1.5px dashed var(--dash);font-size:calc(18px*min(var(--fz),1.2));font-weight:700} .fm-use1>.ja{flex:none;white-space:nowrap} .fm-use1>span:last-child{font-size:calc(15px*min(var(--fz),1.24));font-weight:400;color:var(--muted)}
 .fm-play{flex:none;position:relative;display:grid;place-items:center;width:38px;height:38px;margin:-3px 0;border-radius:50%;background:var(--light);color:var(--accent)} .fm-play::after{content:'';position:absolute;inset:-5px} .fm-play.on{background:var(--accent);color:var(--cream)}
 /* 对没对，错在哪。先占着地方 */
 .fm-res{flex:none;min-height:calc(64px*min(var(--fz),1.2));margin:0 4px} .fm-res.two{min-height:calc(86px*min(var(--fz),1.2))} .fm-res>p:first-child{display:flex;align-items:center;gap:10px;min-height:32px;font-size:calc(18px*min(var(--fz),1.24));font-weight:700;line-height:1.4;color:var(--accent-press)} .fm-res.no>p:first-child{color:var(--warm)}
@@ -88,6 +90,11 @@
 @media(max-height:740px){html[data-size='2'] .fm-res:empty{min-height:0}}
 @media(max-height:600px){/* 没答的时候不占地方，题面先看得全；键在底下，不会动 */ .fm-res:empty{min-height:0} /* 答完了，「再来一题」也用不着了 */ .fm-card[data-look] .fm-re{display:none} .fm-card[data-look]:has(>.fm-re){padding-top:8px} /* 答完了，那个词就在句子里，不再摆一遍；错了的，地方让给对的样子和错在哪 */ .fm-card[data-look] .fm-use1,.fm-card[data-look=wrong] .fm-mean{display:none} .fm-res>p:first-child{gap:8px} .fm-play{width:34px;height:34px} .fm-mean{font-size:calc(16px*min(var(--fz),1.16))} .taskbody>.in:has(>.fm-q){padding:8px 0 6px} .fm-q{gap:6px} .fm-card{gap:6px;padding-block:8px 9px} .fm-key{min-height:44px} .fm-keys.whole .fm-key{min-height:48px} .fm-keys.whole[data-rows='4'] .fm-key{min-height:42px} .fm-say{font-size:calc(18px*min(var(--fz),1.16));line-height:1.35} .fm-sen{font-size:calc(21px*min(var(--fz),1.12));line-height:1.55} .fm-sen .ja.rb{line-height:1.75} .fm-keys{gap:7px var(--gap)} .fm-foot{gap:9px} .fm-foot .btn.big{min-height:46px} .taskfoot:has(.fm-foot){padding:9px 0 calc(10px + env(safe-area-inset-bottom))} .fm-want{font-size:calc(17px*min(var(--fz),1.16))} .fm-word,.fm-made{font-size:min(30px*min(var(--fz),1.15),10vw);--rt:12px} .fm-made{min-height:46px} .fm-zhs{min-height:56px;padding-block:6px} .fm-zhs p{font-size:calc(20px*min(var(--fz),1.16))} .taskbody>.in:has(>.fm-five){gap:9px;padding:10px 0} .fm-row,.fm-rt,.fm-rh{min-height:46px}}
 @media(max-width:359px){.fm-keys{--gap:5px;--side:16px;margin-inline:-8px} .fm-keys.whole .fm-key{font-size:min(19px*min(var(--fz),1.16),(var(--w) - 6px)/var(--long))} .fm-key{font-size:min(21px*min(var(--fz),1.16),(var(--w) - 7px)/var(--long))} .fm-rule{padding-left:10px;gap:6px} .fm-nm{width:4.4em}}
+/* 答完还装不下的（Go.tsx 量的）：先收空白、字回到平常的大小，再小一号 */
+[data-tight]{gap:3px} [data-tight]>.fm-card{gap:3px;padding-block:5px 6px} [data-tight] .fm-say{font-size:17px;line-height:1.3} [data-tight] .fm-sen{font-size:20px;line-height:1.45;--rt:11px} [data-tight] .fm-sen .ja.rb{line-height:1.65} [data-tight] .fm-why{margin-top:0;font-size:16px;line-height:1.35} [data-tight] .fm-res,[data-tight] .fm-res.two{min-height:0}
+[data-tight] :is(.fm-word,.fm-made){font-size:28px} [data-tight] .fm-want{font-size:16px;line-height:1.35} [data-tight] .fm-res>p:first-child{min-height:30px;font-size:17px}
+[data-tight='2'] .fm-say{font-size:16px} [data-tight='2'] .fm-sen{font-size:18px;--rt:10px} [data-tight='2'] .fm-sen .ja.rb{line-height:1.6} [data-tight='2'] .fm-why{font-size:15px} [data-tight='2'] :is(.fm-word,.fm-made){font-size:25px}
+
 /* 手机横过来：左边题，右边键。键照样在拇指底下，题和对的答案不用卷就看得见 */
 @media(orientation:landscape) and (max-height:500px){
   .fm-task .taskbar>div{min-height:50px} .fm-task .taskbar .iconbtn{min-height:40px}

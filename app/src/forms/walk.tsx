@@ -31,7 +31,9 @@ export const learnt = (w: Walk): Walk => { const f = teachOf(w); return f ? { ..
 /** 点了一个键。一题只认头一下：答过的、讲解还没看完的，原样给回。save 记一笔，给回新的记录。「也对」（也说得通，可不是原句那种）当对的走，可是不记：他每题都选原词，全是「也对」，不能算会用这种形 */
 export function answer(w: Walk, key: string, data: FormsData, day: number, save: (id: string, ok: boolean, k: FormTry['k']) => FormBox): Walk {
   const q = nowOf(w); if (!q || w.res || teachOf(w)) return w;
-  const res = judge(q, key), box = res.also ? null : save(q.id, res.ok, q.k);
+  const res = judge(q, key); let box = res.also ? null : save(q.id, res.ok, q.k);
+  // 点错成了谁，谁也记一笔错：该用た形点了て形，て形也没分清
+  if (!res.ok && res.blame && res.blame !== q.id) box = save(res.blame, false, q.k);
   return { ...w, res: { ...res, key }, log: [...w.log, { q, ok: res.ok }], qs: res.ok || !box ? w.qs : again(data, box, day, w.qs, w.at, `${w.seed}/${w.at}`) };
 }
 /** 自己往下走：对了才走，他没碰过才走 */
@@ -48,7 +50,9 @@ export function pairOf({ ends, to }: Rule, kana: string): { ends: string[]; to: 
   if (ends.length < 2 || ends.length !== to.length) return { ends, to };
   const i = ends.map((e, n) => ({ e, n })).filter((x) => kana.endsWith(x.e)).sort((a, b) => b.e.length - a.e.length)[0]?.n; return i === undefined ? { ends, to } : { ends: [ends[i]], to: [to[i]] };
 }
-export interface Missed { key: string; form: string; /** 哪一条规则，点开讲解的时候标它。放进句子错的没有 */ rule?: string; /** 放进句子错的 */ line: boolean; /** 分三类错的是哪个词 */ word?: string; ends: string[]; to: string[] }
+export interface Missed { key: string; form: string; /** 哪一条规则。放进句子错的没有 */ rule?: string; /** 放进句子错的 */ line: boolean; /** 分三类错的是哪个词 */ word?: string; ends: string[]; to: string[] }
+/** 去练错过的那一条：网址上的 rule。放进句子错的，练放进句子 */
+export const goOf = (m: Missed): string => `/form/${m.form}/go?rule=${m.line ? 'use' : m.rule}`;
 /** 错过的规则，一条一行，不重样。放进句子错的，一种形一行 */
 export function missedOf(log: Log[]): Missed[] {
   const out = new Map<string, Missed>();

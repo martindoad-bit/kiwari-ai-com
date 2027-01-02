@@ -4,13 +4,13 @@
  * 头一回碰到一种形，先出讲解。点词尾、放进句子都是：点一个键，当场看见对错、记一笔、念一遍。对了念完自己走，点一下哪儿都行马上走；错了停住，按「继续」才走。
  * 键在最下面，位置不变：没答的时候键下面是「不知道」，答完原地换成「继续」。怎么走在 walk.tsx。叉、「结束练习」：从哪来回哪去。
  */
-import { useEffect, useRef, useState, type CSSProperties, type MouseEvent, type ReactNode, type RefObject } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type MouseEvent, type ReactNode, type RefObject } from 'react';
 import { Check, ChevronRight, Volume2, VolumeX, X } from 'lucide-react';
 import { preload, readyToSay } from '../audio';
 import { common, forms as words, quiz } from '../copy';
 import { Empty, Missing } from '../pages/ca-kit';
 import { isQuiet, today, useQuiet, useSound, type Sound } from '../quiz';
-import { back, usePath } from '../router';
+import { back, here, replace, usePath } from '../router';
 import { addForm, getForms, sawForm } from '../store';
 import { useSpend } from '../time';
 import { Btn, IconBtn, Ja, Pix, Sheet, Task, Zh } from '../ui';
@@ -20,7 +20,7 @@ import { rubyParts } from '../ui/text';
 import type { Ask, Look, TailQ, Want } from '.';
 import type { FormsData } from './data';
 import { Bent, cx, Filled, kindsOf, Lesson, ofIn, shapeOf, useBank, useGuard, useKana, wordsOf } from './parts';
-import { alongOf, answer, begin, goesOn, learnt, missedOf, NONE, nowOf, onward, REST, scoreOf, slipped, step, teachOf, type Log, type Missed, type Walk } from './walk';
+import { alongOf, answer, begin, goesOn, goOf, learnt, missedOf, NONE, nowOf, onward, REST, scoreOf, slipped, step, teachOf, type Log, type Missed, type Walk } from './walk';
 
 /** 接着练：/forms/verb/go */
 export function FormsGo({ of }: { of: string }) {
@@ -30,7 +30,8 @@ export function FormsGo({ of }: { of: string }) {
 /** 只练一种形、一条规则：/form/te/go?rule=te.mu */
 export function FormGo({ id }: { id: string }) {
   const { data, wait } = useBank(), rule = new URLSearchParams(usePath().split('?')[1] ?? '').get('rule') ?? undefined, form = data?.forms.find((f) => f.id === id), close = () => back(`/form/${id}`), title = words.name(id) ? words.page.go(id, rule) : words.title.verb;
-  return data && form ? <Practice data={data} want={{ of: form.of, form: id, rule }} title={title} onClose={close} /> : <Task title={title} onClose={close}>{data ? <Lost onClose={close} /> : wait}</Task>;
+  // 换一条规则练，从头来
+  return data && form ? <Practice key={rule} data={data} want={{ of: form.of, form: id, rule }} title={title} onClose={close} /> : <Task title={title} onClose={close}>{data ? <Lost onClose={close} /> : wait}</Task>;
 }
 const Lost = ({ onClose }: { onClose(): void }) => <Empty to="/forms/verb" label={common.back} onGo={onClose} title>{common.noPage}</Empty>;
 const seedOf = () => Math.random().toString(36).slice(2);
@@ -62,6 +63,8 @@ export function Practice({ data, want, title, onClose }: { data: FormsData; want
   if (!w.qs.length) return <Task title={title} onClose={onClose}><Lost onClose={onClose} /></Task>;
   /** 再来一组。真没有题了，也不留一个按不动的键：回到来的那一页 */
   const again = () => { const x = begin(data, getForms(), today(), want, seedOf()); if (x.qs.length) put(x); else onClose(); };
+  /** 去练刚错过的那一条。换掉做完的这一页，不留在返回记录里：练完点叉，回到他进来的地方，不会又开一组 */
+  const only = (m: Missed) => { const to = goOf(m); sound.stop(); if (here() === to) again(); else replace(to); };
   /** 对了，点一下哪儿都是马上走。按着不放的、在选字的、点在别的按钮上的不算 */
   const tap = (e: MouseEvent<HTMLElement>) => { if (!res?.ok || (e.target as Element).closest('button:not(.fm-key),a,[role=button],[role=dialog]') || performance.now() - down.current > HOLD || picking(e)) return; next(); };
   const form = (id: string) => data.forms.find((f) => f.id === id)!, along = alongOf(w);
@@ -69,10 +72,10 @@ export function Practice({ data, want, title, onClose }: { data: FormsData; want
   return (
     // iPhone 只让点过一次的页面自己开口念：点哪一下都先叫醒它
     <div className="fm-task" {...settle} onPointerDown={() => { down.current = performance.now(); readyToSay(); }} onClick={tap}>
-      {!q ? <Task {...top} foot={<div className="pair"><Btn wide onClick={onClose}>{quiz.over.leave}</Btn><Btn wide kind="primary" data-main onClick={again}>{words.go}</Btn></div>}><Over log={w.log} data={data} sound={sound} /></Task>
+      {!q ? <Task {...top} foot={<div className="pair"><Btn wide onClick={onClose}>{quiz.over.leave}</Btn><Btn wide kind="primary" data-main onClick={again}>{words.go}</Btn></div>}><Over log={w.log} data={data} onOnly={only} /></Task>
         : teach ? <Task {...top} title={words.name(teach)} foot={<Btn big wide kind="primary" data-main onClick={() => { sound.stop(); sawForm(teach, today()); put(learnt(now.current)); }}>{words.teach}</Btn>}><Lesson data={data} form={form(teach)} sound={sound} /></Task>
         : <Task {...top} foot={<div className="fm-foot"><Keys q={q} res={res} kana={kana} onPick={choose} />{res ? <Btn big wide kind="primary" data-main onClick={() => next()}>{run ? <i className="push" style={{ '--ms': `${run}ms` } as CSSProperties} aria-hidden="true" /> : null}<span>{quiz.next}</span></Btn> : <Btn big wide onClick={(e) => { if (!slipped(came.current, e.detail ? down.current : performance.now())) choose(NONE); }}>{quiz.unknown}</Btn>}</div>}>
-            <Card q={q} res={res} zh={form(q.form).zh} kana={kana} sound={sound} onHear={() => { setStay(true); if (sound.on('r')) sound.stop(); else void say(q); }} onHelp={() => setHelp(true)} />
+            <Card key={`${w.seed}/${w.at}`} q={q} res={res} zh={form(q.form).zh} kana={kana} sound={sound} onHear={() => { setStay(true); if (sound.on('r')) sound.stop(); else void say(q); }} onHelp={() => setHelp(true)} />
           </Task>}
       {help && q ? <Sheet title={words.name(q.form)} onClose={() => { sound.stop(); setHelp(false); }}><Lesson data={data} form={form(q.form)} sound={sound} now={q.k === 'tail' ? q.rule.id : undefined} /></Sheet> : null}
     </div>
@@ -111,14 +114,15 @@ const Gap = () => <span className="fm-gap" role="img" aria-label={words.aria.bla
 
 export function Card({ q, res, zh, kana, sound, onHear, onHelp }: { q: Ask; res: Walk['res']; /** 这种形干什么用的，一行 */ zh: string; kana: boolean; sound: Sound; onHear(): void; onHelp(): void }) {
   const box = useRef<HTMLDivElement>(null), type = q.form === 'type', s = shapeOf(q.word, q.form), voice = voiceOf(q);
-  // 装不下的时候，对没对要看得见
-  useEffect(() => { if (res) box.current?.scrollIntoView({ block: 'nearest' }); }, [res]);
+  /** 答完装不下：字小一号，再不行再小一号（不小于平常的例句），中文、对的样子、错在哪都留在眼前。还不行，先保住对没对。画之前就量好，不会跳两下 */
+  const [tight, setTight] = useState(0);
+  useLayoutEffect(() => { const b = box.current?.closest('.taskbody'); if (!res || !b || b.scrollHeight <= b.clientHeight + 1) return; if (tight < 2) setTight(tight + 1); else box.current?.scrollIntoView({ block: 'nearest' }); }, [res, tight]);
   /** 他拼出来的：划掉 */
   const wrong = res && !res.ok && res.key !== NONE ? <del>{type ? words.types.verb[res.key] : <Ja p={{ ja: res.made, ruby: res.madeRuby }} kana={kana} />}</del> : null;
   const right = type ? <b className="fm-tail">{words.types.verb[q.key]}</b> : q.k === 'tail' && q.stem ? <Bent p={q.right} tail={q.key} kana={kana} /> : <Bent p={q.right} tail={s.tail} kana={kana} />;
   const look = res ? (res.ok ? 'right' : 'wrong') : undefined;
   return (
-    <div className="fm-q">
+    <div className="fm-q" data-tight={(res && tight) || undefined}>
       <div className="box fm-card" data-look={look}>
         {q.re ? <em className="fm-re">{words.again}</em> : null}
         {q.k === 'tail' ? <>
@@ -148,14 +152,16 @@ function Verdict({ q, res, zh, onHelp, horn, at }: { q: Ask; res: Walk['res']; z
 }
 
 /* ---------- 一组完了 ---------- */
-export function Over({ log, data, sound }: { log: Log[]; data: FormsData; sound: Sound }) {
-  const { ok, all } = scoreOf(log), missed = missedOf(log), [open, set] = useState<Missed | null>(null), form = data.forms.find((f) => f.id === open?.form), bank = wordsOf(data);
+/** 做完了的小人：对了一半以上才拍手。没到一半还笑，像在笑他 */
+export const pixOf = (ok: number, all: number): string => (ok * 2 >= all ? 'wen-done' : 'wen-note');
+/** 错过的规则，点了就去练那一条 */
+export function Over({ log, data, onOnly }: { log: Log[]; data: FormsData; onOnly(m: Missed): void }) {
+  const { ok, all } = scoreOf(log), missed = missedOf(log), bank = wordsOf(data);
   const what = (m: Missed) => { const f = data.forms.find((x) => x.id === m.form), r = f?.rules.find((x) => x.id === m.rule); return m.line ? words.page.line : m.word ?? { ends: m.ends, to: m.to, kinds: f && r ? kindsOf(r, f.of, bank) : [] }; };
   return (
     <div className="fm-over">
-      <header><Pix name="wen-done" size={96} /><h1><Zh>{words.over.title(ok, all)}</Zh></h1></header>
-      {missed.length ? <section><h2 className="fm-h2">{quiz.over.wrong}</h2><div className="box">{missed.map((m) => <button key={m.key} type="button" className="li" onClick={() => set(m)}><span className="grow"><b><Zh>{words.over.missed(m.form, what(m))}</Zh></b></span><ChevronRight size={20} aria-hidden="true" /></button>)}</div></section> : null}
-      {form ? <Sheet title={words.name(form.id)} onClose={() => { sound.stop(); set(null); }}><Lesson data={data} form={form} sound={sound} now={open?.rule} /></Sheet> : null}
+      <header><Pix name={pixOf(ok, all)} size={96} /><h1><Zh>{words.over.title(ok, all)}</Zh></h1></header>
+      {missed.length ? <section><h2 className="fm-h2">{quiz.over.wrong}</h2><div className="box">{missed.map((m) => <button key={m.key} type="button" className="li" onClick={() => onOnly(m)}><span className="grow"><b><Zh>{words.over.missed(m.form, what(m))}</Zh></b></span><ChevronRight size={20} aria-hidden="true" /></button>)}</div></section> : null}
     </div>
   );
 }

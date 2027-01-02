@@ -98,13 +98,24 @@ export function saysMore(note: string, seen: string[], all: Map<string, Word>): 
   const has = (s: string) => seen.some((x) => x.includes(s));
   return /[a-z]/i.test(note) || [...note.matchAll(/([\u4e00-\u9fff]?)([\u3041-\u3096]+)/g)].some(([, c, k]) => !has(ks.has(c) ? c + k : k));
 }
+/** 滚到看得见这一条。已经看得见的不动；要滚的，停在一行的头上，不把上面的字切成半行 */
+function reveal(row: HTMLElement): void {
+  const pane = row.closest<HTMLElement>('.sheet,.taskbody'); if (!pane) return;
+  const head = pane.querySelector(':scope>header'), edge = () => (head ? head.getBoundingClientRect().bottom : pane.getBoundingClientRect().top), fits = () => { const r = row.getBoundingClientRect(); return r.top >= edge() - 1 && r.bottom <= pane.getBoundingClientRect().bottom - 6; };
+  if (fits()) return;
+  for (const e of pane.querySelectorAll('.fm-lesson h2,.fm-rule')) {
+    // 弹层的标题滚到顶上才粘住，位置会变：量两回
+    for (let i = 0; i < 2; i++) pane.scrollTop += e.getBoundingClientRect().top - edge() - (e.tagName === 'H2' ? 8 : 0);
+    if (e === row || fits()) return;
+  }
+}
 /**
  * 一条规则：左边词尾变成什么，右边一个例子，最右边「练」；一句话在下面，占满一行。窄的、字大的，例子自己换到下一行，话不会被它挤成一条。
  * する、くる 那条，两个例子就是规则，不再写一遍词尾；分三类没有变，摆几个词，看着像二类的那八个全摆出来，要一个一个记。
  * kinds：管的是哪一类，每条都写。る → って 和 る → て 差在这儿；「い换成くない」不写是い形容词，きれい 就变错了。分三类那一页不写，箭头后面就是
  */
 function RuleLi({ rule: r, form, words: all, sound, kana, kinds, tag, only, now }: Ctx & { rule: Rule; kinds: string[]; tag: ReactNode; only: ReactNode; /** 他刚错的就是这一条：标出来，滚到看得见 */ now: boolean }) {
-  const box = useRef<HTMLDivElement>(null); useEffect(() => { if (now) box.current?.scrollIntoView({ block: 'center' }); }, [now]);
+  const box = useRef<HTMLDivElement>(null); useEffect(() => { if (now && box.current) reveal(box.current); }, [now]);
   const eg = r.eg.flatMap((id) => all.get(id) ?? []), sort = form.id === 'type', grid = isGrid(r), two = isPairs(r) && !grid && !sort;
   /** 词尾写法跟别的规则一样、词又少的：是那条的例外 */
   const odd = form.rules.some((x) => x !== r && x.ends.join() === r.ends.join() && x.eg.length > r.eg.length), from = (w: Word) => (form.from === 'masu' ? shapeOf(w, 'masu') : w).kana;
@@ -136,8 +147,8 @@ export function Lesson({ data, form, sound, row, now, onOnly }: { data: FormsDat
         <Hear key={l.id} k={`u:${l.id}`} p={l.full} sound={sound}><span className="fm-tx"><span className="fm-line"><Filled l={l} kana={kana}><Bent p={s} tail={s.tail} kana={kana} /></Filled></span><span className="zh"><Zh>{l.zh}</Zh></span></span></Hear>
       ); })}</div></section> : null}
       <section>
-        <h2>{form.id === 'type' ? t.sort : t.how}{row ? <button type="button" className="fm-ask" aria-expanded={about} aria-label={t.about} onClick={() => setAbout(!about)}><Info size={20} aria-hidden="true" /></button> : null}</h2>
-        {about ? <p className="fm-about"><Zh>{t.about}</Zh></p> : null}
+        <h2>{form.id === 'type' ? t.sort : t.how}{row ? <button type="button" className="fm-ask" aria-expanded={about} onClick={() => setAbout(!about)}><Info size={18} aria-hidden="true" />{t.ask}</button> : null}</h2>
+        {about ? <p className="fm-about"><Zh>{t.about + (row?.use ? t.blame : '')}</Zh></p> : null}
         <div className="box fm-rules">
           {form.rules.map((r) => <RuleLi key={r.id} rule={r} now={r.id === now} kinds={form.id === 'type' ? [] : kindsOf(r, form.of, all)} form={form} words={all} sound={sound} kana={kana} tag={row ? <Tag state={row.rules.find((x) => x.rule.id === r.id)?.state ?? 'new'} /> : null} only={only(r.id, words.arrow(r.ends, r.to))} />)}
           {row?.use ? <div className="fm-rule fm-uses"><div className="fm-top fm-map"><b>{t.line}</b><Tag state={row.use} /></div>{only('use', t.line)}</div> : null}
