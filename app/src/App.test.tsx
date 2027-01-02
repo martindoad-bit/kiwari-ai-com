@@ -34,10 +34,10 @@ it('变形的六页：那一包里都有这个名字，编号传得对；跟首�
     expect(from, path).toBe(formPages); expect(typeof all[name], path).toBe('function'); expect((draw(at) as { props: object }).props, path).toEqual(props);
   }
 });
-it('变形练的也跟着同步：两台各练各的，合起来都在；老版本存的那份里没有，这台的不丢', async () => {
-  const a = await phone(), b = await phone(), one = (ok: boolean) => ({ day: today, ok, k: 'tail' });
-  a.on(); a.addForm('読む/te', true, 'tail', today); a.sawForm('te', today - 1); b.on(); b.addForm('書く/ta', false, 'tail', today); b.sawForm('te', today);
-  a.on(); const got = b.meet(JSON.parse(JSON.stringify(a.pack()))); expect(got.forms).toEqual({ tries: { '読む/te': [one(true)], '書く/ta': [one(false)] }, seen: { te: today - 1 } });
+it('变形练的也跟着同步：两台各练各的，合起来都在，照时刻排先后；老版本存的那份里没有，这台的不丢', async () => {
+  const a = await phone(), b = await phone(), at = today * 86_400, one = (ok: boolean, sec: number) => ({ day: today, at: at + sec, ok, k: 'tail' });
+  a.on(); a.addForm('読む/te', true, 'tail', today, at + 9); a.sawForm('te', today - 1); b.on(); b.addForm('読む/te', false, 'tail', today, at + 5); b.addForm('書く/ta', false, 'tail', today, at + 7); b.sawForm('te', today);
+  a.on(); const got = b.meet(JSON.parse(JSON.stringify(a.pack()))); expect(got.forms).toEqual({ tries: { '読む/te': [one(false, 5), one(true, 9)], '書く/ta': [one(false, 7)] }, seen: { te: today - 1 } });
   expect(markOf(a.meet(got))).toBe(markOf(got)); expect(a.getForms()).toEqual(got.forms);
   const { forms: _, ...old } = got; expect(b.meet(old).forms).toEqual(got.forms);
 });
