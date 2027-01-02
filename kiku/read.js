@@ -340,7 +340,7 @@ function tell(just) {
 
 /* 下面那一块。点了一句：这一句的意思、汉字、生词，和听的键；也放生词表、设置。一次只开一样，他不收就不收 */
 const shut = `<button class="btn text small" data-do="shut">${W.shut}</button>`;
-/** 右边的「＋」存进单词本。例句是这一集里头一回用到它的那句 */
+/** 右边的「＋」加进复习。例句是这一集里头一回用到它的那句 */
 const list = (xs) => `<ul class="words">${xs.map(([k, z]) => { const l = E.x.lines.find((x) => spots([[k]], x.kana).length); return `<li><span><b lang="ja">${esc(k)}</b> ${esc(z)}</span>${H.plus({ p: 'word', w: k, zh: z, ja: l?.ja, jz: l?.zh })}</li>`; }).join('')}</ul>`;
 /** 一集的语法：「〜て います」：正在做 → 说法、中文。没写成这样的，冒号前面当说法 */
 const gram = (t) => { const m = /^「([^」]+)」[：:]\s*(.+)$/s.exec(t) || /^([^：:]{2,40})[：:]\s*(.+)$/s.exec(t); return `<p class="gram">${esc(t)}${m ? H.plus({ p: 'gram', w: m[1], zh: m[2] }) : ''}</p>`; };
