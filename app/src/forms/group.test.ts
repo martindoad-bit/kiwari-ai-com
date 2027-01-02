@@ -139,6 +139,12 @@ describe('闭着眼睛按，过不了关', () => {
   });
   it('「也对」的没记：这一组里不再来，往后还会出', () => { const only: FormsData = { ...many, lines: many.lines.filter((l) => l.form !== 'te' || ['待つ', '読む', '行く', '食べる'].includes(l.word)) }, want = { of: 'verb' as Of, form: 'te', rule: 'use' }, qs = group(only, empty, 101, { ...want, seed: 'x' }), ids = qs.map((q) => q.id); expect(new Set(ids).size).toBe(ids.length); expect(ids).toContain('待つ/te'); let box = empty; for (const q of qs) if (q.id !== '待つ/te') box = mark(box, q, true, 101, tick()); expect(group(only, box, 102, { ...want, seed: 'y' }).map((q) => q.id)).toContain('待つ/te'); });
 });
+describe('只练一条规则：掺的题按了它的键，它也错一回', () => {
+  const qs = group(many, empty, 101, { of: 'verb', form: 'te', rule: 'te.mu', seed: 'x' });
+  it('记在刚出过的、归它管的词上；按别的键不记；它自己的题没有', () => { let last = ''; for (const q of qs) { if (rule(q) === 'te.mu') { last = q.id; expect(q.trap).toBeUndefined(); continue; } const a = judge(q, 'んで'); expect([a.ok, a.blame]).toEqual([false, last]); expect(judge(q, 'んた').blame).toBeUndefined(); expect(judge(q, q.key).blame).toBeUndefined(); } });
+  it('掺的答错了又来一回，还带着', () => { const at = qs.findIndex((q) => q.trap), x = again(many, empty, 101, qs, at, 's'), q = x.find((y) => y.re)!; expect(q.trap).toEqual(qs[at].trap); expect(judge(q, 'んで').blame).toBe(qs[at].trap!.id); });
+  it('混着练、整种形没有', () => { expect([...group(many, empty, 101, { of: 'verb', form: 'te', seed: 'x' }), ...group(many, empty, 101, { of: 'verb', seed: 'x' })].some((q) => q.trap)).toBe(false); });
+});
 describe('答错了再来一回', () => {
   const qs = group(many, empty, 101, { of: 'verb', form: 'te', seed: 'x' });
   it('隔三题，同一条规则，换个词', () => { const at = qs.findIndex((q) => rule(q) === 'te.u'), x = again(many, empty, 101, qs, at, 's'); expect(x).toHaveLength(21); const q = x[at + 4]; expect([q.re, rule(q), q.k]).toEqual([true, 'te.u', qs[at].k]); expect(q.word.id).not.toBe(qs[at].word.id); expect(x.filter((y) => !y.re)).toEqual(qs); });

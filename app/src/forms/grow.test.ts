@@ -38,6 +38,7 @@ describe('一种形', () => {
     const l = (day: number, ok = true) => hit(day, ok, 'line'), use = (t: Record<string, FormTry[]>) => formRow(data, boxOf(t), 'te', 9)!.use;
     expect(use({ '読む/te': [l(1), l(2)], '待つ/te': [l(1), l(2)], '行く/te': [l(2)] })).toBe('done'); expect(use({ '読む/te': [l(1), l(2)], '待つ/te': [l(1), l(2)] })).toBe('on'); expect(use({ '読む/te': [l(2), l(2), l(2), l(2), l(2)] })).toBe('on'); expect(use({ '読む/te': [l(1), l(1), l(1), l(2), l(2), l(3, false)] })).toBe('on'); expect(use({ '読む/te': [hit(1)], '読む/ta': [l(1)] })).toBe('new');
   });
+  it('只有掺进来的、错点成的句子：不算练过这种形；看过讲解的算', () => { const t = { '読む/te': [hit(1, false, 'line')] }; expect(formRow(data, boxOf(t), 'te', 9)).toMatchObject({ state: 'new', use: 'on' }); expect(formsLine(boxOf(t))).toBeNull(); expect(formRow(data, boxOf(t, { te: 1 }), 'te', 9)).toMatchObject({ state: 'on' }); expect(formsLine(boxOf(t, { te: 1 }))).toBe('te'); });
   it('没有句子的（分三类），用对是 null，也不算一条', () => { expect(formRow(data, empty, 'type', 9)).toMatchObject({ use: null, all: 5 }); });
   it('首页：照学的先后，动词、形容词分开', () => { expect(formRows(data, empty, 'verb', 9).map((f) => f.id).join(' ')).toBe('type masu te ta nai dic can yo ba do pass make'); expect(formRows(data, empty, 'adj', 9).map((f) => f.all)).toEqual([4, 4, 4, 4, 3]); });
 });

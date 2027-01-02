@@ -13,8 +13,9 @@
  *     q.teach      头一回碰到这种形。先放 q.form 的讲解，记 sawForm(q.form, day)，再出这一题
  *     q.k 'tail'   点词尾：q.from（読む）→ q.form；空是 q.stem + 空，stem 是空的就整个词空着（不空的，stem + 对的键就是 q.right.ja）；键 q.keys，一行一行摆，别换位置
  *     q.k 'line'   放进句子：q.line.zh、q.line.ja；键 q.keys，写 ja，照给的次序摆（一题一个次序，别自己再排）。不说要哪种形
- *     judge(q, key)   → { ok, made, madeRuby?, why?, also? }。why 是代码和参数，每种什么意思写在 ask.ts 的 Why 上面。key：tail 的是键上的字，line 的是 x.key。揭晓的整个词用 q.right（ある → ない，拿 stem 拼就错了），他拼出来的是 made，带注音的是 madeRuby（{運|はこ}して）
+ *     judge(q, key)   → { ok, made, madeRuby?, why?, also?, blame? }。why 是代码和参数，每种什么意思写在 ask.ts 的 Why 上面。key：tail 的是键上的字，line 的是 x.key。揭晓的整个词用 q.right（ある → ない，拿 stem 拼就错了），他拼出来的是 made，带注音的是 madeRuby（{運|はこ}して）
  *     记一笔 addForm(q.id, ok, q.k, day)，只记头一下点的；有 also 的不记（不是他要的那种形，算不进「用对」，也不算错）。没记的这一句，这一组里不会再来，往后当没出过；
+ *                  有 blame 的再记一笔：addForm(blame, false, q.k, day)。点错成哪种形、哪条规则，它也算错一回
  *     答错了 setQs(again(data, 新的 box, day, qs, 第几题, seed))，隔三题会再来：词尾错了换个词，句子错了换一句同一种形的
  *     注音：q.from.ruby、q.right.ruby、句子的键 x.ruby、说的 s.ruby，都是 {読|よ}む
  * 看中文，一口气说：

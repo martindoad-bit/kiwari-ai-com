@@ -42,13 +42,13 @@ interface Mark { hits: Hit[]; state: State; /** 最近两回里有错 */ shaky: 
 /** 一条规则，只看点词尾 */
 interface Stat extends Mark { row: Row }
 /** 一种形。use：放进句子的，没有句子的是 null */
-interface Stage { id: string; rows: Stat[]; use: Mark | null; lines: { line: Line; row: Row }[]; /** 练过 */ open: boolean; /** 今天才开的 */ fresh: boolean; /** 练过几天 */ days: number; count: number; /** 一回都没错 */ clean: boolean; /** 最近十二回点词尾，几成对。点得太少还看不出的，当全对 */ rate: number }
+interface Stage { id: string; rows: Stat[]; use: Mark | null; lines: { line: Line; row: Row }[]; /** 练过：点过它的词尾。句子不算，可能是掺进来的、错点成的 */ open: boolean; /** 今天才开的 */ fresh: boolean; /** 练过几天 */ days: number; count: number; /** 一回都没错 */ clean: boolean; /** 最近十二回点词尾，几成对。点得太少还看不出的，当全对 */ rate: number }
 const markOf = (hits: Hit[], day: number): Mark => ({ hits, state: stateOf(hits), shaky: hits.slice(-2).some((h) => !h.ok), weak: hits.length > 0 && hits.slice(-6).filter((h) => !h.ok).length * 2 >= Math.min(6, hits.length), loose: hits.slice(-12).filter((h) => !h.ok).length > 3, since: hits.length ? day - hits[hits.length - 1].day : Infinity, today: hits.filter((h) => h.day === day).length });
 const rateOf = (hits: Hit[]) => { const xs = inOrder(hits).slice(-LAST); return xs.length < LEAST ? 1 : xs.filter((h) => h.ok).length / xs.length; }, soft = (s: Stage) => s.rate < FIRM;
 const statOf = (box: FormBox, row: Row, day: number): Stat => ({ row, ...markOf(hitsOf(box, row, day), day) });
 function stageOf(box: FormBox, id: string, rows: Row[], day: number): Stage {
-  const stats = rows.map((r) => statOf(box, r, day)), lines = linesOf(rows), use = lines.length ? markOf(useHits(box, rows, day), day) : null, hits = [...stats.flatMap((x) => x.hits), ...(use?.hits ?? [])];
-  return { id, rows: stats, use, lines, open: hits.length > 0, fresh: hits.length > 0 && hits.every((h) => h.day === day), days: new Set(hits.map((h) => h.day)).size, count: hits.length, clean: hits.every((h) => h.ok), rate: rateOf(rows.flatMap((x) => hitsOf(box, x, day))) };
+  const stats = rows.map((r) => statOf(box, r, day)), lines = linesOf(rows), use = lines.length ? markOf(useHits(box, rows, day), day) : null, tails = stats.flatMap((x) => x.hits), hits = [...tails, ...(use?.hits ?? [])];
+  return { id, rows: stats, use, lines, open: tails.length > 0, fresh: tails.length > 0 && tails.every((h) => h.day === day), days: new Set(tails.map((h) => h.day)).size, count: hits.length, clean: hits.every((h) => h.ok), rate: rateOf(rows.flatMap((x) => hitsOf(box, x, day))) };
 }
 const stages = (data: FormsData, box: FormBox, of: Of, day: number): Stage[] => bookOf(data).forms.filter((f) => f.form.of === of).map(({ form, rows }) => stageOf(box, form.id, rows, day));
 const untried = (s: Stage) => s.rows.filter((r) => r.state === 'new');
@@ -197,7 +197,9 @@ export function group(data: FormsData, box: FormBox, day: number, o: Want): Ask[
     // 它按得最多的那个键
     const often = new Map<string, number>(); for (const s of own) bump(often, s.q!.key); const not = [...often].sort((a, b) => b[1] - a[1])[0][0];
     const others = one.rows.filter((x) => x !== stat && x.row.words.some((w) => tailOf(w, one.id) !== not)), want = Math.min(size - n, Math.max(5, Math.round(n / 2))), mixed = fill(others, want, () => want, 10, alike, r, fill(others, want, () => 4, 10, alike, r));
-    const more = mixed.map((x): Slot => ({ ...x, near: ends, not })); dress(more, day, used, r); return end([...own, ...more], one.id);
+    const more = mixed.map((x): Slot => ({ ...x, near: ends, not })); dress(more, day, used, r); const qs = end([...own, ...more], one.id), keys = [not, ...[...often.keys()].filter((k) => k !== not)], mine = (q: Ask) => q.rule.id === o.rule;
+    // 掺的题按了它的键，记在刚出过的那个词上
+    return qs.map((q, i) => (mine(q) ? q : { ...q, trap: { keys, id: (qs.slice(0, i).reverse().find(mine) ?? qs.find(mine))!.id } }));
   }
 
   const now = current(ss), old = lone(ss.filter((s) => s !== now).flatMap((s) => s.rows).filter((x) => x.state !== 'new'));
@@ -219,10 +221,10 @@ export function again(data: FormsData, box: FormBox, day: number, qs: readonly A
   const r = rand(seed), to = Math.min(qs.length, at + 1 + GAP), used = new Map<string, number>(); for (const x of qs) bump(used, x.word.id);
   // 挨着的两题、刚错的这个，尽量别再是它
   for (const x of [qs[to - 1], qs[to], q]) if (x) bump(used, x.word.id, 5);
-  let slot: Slot = { stat: statOf(box, row, day) };
+  let slot: Slot = { stat: statOf(box, row, day), ...(q.trap ? { not: q.trap.keys[0] } : {}) };
   if (q.k === 'tail') dress([slot], day, used, r);
   else { const s = stageOf(box, q.form, bookOf(data).forms.find((f) => f.form.id === q.form)!.rows, day), had = new Set(qs.flatMap((y) => (y.k === 'line' ? [y.line.id] : []))), x = pickLine(s, day, 1, used, had, r) ?? pickLine(s, day, 0, used, had, r); if (!x) return [...qs]; slot = lineSlot(s, x); const was = q.keys.flat().findIndex((k) => k.key === q.key); slot.q = deal(slot.q as LineQ, r, (i) => (i === was ? 9 : 0)).q; }
-  return [...qs.slice(0, to), { ...slot.q!, re: true }, ...qs.slice(to)];
+  return [...qs.slice(0, to), { ...slot.q!, re: true, ...(q.trap ? { trap: q.trap } : {}) }, ...qs.slice(to)];
 }
 
 /** 看中文，一口气说：十个词，每个词基本的几种形。几种形还没都练过的，给空的。练得多的词先来，说过的往后让 */

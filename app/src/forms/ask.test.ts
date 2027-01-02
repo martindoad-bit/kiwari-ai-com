@@ -91,7 +91,8 @@ describe('放进句子', () => {
     expect(l('待つ', 'te').keys.map((r) => r.map((x) => x.ja))).toEqual([['待つ', '待ちます', '待って'], ['待った', '待たない']]); expect(l('待つ', 'nai').keys).toEqual(l('待つ', 'te').keys);
     expect(l('読む', 'yo').keys.map((r) => r.map((x) => x.key))).toEqual(LINE.verb[1]); expect(l('高い', 'a-ku').keys.flat().map((x) => x.ja)).toEqual(['高くない', '高かった', '高くて', '高く', '高い']);
   });
-  it('变得对，用错了形：说要哪种、点了哪种', () => { expect(judge(l('待つ', 'te'), 'nai')).toEqual({ ok: false, made: '待たない', madeRuby: '{待|ま}たない', why: { code: 'use', want: 'te', got: 'nai' } }); });
+  it('变得对，用错了形：说要哪种、点了哪种', () => { expect(judge(l('待つ', 'te'), 'nai')).toEqual({ ok: false, made: '待たない', madeRuby: '{待|ま}たない', why: { code: 'use', want: 'te', got: 'nai' }, blame: '待つ/nai' }); });
+  it('错点成的那种形，也记一笔错（blame）；也对的、点了「不知道」的没有', () => { expect(judge(l('読む', 'ta'), 'te').blame).toBe('読む/te'); expect(judge(l('待つ', 'te'), 'ta')).not.toHaveProperty('blame'); expect(judge(l('読む', 'ta'), '')).toMatchObject({ ok: false }); expect(judge(l('読む', 'ta'), '')).not.toHaveProperty('blame'); expect(judge(q('読む', 'te'), 'して')).not.toHaveProperty('blame'); });
   it('也说得通的：算对，告诉他原句用的是哪个', () => { expect(judge(l('待つ', 'te'), 'ta')).toMatchObject({ ok: true, made: '待った', also: { want: 'te', got: 'ta' } }); expect(judge(l('待つ', 'te'), 'te')).toEqual({ ok: true, made: '待って', madeRuby: '{待|ま}って' }); });
   it('一样的字只有一个键，点了就对：食べられる 又是能吃又是被吃', () => { const x = l('食べる', 'pass'); expect(x.keys.flat().filter((k) => k.ja === '食べられる')).toHaveLength(1); expect(judge(x, x.key)).toMatchObject({ ok: true, made: '食べられる' }); });
   it('再往上的形只有一种的（ある → あれば），连基本的一起摆', () => { expect(l('ある', 'ba').keys.map((r) => r.map((x) => x.ja))).toEqual([['ある', 'あります', 'あって'], ['あった', 'ない'], ['あれば']]); });

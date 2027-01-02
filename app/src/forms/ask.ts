@@ -6,7 +6,7 @@ import { ADJ, keysOf, LINE, looksTwo, masuStem, one, regular, stemOf, SURU, tail
 
 /** 一个样子，念得出来的。ruby 是 {読|よ}む */
 export interface Look { ja: string; kana: string; ruby?: string; recording: string }
-interface Base { /** 読む/te，学习记录里的编号 */ id: string; form: string; rule: Rule; word: Word; /** 变好的样子。揭晓、念，都用它 */ right: Look; /** 头一回碰到这种形：先让他看讲解，再出这一题 */ teach?: true; /** 刚才答错了，又来一回 */ re?: true }
+interface Base { /** 読む/te，学习记录里的编号 */ id: string; form: string; rule: Rule; word: Word; /** 变好的样子。揭晓、念，都用它 */ right: Look; /** 头一回碰到这种形：先让他看讲解，再出这一题 */ teach?: true; /** 刚才答错了，又来一回 */ re?: true; /** 只练一条规则，掺进来的题才有：按了正在练的那条的键（keys，头一个是它按得最多的），给 id 也记一笔错。别露出来 */ trap?: { keys: string[]; id: string } }
 /** 点词尾 */
 export interface TailQ extends Base { k: 'tail'; /** 题面上那个样子：読む；变回辞书形的是 読みます */ from: Look; /** 空前面留着的：読。是空的，就整个词都空着：留着会露答案的，和 stem + 键 拼不出对的样子的（ある → ない，留着「あ」就填成了あない）。带注音的：from.ruby 去掉后面 from.ja.length - stem.length 个字 */ stem: string; /** 固定的键，一行一行的。type 的键是 1、2、3，写什么由文案定 */ keys: string[][]; /** 对的键，别露出来 */ key: string }
 /** 放进句子。键是这个词的几种形，key 是形的编号。group、again 给出来的，次序一题一个样，题定了就不变 */
@@ -35,7 +35,7 @@ export type Why =
   | { code: 'suru'; word: string; ends: string[]; to: string[] } | { code: 'as2'; word: string; like: boolean; ends: string[]; to: string[] } | { code: 'as1'; word: string; ends: string[]; to: string[] }
   | { code: 'odd'; word: string; base: string; ends: string[]; to: string[] } | { code: 'asI'; word: string; ends: string[]; to: string[] } | { code: 'asNa'; word: string; ends: string[]; to: string[] } | { code: 'no'; word: string }
   | { code: 'type'; word: string; type: 1 | 2 | 3; got: number; like: boolean } | { code: 'use'; want: string; got: string };
-export interface Answer { ok: boolean; /** 照他点的拼出来的：読して。不一定真有这个词 */ made: string; /** 它的注音：{運|はこ}して。变形库没给注音的，没有 */ madeRuby?: string; why?: Why; /** 放进去也说得通，可原句用的不是它：原句用的是 want。算对，可是不记：他没选出这种形，说不上会用，也不算错 */ also?: { want: string; got: string } }
+export interface Answer { ok: boolean; /** 照他点的拼出来的：読して。不一定真有这个词 */ made: string; /** 它的注音：{運|はこ}して。变形库没给注音的，没有 */ madeRuby?: string; why?: Why; /** 放进去也说得通，可原句用的不是它：原句用的是 want。算对，可是不记：他没选出这种形，说不上会用，也不算错 */ also?: { want: string; got: string }; /** 错的时候，还要给它也记一笔错：addForm(blame, false, q.k, day)，写法跟 q.id 一样。会用一种形、会一条规则，也得知道什么时候不用它：该用た形点了て形，て形也错一回。老按一个键的，就攒不齐 */ blame?: string }
 
 /* ---------- 出题 ---------- */
 export const look = ({ ja, kana, ruby, recording }: Look): Look => ({ ja, kana, ...(ruby ? { ruby } : {}), recording });
@@ -98,8 +98,8 @@ function whyOf(q: TailQ, key: string): Why {
 }
 /** 他点了这个键 */
 export function judge(q: Ask, key: string): Answer {
-  if (q.k === 'tail') return key === q.key ? { ok: true, ...madeOf(q, key) } : { ok: false, ...madeOf(q, key), why: whyOf(q, key) };
+  if (q.k === 'tail') return key === q.key ? { ok: true, ...madeOf(q, key) } : { ok: false, ...madeOf(q, key), why: whyOf(q, key), ...(q.trap?.keys.includes(key) ? { blame: q.trap.id } : {}) };
   const hit = q.keys.flat().find((x) => x.key === key), made = hit?.ja ?? '', out = { made, ...(hit?.ruby ? { madeRuby: hit.ruby } : {}) }, x = { want: q.form, got: key };
   if (key === q.key || made === q.right.ja) return { ok: true, ...out };
-  return q.line.also?.some((f) => f === key || q.word.shapes[f]?.ja === made) ? { ok: true, ...out, also: x } : { ok: false, ...out, why: { code: 'use', ...x } };
+  return q.line.also?.some((f) => f === key || q.word.shapes[f]?.ja === made) ? { ok: true, ...out, also: x } : { ok: false, ...out, why: { code: 'use', ...x }, ...(hit ? { blame: keyOf(q.word.id, key) } : {}) };
 }

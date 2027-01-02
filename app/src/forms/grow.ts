@@ -6,6 +6,8 @@
  * 一种形熟了：规则都熟，用对也熟。
  * 先后照记的时刻（at）。老记录只有哪天，同一天的分不出先后：排在那天有时刻的前面，里头错的当成最后一回。
  * 「一口气说」对没对是他自己判的：说错了，算那条规则错一回；说对了不算数（熟没熟由机器判）。
+ * 该用别的，错点成了它，也算它错一回（judge 的 blame，页面多记的那一笔）：会用，也得知道什么时候不用。
+ * 掺进来的、错点成的，都可能是还没学到的形。所以一种形练过没有，看点没点过它的词尾、看没看过讲解，不看句子。
  * 变形库拿掉了的词，记录留着，这里不数。
  */
 import type { FormBox, FormTry } from '../store/forms';
@@ -47,13 +49,13 @@ export interface FormRow { id: string; state: State; done: number; all: number; 
 export function formRow(data: FormsData, box: FormBox, form: string, day: number): FormRow | null {
   const rows = rowsOf(data, form), rules = rows.map((r): RuleRow => ({ rule: r.rule, state: stateOf(hitsOf(box, r, day)), words: r.words.length })); if (!rules.length) return null;
   const use = linesOf(rows).length ? stateOf(useHits(box, rows, day)) : null, all = [...rules.map((r) => r.state), ...(use ? [use] : [])], done = all.filter((x) => x === 'done').length;
-  return { id: form, state: done === all.length ? 'done' : all.some((x) => x !== 'new') ? 'on' : 'new', done, all: all.length, rules, use };
+  return { id: form, state: done === all.length ? 'done' : rules.some((r) => r.state !== 'new') || (use && use !== 'new' && Object.hasOwn(box.seen, form)) ? 'on' : 'new', done, all: all.length, rules, use };
 }
 /** 变形首页：每种形一条，照学的先后 */
 export const formRows = (data: FormsData, box: FormBox, of: Of, day: number): FormRow[] => bookOf(data).forms.filter((f) => f.form.of === of).map((f) => formRow(data, box, f.form.id, day)!);
 
-/** 机器判过的（不算自己说的），哪种形、哪天 */
-const played = (box: FormBox) => Object.entries(box.tries).flatMap(([key, ts]) => { const form = split(key)?.form; return form ? ts.filter((t) => t.k !== 'say').map((t) => ({ form, day: t.day })) : []; });
+/** 练过哪种形、哪天：点过词尾的；看过讲解以后，放进句子的也算。自己说的不算 */
+const played = (box: FormBox) => Object.entries(box.tries).flatMap(([key, ts]) => { const form = split(key)?.form; return form ? ts.filter((t) => t.k === 'tail' || (t.k === 'line' && Object.hasOwn(box.seen, form))).map((t) => ({ form, day: t.day })) : []; });
 /**
  * 寺子屋、首页的那一行：现在学到哪种形，给编号（te）。不用等 forms.json。没练过是 null。of 不写，动词、形容词里挑最近练的。
  * 照学的先后，从头一种起接着练过来的最后一种。跳着挑了一种练的（只练过て形），没有「接着」，就是最近练的那种。
