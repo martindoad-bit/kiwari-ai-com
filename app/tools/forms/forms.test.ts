@@ -149,6 +149,9 @@ it('ます形、命令形的中文写着跟谁说、冲谁喊，hint 说的是�
   for (const l of lines.filter((x) => x.form === 'masu')) { const who = /^（((?:跟|问).+?)(?:说)?）/.exec(l.zh)?.[1]; expect(who, l.zh).toBeTruthy(); expect(l.hint, l.zh).toBe(`${who!.replace('旁边的', '')}${who!.startsWith('跟') ? '说' : ''}，用ます形`); expect(l.also, l.id).toBeUndefined(); }
   for (const l of lines.filter((x) => x.form === 'do')) expect(l.zh, l.id).toMatch(/^（.*冲.+喊）|训我/);
 });
+it('跟谁说和日文的口气不打架：跟朋友、家人说的不用です、ます，跟别人说的都用', () => {
+  for (const l of all) { const who = /^（(?:跟|问)([^）]+?)(?:说)?）/.exec(l.zh)?.[1]; if (who) expect(/(?:です|ます)[かねよ]?。$/.test(l.full.ja), `${l.id} ${l.zh}　${l.full.ja}`).toBe(!/朋友|家人/.test(who)); }
+});
 it('句子在规则之间摊匀：基本五种每条规则 5 句以上（只有一个词的、ぐ结尾的 3 句）；别的形一共 20 句，每条 3 句以上；词尽量不重。每种三句用法；讲解一屏看得完', () => {
   for (const f of forms) {
     if (f.id === 'type') { expect(f.use).toEqual([]); continue; }
