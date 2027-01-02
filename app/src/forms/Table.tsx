@@ -28,12 +28,15 @@ const Line = memo(function Line({ w, kana, onOpen }: { w: Word; kana: boolean; o
   return <button type="button" className="li fm-wd" onClick={() => onOpen(w)}><span className="grow"><Ja p={w} kana={kana} /><small><Zh>{w.zh}</Zh></small></span><ChevronRight size={20} aria-hidden="true" /></button>;
 });
 
-/** 一个词所有的形。没人这么说的形不在里面 */
+/** 一个词所有的形。没收的（平时很少说）不在里面，底下说一声，不然像是漏了 */
 export function All({ w, data, sound, kana, onClose }: { w: Word; data: FormsData; sound: Sound; kana: boolean; onClose(): void }) {
+  // 分三类不是一种样子，不算
+  const own = data.forms.filter((f) => f.of === w.of && f.id !== 'type'), have = own.filter((f) => w.shapes[f.id]);
   return (
     <Sheet title={w.ja} onClose={onClose}>
       <p className="fm-szh"><Zh>{w.zh}</Zh></p>
-      <div className="box fm-all">{data.forms.flatMap((f) => { const s = w.shapes[f.id]; return f.of === w.of && s ? [<Hear key={f.id} k={`a:${f.id}`} p={s} sound={sound} className="fm-row"><span className="fm-nm">{words.name(f.id)}</span><Bent p={s} tail={s.tail} kana={kana} /></Hear>] : []; })}</div>
+      <div className="box fm-all">{have.map((f) => { const s = w.shapes[f.id]!; return <Hear key={f.id} k={`a:${f.id}`} p={s} sound={sound} className="fm-row"><span className="fm-nm">{words.name(f.id)}</span><Bent p={s} tail={s.tail} kana={kana} /></Hear>; })}</div>
+      {have.length < own.length ? <p className="fm-few"><Zh>{words.few}</Zh></p> : null}
     </Sheet>
   );
 }

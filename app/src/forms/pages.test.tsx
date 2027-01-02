@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import { createElement, type FunctionComponent } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { forms as words, quiz } from '../copy';
+import { forms as words, quiz, review } from '../copy';
 import type { FormBox, FormTry } from '../store';
 import type { Sound } from '../quiz';
 import { formRow, type Ask, type LineQ, type TailQ } from '.';
@@ -13,7 +13,8 @@ import { Card, Keys, Over, Practice } from './Go';
 import { Now } from './Home';
 import { Lesson, saysMore } from './parts';
 import { FormGo, FormOne, Forms, FormsGo, FormsSay, FormsWords } from './pages';
-import { keep } from './Say';
+import { keep, Word } from './Say';
+import { All } from './Table';
 import { alongOf, answer, begin, goesOn, learnt, missedOf, MOST, NONE, nowOf, onward, REST, scoreOf, step, teachOf, type Walk } from './walk';
 
 /** 现在的记录、显不显示假名，页面从这里拿：没有浏览器的时候 useLearn 画不出来，换一个 */
@@ -113,13 +114,28 @@ describe('画出来', () => {
   });
   it('没答：看不见答案。错了：他拼的划掉，对的写在旁边，一句话说错在哪，能再听；对了：没有划掉的，也不说错在哪', () => {
     const q = find('tail', 'te', '読む') as TailQ, a = draw(q), b = draw(q, 'して'), c = draw(q, 'んで'), d = draw(q, NONE);
-    expect(text(a)).not.toContain('んで'); expect(a).toContain('fm-gap'); expect(b).toMatch(/<del[^>]*>読して<\/del>/); expect(text(b)).toContain('読んで'); expect(text(b)).toContain(words.why({ code: 'suru', word: '読む' }, q.word)); expect(b).toContain('fm-play');
+    expect(text(a)).not.toContain('んで'); expect(a).toContain('fm-gap'); expect(text(b.match(/<del>.*?<\/del>/)![0])).toBe('読して'); expect(text(b)).toContain('読んで'); expect(text(b)).toContain(words.why({ code: 'suru', word: '読む' }, q.word)); expect(b).toContain('fm-play');
     expect(c).not.toContain('<del'); expect(text(c)).toContain(quiz.right); expect(c).not.toContain('fm-why'); expect(d).not.toContain('<del'); expect(text(d)).toContain(quiz.unsaid); expect(text(d)).toContain('読んで');
   });
-  it('放进句子点了「不知道」：写这里是哪种形，不写「不是（）」', () => { const q = find('line', 'te') as LineQ, s = text(draw(q, NONE)); expect(s).toContain(words.over.missed('te', '用途')); expect(s).not.toMatch(/不是|（）/); });
+  it('放进句子答错、点了「不知道」：先写这一句为什么用这种形；没有这句话的才说是哪种形，不写「不是（）」', () => {
+    const q = find('line', 'te') as LineQ, hint = { ...q, line: { ...q.line, hint: 'ください前面，用て形' } }, wrong = wrongOf(q);
+    for (const key of [wrong, NONE]) { const s = text(draw(hint, key)); expect(s).toContain('ください前面，用て形'); expect(s).not.toContain(words.why({ code: 'use', want: 'te', got: wrong }, q.word)); expect(s).toContain(words.page.use); }
+    expect(text(draw(q, wrong))).toContain(words.why({ code: 'use', want: 'te', got: wrong }, q.word)); const s = text(draw(q, NONE)); expect(s).toContain(words.over.missed('te', '用途')); expect(s).not.toMatch(/不是|（）/);
+  });
+  it('划掉的错词，汉字上也标读音：不知道怎么念，就看不出错在哪', () => { const q = find('tail', 'te', '読む') as TailQ, b = draw(q, 'して').match(/<del>.*?<\/del>/)![0]; expect(b).toContain('<rt'); });
+  it('又来的那题写「再来一题」，不写「再问一次」：换了一个词', () => { const q = { ...find('tail', 'te', '読む'), re: true as const }, s = text(draw(q)); expect(s).toContain(words.again); expect(s).not.toContain(quiz.again); });
   it('讲解：每条规则一行。「练」和小签只有一种形那一页有', () => {
     const form = data.forms.find((f) => f.id === 'te')!, a = html(Lesson, { data, form, sound }), b = html(Lesson, { data, form, sound, row: formRow(data, boxOf({ '読む/te': [hit(DAY)] }), 'te', DAY)!, onOnly: no });
     expect([a, b].map((s) => many(s, 'class="fm-rule"'))).toEqual([form.rules.length, form.rules.length]); expect(a).not.toContain('fm-only'); expect(many(b, 'fm-only')).toBe(form.rules.length + 1); expect([a, b].map((s) => many(s, 'qz-tag'))).toEqual([0, 1]);
+  });
+  it('答错了点开讲解：刚错的那一条标出来，只标一条；平常看的不标', () => {
+    const form = data.forms.find((f) => f.id === 'te')!, a = html(Lesson, { data, form, sound, now: 'te.mu' }), at = a.split('class="fm-rule').findIndex((x) => x.startsWith(' now"'));
+    expect(at - 1).toBe(form.rules.findIndex((r) => r.id === 'te.mu')); expect(many(a, 'fm-rule now')).toBe(1); expect(html(Lesson, { data, form, sound })).not.toContain('fm-rule now');
+    const w = play(open(boxOf({}, { te: DAY }), { of: 'verb', form: 'te', rule: 'te.mu' }), book(), () => true); for (const m of missedOf(w.log)) expect(form.rules.map((r) => r.id)).toContain(m.rule);
+  });
+  it('一个词的形不全的，底下说一声；全的不说', () => {
+    const ids = ['masu', 'te', 'ta', 'nai', 'dic', 'can', 'yo', 'ba', 'do', 'pass', 'make'], word = (id: string) => data.words.find((w) => w.id === id)!, show = (id: string) => text(html(All, { w: word(id), data, sound, kana: true, onClose: no }));
+    expect(ids.every((f) => word('読む').shapes[f])).toBe(true); expect(show('読む')).not.toContain(words.few); expect(show('わかる')).toContain(words.few);
   });
   it('变形首页那张卡：一个绿的。没练过写「开始」；没有要往下走的写混着练；「看中文说」不是绿的', () => {
     const form = data.forms.find((f) => f.id === 'te')!, card = (p: Partial<Parameters<typeof Now>[0]>) => html(Now, { form, first: false, fresh: false, say: false, onGo: no, onSay: no, ...p });
@@ -141,8 +157,9 @@ describe('真的变形库', () => {
 
 describe('看中文说', () => {
   const q = { k: 'say' as const, word: data.words[0], shapes: ['masu', 'te', 'ta', 'nai', 'dic'].map((f) => ({ id: `する/${f}`, form: f, ja: f, kana: f, recording: '' })) };
-  it('切出去，只记他点了「没说对」的；点「下一个」再把别的记上，一种形一笔，不重', () => {
-    const got: string[] = [], sent = new Set<string>(), save = (id: string, ok: boolean) => void got.push(`${id} ${ok}`); keep(q, ['する/te'], sent, false, save); expect(got).toEqual(['する/te false']);
+  it('没按绿的就切出去、走了：只记他点了「没说对」的，别的一笔不记；按了，别的才算说对了，不重', () => {
+    const got: string[] = [], sent = new Set<string>(), save = (id: string, ok: boolean) => void got.push(`${id} ${ok}`); keep(q, [], sent, false, save); expect(got).toEqual([]); keep(q, ['する/te'], sent, false, save); expect(got).toEqual(['する/te false']);
     keep(q, ['する/te', 'する/nai'], sent, true, save); keep(q, ['する/te', 'する/nai'], sent, true, save); expect(got).toHaveLength(5); expect(got.filter((x) => x.endsWith('false'))).toEqual(['する/te false', 'する/nai false']);
   });
+  it('没对答案：看得见是哪五种形，看不见答案；写清出声说、不录音，不方便出声的写在心里说；没有像在录音的话筒', () => { const show = (open: boolean, quiet = false) => html(Word, { q, open, quiet, wrong: [], sound, kana: true, onMark: no }), a = show(false); for (const s of q.shapes) expect(text(a)).toContain(words.name(s.form)); expect(a).not.toMatch(/fm-rt|mic/); expect(text(a)).toContain(words.say.aloud); expect(text(show(false, true))).toContain(review.think); expect(text(show(true))).toContain(words.say.mark); expect(many(show(true), 'class="fm-rt"')).toBe(5); });
 });

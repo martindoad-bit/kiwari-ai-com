@@ -48,13 +48,13 @@ export function pairOf({ ends, to }: Rule, kana: string): { ends: string[]; to: 
   if (ends.length < 2 || ends.length !== to.length) return { ends, to };
   const i = ends.map((e, n) => ({ e, n })).filter((x) => kana.endsWith(x.e)).sort((a, b) => b.e.length - a.e.length)[0]?.n; return i === undefined ? { ends, to } : { ends: [ends[i]], to: [to[i]] };
 }
-export interface Missed { key: string; form: string; /** 放进句子错的 */ line: boolean; /** 分三类错的是哪个词 */ word?: string; ends: string[]; to: string[] }
+export interface Missed { key: string; form: string; /** 哪一条规则，点开讲解的时候标它。放进句子错的没有 */ rule?: string; /** 放进句子错的 */ line: boolean; /** 分三类错的是哪个词 */ word?: string; ends: string[]; to: string[] }
 /** 错过的规则，一条一行，不重样。放进句子错的，一种形一行 */
 export function missedOf(log: Log[]): Missed[] {
   const out = new Map<string, Missed>();
   for (const { q, ok } of log) {
     if (ok) continue;
-    const pair = q.k === 'tail' ? pairOf(q.rule, q.from.kana) : { ends: [], to: [] }, x = { form: q.form, line: q.k === 'line', ...(q.form === 'type' ? { word: q.word.ja } : {}), ...pair }, key = x.line ? `${q.form}/line` : `${q.form}/${x.word ?? pair.ends.join()}`;
+    const pair = q.k === 'tail' ? pairOf(q.rule, q.from.kana) : { ends: [], to: [] }, x = { form: q.form, line: q.k === 'line', ...(q.k === 'tail' ? { rule: q.rule.id } : {}), ...(q.form === 'type' ? { word: q.word.ja } : {}), ...pair }, key = x.line ? `${q.form}/line` : `${q.form}/${x.word ?? pair.ends.join()}`;
     if (!out.has(key)) out.set(key, { key, ...x });
   }
   return [...out.values()];

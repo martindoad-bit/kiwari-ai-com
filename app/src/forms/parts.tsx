@@ -1,5 +1,5 @@
 // 【系统：页·变形】几页共用的：读变形库、变好的样子怎么上色、一种形的讲解。先读 docs/系统.md。
-import { useEffect, useState, type MouseEvent, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type MouseEvent, type ReactNode } from 'react';
 import { Info, Volume2 } from 'lucide-react';
 import { forms as words } from '../copy';
 import { BLANK, StateTag, type Sound } from '../quiz';
@@ -7,7 +7,7 @@ import { useLearn } from '../store';
 import { Failed, Ja, Loading, Zh } from '../ui';
 import { picking } from '../ui/pick';
 import { useSettle } from '../ui/settle';
-import { plainOf } from '../ui/text';
+import { BREAK, plainOf } from '../ui/text';
 import { useOnline } from '../world/saved';
 import type { FormRow, Look, State } from '.';
 import { loadForms, type Form, type FormsData, type Line, type Of, type Rule, type Word } from './data';
@@ -42,9 +42,11 @@ export function Bent({ p, tail, kana }: { p: Pick<Look, 'ja' | 'ruby'>; tail: st
 }
 /** 空后面紧跟着的标点，跟着空走：不然换了行，一行开头是个「、」 */
 const TIED = /^[、。，！？!?…」』）]+/;
+/** 空后面到下一个能换行的地方，短短几个假名的（から、　よ。　です。），整个跟着空走；长的（ください。）只带标点 */
+const tiedTo = (rest: string): string => { const near = rest.split(BREAK)[0]; return near.length <= 3 && !near.includes('{') ? near : TIED.exec(rest)?.[0] ?? ''; };
 /** 一句话，空里填着 children */
 export function Filled({ l, kana, children }: { l: Line; kana: boolean; children: ReactNode }) {
-  const [head, rest = ''] = l.ruby.split(BLANK), tied = TIED.exec(rest)?.[0] ?? '', some = (x: string) => (x ? <Ja p={{ ja: plainOf(x), ruby: x }} kana={kana} /> : null);
+  const [head, rest = ''] = l.ruby.split(BLANK), tied = tiedTo(rest), some = (x: string) => (x ? <Ja p={{ ja: plainOf(x), ruby: x }} kana={kana} /> : null);
   return <>{some(head)}<span className="fm-tied">{children}{tied ? <span className="ja" lang="ja">{tied}</span> : null}</span>{some(rest.slice(tied.length))}</>;
 }
 /** 点了念。放不出来的没有喇叭，也点不动。用 div 不用 button：字要能选中复制 */
@@ -94,21 +96,24 @@ export function saysMore(note: string, seen: string[], all: Map<string, Word>): 
   return /[a-z]/i.test(note) || [...note.matchAll(/([\u4e00-\u9fff]?)([\u3041-\u3096]+)/g)].some(([, c, k]) => !has(ks.has(c) ? c + k : k));
 }
 /**
- * 一条规则一行：左边词尾变成什么、一句话，右边一个例子，最右边「练」。
+ * 一条规则：左边词尾变成什么，右边一个例子，最右边「练」；一句话在下面，占满一行。窄的、字大的，例子自己换到下一行，话不会被它挤成一条。
  * する、くる 那条，两个例子就是规则，不再写一遍词尾；分三类没有变，摆几个词，看着像二类的那八个全摆出来，要一个一个记。
  * kinds：管的是哪一类，每条都写。る → って 和 る → て 差在这儿；「い换成くない」不写是い形容词，きれい 就变错了。分三类那一页不写，箭头后面就是
  */
-function RuleLi({ rule: r, form, words: all, sound, kana, kinds, tag, only }: Ctx & { rule: Rule; kinds: string[]; tag: ReactNode; only: ReactNode }) {
-  const eg = r.eg.flatMap((id) => all.get(id) ?? []), sort = form.id === 'type', two = isPairs(r) && !isGrid(r), inside = sort || two || isGrid(r);
+function RuleLi({ rule: r, form, words: all, sound, kana, kinds, tag, only, now }: Ctx & { rule: Rule; kinds: string[]; tag: ReactNode; only: ReactNode; /** 他刚错的就是这一条：标出来，滚到看得见 */ now: boolean }) {
+  const box = useRef<HTMLDivElement>(null); useEffect(() => { if (now) box.current?.scrollIntoView({ block: 'center' }); }, [now]);
+  const eg = r.eg.flatMap((id) => all.get(id) ?? []), sort = form.id === 'type', grid = isGrid(r), two = isPairs(r) && !grid && !sort;
   /** 词尾写法跟别的规则一样、词又少的：是那条的例外 */
   const odd = form.rules.some((x) => x !== r && x.ends.join() === r.ends.join() && x.eg.length > r.eg.length), from = (w: Word) => (form.from === 'masu' ? shapeOf(w, 'masu') : w).kana;
   const shown = sort ? (odd ? eg : eg.slice(0, 3)) : two ? r.ends.flatMap((e) => eg.find((w) => from(w) === e) ?? eg.find((w) => from(w).endsWith(e)) ?? []) : eg.slice(0, 1);
   const egs = <span className="fm-egs">{shown.map((w) => (sort ? <Hear key={w.id} k={`e:${w.id}`} p={w} sound={sound} className="bare"><Ja p={w} kana={kana} /></Hear> : <Example key={w.id} w={w} form={form} sound={sound} kana={kana} />))}</span>;
-  const seen = [...(two && !sort ? [] : [...r.ends, ...r.to]), ...shown.flatMap((w) => [w, shapeOf(w, form.id), ...(form.from === 'masu' ? [shapeOf(w, 'masu')] : [])]).flatMap((x) => (kana ? [x.ja, x.kana] : [x.ja]))], note = r.note && (sort || kinds.length > 1 || saysMore(r.note, seen, all)) ? r.note : '';
+  const seen = [...(two ? [] : [...r.ends, ...r.to]), ...shown.flatMap((w) => [w, shapeOf(w, form.id), ...(form.from === 'masu' ? [shapeOf(w, 'masu')] : [])]).flatMap((x) => (kana ? [x.ja, x.kana] : [x.ja]))], note = r.note && (sort || kinds.length > 1 || saysMore(r.note, seen, all)) ? r.note : '';
   return (
-    <div className="fm-rule">
-      <div className="fm-left"><div className="fm-map">{kinds.length ? <em className="fm-kind">{kinds.join('、')}</em> : null}{two && !sort ? egs : <Ends rule={r} />}{tag}</div>{inside && !(two && !sort) ? egs : null}{note ? <p className="fm-note"><Zh>{note}</Zh></p> : null}</div>
-      {inside ? null : egs}{only}
+    <div className={cx('fm-rule', now && 'now')} ref={box}>
+      <div className="fm-top"><div className="fm-map">{kinds.length ? <em className="fm-kind">{kinds.join('、')}</em> : null}{two ? egs : grid ? null : <Ends rule={r} />}{tag}</div>{two || sort ? null : egs}</div>{only}
+      {grid ? <div className="fm-full"><Ends rule={r} /></div> : null}
+      {sort ? <div className="fm-full">{egs}</div> : null}
+      {note ? <p className="fm-note fm-full"><Zh>{note}</Zh></p> : null}
     </div>
   );
 }
@@ -118,7 +123,7 @@ function RuleLi({ rule: r, form, words: all, sound, kana, kinds, tag, only }: Ct
  * 一种形：什么时候用、怎么变、注意。一种形那一页、头一回碰到先出的、答错了点开的，都是它。
  * row、onOnly 只有一种形那一页给：每条规则练得怎么样，点「练」只练这一条（rule 是 use 就是只练放进句子）
  */
-export function Lesson({ data, form, sound, row, onOnly }: { data: FormsData; form: Form; sound: Sound; row?: FormRow; onOnly?(rule: string): void }) {
+export function Lesson({ data, form, sound, row, now, onOnly }: { data: FormsData; form: Form; sound: Sound; row?: FormRow; /** 刚错的是哪一条规则：点开来看的时候标出来 */ now?: string; onOnly?(rule: string): void }) {
   const kana = useKana(), [about, setAbout] = useState(false), all = new Map(data.words.map((w) => [w.id, w])), t = words.page;
   const only = (rule: string, name: string) => (onOnly ? <button type="button" className="btn secondary fm-only" aria-label={t.onlyOf(name)} onClick={() => onOnly(rule)}>{t.only}</button> : null);
   /** 这条规则管的是哪几类词 */
@@ -133,8 +138,8 @@ export function Lesson({ data, form, sound, row, onOnly }: { data: FormsData; fo
         <h2>{form.id === 'type' ? t.sort : t.how}{row ? <button type="button" className="fm-ask" aria-expanded={about} aria-label={t.about} onClick={() => setAbout(!about)}><Info size={20} aria-hidden="true" /></button> : null}</h2>
         {about ? <p className="fm-about"><Zh>{t.about}</Zh></p> : null}
         <div className="box fm-rules">
-          {form.rules.map((r) => <RuleLi key={r.id} rule={r} kinds={form.id === 'type' ? [] : kindsOf(r)} form={form} words={all} sound={sound} kana={kana} tag={row ? <Tag state={row.rules.find((x) => x.rule.id === r.id)?.state ?? 'new'} /> : null} only={only(r.id, words.arrow(r.ends, r.to))} />)}
-          {row?.use ? <div className="fm-rule fm-uses"><div className="fm-left fm-map"><b>{t.line}</b><Tag state={row.use} /></div>{only('use', t.line)}</div> : null}
+          {form.rules.map((r) => <RuleLi key={r.id} rule={r} now={r.id === now} kinds={form.id === 'type' ? [] : kindsOf(r)} form={form} words={all} sound={sound} kana={kana} tag={row ? <Tag state={row.rules.find((x) => x.rule.id === r.id)?.state ?? 'new'} /> : null} only={only(r.id, words.arrow(r.ends, r.to))} />)}
+          {row?.use ? <div className="fm-rule fm-uses"><div className="fm-top fm-map"><b>{t.line}</b><Tag state={row.use} /></div>{only('use', t.line)}</div> : null}
         </div>
       </section>
       {form.note ? <section className="fm-more"><h2>{t.note}</h2><ul>{form.note.split('\n').filter(Boolean).map((x) => <li key={x}><Zh>{x}</Zh></li>)}</ul></section> : null}
