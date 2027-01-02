@@ -4,4 +4,6 @@
 
 - [波波岛 1：熄了十年的炉子 · 01–10 集](R7/README.md) · 20 幅 · [索引](R7/manifest.json)
 
+- [波波岛 1：熄了十年的炉子 · 11–20 集](R7-11-20/README.md) · 20 幅 · [索引](R7-11-20/manifest.json)
+
 - [波波岛 2：没有名字的明信片 · 01–10 集](R8/README.md) · 21 幅 · [索引](R8/manifest.json)
