@@ -96,9 +96,17 @@ it('规则的一句话写了变成什么，说的跟它管的词对得上', () =
     expect(rule(id).note, id).toMatch(new RegExp(`从 u 变成 ${v}`)); const f = id.split('.')[0]; for (const w of rule(id).eg) expect(vowel(word(w).shapes[f]!.kana.at(word(w).kana.length - 1)!), `${id} ${w}`).toBe(v);
   }
   const before = (w: string) => vowel(word(w).shapes.masu!.kana.at(-3)!), dic = forms.find((f) => f.id === 'dic')!, listed = dic.note!.match(/[^、：。]+ます(?=[、。])/g)!;
-  expect(rule('dic.1').eg.every((w) => before(w) === 'i')).toBe(true); expect(rule('dic.2').eg.slice(0, 4).every((w) => before(w) === 'e')).toBe(true);
+  expect(rule('dic.1').eg.every((w) => before(w) === 'i')).toBe(true); expect(rule('dic.2').eg.slice(0, 3).every((w) => before(w) === 'e')).toBe(true);
   expect(rule('dic.2').eg.filter((w) => before(w) === 'i').map((w) => word(w).shapes.masu!.ja).sort()).toEqual([...listed].sort()); expect(listed.length).toBe(10); expect(rule('dic.2').note).toMatch(/十个/); expect(dic.note).toMatch(/十个/);
   const ru = (w: string) => vowel(word(w).kana.at(-2)!); expect(rule('type.ru').eg.every((w) => 'auo'.includes(ru(w)))).toBe(true); expect([...rule('type.2').eg, ...rule('type.odd').eg].every((w) => 'ie'.includes(ru(w)))).toBe(true); expect(rule('type.u').eg.some((w) => word(w).kana.endsWith('る'))).toBe(false);
+});
+it('eg：头三个是挑的，后面照词表的先后（常用的在前），不按词尾扎堆', () => {
+  const at = new Map(words.map((w, i) => [w.id, i])), picked = new Map(draft.forms.flatMap((f) => f.rules.map((r) => [r.id, r.eg])));
+  for (const r of forms.flatMap((f) => f.rules)) {
+    expect(picked.get(r.id)!.length, r.id).toBe(Math.min(3, r.eg.length)); expect(r.eg.slice(0, 3), r.id).toEqual(picked.get(r.id)); expect(new Set(r.eg).size).toBe(r.eg.length);
+    const rest = r.eg.slice(3).map((id) => at.get(id)!); expect(rest, r.id).toEqual([...rest].sort((a, b) => a - b));
+  }
+  expect(verbs.slice(0, 10).map((w) => w.id)).toEqual(['する', '言う', 'ある', '見る', '来る', 'いる', 'なる', '待つ', '聞く', '行く']);
 });
 it('没人这么说的形不给', () => {
   const none = (ids: string[], fs: string[]) => { for (const id of ids) for (const f of fs) expect(word(id).shapes[f], `${id}/${f}`).toBeUndefined(); };
@@ -118,10 +126,11 @@ expect([plain(l.ruby), sound(l.ruby)], l.id).toEqual([l.ja, l.kana]); expect([pl
   }
   expect(new Set(all.map((l) => l.full.ja)).size).toBe(all.length);
 });
-it('基本五种每种 12 句以上，别的 6 句以上；每种三句用法；讲解一屏看得完', () => {
+it('句子在规则之间摊匀：基本五种每条规则 5 句以上（只有一个词的、ぐ结尾的 3 句）；别的形一共 12 句以上，每条 3 句以上；词尽量不重。每种三句用法；讲解一屏看得完', () => {
   for (const f of forms) {
     if (f.id === 'type') { expect(f.use).toEqual([]); continue; }
-    expect(lines.filter((l) => l.form === f.id).length, f.id).toBeGreaterThanOrEqual(['masu', 'te', 'ta', 'nai', 'dic'].includes(f.id) ? 12 : 6); expect(f.use.length, f.id).toBe(3); expect(f.use.every((l) => l.form === f.id)).toBe(true);
+    expect(f.use.length, f.id).toBe(3); expect(f.use.every((l) => l.form === f.id)).toBe(true); const mine = lines.filter((l) => l.form === f.id), base = f.of === 'verb' && f.tier === 'base'; expect(mine.length, f.id).toBeGreaterThanOrEqual(12);
+    for (const r of f.rules) { const ws = mine.map((l) => l.word).filter((w) => r.eg.includes(w)), few = !base || r.eg.length === 1 || r.ends.join() === 'ぐ' ? 3 : 5; expect(ws.length, r.id).toBeGreaterThanOrEqual(few); expect(new Set(ws).size, `${r.id} 词重了`).toBe(Math.min(ws.length, r.eg.length)); }
   }
   for (const f of forms) { expect(f.zh.length, f.id).toBeLessThanOrEqual(24); expect((f.note ?? '').length, f.id).toBeLessThanOrEqual(80); for (const r of f.rules) expect((r.note ?? '').length, r.id).toBeLessThanOrEqual(42); }
 });
