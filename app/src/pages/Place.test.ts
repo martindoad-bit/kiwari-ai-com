@@ -19,7 +19,7 @@ vi.mock('../offline', async (real) => ({ ...(await real<typeof import('../offlin
 // 下载那一行不归这一页
 vi.mock('./Download', () => ({ Download: () => null }));
 
-const box = (...ids: string[]): FormBox => ({ tries: Object.fromEntries(ids.map((id, i) => [id, [{ day: 20000 + i, ok: true, k: 'tail' as const }]])), seen: {} });
+const box = (...ids: string[]): FormBox => ({ tries: Object.fromEntries(ids.map((id, i) => [id, [{ day: 20000 + i, at: (20000 + i) * 86_400, ok: true, k: 'tail' as const }]])), seen: {} });
 beforeEach(() => { set.forms = box(); set.learn = emptyLearn(); set.flags = {}; });
 const html = (scene: number) => renderToStaticMarkup(createElement(PlacePage, { scene })).replace(/<wbr\/?>|<link [^>]*>/g, '');
 const units = (x: string) => [...x.matchAll(/href="#\/unit\/([\d.]+)"/g)].map((m) => m[1]), heads = (x: string) => [...x.matchAll(/<h2[^>]*>([^<]+)<\/h2>/g)].map((m) => m[1]);
