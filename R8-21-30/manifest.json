@@ -30,7 +30,7 @@
       "sha256": "879c236b3f64386af39169788de8fcd5c974fb5efe1f4386d9834d94813b9f48"
     },
     {
-      "id": "R8-22a",
+      "id": "R8-22a-v2",
       "episode": "R8-22",
       "episodeTitle": "阿河和阿谎",
       "scene": "牛奶箱",
@@ -38,8 +38,8 @@
       "afterIndex": 2,
       "anchorZh": "他抱着一箱牛奶。是阿河。",
       "anchorJa": "牛乳の箱を持っています。カワさんです。",
-      "file": "images/R8-22a.webp",
-      "sha256": "536664c895387fede27c8c42f4bb4f25a20ac3352ab5aab95821effdbab27f48"
+      "file": "images/R8-22a-v2.webp",
+      "sha256": "48878e0a4466dc4c4f1ce82e154f6e2459ae5cadd77e0bceb1892a16bcb203d5"
     },
     {
       "id": "R8-22b",
@@ -90,7 +90,7 @@
       "sha256": "9e11401d7e0dda6ef9acbc1d6881ee05c7546fcbd9cdf590d0919dac763986f6"
     },
     {
-      "id": "R8-24b",
+      "id": "R8-24b-v2",
       "episode": "R8-24",
       "episodeTitle": "谁也不说话",
       "scene": "铁锅里烤过头的面包",
@@ -98,11 +98,11 @@
       "afterIndex": 33,
       "anchorZh": "面包黑乎乎的。想得太多，烤过了头。",
       "anchorJa": "パンは、真っ黒でした。考えすぎて、焼きすぎました。",
-      "file": "images/R8-24b.webp",
-      "sha256": "942a279cd69cf02fdac61812c17306771afa1c3bfc047505af57e13dabc6ce62"
+      "file": "images/R8-24b-v2.webp",
+      "sha256": "ce2dd3978c9945fc5a7bc3d332a8e43ee858e4c12b6476c50a7c83036460f230"
     },
     {
-      "id": "R8-25a",
+      "id": "R8-25a-v3",
       "episode": "R8-25",
       "episodeTitle": "听见了吗",
       "scene": "听面包",
@@ -110,8 +110,8 @@
       "afterIndex": 8,
       "anchorZh": "我们都把耳朵，凑近了面包。",
       "anchorJa": "みんなで、パンに耳を近づけました。",
-      "file": "images/R8-25a.webp",
-      "sha256": "87b22206fc572e7b30240086ee2e4ae9a71dbc79c0d2ef74d4520e6a82f929f2"
+      "file": "images/R8-25a-v3.webp",
+      "sha256": "58afec41c97e591253acb344137528b2e3eb93f72158e09fa555828f92a6145e"
     },
     {
       "id": "R8-25b",
@@ -210,7 +210,7 @@
       "sha256": "f3d25f44b408a3f01a819d635a557890a4e99b4ce81e40099a7989a19d9b3e56"
     },
     {
-      "id": "R8-29b",
+      "id": "R8-29b-v3",
       "episode": "R8-29",
       "episodeTitle": "七分钟",
       "scene": "晚了七分钟",
@@ -218,8 +218,8 @@
       "afterIndex": 43,
       "anchorZh": "“……是。晚了七分钟。”",
       "anchorJa": "「……はい。7分です。」",
-      "file": "images/R8-29b.webp",
-      "sha256": "eb4d72e6cde92915bfaaca607d19cc4527233f95be8b07dd864717175238c1a2"
+      "file": "images/R8-29b-v3.webp",
+      "sha256": "4152a5d28302145c2af656a3865dc21894c6f147e2e70dd4681da3c6b749a00b"
     },
     {
       "id": "R8-30a",

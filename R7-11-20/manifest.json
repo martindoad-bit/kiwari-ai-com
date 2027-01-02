@@ -102,7 +102,7 @@
       "sha256": "40dca8b7371055cf4a5b7bfdb7abec0855daaa8d5a544e800077d55ffca1b430"
     },
     {
-      "id": "R7-15a",
+      "id": "R7-15a-v4",
       "episode": "R7-15",
       "episodeTitle": "一日元硬币",
       "scene": "小厅数钱",
@@ -110,8 +110,8 @@
       "afterIndex": 8,
       "anchorZh": "小厅来数。十，二十，三十。",
       "anchorJa": "ティンが数えました。10、20、30。",
-      "file": "images/R7-15a.webp",
-      "sha256": "35de74b643c3b9807fa4f82fc7eca30cd7f9dfb00514f8603509c35e784f8aec"
+      "file": "images/R7-15a-v4.webp",
+      "sha256": "ca9172e22fd8046060374292445bd656d8e4ae4cbbf135a9f04b904ee933f08c"
     },
     {
       "id": "R7-15b",

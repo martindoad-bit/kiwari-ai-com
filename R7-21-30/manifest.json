@@ -102,7 +102,7 @@
       "sha256": "55fdff492591f1a9803994ec00da8ad3f80f22d1f8b1c1c1f102a19821520312"
     },
     {
-      "id": "R7-25a",
+      "id": "R7-25a-v2",
       "episode": "R7-25",
       "episodeTitle": "早上的船",
       "scene": "赶船",
@@ -110,8 +110,8 @@
       "afterIndex": 4,
       "anchorZh": "“医生！别走！”",
       "anchorJa": "「先生！　行かないでください！」",
-      "file": "images/R7-25a.webp",
-      "sha256": "5bf4d3108c607cc5b990b9c80cfa623829c642aa862b931860d23a0a968bb388"
+      "file": "images/R7-25a-v2.webp",
+      "sha256": "3e7d0158d56c7a55e706a99098ecb1d092fe39ef4bfe32c9a67bd264709bef25"
     },
     {
       "id": "R7-25b",

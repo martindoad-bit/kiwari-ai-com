@@ -30,7 +30,7 @@
       "sha256": "30a6694f5df87a954c235006b6062755c13baf9c94e09e1bd465f7809f46b733"
     },
     {
-      "id": "R8-02a-v2",
+      "id": "R8-02a-v3",
       "episode": "R8-02",
       "episodeTitle": "哆哆哆",
       "scene": "椅子下没有鸡",
@@ -38,8 +38,8 @@
       "afterIndex": 8,
       "anchorZh": "我看了看椅子底下。没有。",
       "anchorJa": "椅子の下を見ました。いません。",
-      "file": "images/R8-02a-v2.webp",
-      "sha256": "8180c0161c08c6c37bacaeb736ba50d5082a808bb105a68e2e8268affaa523a3"
+      "file": "images/R8-02a-v3.webp",
+      "sha256": "33a722951fcdc475aa069a7284868dfeeac7862a32102644eafc6e3de934f120"
     },
     {
       "id": "R8-02b",
@@ -54,7 +54,7 @@
       "sha256": "43b1fd8d8db422f859ee2dced0144ba9de9b42bd6a2559b6b85b58da69281e0b"
     },
     {
-      "id": "R8-03a-v2",
+      "id": "R8-03a-v3",
       "episode": "R8-03",
       "episodeTitle": "从头再说一遍",
       "scene": "文桑又从头开始",
@@ -62,8 +62,8 @@
       "afterIndex": 15,
       "anchorZh": "锅里咕嘟咕嘟地响。",
       "anchorJa": "鍋がグツグツいっています。",
-      "file": "images/R8-03a-v2.webp",
-      "sha256": "8086ea4bb8f36b3692e2caaddc6a8e113eaac81fc74f1da319a0f7c14dd587be"
+      "file": "images/R8-03a-v3.webp",
+      "sha256": "d2f6ecb2c04ac8c64653e4c2fb9e20e1b961309f9350d0360180df794088fa0d"
     },
     {
       "id": "R8-03b",
@@ -114,7 +114,7 @@
       "sha256": "644e546db315d562034016d088c607b2596ec8c3294a6b2910c82296de962cee"
     },
     {
-      "id": "R8-05b",
+      "id": "R8-05b-v2",
       "episode": "R8-05",
       "episodeTitle": "泡软的面",
       "scene": "没听见的半句话",
@@ -122,11 +122,11 @@
       "afterIndex": 51,
       "anchorZh": "最后那半句，没听见。",
       "anchorJa": "最後まで、聞こえませんでした。",
-      "file": "images/R8-05b.webp",
-      "sha256": "7fb277b75f719d6e67fb8edd1b4ee685ba91f739fdc743737d6301bdacf17e24"
+      "file": "images/R8-05b-v2.webp",
+      "sha256": "df282267295b09132befde3fb021674f000b79953f7fc23adf4ad2a44e19fbc7"
     },
     {
-      "id": "R8-06a-v2",
+      "id": "R8-06a-v3",
       "episode": "R8-06",
       "episodeTitle": "世界第一",
       "scene": "戴圣诞帽的章鱼",
@@ -134,11 +134,11 @@
       "afterIndex": 7,
       "anchorZh": "一只橘猫，正扯着嗓子喊。",
       "anchorJa": "オレンジのネコが、大きい声を出しています。",
-      "file": "images/R8-06a-v2.webp",
-      "sha256": "25884ba6f1a55d8adfd6cc07d8100ed5bd2fd92ef1a7650fdf64a87b8031e40b"
+      "file": "images/R8-06a-v3.webp",
+      "sha256": "71a6176732f5495e72b6c093b80a19ef9681e4db8239605a1a8db2e6cb85392f"
     },
     {
-      "id": "R8-06b",
+      "id": "R8-06b-v2",
       "episode": "R8-06",
       "episodeTitle": "世界第一",
       "scene": "一盘冷掉的章鱼烧",
@@ -146,8 +146,8 @@
       "afterIndex": 37,
       "anchorZh": "盘子里的章鱼烧，已经凉透了。",
       "anchorJa": "皿のたこ焼きは、もう冷えていました。",
-      "file": "images/R8-06b.webp",
-      "sha256": "a1ff5d752568394886dec49b1d5b1e11cca8fb5f5523725d8aa51616930638b0"
+      "file": "images/R8-06b-v2.webp",
+      "sha256": "0dc43c9ce33d0cf9fab507bd0f3c04dd7d82300e423083ed73e460a026d1f67a"
     },
     {
       "id": "R8-07a-v2",
@@ -162,7 +162,7 @@
       "sha256": "521878c1986f99081f45bfd35324c3dc8d51c9ca5224c663817d0401110b366c"
     },
     {
-      "id": "R8-07b",
+      "id": "R8-07b-v2",
       "episode": "R8-07",
       "episodeTitle": "殷雅先生",
       "scene": "真的有人回头",
@@ -170,11 +170,11 @@
       "afterIndex": 43,
       "anchorZh": "“……我就是。我姓殷，叫殷雅。”",
       "anchorJa": "「……はい。オトヤですけど。」",
-      "file": "images/R8-07b.webp",
-      "sha256": "06f074040741b19e6f4a8c813375a2627cdce036ba66148d07be2d74f06ac7f9"
+      "file": "images/R8-07b-v2.webp",
+      "sha256": "b7bcb420b8ee197d46bf63000d62519ad993925f6be715c58dc1252bdd3ab4b1"
     },
     {
-      "id": "R8-08a",
+      "id": "R8-08a-v2",
       "episode": "R8-08",
       "episodeTitle": "闭上眼睛",
       "scene": "红布蒙眼",
@@ -182,11 +182,11 @@
       "afterIndex": 18,
       "anchorZh": "骨碌。二十个，一齐翻了个身。",
       "anchorJa": "くるっ。20個が、全部一緒に回りました。",
-      "file": "images/R8-08a.webp",
-      "sha256": "181c4804deead3921fc9aac4d842a417b63f594bfdabbbbf788542ba8559539f"
+      "file": "images/R8-08a-v2.webp",
+      "sha256": "707f398a6faeb157f093c86ea1d2eb99eb963d6416f8fb41755defbb0719ec25"
     },
     {
-      "id": "R8-08b-v2",
+      "id": "R8-08b-v4",
       "episode": "R8-08",
       "episodeTitle": "闭上眼睛",
       "scene": "成功的一颗",
@@ -194,8 +194,8 @@
       "afterIndex": 31,
       "anchorZh": "黑石头，成了二十四个。",
       "anchorJa": "黒い石は24個できました。",
-      "file": "images/R8-08b-v2.webp",
-      "sha256": "2a4a989fee144b167b6b82b351ccaf162e738327f2d7856ee2a6b2fa52ca661f"
+      "file": "images/R8-08b-v4.webp",
+      "sha256": "307795e1e56abe5d02cea1b45602dfb634e14cb2e9e2eff760800cec3c4f96f2"
     },
     {
       "id": "R8-09a",
@@ -234,7 +234,7 @@
       "sha256": "a5373cc39244f457e911a8bfe41e7bc248af51cd638675160e2fc3f416ca6b93"
     },
     {
-      "id": "R8-10c",
+      "id": "R8-10c-v2",
       "episode": "R8-10",
       "episodeTitle": "哈哈烫",
       "scene": "面包没有说话",
@@ -242,8 +242,8 @@
       "afterIndex": 44,
       "anchorZh": "面包，什么也没说。",
       "anchorJa": "パンは、何も言いません。",
-      "file": "images/R8-10c.webp",
-      "sha256": "22e65c8dba6279c8f786bc2a3879d0dd384af1c30f365ae76c56421a16b23c9d"
+      "file": "images/R8-10c-v2.webp",
+      "sha256": "9fdb3070d5fb9667d0580591f438747c5828ee42ae7953a9a349fb5526985f0a"
     }
   ]
 }

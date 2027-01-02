@@ -66,7 +66,7 @@
       "sha256": "839b00df21127a7be9c530724671ab5aee3e51e7654cd865ab82db847acfb752"
     },
     {
-      "id": "R8-13b",
+      "id": "R8-13b-v3",
       "episode": "R8-13",
       "episodeTitle": "十二条",
       "scene": "深夜的书",
@@ -74,8 +74,8 @@
       "afterIndex": 37,
       "anchorZh": "一点一点，伸向文桑的书。",
       "anchorJa": "少しずつ、ウェンさんの本に近づきます。",
-      "file": "images/R8-13b.webp",
-      "sha256": "0cd2b625c3e11f1c4be7c6427682c64f8ef62b520362bf7bf9a577a557f71141"
+      "file": "images/R8-13b-v3.webp",
+      "sha256": "f32086a7efdda6acd54f0bde59f0c9fd808738bf44ba6f95f7ac9368e561add2"
     },
     {
       "id": "R8-14a",
@@ -90,7 +90,7 @@
       "sha256": "c73d40bd3b099cabb25f6474cab9e2515478b3c7490dcfab86fb67f093d5554e"
     },
     {
-      "id": "R8-14b",
+      "id": "R8-14b-v3",
       "episode": "R8-14",
       "episodeTitle": "早上的水",
       "scene": "两桶水",
@@ -98,8 +98,8 @@
       "afterIndex": 34,
       "anchorZh": "“我去山脚下打水了。”",
       "anchorJa": "「山の下まで、水をくみに行っていました。」",
-      "file": "images/R8-14b.webp",
-      "sha256": "372492cb5c7cec06725c7a59b67036545dfdd58d7a221009fa37b89fc99d0179"
+      "file": "images/R8-14b-v3.webp",
+      "sha256": "361c767db004f50b50575ce3232fc5616edbed22a8f207c35f575482f6d9cfea"
     },
     {
       "id": "R8-15a",
@@ -162,7 +162,7 @@
       "sha256": "40642dc2dbc1ab5ff668383201da5105a593cada35fa5c3073b2b2d95bb1161e"
     },
     {
-      "id": "R8-17b",
+      "id": "R8-17b-v3",
       "episode": "R8-17",
       "episodeTitle": "这是工作",
       "scene": "走廊的敲门声",
@@ -170,11 +170,11 @@
       "afterIndex": 36,
       "anchorZh": "眼镜摘掉了。",
       "anchorJa": "眼鏡を、外しています。",
-      "file": "images/R8-17b.webp",
-      "sha256": "5df644bd72eec935736d78099b3ec0b002d11177f69bb7648534d83b7462b8f6"
+      "file": "images/R8-17b-v3.webp",
+      "sha256": "dd267cf44e6897ba3db2e168aa7a8a038ac990efd94aafe3a8f4abbfd90f400b"
     },
     {
-      "id": "R8-18a",
+      "id": "R8-18a-v4",
       "episode": "R8-18",
       "episodeTitle": "五勺",
       "scene": "那天的五勺",
@@ -182,11 +182,11 @@
       "afterIndex": 12,
       "anchorZh": "“……五勺盐。”",
       "anchorJa": "「……塩を、5杯です。」",
-      "file": "images/R8-18a.webp",
-      "sha256": "2aad1b5e5f001a755e7c76bf643e25a48094cc5400e2f16e4349d9428d2d24e3"
+      "file": "images/R8-18a-v4.webp",
+      "sha256": "9987a6159c44678ccc683dec76e2db13fcffe8e14b5febf4998a6a3168e88f97"
     },
     {
-      "id": "R8-18b",
+      "id": "R8-18b-v3",
       "episode": "R8-18",
       "episodeTitle": "五勺",
       "scene": "只剩吐司中间",
@@ -194,8 +194,8 @@
       "afterIndex": 35,
       "anchorZh": "“没有。光吃了边，中间的剩下了。”",
       "anchorJa": "「いいえ。耳だけ食べて、真ん中は残しました。」",
-      "file": "images/R8-18b.webp",
-      "sha256": "096f588988bc01d09b5e72308476df6dde7856e4ae8b2a45f21b14014ce974e2"
+      "file": "images/R8-18b-v3.webp",
+      "sha256": "5c3a34528706326e388996ce665c10518b1143517dee496fe26440cc2995e108"
     },
     {
       "id": "R8-19a",
@@ -210,7 +210,7 @@
       "sha256": "1fa647e990d1287e68aab765ec67e8518fa08d0aad14590b37202b0d75e3a54b"
     },
     {
-      "id": "R8-19b",
+      "id": "R8-19b-v2",
       "episode": "R8-19",
       "episodeTitle": "吱，吱",
       "scene": "没人挂断",
@@ -218,8 +218,8 @@
       "afterIndex": 40,
       "anchorZh": "谁也没有挂电话。一分钟。两分钟。",
       "anchorJa": "どちらも、電話を切りません。1分。2分。",
-      "file": "images/R8-19b.webp",
-      "sha256": "240fe8a8caa52d433637ebbef43a276ea2d5e7087dcfd08285d74f7634297bd0"
+      "file": "images/R8-19b-v2.webp",
+      "sha256": "5eee32bc9d0067ccb50ce55a8eb50b4a9b9b2fdbefc4c99e070892eed6219239"
     },
     {
       "id": "R8-20a",
@@ -234,7 +234,7 @@
       "sha256": "cb5b158872b65eaaf81d5467a9341a84ce56683a5b0d0f11f3e5b20fdbd09f92"
     },
     {
-      "id": "R8-20b",
+      "id": "R8-20b-v2",
       "episode": "R8-20",
       "episodeTitle": "是咸的",
       "scene": "对面的空座位",
@@ -242,8 +242,8 @@
       "afterIndex": 34,
       "anchorZh": "然后，对着没有人的座位，说：",
       "anchorJa": "そして、誰もいない席に、言いました。",
-      "file": "images/R8-20b.webp",
-      "sha256": "5a62e510f1efc113e9597449d1587a642dc305e8da535db26ad48b9ab6631caa"
+      "file": "images/R8-20b-v2.webp",
+      "sha256": "acfc93567d5a0d9df347af74e105a03ed04ba7afaf153e0dd9c6fc0ea7b62908"
     }
   ]
 }
