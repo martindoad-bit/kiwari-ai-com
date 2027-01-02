@@ -72,10 +72,11 @@ export const text = (id) => { asked.set('text/' + id, Date.now()); return book(i
 const wants = () => { let w = null; try { w = H.wants(); } catch { /* 当没说 */ } return { texts: w?.texts || [], audio: w?.audio || [], arts: w?.arts || [] }; };
 /**
  * 该有哪些录音、图，照先后。要的书整本都要，录音叫什么以书里写的为准：阅读那边还没翻开这本的时候，只报得出集的编号。
+ * 书里写着 mute 的，本来就没有录音，只存字和图。
  * sure：说得准。要的书有一本字还没拿到，就不知道它用哪些录音，先别删
  */
 export function plan(w, books) {
-  const bs = w.texts.map((id) => books.get(id)).filter(Boolean), eps = bs.flatMap((b) => b.eps), rec = new Map(eps.map((e) => [e.id, e.rec || e.id]));
+  const bs = w.texts.map((id) => books.get(id)).filter(Boolean), eps = bs.filter((b) => !b.mute).flatMap((b) => b.eps), rec = new Map(eps.map((e) => [e.id, e.rec || e.id]));
   return { audio: [...new Set([...w.audio.map((r) => rec.get(r) || r), ...rec.values()])], arts: [...new Set([...w.arts, ...bs.flatMap((b) => [...Object.values(b.cast || {}), ...b.eps.map((e) => e.art)])].filter(Boolean))], sure: w.texts.length > 0 && bs.length === w.texts.length };
 }
 /** 删掉不要的书和阅读的录音；旧版放在 audio/ 下面的，还要的搬到 read/。先删后搬，满着的手机也搬得动 */

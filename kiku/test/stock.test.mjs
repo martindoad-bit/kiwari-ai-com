@@ -67,6 +67,11 @@ test('要的书整本都要：阅读那边还没翻开、只报得出集的编�
   for (const texts of [['rin1', 'R7'], []]) assert.equal(K.plan({ texts, audio: [], arts: [] }, books).sure, false);
   shelf(A2); disk.set('audio/R02', blob('旧的')); web.delete(HOME + 'audio/R02.mp3'); want = { texts: ['rin1'], audio: ['R01', 'R02'], arts: [] }; await K.stock(); assert.deepEqual(keys(/R0/), ['read/R01', 'read/R02-2']);
 });
+test('没有录音的书：字和图照样存，录音一条也不去找，换书也删得干净', async () => {
+  const Q = { id: 'R7', mute: true, cast: { 花花仔: 'f-huahua' }, eps: [ep('R7-01'), ep('R7-02')] }; assert.deepEqual(K.plan({ texts: ['R7', 'R2'], audio: ['R2-01'], arts: [] }, new Map([['R7', Q], ['R2', B]])), { audio: ['R2-01', 'R2-02'], arts: ['f-huahua', 'x'], sure: true });
+  web.set(HOME + 'data/books/R7.json', JSON.stringify(Q)); web.delete(HOME + 'audio/R7-01.mp3'); for (const a of ['x', 'f-huahua']) web.set(`https://x.test/art/${a}.webp`, 'art'); want = { texts: ['R7'], audio: [], arts: [] }; asked = []; await K.stock();
+  assert.deepEqual(keys(/R7/), ['text/R7']); assert.ok(disk.has('art|https://x.test/art/f-huahua.webp')); assert.ok(!asked.some((u) => /R7.*mp3/.test(u)), '没去找录音'); await boot(); off = true; assert.deepEqual(await K.text('R7'), Q, '没网也读得到'); off = false; want = all(A); await boot(); await K.stock(); assert.deepEqual(keys(/R7/), []);
+});
 test('正在存的时候又来问：停在手上这一条，照新的要求接着', async () => {
   want = all(A, B); const p = K.stock(); K.link({ told: () => { if (want.texts[0] === 'rin1') { want = all(D); K.stock(); } } }); await p; assert.deepEqual(keys(/^(read|text)/), ['read/R7-01', 'text/R7']);
 });
