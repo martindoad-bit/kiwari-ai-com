@@ -21,12 +21,12 @@ export interface Word {
   /** {読|よ}む。没有汉字的跟 ja 一样 */
   ruby: string;
   zh: string; recording: string;
-  /** 键是 Form.id。没有的形就是不自然、没人这么说，不出题：わかる没有命令形。「分三类」（type）不在这里，答案是上面的 type */
+  /** 键是 Form.id。没有的形就是不自然、没人这么说，不出题：わかる没有命令形。「动词分类」（type）不在这里，答案是上面的 type */
   shapes: Partial<Record<string, Shape>>;
 }
 /**
  * 一条规则：词尾 ends 换成 to。两个一样多，就一个对一个；to 只有一个，就都换成它。都是假名。
- * ends 里的 '' 是直接加在后面（静か → 静かな）。「分三类」那一页写 'iる'：る前面的音是 i；to 是 '一类'、'二类'、'三类'。
+ * ends 里的 '' 是直接加在后面（静か → 静かな）。「动词分类」那一页写 'iる'：る前面的音是 i；to 是 '一类'、'二类'、'三类'。
  */
 export interface Rule {
   id: string; ends: string[]; to: string[];
@@ -42,9 +42,11 @@ export interface Form {
   zh: string;
   /** 题面出哪个样子：辞书形从ます形变回来，别的都从原形变 */
   from: 'dic' | 'masu';
-  /** 什么时候用，三句，用法各不一样。「分三类」是空的 */
+  /** 什么时候用，三句，用法各不一样。「动词分类」是空的 */
   use: Line[];
-  rules: Rule[]; note?: string;
+  rules: Rule[];
+  /** 注意：最多三行，用 \n 分开，一行一件事，单看一行也不会错 */
+  note?: string;
 }
 export interface Line {
   id: string; form: string; word: string; zh: string;
