@@ -9,6 +9,8 @@ const ROOT = path.resolve(import.meta.dirname, '..');
 const C = path.join(ROOT, 'site/content'), LV = path.join(ROOT, 'levels');
 const scenes = JSON.parse(fs.readFileSync(path.join(ROOT, 'tools/scenes.json'), 'utf8'));
 const read = (p) => JSON.parse(fs.readFileSync(p, 'utf8'));
+// noWhole：整段的录音删了（2027-01-02，给每日日语腾地方），播放页一句一句接着放，单句的录音都在。要放回来：从 a7f1b282 拿回 audio/full、audio/long 里那几个场景的，和 content/ 里那几节，去掉 noWhole，重跑
+const cutUp = new Set(scenes.filter((s) => s.noWhole).flatMap((s) => s.units));
 const has = (p) => fs.existsSync(p);
 
 const SCENE_ART = { 0: 'repeat', 1: 'store', 2: 'food', 3: 'chat', 4: 'station', 5: 'clinic', 6: 'home', 7: 'office', 8: 'emergency', 9: 'dinner', 10: 'phone', 11: 'counter', 12: 'rent', 13: 'business', 14: 'call', 15: 'salon' };
@@ -96,6 +98,7 @@ for (const s of scenes) for (const id of s.units) {
   for (const c of u.clips) {
     Object.assign(c, PATCH.clips[c.id]);
     if (SCENE_FIX[c.id]) c.scene = SCENE_FIX[c.id];
+    if (s.noWhole) c.track = null;
     c.title = you(c.title); c.scene = you(c.scene).replace(/京你线/g, '京王线'); c.note = you(c.note);
     const seg = SCENE_SEG[c.id]; if (seg && seg.replaceAll('|', '') === c.scene) c.seg = seg; else { delete c.seg; staleSeg.push(c.id); }
     if (TODO[c.id]) c.todo = TODO[c.id];
@@ -119,7 +122,7 @@ for (const s of scenes) for (const id of s.units) {
   for (const b of u.bank) { b.why = BANK_WHY[b.id] ?? PATCH.bankWhy[b.id] ?? b.why; b.group = PATCH.bank[b.id] ?? b.group; b.group = PATCH.groups[b.group] ?? b.group; b.lv = L.groups?.[b.group] ?? 2; delete b.ruby; delete b.kana; const z = BANK_LINES[b.id]; if (z && z[0].replaceAll('\u200b', '') === b.audio) { if (z[0] !== b.audio) b.ruby = z[0]; if (z[1]) b.kana = z[1]; } }
   units[id] = {
     id, scene: s.no, name: u.name, type: u.type, canDo: u.canDo, art: artOf(id, s.no), icon: ICONS[id],
-    clips: u.clips.map((c) => ({ id: c.id, title: c.title, lv: c.lv, use: c.use, sec: SEC[c.track.path] ?? Math.round((c.track.starts.at(-1) ?? 0) + 2), s: labelOf(c) })),
+    clips: u.clips.map((c) => ({ id: c.id, title: c.title, lv: c.lv, use: c.use, sec: SEC[c.track?.path ?? `full/${s.no}/${c.id}.mp3`] ?? Math.round((c.track?.starts.at(-1) ?? 0) + 2), s: labelOf(c) })),
     asks: u.asks.length, tests: u.tests.length, bank: u.bank.length,
   };
 }
@@ -151,7 +154,7 @@ const badAsk = writeAsks(C, Object.values(raw));
 if (badAsk.length) { console.error('问法标错了地方：', badAsk.length, badAsk.slice(0, 5)); process.exitCode = 1; }
 if (staleSeg.length) console.error('场合改过，要重跑 tools/scene_seg.py：', staleSeg.length, staleSeg.slice(0, 5));
 if (noKana.size) console.error('没有核对过的假名：', noKana.size, [...noKana].slice(0, 5));
-const longs = buildLong(C, raw, SCENE_SEG), news = buildNew(SCENE_SEG);
+const longs = buildLong(C, raw, SCENE_SEG, cutUp), news = buildNew(SCENE_SEG).map((l) => (l.units.some((id) => cutUp.has(id)) ? { ...l, track: null } : l));
 if (news.length) { longs.push(...news); const f = path.join(C, 'long.json'); fs.writeFileSync(f, JSON.stringify([...read(f), ...news.map(({ units: _u, sec: _s, scene_no: _n, ...c }) => c)])); }
 // 长对话的细节题（tools/details.json，题库写的）：只带目录里有的那些段。答案那一句不在这段里的，不出
 {

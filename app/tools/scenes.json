@@ -32,6 +32,7 @@
  },
  {
   "no": 3,
+  "noWhole": true,
   "name": "打招呼和聊天",
   "shelf": "每天用",
   "units": [
@@ -48,6 +49,7 @@
  },
  {
   "no": 4,
+  "noWhole": true,
   "name": "坐车出门",
   "shelf": "每天用",
   "units": [
@@ -64,6 +66,7 @@
  },
  {
   "no": 5,
+  "noWhole": true,
   "name": "看病",
   "shelf": "住在日本",
   "units": [
@@ -78,6 +81,7 @@
  },
  {
   "no": 6,
+  "noWhole": true,
   "name": "家里的事",
   "shelf": "住在日本",
   "units": [
@@ -95,6 +99,7 @@
  },
  {
   "no": 8,
+  "noWhole": true,
   "name": "紧急情况",
   "shelf": "住在日本",
   "units": [
@@ -110,6 +115,7 @@
  },
  {
   "no": 10,
+  "noWhole": true,
   "name": "打电话",
   "shelf": "住在日本",
   "units": [
@@ -122,6 +128,7 @@
  },
  {
   "no": 11,
+  "noWhole": true,
   "name": "窗口办手续",
   "shelf": "住在日本",
   "units": [
@@ -138,6 +145,7 @@
  },
  {
   "no": 12,
+  "noWhole": true,
   "name": "租房",
   "shelf": "住在日本",
   "units": [
@@ -149,6 +157,7 @@
  },
  {
   "no": 15,
+  "noWhole": true,
   "name": "理发和送洗",
   "shelf": "住在日本",
   "units": [
@@ -159,6 +168,7 @@
  },
  {
   "no": 7,
+  "noWhole": true,
   "name": "上班日常",
   "shelf": "上班",
   "units": [
@@ -175,6 +185,7 @@
  },
  {
   "no": 9,
+  "noWhole": true,
   "name": "聚餐",
   "shelf": "上班",
   "units": [
@@ -186,6 +197,7 @@
  },
  {
   "no": 13,
+  "noWhole": true,
   "name": "见客户和开会",
   "shelf": "上班",
   "units": [
@@ -200,6 +212,7 @@
  },
  {
   "no": 14,
+  "noWhole": true,
   "name": "商务电话",
   "shelf": "上班",
   "units": [
