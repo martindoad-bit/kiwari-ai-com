@@ -1,7 +1,7 @@
 {
- "version": "7767dc09d0",
- "built": "1 月 2 日 23:32",
- "at": 1798900350628,
+ "version": "33670ea2fa",
+ "built": "1 月 2 日 23:54",
+ "at": 1798901680589,
  "files": {
   "index.html": "f6678acf433b02d8",
   "app.js": "54824ae9546fa2e7",
@@ -13,21 +13,21 @@
   "copy.js": "d2e800da299074db",
   "board.js": "fe7951763fc5979d",
   "update.js": "6ea334d77d99db27",
-  "stock.js": "790bff2fb42ba8c0",
-  "read.js": "58e61d079180d0e8",
+  "stock.js": "2b7105366180df41",
+  "read.js": "bdf74da3e9798eb1",
   "talk.js": "13336a47cde1a844",
   "wav.js": "541b6b70e9cfef1a",
   "words.js": "c1f3a015fd36421e",
   "deck.js": "a9efa839e2c79343",
   "style.css": "95e16757bf5a473c",
   "board.css": "cd6572a6d7653edc",
-  "read.css": "5fb5918b9a7ff82f",
+  "read.css": "82ca2047286c65e9",
   "talk.css": "60643b90122572a7",
   "words.css": "3fdc50bedf4babfc",
   "manifest.webmanifest": "5265c9cc313ebd80",
   "icon-180.png": "dcd01e96c9abdceb",
   "icon-192.png": "9583e983feb54234",
-  "version.js": "77fc292dcd8645ba"
+  "version.js": "9b7a9363e037dce2"
  },
  "data": {
   "data/pieces.json": "de3336a7a084ca12",

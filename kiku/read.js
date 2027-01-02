@@ -63,7 +63,7 @@ export function shelf(bs, was, f = {}, places = {}) {
 /** 一集的句子照 p 分成几段。回 [{ gap: 换了场, run: 还是刚才那个人接着说, xs: [第几句] }] */
 export const paras = (lines) => lines.reduce((ps, l, i) => { if (!i || l.p) ps.push({ gap: !!i && l.p === 2, run: l.p === 1 && !!i && sequel(lines, i), xs: [] }); ps[ps.length - 1].xs.push(i); return ps; }, []);
 /** 第 i 句是不是同一个人接着说。日文里一个人连着说，是一对引号到底；内容里一句一对，是给配音和单句看的 */
-function sequel(lines, i) { const a = lines[i - 1], b = lines[i]; return !!a && !!b && !!b.who && a.who === b.who && b.p !== 2 && a.kana.endsWith('」') && b.kana.startsWith('「'); }
+function sequel(lines, i) { const a = lines[i - 1], b = lines[i]; return !!a && !!b && !!b.who && a.who === b.who && b.p !== 2 && !a.pic && a.kana.endsWith('」') && b.kana.startsWith('「'); }
 /** 第 i 句在正文里怎么写：接着说的，中间那对 」「 不写。中文也一样 */
 export function told(lines, i) {
   const l = lines[i], a = sequel(lines, i), b = sequel(lines, i + 1); if (!a && !b) return l;
@@ -312,7 +312,7 @@ function frame(main) {
   <header class="rd-bar"><button class="iconbtn" data-do="up" aria-label="${W.back}">${H.ic('back', 26)}</button><div class="seg" role="group"><button data-do="script" data-v="" ${on(!v.kanji)}>${W.kana}</button><button data-do="script" data-v="1" ${on(v.kanji)}>${W.kanji}</button></div><button class="tog" data-do="zh" ${on(v.zh)}>${W.zh}</button>${tog('words', W.words)}${tog('setup', W.setup)}<s></s></header>
   <main>${main}</main><section class="rd-dock" hidden></section></div>`;
 }
-const head = () => `<header class="rd-head"><div><p>${ja(E.b.name)} ${T.ep(E.e.ep)}</p><h1 lang="ja">${esc(E.e.name)}</h1><p class="zh">${esc(E.e.zh)}</p></div>${E.x ? H.pic(E.x.art, 'th') : ''}</header>`;
+const head = () => `<header class="rd-head"><div><p>${ja(E.b.name)} ${T.ep(E.e.ep)}</p><h1 lang="ja">${esc(E.e.name)}</h1><p class="zh">${esc(E.e.zh)}</p></div>${E.x && !E.x.lines.some((l) => l.pic) ? H.pic(E.x.art, 'th') : ''}</header>`; // 里面有插画的，上面就不放小图了：还没读，先看见了
 const lead = () => glue(W.lead(E.e.chars, loud()));
 function page() {
   // 生词一集里只在头一次画点线，不然「せんにん」一屏七八道
@@ -321,7 +321,7 @@ function page() {
     return `<span class="st" role="button" tabindex="0" data-do="line" data-i="${i}"><span class="k" lang="ja">${kana(l, xs)}</span><span class="j" lang="ja">${kanji(l, xs)}</span></span>`;
   };
   // 头像只放在一个人开口的地方。话太长断成两段的，第二段不再放，左边一道细线连着
-  const para = (p, n, ps) => { const { who } = x.lines[p.xs[0]]; return `<div class="pa ${p.gap ? 'gap' : ''} ${who && !p.run ? 'by' : ''} ${p.run || ps[n + 1]?.run ? 'run' : ''}"><p>${who && !p.run ? speaker(who) : ''}${p.xs.map((i) => (i !== p.xs[0] && x.lines[i].who && x.lines[i].who !== x.lines[i - 1].who ? speaker(x.lines[i].who) : '') + one(i)).join('\u200b')}</p><p class="zh">${p.xs.map((i) => esc(told(x.lines, i).zh)).join('')}</p></div>`; };
+  const para = (p, n, ps) => { const { who } = x.lines[p.xs[0]]; return `<div class="pa ${p.gap ? 'gap' : ''} ${who && !p.run ? 'by' : ''} ${p.run || ps[n + 1]?.run ? 'run' : ''}"><p>${who && !p.run ? speaker(who) : ''}${p.xs.map((i) => (i !== p.xs[0] && x.lines[i].who && x.lines[i].who !== x.lines[i - 1].who ? speaker(x.lines[i].who) : '') + one(i)).join('\u200b')}</p><p class="zh">${p.xs.map((i) => esc(told(x.lines, i).zh)).join('')}</p></div>${p.xs.map((i) => (x.lines[i].pic ? `<figure class="rd-pic">${H.pic(x.lines[i].pic)}</figure>` : '')).join('')}`; };
   return `${head()}<p class="muted small lead">${lead()}</p>
   <article class="rd-text">${paras(x.lines).map(para).join('')}</article>
   <section class="card pad rd-done"></section><div class="rd-keys"></div>`;

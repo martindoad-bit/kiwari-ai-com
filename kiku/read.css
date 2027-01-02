@@ -30,6 +30,8 @@
 .rd-text{font-size:min(var(--fs),8.4vw)}.pa{margin-bottom:.16em}.pa.gap{margin-top:1.5em}
 .pa>p:first-child{line-height:1.58;word-spacing:.14em;text-indent:1em}.pa.by>p:first-child{text-indent:0}.kanji .sp{top:-.2em}.kanji .pa>p:first-child{line-height:1.86;word-spacing:0}/* 注音：假名架在字的正上方，不占地方。top 50% 是字的正中，换什么字体都一样高。--g 匀开，--t 压扁 */
 .rb{position:relative;white-space:nowrap}.rb::before{content:attr(data-r);position:absolute;left:50%;top:50%;font-size:.54em;font-weight:500;line-height:1;letter-spacing:var(--g,0em);text-indent:0;white-space:nowrap;color:var(--muted);transform:translate(calc(-50% + var(--g,0em)/2),-1.97em) scaleX(var(--t,1))}
+/* 插画跟在它画的那一段后面。高矮先占好，图到得晚，字也不跳；没网又没存过的，不留空框 */
+.rd-pic{margin:12px 0 16px;border:2px solid var(--wood);border-radius:14px;overflow:hidden;background:var(--soft)}.rd-pic img{display:block;width:100%;aspect-ratio:615/406;object-fit:cover}.rd-pic:has(img[style]){display:none}
 /* 一个人的话断成两段：左边一道细线连着，第二段不再放头像 */
 .pa.run{position:relative}.pa.run::before{content:"";position:absolute;left:-8px;top:.3em;bottom:-.16em;width:3px;border-radius:2px;background:var(--edge);opacity:.7}.pa.run:not(:has(+.run))::before,.pa.run:has(+.by)::before{bottom:.2em}
 .kanji .rd-text{padding:0 max(0px,calc(var(--fs)*.62 - 13px))}.pa .zh{margin:0 0 .5em;font-size:max(14px,.78em);line-height:1.5}
