@@ -96,7 +96,7 @@ test('对话句数读 talk.json；Claude 改了就是新的，没网用上次的
 });
 test('手机存满了：说清楚，不乱进度；腾出来以后补齐', async () => {
   await pc.evaluate(`log('blind', { p: 'S07' })`); await sync(pc); await home.evaluate(`window.set = Storage.prototype.setItem; Storage.prototype.setItem = () => { throw new Error('full'); }`);
-  assert.match(String(await sync(home)), /^room：存储空间满了/); await home.evaluate(`Storage.prototype.setItem = set`); await same(home, pc);
+  assert.match(String(await sync(home)), /^room：这台设备的存储空间满了/); await home.evaluate(`Storage.prototype.setItem = set`); await same(home, pc);
 });
 test('叫得太勤：云停一会儿，记录都在', async () => { const p = await device('often'); let r; for (let i = 0; i < 130 && typeof r !== 'string'; i++) r = await sync(p); assert.match(r, /^busy：/); await p.ctx.close(); });
 test('服务没开：说清楚；换成一份空的新云，几台把手里的都传回去，连已经不在的那台的也在', async () => {
