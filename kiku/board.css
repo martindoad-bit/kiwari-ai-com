@@ -23,3 +23,9 @@
 .days li{border-radius:3px;background:var(--soft)}/* 1 月 1 日前面空着的。不叫 .no，「看懂」那一页的数字占了，会多出几个框 */.days .void{background:none}.days .to{background:none;border:1px solid var(--line)}.days .ok{background:var(--c)}.days .now{box-shadow:0 0 0 2px var(--wood)}
 @media(prefers-reduced-motion:no-preference){.climb .walk{animation:walk .7s .45s ease-out backwards}@keyframes walk{from{transform:translate(var(--x),var(--y))}}}
 @media(max-width:350px){.week li{padding:0 1px}.climb text{font-size:14px}.top header p{line-height:35px}.top em{font-size:30px}.trip ol:has(span){height:29px;line-height:14px;text-align:center}.trip li span{display:block}.heats{--d:12px;--g:3px}.tops li:has(+.mon){visibility:hidden}}
+/* 去设目标的小键：有目标的在长进度那一行，没目标的在标题右边 */
+.set{position:relative;float:right;color:var(--press);font-size:13px;font-weight:600;text-decoration:none}.set::after{content:"";position:absolute;inset:-14px -10px}.sum .set{margin-left:auto;line-height:41px}.was{margin-top:-8px;padding:0 2px}
+.talk .week .ok:not(.now) b,.listen .week .ok:not(.now) b{background:var(--c1)}.week .cells{grid-template-columns:repeat(7,1fr)}
+/* 设目标那一页 */
+.goals .goal{display:flex;flex-direction:column;gap:12px}.goal .cap b{font-size:18px}.goal .sw i{margin-left:0}.step{display:flex;align-items:center;gap:10px}.step span,.till span{flex:1;font-weight:600}.step .key{min-width:48px;font-size:22px}.step output{min-width:104px;text-align:center;font-weight:600}.step em{font-style:normal;font-size:28px;font-weight:700;color:var(--c)}
+.till{display:flex;align-items:center;gap:10px}.till input{min-height:44px;padding:6px 10px;border:1px solid var(--edge);border-radius:10px;background:#fffcf6;font-size:16px}

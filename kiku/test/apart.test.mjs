@@ -10,6 +10,7 @@ const json = (f) => JSON.parse(readFileSync(new URL('../data/' + f, import.meta.
 const day = (n) => C.addDays(C.PLAN.start, n);
 /** 每次都一样的假随机 */
 const dice = (seed) => () => ((seed = (seed * 1103515245 + 12345) % 2147483648) / 2147483648);
+const goal = C.goals([], '2027-01-01', C.FIRST);
 test('一份听力记录，掺进阅读的记录：听力和对话的数、下一篇、重听、难度，一模一样', () => {
   for (let s = 1; s <= 60; s++) {
     const r = dice(s), of = (xs) => xs[Math.floor(r() * xs.length)], hear = [], read = [], days = 1 + Math.floor(r() * 12);
@@ -21,7 +22,7 @@ test('一份听力记录，掺进阅读的记录：听力和对话的数、下�
     const both = C.merge(hear, read); assert.equal(both.length, hear.length + read.length); const a = C.merge(hear), now = day(days - 1), last = a.filter((e) => e.k === 'done').pop()?.p;
     for (const f of [(ev) => C.next(pieces, ev)?.id, (ev) => C.next(pieces, ev, last)?.id, (ev) => C.again(pieces, ev, now).map((p) => p.id), (ev) => C.again(pieces, ev, day(days)).map((p) => p.id), (ev) => C.level(pieces, ev), (ev) => [...C.states(pieces, ev)], (ev) => C.unclear(pieces, ev), (ev) => last && C.verdict(pieces, ev, last)]) assert.deepEqual(f(both), f(a));
     const x = C.daily(a), y = C.daily(both); for (let d = 0; d < days; d++) for (const k of ['listen', 'talk', 'blind', 'sec']) assert.equal(y[day(d)]?.[k] || 0, x[day(d)]?.[k] || 0);
-    for (const k of ['listen', 'talk']) assert.deepEqual(C.board(y, k, now), C.board(x, k, now));
+    for (const k of ['listen', 'talk']) assert.deepEqual(C.board(y, k, now, goal[k]), C.board(x, k, now, goal[k]));
   }
 });
 test('阅读的编号不在听力的篇里，读的时候也不会被当成哪一篇', () => { for (const e of eps) assert.ok(!pieces.some((p) => p.id === e.id)); });
