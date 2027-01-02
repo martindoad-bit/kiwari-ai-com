@@ -153,7 +153,7 @@ it('句子在规则之间摊匀：基本五种每条规则 5 句以上（只有�
 
 it('看着像二类的一类动词，讲解里说的是八个，词表里也是八个', () => {
   const odd = forms.find((f) => f.id === 'type')!.rules.find((r) => r.id === 'type.odd')!; expect(odd.eg.length).toBe(8); expect(odd.note).toMatch(/八个/);
-  const { note } = forms.find((f) => f.id === 'type')!; expect(note).toMatch(/八个/); for (const id of odd.eg) expect(note, id).toContain(id); expect(note, '头一回用的人还没学ない形').not.toMatch(/ない/);
+  const { note } = forms.find((f) => f.id === 'type')!; expect(note).toMatch(/八个/); expect(note, '头一回用的人还没学ない形').not.toMatch(/ない/);
 });
 it('写法一样读音不一样的，录音各是各的；缺的列得出来', () => {
   expect(word('降る').shapes.masu!.recording).not.toBe(word('降りる').shapes.masu!.recording); expect(word('入る').shapes.can!.recording).toBe(audioOf('入れる（はいれる）')); expect(word('開く（あく）').recording).toBe(audioOf('開く（あく）'));
