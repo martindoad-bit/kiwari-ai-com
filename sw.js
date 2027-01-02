@@ -1,21 +1,21 @@
-/* 波波岛日语：App 外壳先缓存；单词、句子、话题的内容跟着外壳一起留下，别的内容看过就留着，留着的先给、背后取新的；录音和配图用过就留着（单句的录音最多 5000 条，整段的和配图最多 800 条）；配图留着的同时在背后看一眼换没换。「存到手机」的另放一处，不会被挤掉。云的请求一样都不碰。 */
-const VERSION = '5012181558';
+/* 波波岛日语：App 外壳先缓存；单词、句子、话题、变形的内容跟着外壳一起留下，别的内容看过就留着，留着的先给、背后取新的；录音和配图用过就留着（单句的录音最多 7500 条，整段的和配图最多 800 条）；配图留着的同时在背后看一眼换没换。「存到手机」的另放一处，不会被挤掉。云的请求一样都不碰。 */
+const VERSION = 'ed52ef6fde';
 /** 录音用过就一直用存下来的那份。换了录音、文件名没变时，这里加 1，旧的才会丢掉重新读（下面 SAVED 的名字也要一起换）。配图换了不用加：renew() 自己会换 */
 const MEDIA_VERSION = 1;
 // 录音的仓库名字沿用上一版，已经存在手机里的不用重下
 const SHELL = 'k15-shell-' + VERSION, DATA = 'k15-data', MEDIA = 'k14-media-' + MEDIA_VERSION;
 /**
- * 用过的留多少，两堆各数各的，各挤各的。单句（audio/items/，一条十来 KB）：对话的单句，单词、句子、话题的声音都在这儿，文件名看不出是谁的。
- * 单词、句子、话题加起来四千来条，学几个星期就过八百，跟整段的录音、配图数在一起，会把它们全挤掉。五千条全装得下，还给对话的单句留了近一千条，存满了六七十 MB
+ * 用过的留多少，两堆各数各的，各挤各的。单句（audio/items/，一条十来 KB）：对话的单句，单词、句子、话题、变形的声音都在这儿，文件名看不出是谁的。
+ * 单词、句子、话题、变形加起来六千四百来条，学几个星期就过八百，跟整段的录音、配图数在一起，会把它们全挤掉。七千五百条全装得下，还给对话的单句留了一千条，存满了七八十 MB
  */
-const MAX_MEDIA = 800, MAX_LINES = 5000;
+const MAX_MEDIA = 800, MAX_LINES = 7500;
 /** 「存到手机」存下来的（src/offline.ts 写进来，名字两边要一样）。只有用户自己点了才删 */
 const SAVED = 'k16-saved';
-const FILES = ["./index.html","./mark.svg","./manifest.webmanifest","./assets/AskSheet-C4XXo531.css","./assets/AskSheet-D0JHj5Ey.js","./assets/End-BQXqInxW.css","./assets/End-BSqLZZfN.js","./assets/Run-1r03XwS5.css","./assets/Run-Ek9eqSw0.js","./assets/Speak-ByrIcF1v.css","./assets/Speak-iUdc84JB.js","./assets/after-eSPlE7Rl.js","./assets/cloud-C18K6EJ8.js","./assets/detail-CFY-W9VL.js","./assets/homophones-DNSJzUzU.js","./assets/index-BW-0Obzv.js","./assets/index-DVWrvpK8.css","./assets/message-circle-B_EfJJ-b.js","./assets/messages-square-BNeztlo0.js","./assets/more-tabs-Bo5ojYC8.css","./assets/more-tabs-CInk0kRh.js","./assets/more-work-CFKBjRpa.css","./assets/more-work-Ya8KMCbm.js","./assets/pages-B01q-aEq.css","./assets/pages-C7AQtaX-.js","./assets/pages-DAtW8Z1u.css","./assets/pages-DJrnjIbg.css","./assets/pages-Dy_9PYTL.js","./assets/pages-wFrxZSxm.js","./assets/parts-VKrIWzSJ.css","./assets/parts-vtL__Rf4.js","./assets/quiet-B8h_MpEq.js","./assets/quiet-DBenG1vt.css","./assets/steps-CsG2g-0s.js","./assets/turn-pick-0jcC8EtN.js","./assets/volume-x-D1JKzkwV.js"];
+const FILES = ["./index.html","./mark.svg","./manifest.webmanifest","./assets/AskSheet-C4XXo531.css","./assets/AskSheet-gJB7W_pQ.js","./assets/End-BQXqInxW.css","./assets/End-Bc5fYoks.js","./assets/Run-1r03XwS5.css","./assets/Run-CrfVnnmS.js","./assets/Speak-ByrIcF1v.css","./assets/Speak-DJFfTJvZ.js","./assets/after-DEQGiVFU.js","./assets/cloud-DBVlbmaF.js","./assets/detail-BXHDK2js.js","./assets/homophones-DNSJzUzU.js","./assets/index-CXkZDCPb.css","./assets/index-DsotelbO.js","./assets/info-D1Gthh2B.js","./assets/message-circle-BfS9p9ou.js","./assets/messages-square-CVc2xQN4.js","./assets/more-tabs-Bo5ojYC8.css","./assets/more-tabs-jb8gOiDK.js","./assets/more-work-C6tmenYr.js","./assets/more-work-CFKBjRpa.css","./assets/pages-B01q-aEq.css","./assets/pages-BvZ7ky6W.js","./assets/pages-CMWAYcEe.css","./assets/pages-CiVb5mhC.js","./assets/pages-DAtW8Z1u.css","./assets/pages-DJrnjIbg.css","./assets/pages-T5YW-t26.js","./assets/pages-UqmQcsV2.js","./assets/parts-Bne7codv.js","./assets/parts-VKrIWzSJ.css","./assets/quiet-BBlEKqYQ.js","./assets/quiet-DBenG1vt.css","./assets/sound-CfEgOSMT.js","./assets/steps-D_RN0BxW.js","./assets/turn-pick-Cs9C0RJx.js","./assets/volume-x-CHp9bN5Z.js"];
 /** 用到才下、下了一直留着的（背景人声）。跟录音放在一起，但是不会被挤掉 */
 const LATER = ["./assets/crowd-6-PmKYYmqD.mp3","./assets/crowd-9-DdK6unvb.mp3"];
 /** 现在的内容是哪一版（src/content.ts 的 V） */
-const CONTENT = '19.0';
+const CONTENT = '19.2';
 const current = (url) => new URL(url).searchParams.get('v') === CONTENT;
 
 // 名字不带版本的（index.html 等）要绕过浏览器自己的缓存去拿，不然刚发布时会把旧页面当成新外壳存下来
@@ -38,8 +38,8 @@ const timeout = (p, ms) => Promise.race([p, new Promise((_, no) => setTimeout(()
 /** 没存过东西的人不建这个仓库 */
 const saved = async (url, how) => (await caches.has(SAVED) ? (await caches.open(SAVED)).match(url, how) : undefined);
 
-/** 天天要用的三样，压缩以后一共三百来 KB：点没点开过，都留在手机里，地铁里头一回点也打得开 */
-const DAILY = ['vocab', 'phrases', 'topics'];
+/** 天天要用的四样，压缩以后一共四百五十来 KB：点没点开过，都留在手机里，地铁里头一回点也打得开 */
+const DAILY = ['vocab', 'phrases', 'topics', 'forms'];
 /** 拿掉了的课程，以前留下的正文 */
 const GONE = /\/content\/(course|lessons-\d)\.json/;
 /** 听过长对话的，放完要做的题也留下：那时候可能已经没网了 */

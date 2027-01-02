@@ -1,1 +1,0 @@
-import{Po as e}from"./index-C6Orj6VZ.js";import{t}from"./detail-CLwuHdYp.js";var n=e({detailsOf:()=>t});export{n as t};
