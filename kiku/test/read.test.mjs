@@ -24,7 +24,7 @@ test('目录和正文对得上：书、集、先后、字数；题材、难度�
   for (const b of books) {
     assert.equal(b.text.id, b.id); assert.equal(b.text.mute, b.mute, `${b.id} 有没有录音，目录和正文说的不一样`); assert.ok([undefined, true].includes(b.mute)); assert.deepEqual(b.text.eps.map((e) => e.id), b.eps.map((e) => e.id), `${b.id} 的集`);
     for (const k of ['name', 'zh', 'intro', 'art']) assert.ok(b[k], `${b.id} 少 ${k}`);
-    assert.ok(shelf.kinds.includes(b.kind), `${b.id} 的题材 ${b.kind} 不在 kinds 里`); assert.ok([1, 2, 3, 4, 5].includes(b.level), `${b.id} 的难度`); assert.ok(existsSync(at(`../art/${b.art}.webp`)), `${b.id} 没有封面 ${b.art}`);
+    assert.ok(shelf.kinds.includes(b.kind), `${b.id} 的题材 ${b.kind} 不在 kinds 里`); assert.ok([1, 2, 3, 4, 5, 6, 7].includes(b.level), `${b.id} 的难度`); assert.ok(existsSync(at(`../art/${b.art}.webp`)), `${b.id} 没有封面 ${b.art}`);
   }
   assert.deepEqual(books.map((b) => b.level), books.map((b) => b.level).sort(), '先后由易到难');
 });
@@ -39,7 +39,7 @@ test('该有的都有：名字、图、头像、录音；每句的起止接得�
   }
 });
 test('录音的名字不重；audio/ 里没有没人用的', () => {
-  const recs = eps.filter(({ b }) => !b.mute).map(({ e }) => rec(e)), used = new Set([...recs, ...heard]);
+  const recs = eps.filter(({ b }) => !b.mute).map(({ e }) => rec(e)), used = new Set([...recs, ...load('data/pieces.json').pieces.map(rec)]);
   assert.equal(new Set(recs).size, recs.length); for (const { e } of eps) if (e.rec) assert.ok(!used.has(e.id) && e.rec !== e.id, `${e.id} 换了新录音，旧名字不能再有人用`);
   assert.deepEqual(readdirSync(at('audio')).filter((f) => !used.has(f.replace(/\.mp3$/, ''))), []);
 });

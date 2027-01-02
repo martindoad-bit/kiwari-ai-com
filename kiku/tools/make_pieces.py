@@ -2,7 +2,7 @@
 """【系统：内容】稿和录音 → data/pieces.json。在仓库根目录跑：python3 kiku/tools/make_pieces.py
 要装：pip install fugashi unidic-lite；ffmpeg。
 稿：script/编号.json，一篇一个；放的先后：script/order.json，新的加在后面。编号用过就不改，记录靠它认。
-录音：audio/编号.mp3。每句的起止：data/voice.json 有就用它；没有就找句子之间的停顿（配音时每行留半秒以上）。
+录音：audio/编号.mp3；重录过的换了名字（编号-2.mp3），写在稿的 rec。怎么配看 tools/voice_pieces.py。每句的起止：data/voice.json 有就用它；没有就找句子之间的停顿（配音时每行留半秒以上）。
 最早那十篇从波波岛挑的（001–010）留在 data/old.json，不再生成；解释错了直接改那里的 seg 和 w。
 单词解释写在三处，越往后越优先，都没有才查词典：
   script/extra.json  每篇都这么讲的：{"词": ["读音", "中文"]}。几个小词连着的也认（「だれも」「ほうがいい」）；前面加 ^ 是只在一句话开头才认（「^でも」）；
@@ -93,10 +93,10 @@ def split(ja, ruby, mine):
     assert ''.join(re.sub(r'\{([^|]+)\|[^}]+\}', r'\1', s[0]) for s in out) == ja, (ja, out)
     return out
 
-def times(pid, n):
+def times(pid, n, rec):
     """每句从几秒到几秒。没写好的，照停顿切"""
     v = load(K + 'data/voice.json') if os.path.exists(K + 'data/voice.json') else {}
-    f = f'{K}audio/{pid}.mp3'; whole = float(subprocess.check_output(['ffprobe', '-v', '0', '-show_entries', 'format=duration', '-of', 'csv=p=0', f]))
+    f = f'{K}audio/{rec}.mp3'; whole = float(subprocess.check_output(['ffprobe', '-v', '0', '-show_entries', 'format=duration', '-of', 'csv=p=0', f]))
     if pid in v:
         if len(v[pid]) != n: sys.exit(f'{pid} 有 {n} 句，voice.json 写了 {len(v[pid])} 句')
         return [(max(0, a - .08), min(whole, b + .12)) for a, b in v[pid]], whole
@@ -112,8 +112,9 @@ def times(pid, n):
 out, miss, used = [], {}, set()
 for pid in load(K + 'script/order.json'):
     p = load(f'{K}script/{pid}.json')
-    if not os.path.exists(f'{K}audio/{pid}.mp3'): print('  没有录音，先不放：', pid); continue
-    mine = {w: v for w, *v in p['words']}; tt, whole = times(pid, len(p['lines'])); lines, hits = [], set()
+    rec = p.get('rec', pid)
+    if not os.path.exists(f'{K}audio/{rec}.mp3'): print('  没有录音，先不放：', pid); continue
+    mine = {w: v for w, *v in p['words']}; tt, whole = times(pid, len(p['lines']), rec); lines, hits = [], set()
     for i, (l, (a, b)) in enumerate(zip(p['lines'], tt), 1):
         here = {w: v for n, w, *v in p.get('fix', []) if n == i}; used.clear()  # fix：只在这一句里这么讲，[第几句, 词, 读音, 中文]
         seg = split(l['ja'], l['ruby'], {**mine, **here}); w, seen = [], set(); hits |= used
@@ -124,7 +125,7 @@ for pid in load(K + 'script/order.json'):
         w.sort(key=lambda x: 1 if x[2].endswith('人名') else 0 if x[0] not in mine else -1)
         lines.append(dict(who=l['who'], ja=l['ja'], ruby=l['ruby'], zh=l['zh'], a=round(a, 2), b=round(b, 2), seg=seg, w=w, g=[[g, z] for n, g, z in p['gram'] if n == i], **({'me': True} if l['who'] == p.get('you') else {})))
     if mine.keys() - hits: print(f'  {pid} words 没用上：', '、'.join(w for w in mine if w not in hits))
-    x = dict(id=pid, name=p['name'], type=p['type'], level=p['level'], scene=p['scene'], art=p['pic'], sec=round(whole), lines=lines)
+    x = dict(id=pid, name=p['name'], type=p['type'], level=p['level'], scene=p['scene'], art=p['pic'], sec=round(whole), **({'rec': rec} if rec != pid else {}), lines=lines)
     if p['type'] == '连续剧': x['ep'] = int(pid[1:])
     if p['type'] == '办事': x['act'] = True  # 可以扮演其中一个人
     out.append(x)

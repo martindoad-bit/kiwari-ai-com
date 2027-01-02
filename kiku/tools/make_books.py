@@ -81,7 +81,7 @@ def look(b, kinds, fg):
     for k in ('name', 'zh', '简介', '题材', '难度', '封面', 'cast', 'eps'):
         if not b.get(k): bad.append(f"开头少了{dict(name='日文名', zh='中文名', cast='人物', eps='每一集').get(k, k)}")
     if b.get('题材') and b['题材'] not in kinds: bad.append(f"没有这个题材：{b['题材']}。有 {'、'.join(kinds)}，要加就加进 order.json 的 kinds")
-    if b.get('难度') and b['难度'] not in '12345': bad.append('难度写 1 到 5')
+    if b.get('难度') and b['难度'] not in '1234567': bad.append('难度写 1 到 7，看 script/难度.md')
     for k, v in ONLY.items():
         if b.get(k, v) != v: bad.append(f'开头的「{k}：{b[k]}」看不懂。只有「{k}：{v}」这一种写法，用不着就删掉整行')
     if '录音' not in b: bad += [f"人物 {c['name']} 少了声音：「人物：名字｜是谁｜声音｜头像」。这本要是不配音，开头加一行「录音：没有」" for c in b['cast'] if not c['voice']]
