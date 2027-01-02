@@ -1,6 +1,7 @@
 /**
  * 一个地方 /scene/1：一张画，从哪件开始，这里的每件事一格，混着听，下载。没有别的。
  * 寺子屋（/scene/0）多两样：画下面先是动词变形、形容词变形两条；每件事分组摆，哪件在哪一组看 place-kit 的 groupsOf（裁决 147）。
+ * 「从哪件开始」那一条在寺子屋挪到最下面，跟随机播放挨着，两个都是去听的：夹在变形和数字中间，读着像变形的第一课。变形关了（FLAGS.forms），它还在画下面。
  */
 import { useEffect } from 'react';
 import { Check, ChevronRight } from 'lucide-react';
@@ -37,6 +38,7 @@ function Page({ no }: { no: number }) {
   const learn = useLearn(), units = tilesOf(no), groups = groupsOf(no), online = useOnline(), have = useSavedClips();
   // 没网，又放不出来的：那一格暗下去；一格都没有，混着听点了也没声音，不摆出来
   const off = new Set(online ? [] : units.filter((u) => !playable(u, have, learn))), dead = off.size === units.length, begin = beginOf(learn, units, online ? null : have), step = stepOf(learn.prefs), farMix = farOf(`s${no}`, step);
+  const top = !!groups && FLAGS.forms, start = begin ? <Settle on={`${begin.unit}/${begin.way}`}><Start b={begin} /></Settle> : null;
   const tiles = (us: string[], shape = shapeOf(us.length)) => <ul className={cx('tiles', shape)}>{us.map((u) => { const t = thing(u), done = unitState(learn, u).done, far = farOf(u, step); return (
     <li key={u}><Link className={cx('btn secondary tile', off.has(u) && 'off')} to={`/unit/${u}`} aria-label={done ? [words.doneOf(t.name), far && grade.from(far)].filter(Boolean).join(' ') : undefined} onPointerDown={() => void getUnit(u).catch(() => {})}>
       <Pix name={t.icon} size={shape ? 64 : 48} /><span><Zh>{t.name}</Zh></span>{far ? <small className="pc-far">{grade.from(far)}</small> : null}{done ? <Blossom id={u} size={28} className="bloom" /> : heardIn(learn, u) ? <i className="pc-heard"><Check size={13} strokeWidth={3.6} aria-hidden="true" /><span className="vh">{words.heard}</span></i> : null}
@@ -45,10 +47,10 @@ function Page({ no }: { no: number }) {
   return (
     <main className="page wide pc">
       <PlaceTop scene={no} name={signOf(no)} up="/" />
-      {groups && FLAGS.forms ? <Forms /> : null}
-      {begin ? <Settle on={`${begin.unit}/${begin.way}`}><Start b={begin} /></Settle> : null}
+      {top ? <Forms /> : start}
       {groups ? <div className="pc-groups">{groups.map((g) => <section key={g.id} aria-labelledby={`pc-${g.id}`}><h2 id={`pc-${g.id}`}>{words.groups[g.id]}</h2>{tiles(g.units)}</section>)}</div> : tiles(units)}
       <div className="pc-foot">
+        {top ? start : null}
         {dead ? <p className="pc-off" role="status">{words.off}</p> : <Btn wide className="pc-mix" onClick={() => playMix(no)}><Pix name="headphones" size={34} />{common.names.mix}{farMix ? <small className="pc-far">{grade.name(farMix)}</small> : null}</Btn>}
         <Download place={String(no)} />
       </div>
