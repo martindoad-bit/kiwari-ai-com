@@ -33,6 +33,8 @@ const names = {
    * 一个单词、一句话学到哪了，只有三种：没学过 unseen ／ 答过、还没掌握 learning ／ 已掌握 known（上面那个）。算不算掌握，照 src/memory 的 stateOf
    */
   vocab: '单词', sentences: '句子', unseen: '未学', learning: '学习中',
+  /** 寺子屋里的动词变形、形容词变形，合起来叫它：备份、清除的时候用。两页各自的名字在 forms.title */
+  forms: '变形练习',
   /** 口语里的第二样（换掉 three） */
   topic: '聊一个话题',
   /** 首页那一条点进去、「我的」里那一块 */

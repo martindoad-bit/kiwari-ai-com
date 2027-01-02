@@ -21,6 +21,7 @@ export { detail } from './detail';
 export { title } from './title';
 export { vocab } from './vocab';
 export { sentences } from './sentences';
+export { forms } from './forms';
 export { quiz } from './quiz';
 export { due } from './due';
 export { progress } from './progress';

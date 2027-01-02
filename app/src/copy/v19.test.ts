@@ -32,12 +32,12 @@ it('声音交给谁、放的是哪个难度：照实写', () => {
   expect(grade.instead(2, 3)).toBe('这里没有难度 2，放的是难度 3');
 });
 it('清除学习记录：没登录的不提云端，登录着的说清云端的还在', () => {
-  const { about, signed } = settings.clearing; for (const x of [about, signed]) for (const w of ['单词、句子', '练习时间', '收藏', '收听记录', '图鉴', '文桑', '搜索历史', '设置', '已下载的对话还在']) expect(x).toContain(w);
+  const { about, signed } = settings.clearing; for (const x of [about, signed]) for (const w of ['单词、句子', '变形练习', '练习时间', '收藏', '收听记录', '图鉴', '文桑', '搜索历史', '设置', '已下载的对话还在']) expect(x).toContain(w);
   expect(about).not.toMatch(/云端|登录|课程/); expect(signed).toMatch(/退出登录.*云端的还在/);
 });
 it('恢复备份：合起来的说不会丢，换掉的说找不回来，两边不写混', () => {
   const [kept, gone] = settings.restoring.about('昨天').replace('这份是昨天存的。', '').split('合在一起。');
-  expect(kept).toContain('不会丢'); for (const w of ['单词和句子的进度', '练习时间', '图鉴']) { expect(kept).toContain(w); expect(gone).not.toContain(w); }
+  expect(kept).toContain('不会丢'); for (const w of ['单词、句子和变形练习的进度', '练习时间', '图鉴']) { expect(kept).toContain(w); expect(gone).not.toContain(w); }
   for (const w of ['对话的进度', '收听记录', '你的句子', '收藏', '设置']) { expect(gone).toContain(w); expect(kept).not.toContain(w); }
   expect(gone).toContain('找不回来'); expect(settings.restoring.about(null)).not.toContain('这份');
 });
