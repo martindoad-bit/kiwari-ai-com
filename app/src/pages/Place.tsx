@@ -1,7 +1,7 @@
 /**
  * 一个地方 /scene/1：一张画，从哪件开始，这里的每件事一格，混着听，下载。没有别的。
  * 寺子屋（/scene/0）多两样：画下面先是动词变形、形容词变形两条；每件事分组摆，哪件在哪一组看 place-kit 的 groupsOf（裁决 147）。
- * 「从哪件开始」那一条在寺子屋挪到最下面，跟随机播放挨着，两个都是去听的：夹在变形和数字中间，读着像变形的第一课。变形关了（FLAGS.forms），它还在画下面。
+ * 「从哪件开始」那一条在寺子屋挪到最下面（小标题换成 words.low），跟随机播放挨着，两个都是去听的：夹在变形和数字中间，读着像变形的第一课。变形关了（FLAGS.forms），它还在画下面。
  */
 import { useEffect } from 'react';
 import { Check, ChevronRight } from 'lucide-react';
@@ -38,7 +38,7 @@ function Page({ no }: { no: number }) {
   const learn = useLearn(), units = tilesOf(no), groups = groupsOf(no), online = useOnline(), have = useSavedClips();
   // 没网，又放不出来的：那一格暗下去；一格都没有，混着听点了也没声音，不摆出来
   const off = new Set(online ? [] : units.filter((u) => !playable(u, have, learn))), dead = off.size === units.length, begin = beginOf(learn, units, online ? null : have), step = stepOf(learn.prefs), farMix = farOf(`s${no}`, step);
-  const top = !!groups && FLAGS.forms, start = begin ? <Settle on={`${begin.unit}/${begin.way}`}><Start b={begin} /></Settle> : null;
+  const top = !!groups && FLAGS.forms, start = begin ? <Settle on={`${begin.unit}/${begin.way}`}><Start b={begin} low={top} /></Settle> : null;
   const tiles = (us: string[], shape = shapeOf(us.length)) => <ul className={cx('tiles', shape)}>{us.map((u) => { const t = thing(u), done = unitState(learn, u).done, far = farOf(u, step); return (
     <li key={u}><Link className={cx('btn secondary tile', off.has(u) && 'off')} to={`/unit/${u}`} aria-label={done ? [words.doneOf(t.name), far && grade.from(far)].filter(Boolean).join(' ') : undefined} onPointerDown={() => void getUnit(u).catch(() => {})}>
       <Pix name={t.icon} size={shape ? 64 : 48} /><span><Zh>{t.name}</Zh></span>{far ? <small className="pc-far">{grade.from(far)}</small> : null}{done ? <Blossom id={u} size={28} className="bloom" /> : heardIn(learn, u) ? <i className="pc-heard"><Check size={13} strokeWidth={3.6} aria-hidden="true" /><span className="vh">{words.heard}</span></i> : null}
@@ -71,7 +71,7 @@ function Forms() {
 
 const GO = { start: common.names.start, resume: common.names.resume, drill: words.start };
 /** 画下面那一条：从哪件事开始，点了会听到几档。整条都能点，点了在点击里直接放，跟首页的大卡一样；只有题的，去做题，没有几档 */
-function Start({ b }: { b: Begin }) {
+function Start({ b, low }: { b: Begin; /** 摆在最下面（寺子屋）：不写「先学这个」，听的写先听，只有题的写先练 */ low?: boolean }) {
   const { unit, way, clip, step, far } = b, t = thing(unit), at = way === 'resume' && clip ? headOf(clip)?.s : undefined, start = () => { if (way === 'drill') go(quizPath(unit)); else playUnit(unit); };
   useKeys({ Enter: start });
   // 点了马上出声：要放的那段先读好
@@ -79,7 +79,7 @@ function Start({ b }: { b: Begin }) {
   return (
     <button type="button" className="box pc-go" onClick={start} data-main>
       <Pix key={t.icon} name={t.icon} size={48} />
-      <span className="pc-tx">{at ? null : <small>{words.begin}</small>}<b><Zh>{t.name}</Zh></b>{at ? <small><Zh>{at}</Zh></small> : null}{step ? <small className={far ? 'pc-far' : undefined}>{grade.name(step)}</small> : null}</span>
+      <span className="pc-tx">{at ? null : <small>{low ? words.low[way === 'drill' ? 'drill' : 'hear'] : words.begin}</small>}<b><Zh>{t.name}</Zh></b>{at ? <small><Zh>{at}</Zh></small> : null}{step ? <small className={far ? 'pc-far' : undefined}>{grade.name(step)}</small> : null}</span>
       <span className="btn primary">{GO[way]}</span>
     </button>
   );
