@@ -3,6 +3,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 const box = new Map(); globalThis.localStorage = { getItem: (k) => box.get(k) ?? null, setItem: (k, v) => { box.set(k, v); }, removeItem: (k) => { box.delete(k); } };
+box.set('kiku.session', JSON.stringify({ user: 'bobodao001', token: 'a'.repeat(64) }));
 globalThis.Audio = class { setAttribute() {} addEventListener() {} }; globalThis.addEventListener = () => {}; globalThis.document = { addEventListener() {}, querySelector: () => null, querySelectorAll: () => [] }; // read.js 带着 player.js
 const C = await import('../core.js'), R = await import('../read.js');
 const json = (f) => JSON.parse(readFileSync(new URL('../data/' + f, import.meta.url), 'utf8')), { pieces } = json('pieces.json'), { books } = json('books.json'), eps = books.flatMap((b) => b.eps);

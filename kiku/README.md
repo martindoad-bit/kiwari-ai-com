@@ -1,6 +1,6 @@
 # 每日日语（kiku）
 
-一个人用的听读小本：https://kiwari-ai.com/kiku/ 。跟波波岛是两个 App，只借它的插画 `/art/` 和对话内容，不进它的包。没有构建，改完就是成品。
+家人朋友各自使用的听读小本：https://kiwari-ai.com/kiku/ 。跟波波岛是两个 App，只借它的插画 `/art/` 和对话内容，不进它的包。没有构建，改完就是成品。
 
 ## 系统：一次只改一个，别的文件不碰
 
@@ -13,7 +13,7 @@
 | 听一篇 | 盲听到跟读的五步 | `app.js` 的「听一篇」、`style.css` |
 | 阅读 | 书架、一本书、读一集。跟听力是两条线 | `read.js`、`read.css`、`test/apart.test.mjs`，`app.js` 里只有接它的几行 |
 | 播放和录音 | 出声、录音 | `player.js` |
-| 记录和同步 | 记下发生过什么，几台设备合起来 | `store.js`、`sync.js`、`cloud/`、`data/talk.json`、`core.js` 里的 `merge()`、`daily()` |
+| 记录和同步 | 记下发生过什么，几台设备合起来 | `session.js`、`store.js`、`sync.js`、`cloud/`、`data/talk.json`、`core.js` 里的 `merge()`、`daily()` |
 | 离线 | 没网也能打开；有网的时候每次打开都是最新的；录音和书存哪些、什么时候删 | `sw.js`、`stock.js`、`update.js`、`version.js`、`files.json`、`fresh.html`、`fresh.js`、`tools/stamp.mjs`、`test/stock.test.mjs` |
 
 用户定过的（2027-01-01），进度和打卡是两件事：
@@ -84,13 +84,16 @@
 
 ## 记录
 
-没有登录，打开就同步，用户定的（2027-01-01）：「那就不要账号密码，现在没有别人用，你就确定我全平台都同步就行了。不要我手机上打开进度不对，哪个平台打开都是一样的。」
+五个固定账号，首次使用或退出后需要联网登录。在「记录」底部查看账号、退出，换人时请先退出。已登录的设备断网时仍可学习。两条同步地址都需要登录，单人版要先联网更新再登录；不要清网站数据。
 
+- `bobodao001` 继续使用原来的云端记录本及原有本机键，包括没传完的记录。002 至 005 各有自己的记录本和带账号前缀的本机键。首次登录其他账号不会导入原机主的数据。
+- 退出仅移除本机登录凭证，保留该账号的离线记录，下次用同一账号登录后再传。标签页切换账号时重新加载。教材、音频、插画共用。共享同一个浏览器的本地缓存未加密。
+- 密码不写进代码、网址或本机学习记录。登录凭证仅用于该账号，使用步骤见 [云端说明](cloud/README.md)。
 - 听力：App 记下的传到云上合成一份，每台设备手里也有一整份，没网照样能用。云是 `cloud/` 里那个很小的服务，怎么放上去看 `cloud/README.md`。地址写在 `sync.js` 和 `index.html` 两处
-- 每次先连 `https://sync.kiwari-ai.com/sync`，连接失败或 6 秒超时后，用同一批记录和游标向 `https://kiku-sync.martindoad.workers.dev/sync` 补发一次。该次同步剩下的页走备用入口，下次优先新地址。明确拒绝或限流不换入口。记录用原编号去重，确认后才更新本机。查看记录用 `https://sync.kiwari-ai.com/log`。
+- 每次先连 `https://sync.kiwari-ai.com/sync`，连接失败或 6 秒超时后，用同一批记录和游标向 `https://kiku-sync.martindoad.workers.dev/sync` 补发一次。该次同步剩下的页走备用入口，下次优先新地址。明确拒绝或限流不换入口。记录用原编号去重，确认后才更新本机。登录后带凭证查看记录用 `https://sync.kiwari-ai.com/log`。
 - 在「记录」页点「现在同步」，成功后显示「同步成功」并更新上次同步时间。后台自动同步不弹提示。
-- [部署与验收](cloud/README.md)。只在 `kiku/cloud/pages/` 发布转发层，先在 Pages 登记自定义域名再添加 CNAME。主站仍由 GitHub Pages 发布。
-- 对话：Claude 改 `data/talk.json`，`{"2027-01-02":12}` 是那天一共说了几句，当天多练了就改那天的数。推上去就行，不用跑 `stamp.mjs`。**这个仓库是公开的，只写句数**
+- [部署与验收](cloud/README.md)。转发层在 `kiku/cloud/pages/`，账号服务在 `kiku/cloud/`，先在 Pages 登记自定义域名再添加 CNAME。主站仍由 GitHub Pages 发布。
+- 对话：仅 001 展示。Claude 改 `data/talk.json`，`{"2027-01-02":12}` 是那天一共说了几句，当天多练了就改那天的数。推上去就行，不用跑 `stamp.mjs`。**这个仓库是公开的，只写句数**
 - 存下的只追加，不改不删。一条：`{"id":"随机","at":毫秒,"day":"2027-01-02","k":"done","p":"S01","hard":[3]}`
 - 要记一种新的 `k`：加进 `cloud/worker.js` 的 `KINDS`、放上去，再改 App。先改了 App 也不丢：那一种留在各台设备手里，云上认得以后自己补传（`test/sync.test.mjs`）
 

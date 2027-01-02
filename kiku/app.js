@@ -1,5 +1,6 @@
 import * as C from './core.js';
 import * as S from './store.js';
+import { session, watchSession, signIn, logout } from './session.js';
 import * as Y from './sync.js';
 import * as A from './player.js';
 import { T } from './copy.js';
@@ -20,6 +21,40 @@ const I = {
 };
 const ic = (n, s = 22) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${I[n]}</svg>`;
 
+/* ---------- 登录 ---------- */
+function loginPage() {
+  const a = T.account;
+  root.innerHTML = `<main class="login"><div class="sky"><h1>${T.app}</h1></div>
+    <form class="card" method="post">
+      <p class="muted small">${a.hint}</p>
+      <label>${a.user}<input name="user" autocomplete="username" required autocapitalize="none" spellcheck="false" enterkeyhint="next"></label>
+      <label>${a.password}<input type="password" name="password" autocomplete="current-password" required enterkeyhint="go"></label>
+      <p role="alert"></p><button class="btn primary wide" type="submit">${a.login}</button>
+    </form></main>`;
+  const form = $('form', root), error = $('[role=alert]', form), button = $('button', form);
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault(); if (button.disabled) return;
+    const { user, password } = form.elements, name = user.value.trim().toLowerCase();
+    error.textContent = ''; button.disabled = true; button.textContent = a.busy;
+    user.readOnly = password.readOnly = true;
+    try {
+      const s = await Y.login(name, password.value);
+      if (s?.user !== name) throw new Error();
+      if (!signIn(s)) error.textContent = a.storage;
+    } catch (err) {
+      error.textContent = err.status === 401 ? a.wrong : err.status === 429 ? a.busyLater : a.network;
+    } finally {
+      user.readOnly = password.readOnly = false; button.disabled = false; button.textContent = a.login;
+    }
+  });
+  U.watch(() => !button.disabled && !form.elements.password.value);
+}
+watchSession();
+if (!session) loginPage();
+else startApp();
+
+// 没登录时不启动课程，不挂同步、计时、路由监听。
+function startApp() {
 /* ---------- 记录 ---------- */
 let pieces = [], mine = S.read('mine', []), talks = Y.talked(), events = [];
 const gather = () => { events = C.merge(talks, mine, ...Object.values(S.read('others', {})).map((o) => o.events)); };
@@ -142,6 +177,7 @@ function logs() {
   const un = new Map(); for (const u of C.unclear(pieces, events).slice(0, 40)) un.set(u.p, [...(un.get(u.p) || []), u]);
   return `<main><h1 class="h1">${T.log.title}</h1><section class="card pad"><div class="heats">${B.heat(d, 'listen', today())}${B.heat(d, 'talk', today())}${B.heat(d, 'read', today())}</div><table><thead><tr>${[...T.log.cols, T.board.read].map((c) => `<th>${c}</th>`).join('')}</tr></thead><tbody>${days.map((k) => { const v = d[k] || {}; return `<tr><td>${+k.slice(5, 7)}/${+k.slice(8)}</td><td>${v.listen || '–'}</td><td>${v.blind || '–'}</td><td>${v.sec ? T.log.min(Math.max(1, Math.round(v.sec / 60))) : '–'}</td><td>${v.talk || '–'}</td><td>${v.read ? T.log.chars(v.read) : '–'}</td></tr>`; }).join('')}</tbody></table></section>
   <h2 class="h2">${T.log.unclear}</h2>${un.size ? [...un].map(([p, xs]) => `<section class="card lines"><button class="from" data-do="start" data-p="${p.id}"><b>${name(p)}</b><span>${T.log.open}</span></button>${xs.sort((a, b) => a.i - b.i).map((u) => { const l = p.lines[u.i]; return `<button class="row" data-do="say" data-p="${p.id}" data-i="${u.i}">${ic('play', 16)}<span><span lang="ja">${said(l, u.miss)}</span><small>${esc(l.zh)}</small></span></button>`; }).join('')}</section>`).join('') : `<p class="muted">${T.log.none}</p>`}
+  <div class="row2"><b class="wide">${esc(session.user)}</b><button class="btn text small" data-do="logout">${T.account.logout}</button></div>
   <div id="sync">${Y.panel(trouble)}</div>${U.panel()}
   <p class="muted small">${T.log.voices}</p></main>`;
 }
@@ -401,6 +437,7 @@ function over() {
 /* ---------- 点了什么 ---------- */
 const RATES = [1, .75, .6, 1.25];
 const DO = {
+  logout: () => { if (!logout()) toast(T.account.storage); },
   start: (b) => { const p = pieces.find((x) => x.id === b.dataset.p), in_ = route().at === 'piece'; if (P) leave(); open(p); if (in_) history.replaceState(null, '', '#/piece/' + p.id); else go('piece/' + p.id); piece(); scrollTo(0, 0); roll(); },
   kind: (b) => { S.write('kind', b.dataset.k); draw(); }, older: () => { older = !older; draw(); }, stream: () => stream(kindNow()),
   exit: () => { if (history.length > 1 && shownFrom) history.back(); else go('home', true); },
@@ -437,3 +474,4 @@ R.link({ root, pic, ic, go, draw, log: (k, more) => { log(k, more); if (k === 'r
   // 新设备先对上记录，才知道他在读哪本，不然会先存错一本
   if (S.read('synced', 0)) stock(); synced.finally(stock); setInterval(() => { if (!document.hidden) sync(); }, 300000);
 })();
+}

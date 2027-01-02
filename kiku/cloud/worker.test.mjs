@@ -8,12 +8,18 @@ import { readdirSync, readFileSync } from 'node:fs';
 process.env.CLOUDFLARE_CF_FETCH_ENABLED = 'false'; process.env.WRANGLER_SEND_METRICS = 'false';
 const { createTestHarness } = createRequire((process.env.KIKU_TOOLS || '/tmp/kiku-tools') + '/')('wrangler');
 const HERE = import.meta.dirname, SITE = 'https://kiwari-ai.com', conf = JSON.parse(readFileSync(HERE + '/wrangler.jsonc', 'utf8').replace(/^\s*\/\/.*$/gm, ''));
+import { entry } from './accounts.mjs';
+const fixture = Object.fromEntries([1, 2, 3, 4, 5].map(n => ['bobodao00' + n, entry('bobodao00' + n, 'local-test-' + n)]));
+conf.vars.KIKU_ACCOUNTS = JSON.stringify(fixture);
+const owner = { user: 'bobodao001', token: fixture.bobodao001.token };
+const bearer = 'Bearer ' + owner.user + '.' + owner.token;
+
 let server, turn = 1;
 const up = async (vars = {}) => { server = createTestHarness({ root: HERE, workers: [{ config: { ...conf, vars: { ...conf.vars, ...vars } } }] }); await server.listen(); };
 before(() => up()); after(() => server.close()); beforeEach(() => { turn++; });
 const ip = () => `9.9.${turn}.1`;
-const ask = async (path, { method = 'GET', body, origin = SITE, from = ip() } = {}) => {
-  const r = await server.fetch(path, { method, headers: { 'CF-Connecting-IP': from, ...(origin ? { Origin: origin } : {}) }, body }), t = await r.text(); let x; try { x = JSON.parse(t); } catch { x = t; }
+const ask = async (path, { method = 'GET', body, origin = SITE, from = ip(), auth = bearer } = {}) => {
+  const r = await server.fetch(path, { method, headers: { ...(auth ? { Authorization: auth } : {}), 'CF-Connecting-IP': from, ...(origin ? { Origin: origin } : {}) }, body }), t = await r.text(); let x; try { x = JSON.parse(t); } catch { x = t; }
   return { s: r.status, x, h: r.headers };
 };
 const sync = (o, more) => ask('/sync', { method: 'POST', body: typeof o === 'string' ? o : JSON.stringify(o), ...more });
@@ -81,7 +87,7 @@ test('Pages 通过同账号服务绑定转发，保留来源和每个访客独�
   ] });
   try {
     await relay.listen();
-    const post = (ip, origin = SITE) => relay.fetch('/sync', { method: 'POST', headers: { Origin: origin, 'CF-Connecting-IP': ip }, body: '{"events":[],"after":0}' });
+    const post = (ip, origin = SITE) => relay.fetch('/sync', { method: 'POST', headers: { Authorization: bearer, Origin: origin, 'CF-Connecting-IP': ip }, body: '{"events":[],"after":0}' });
     assert.deepEqual(await (await relay.fetch('/')).json(), { ok: true });
     assert.equal((await post('192.0.2.1', 'https://example.com')).status, 403);
     const first = await post('192.0.2.1');
@@ -97,4 +103,36 @@ test('Pages 通过同账号服务绑定转发，保留来源和每个访客独�
     const other = await post('192.0.2.2');
     assert.equal(other.status, 200); assert.equal((await other.json()).book, book);
   } finally { await relay.close(); }
+});
+
+test('五个账号分别登录，同编号互不影响，001 仍能读旧记录，不能在请求体里选别人', async () => {
+  const login = (user, password, more = {}) => ask('/login', { method: 'POST', auth: null, body: JSON.stringify({ user, password }), ...more });
+  const before = await all();
+  assert.equal((await login(owner.user, 'wrong')).s, 401);
+  assert.equal((await login(owner.user, 'local-test-1', { origin: 'https://example.com' })).s, 403);
+  assert.equal((await ask('/log', { auth: null })).s, 401);
+  assert.equal((await sync({}, { auth: null })).s, 401);
+  assert.equal((await sync({}, { auth: 'Bearer bobodao002.' + owner.token })).s, 401);
+  assert.match((await ask('/sync', { method: 'OPTIONS' })).h.get('access-control-allow-headers'), /Authorization/);
+  const books = new Set();
+  for (let n = 1; n <= 5; n++) {
+    const user = 'bobodao00' + n, l = await login(user, 'local-test-' + n);
+    assert.equal(l.s, 200); assert.equal(l.x.user, user);
+    const opts = { auth: 'Bearer ' + user + '.' + l.x.token };
+    const old = (await ask('/log', opts)).x.events;
+    assert.deepEqual(old.map(e => e.id), n === 1 ? before : []);
+    const data = { user: 'bobodao001', events: [ev('equal-id', { n })], book: [...books][0] };
+    for (let i = 0; i < 2; i++) {
+      const r = await sync(data, opts);
+      assert.equal(r.s, 200); assert.equal(r.x.user, user); books.add(r.x.book);
+      const rows = (await ask('/log', opts)).x.events;
+      assert.deepEqual(rows.filter(e => e.id === 'equal-id').map(e => e.n), [n]);
+    }
+  }
+  assert.equal(books.size, 5);
+  for (let n = 0; n < 22; n++) {
+    if ((await login('unknown', 'wrong')).s === 429) break;
+    assert.ok(n < 21);
+  }
+  assert.equal((await login(owner.user, 'local-test-1', { from: '192.0.2.187' })).s, 200);
 });

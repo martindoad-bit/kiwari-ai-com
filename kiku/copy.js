@@ -19,6 +19,13 @@ export const T = {
   sub: (kind, level) => `${kind}，难度 ${level}`,
   // 听力列表上的五类，照这个先后。跟 data/pieces.json 里的 type 一个字不差，要改两处一起改
   kinds: ['连续剧', '一个人讲', '两个人聊', '小知识', '办事'],
+  /* 登录和退出【功能、提示】 */
+  account: {
+    user: '账号', password: '密码', login: '登录', busy: '正在登录…', logout: '退出登录',
+    hint: '登录后可在不同设备上同步学习记录。',
+    wrong: '账号或密码不对，请重新输入。', busyLater: '尝试次数过多，请稍后再试。',
+    network: '暂时无法登录，请检查网络后重试。', storage: '无法保存登录状态，请允许浏览器存储网站数据。',
+  },
   /* 首页【功能】 */
   resume: (name) => `继续听：${name}`, start: (name) => `开始听：${name}`, loading: '加载中…',
   claude: '打开 Claude 练对话',

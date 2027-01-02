@@ -9,6 +9,12 @@ import { existsSync, readFileSync } from 'node:fs';
 process.env.CLOUDFLARE_CF_FETCH_ENABLED = 'false'; process.env.WRANGLER_SEND_METRICS = 'false';
 const tools = createRequire((process.env.KIKU_TOOLS || '/tmp/kiku-tools') + '/'), { createTestHarness } = tools('wrangler'), { chromium } = tools('playwright');
 const HERE = import.meta.dirname, KIKU = path.join(HERE, '..'), SITE = 'https://kiwari-ai.com', conf = JSON.parse(readFileSync(HERE + '/wrangler.jsonc', 'utf8').replace(/^\s*\/\/.*$/gm, ''));
+import { entry } from './accounts.mjs';
+const fixture = Object.fromEntries([1, 2, 3, 4, 5].map(n => ['bobodao00' + n, entry('bobodao00' + n, 'local-test-' + n)]));
+conf.vars.KIKU_ACCOUNTS = JSON.stringify(fixture);
+const owner = { user: 'bobodao001', token: fixture.bobodao001.token };
+const bearer = 'Bearer ' + owner.user + '.' + owner.token;
+
 const PRIMARY = 'https://sync.kiwari-ai.com', BACKUP = 'https://kiku-sync.martindoad.workers.dev';
 const TYPE = { js: 'text/javascript', json: 'application/json', html: 'text/html' };
 let harness, browser, talk = '{"2027-01-01":14}', cut = null, asked = 0, down = false;
@@ -30,13 +36,14 @@ const answer = async (r) => {
 /** 来源写成设备名，隔一阵换一个，免得测试自己碰上「一分钟 60 次」。去云的路上可以掐线：before 没到云就断，after 云收下了、回信断在路上，hang 一直不回 */
 const pass = (name) => async (r) => {
   asked++; const c = down ? 'before' : cut?.(asked), q = r.request(); if (c === 'before') return r.abort('connectionreset'); if (c === 'hang') return;
-  const u = new URL(q.url()), x = await harness.fetch(u.pathname, { method: q.method(), headers: { Origin: q.headers().origin || '', 'CF-Connecting-IP': name === 'often' ? name : `${name}${asked >> 5}` }, body: q.postDataBuffer() || undefined }), body = await x.text();
+  const u = new URL(q.url()), x = await harness.fetch(u.pathname, { method: q.method(), headers: { Origin: q.headers().origin || '', Authorization: q.headers().authorization || '', 'CF-Connecting-IP': name === 'often' ? name : `${name}${asked >> 5}` }, body: q.postDataBuffer() || undefined }), body = await x.text();
   return c === 'after' ? r.abort('connectionreset') : r.fulfill({ status: x.status, headers: Object.fromEntries(x.headers), body });
 };
 
 /** 一台设备：自己的一份存储。had 是以前就存着的，off 是它的钟偏了多少 */
 async function device(name, had = {}, off = 0) {
   const c = await browser.newContext({ timezoneId: 'Asia/Tokyo' });
+  await c.addInitScript(s => localStorage.setItem('kiku.session', JSON.stringify(s)), owner);
   const gone = (f) => (r) => (c.lost ? r.abort('internetdisconnected') : f(r)); await c.route('**/*', (r) => r.abort()); await c.route(SITE + '/**', gone(answer)); for (const base of [PRIMARY, BACKUP]) await c.route(base + '/**', gone(pass(name)));
   const p = await c.newPage(); p.boom = []; p.on('pageerror', (e) => p.boom.push(e.message)); p.ctx = c;
   await p.addInitScript(([h, o]) => { if (!localStorage['kiku.device']) { localStorage['kiku.device'] = '"x"'; for (const [k, v] of Object.entries(h)) localStorage['kiku.' + k] = JSON.stringify(v); } const now = Date.now.bind(Date); Date.now = () => now() + o; }, [had, off]);
@@ -46,7 +53,7 @@ const open = async (p) => { await p.goto(SITE + '/kiku/try.html'); await p.waitF
 const offline = (p, v) => { p.ctx.lost = v; return p.ctx.setOffline(v); };
 const sync = (p) => p.evaluate('sync()'), total = (p) => p.evaluate('total()'), ids = (p) => p.evaluate('all().map((e) => e.id)');
 const ev = (id, k = 'blind', more = {}) => ({ id, at: 1798768200000, day: '2027-01-01', k, p: 'S01', ...more }), many = (n, tag) => Array.from({ length: n }, (_, i) => ev(tag + i, 'sec', { n: 10 }));
-const inCloud = async () => (await (await harness.fetch('/log', { headers: { 'CF-Connecting-IP': 'log' + asked + Math.random() } })).json()).events;
+const inCloud = async () => (await (await harness.fetch('/log', { headers: { Authorization: bearer, 'CF-Connecting-IP': 'log' + asked + Math.random() } })).json()).events;
 /** 每台都跟云上一样：没丢、没重、没多 */
 async function same(...ps) {
   for (const p of ps) { await p.evaluate('Y.talk()'); const r = String(await sync(p)); assert.ok(!/：|boom/.test(r), r); } const want = (await inCloud()).map((e) => e.id).sort(), t = await total(ps[0]); assert.equal(new Set(want).size, want.length);
@@ -156,6 +163,7 @@ test('记录页的「现在同步」：新入口断线时走旧入口，手动�
       const file = path.join(KIKU, url.pathname.slice(6) || 'index.html');
       return existsSync(file) ? r.fulfill({ path: file }) : r.abort();
     });
+    await c.addInitScript(s => localStorage.setItem('kiku.session', JSON.stringify(s)), owner);
     const p = await c.newPage();
     await p.goto(SITE + '/kiku/');
     await p.getByText('记录', { exact: true }).first().tap();
@@ -166,5 +174,57 @@ test('记录页的「现在同步」：新入口断线时走旧入口，手动�
     await p.locator('#toast').getByText('同步成功', { exact: true }).waitFor();
     assert.deepEqual(requests, [PRIMARY, BACKUP]);
     assert.match(await p.locator('#sync').innerText(), /上次同步/);
+  } finally { await c.close(); }
+});
+
+test('同一部手机换账号，001 离线积压先保留，002 不读取不代传，重新登录后只传一次', async () => {
+  await fresh();
+  const c = await browser.newContext({ serviceWorkers: 'block', viewport: { width: 375, height: 800 } });
+  try {
+    const calls = [];
+    await c.route('**/*', async r => {
+      const u = new URL(r.request().url());
+      if ([PRIMARY, BACKUP].includes(u.origin)) {
+        calls.push(u.origin + u.pathname);
+        if (u.origin === PRIMARY) return r.abort('connectionreset');
+        return pass('switch')(r);
+      }
+      if (u.origin !== SITE || !u.pathname.startsWith('/kiku/') || u.pathname.endsWith('.mp3')) return r.abort();
+      const file = path.join(KIKU, u.pathname.slice(6) || 'index.html');
+      return existsSync(file) ? r.fulfill({ path: file }) : r.abort();
+    });
+    const p = await c.newPage();
+    p.setDefaultTimeout(5000);
+    await p.goto(SITE + '/kiku/');
+    const user = p.locator('input[name=user]'), password = p.locator('input[name=password]');
+    await user.waitFor(); assert.deepEqual(calls, []);
+    await p.evaluate(e => { localStorage['kiku.mine'] = JSON.stringify([e]); localStorage['kiku.talk'] = '{"2027-01-01":14}'; }, ev('pending-one'));
+    const enter = async (n, pwd = 'local-test-' + n) => {
+      await user.fill('bobodao00' + n); await password.fill(pwd);
+      await p.getByRole('button', { name: '登录' }).click();
+    };
+    await enter(2, 'wrong');
+    await p.getByRole('alert').getByText(/账号或密码/).waitFor();
+    assert.deepEqual(calls, [PRIMARY + '/login', BACKUP + '/login']);
+    const check = async n => {
+      await enter(n);
+      await p.getByText('记录', { exact: true }).first().click();
+      await p.getByText('bobodao00' + n, { exact: true }).waitFor();
+      await p.locator('[data-do="sync"]').click();
+      await p.locator('#toast').getByText('同步成功', { exact: true }).waitFor();
+      const state = await p.evaluate(async () => {
+        const S = await import('./store.js'), Y = await import('./sync.js');
+        return [S.read('mine', []).map(e => e.id), await Y.talk(), Object.values(localStorage).some(s => s.includes('local-test-'))];
+      });
+      assert.deepEqual(state[0], n === 1 ? ['pending-one'] : []);
+      if (n !== 1) assert.deepEqual(state[1], []);
+      assert.equal(state[2], false);
+      await p.locator('[data-do=logout]').click(); await user.waitFor();
+    };
+    await check(2); assert.equal((await inCloud()).length, 0);
+    await check(1); await check(2);
+    assert.deepEqual((await inCloud()).map(e => e.id), ['pending-one']);
+    const guest = await harness.fetch('/log', { headers: { Authorization: 'Bearer bobodao002.' + fixture.bobodao002.token } });
+    assert.equal((await guest.json()).count, 0);
   } finally { await c.close(); }
 });

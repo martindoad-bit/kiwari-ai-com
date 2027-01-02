@@ -1,4 +1,5 @@
-// 【系统：记录和同步】没有登录：打开就同步，哪台设备打开都是同一份。云那头在 cloud/。什么时候叫 run() 归 app.js
+// 【系统：记录和同步】同一个账号的设备共用一本记录。两条线路都传同一份身份凭证。
+import { session, current, logout } from './session.js';
 import { T } from './copy.js';
 import { esc } from './core.js';
 import { read, write, drop } from './store.js';
@@ -11,12 +12,30 @@ const empty = () => ({ book: '', after: 0, events: [], sent: [] });
 const real = (e) => e && e.id && e.k !== 'talk'; // 句数归 talk.json，不从云上走
 /* 以前用 GitHub 同步留下的：钥匙扔掉；收到过的记录留着，头一次同步一起传上去 */
 (() => {
+  if (!current()) return;
   if (read('token', '')) drop('synced');
   for (const k of ['token', 'repo', 'sent']) drop(k);
   const o = read('others', {}), past = Object.keys(o).filter((k) => k !== 'cloud' && k !== 'old'); if (!past.length) return;
   const m = new Map([...past.flatMap((k) => o[k]?.events || []), ...(o.old?.events || [])].filter(real).map((e) => [e.id, e]));
   write('others', { ...(o.cloud ? { cloud: o.cloud } : {}), ...(m.size ? { old: { events: [...m.values()] } } : {}) });
 })();
+
+// 密码只在登录时提交。密码错误、限流不重试，断线时才换入口。
+export async function login(user, password) {
+  const body = JSON.stringify({ user, password });
+  for (const base of [CLOUD, LEGACY]) {
+    const control = new AbortController(), timer = setTimeout(() => control.abort(), base === CLOUD ? 6000 : 15000);
+    try {
+      const r = await fetch(new URL('/login', base), { method: 'POST', body, signal: control.signal, credentials: 'omit', cache: 'no-store', redirect: 'error' });
+      if (!r.ok) throw Object.assign(new Error('login'), { status: r.status });
+      const data = await r.json();
+      if (data?.user !== user || !/^[0-9a-f]{64}$/.test(data.token)) throw new Error('response');
+      return { user, token: data.token };
+    } catch (err) {
+      if ((err.status >= 400 && err.status < 500) || base === LEGACY || navigator.onLine === false) throw err;
+    } finally { clearTimeout(timer); }
+  }
+}
 
 let ctl = null, since = 0;
 // 这一次同步的各页共用同一路径。换到旧入口后不让剩下的每一页都等一次超时。
@@ -27,12 +46,17 @@ async function post(o, route) {
     const me = ctl = new AbortController(), t = setTimeout(() => me.abort(), route.url === CLOUD ? 6000 : 15000);
     since = Date.now();
     try {
-      // 不写 Content-Type，避免预检。keepalive 让练完马上切走的短请求也能送到。
-      const r = await fetch(route.url, { method: 'POST', body, cache: 'no-store', credentials: 'omit', keepalive: body.length < 20000, signal: me.signal });
+      if (!current()) throw new Stop('auth', T.sync.other);
+      const headers = { Authorization: 'Bearer ' + session.user + '.' + session.token };
+      // keepalive 让练完马上切走的短请求也能送到。
+      const r = await fetch(route.url, { headers, redirect: 'error', method: 'POST', body, cache: 'no-store', credentials: 'omit', keepalive: body.length < 20000, signal: me.signal });
+      if (!current()) throw new Stop('auth', T.sync.other);
+      if (r.status === 401) { logout(); throw new Stop('auth', T.sync.other); }
       if (r.status === 429) throw new Stop('busy', T.sync.many);
       if (r.status >= 400 && r.status < 500) throw new Stop('other', T.sync.other);
       if (!r.ok) throw new Error('http');
       const j = await r.json();
+      if (!current() || j?.user !== session.user) throw new Stop('auth', T.sync.other);
       if (!Array.isArray(j?.events) || !Number.isSafeInteger(j.cursor) || j.cursor < 0 || !j.book) throw new Error('response');
       return j;
     } catch (e) {
@@ -83,9 +107,10 @@ export function panel(trouble) {
 /* 在 Claude 里说了几句：data/talk.json，{"2027-01-01":14}，Claude 维护，只有句数 */
 const said = (d) => Object.entries(d || {}).filter(([day, n]) => /^\d{4}-\d\d-\d\d$/.test(day) && Number.isFinite(n) && n > 0).map(([day, n]) => ({ id: 'talk-' + day, at: Date.parse(day + 'T03:00:00Z'), day, k: 'talk', n }));
 /** 上次存下的，不用等网。刚打开先拿它画 */
-export const talked = () => said(read('talk', {}));
+export const talked = () => session?.user === 'bobodao001' ? said(read('talk', {})) : [];
 /** 有网拿最新的，没网给上次存下的 */
 export async function talk() {
+  if (session?.user !== 'bobodao001') return [];
   try { const r = await fetch('./data/talk.json', { cache: 'no-cache' }), d = r.ok ? await r.json() : null; if (d && typeof d === 'object') { write('talk', d); return said(d); } } catch { /* 没网：用存下的 */ }
   return talked();
 }

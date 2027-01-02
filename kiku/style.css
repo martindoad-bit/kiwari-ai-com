@@ -73,3 +73,11 @@ dl{display:grid;gap:0;border-top:1px dashed var(--edge);padding-top:6px}dl div{d
 @media(max-height:760px){.sky{padding-top:calc(10px + env(safe-area-inset-top));padding-bottom:18px}main.home{gap:10px}.home .kpi{gap:8px}.home .kpi .btn{min-height:46px}}
 @media(max-height:640px){.body{padding-bottom:12px;gap:8px}.dots{gap:5px}.dots button{height:34px}.mic{height:58px}.seg button{min-height:42px}.say{padding:2px 12px 8px;gap:3px}.stat{font-size:17px}.txt .ja{font-size:17px;line-height:1.7}.txt .zh{font-size:14px;line-height:1.45}.foot{padding-top:8px;padding-bottom:calc(11px + env(safe-area-inset-bottom));gap:8px}.key.big{height:56px}.act .btn{min-height:48px}}
 @media(max-width:350px){.ja{font-size:19px}.key{min-width:50px;padding:0 2px}.key small{font-size:11px}.key.big{width:62px}.kinds{gap:4px}.kinds button{font-size:13px;padding:0 4px}.seg button{font-size:15px}.who b{font-size:15px}}
+
+/* 登录 */
+main.login{padding-top:0;gap:0;padding-bottom:calc(24px + env(safe-area-inset-bottom))}
+.login .sky{padding-top:calc(40px + env(safe-area-inset-top));padding-bottom:86px}
+.login form{margin-top:-36px;padding:22px 18px 24px;display:flex;flex-direction:column;gap:16px}
+.login label{display:grid;gap:6px;font-weight:600}
+.login input{width:100%;min-width:0;border:1px solid var(--edge);border-radius:10px;padding:10px 12px;background:#fffcf6;font-weight:400}
+.login [role=alert]{color:var(--warm);font-size:15px}.login [role=alert]:empty{display:none}

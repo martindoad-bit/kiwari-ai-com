@@ -2,7 +2,7 @@
 // files.json 是手机换新版时照着核对的单子：files 每个文件的内容，差一个字都不收；data 内容随时换，不核对；art 图。App 多用一个文件，加在这里
 import { readFileSync as read, writeFileSync as write } from 'node:fs';
 import { createHash } from 'node:crypto';
-const FILES = ['index.html', 'app.js', 'core.js', 'store.js', 'sync.js', 'player.js', 'copy.js', 'board.js', 'update.js', 'stock.js', 'read.js', 'style.css', 'board.css', 'read.css', 'manifest.webmanifest', 'icon-180.png', 'icon-192.png'];
+const FILES = ['index.html', 'app.js', 'core.js', 'store.js', 'session.js', 'sync.js', 'player.js', 'copy.js', 'board.js', 'update.js', 'stock.js', 'read.js', 'style.css', 'board.css', 'read.css', 'manifest.webmanifest', 'icon-180.png', 'icon-192.png'];
 /** 对话句数天天改，手机每次都拿新的，不用为它换一版 */
 const DATA = ['data/pieces.json', 'data/books.json'], LOOSE = ['data/talk.json'];
 const ART = ['town', 'i-wen-speak', 'i-ting-listen', 'i-ting-done', 'i-stamp', 'i-flower', 'm-agency', 'm-station', 'm-home', 'i-tower', 'i-dango', 'i-taiyaki', 'i-ramen', 'i-phone', 'i-huahua-speak', 'i-huahua', 'i-huahua-joy', 'i-key'];
