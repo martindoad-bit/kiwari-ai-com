@@ -1,7 +1,7 @@
 // 【系统：变形】这一组出什么。先读 docs/系统.md、docs/寺子屋.md。
 /**
  * 「接着练」，一组二十题，两样分开挑：十三题点词尾，照规则挑；七题放进句子，照形挑，不管是哪条规则。
- *   正在学的那种形占十二题上下：点词尾八题，一组最多放四条没见过的规则；句子四题上下。剩下的是以前的，错的、没熟的、好久没来的在前。
+ *   正在学的那种形占十二题上下：点词尾七题，一组最多放四条没见过的规则；句子四题上下。剩下的是以前的，错的、没熟的、好久没来的在前。
  *   词尾老错的规则，多给点词尾；句子老选错的形，多给这种形的句子（一组的句子也从七题加到九题）。
  *   头一回来：没有以前的，就先分三类，再开一种形。只开了一种有句子的形，句子只出四题：答案全是它，考不出会不会用。
  *   往下走：每条规则点过两回词尾（只有一个词的一回），平均两回半，练过两天（一天里连着练的，二十题；基本的几种一回都没错，当天就行），老错的不多。
@@ -24,18 +24,18 @@ import { BASE } from './tails';
 
 /** 句子：平常几题，只有一种形有句子的时候几题，有老选错的形再加几题，少到几题就不等它歇够 */
 const LINES = 7, ALONE = 4, MORE = 2, FEW = 4, REST = 4;
-const SIZE = 20, OLD = 5, NEWS = 4, A_DAY = 3, AWAY = 14, STUCK = 4, EACH = 2.5;
+const SIZE = 20, OLD = 0.45, NEWS = 4, A_DAY = 3, AWAY = 14, STUCK = 4, EACH = 2.5;
 /** 答错了，隔几题再来一回（再错，就等明天）；一条规则、一种形的句子，一组里最多加几回，一组一共加几回 */
 const GAP = 3, RETRY = 2, RETRIES = 6;
 const SAY = 10;
 
 /** 答成什么样 */
-interface Mark { hits: Hit[]; state: State; /** 最近两回里有错 */ shaky: boolean; /** 老错：最近六回错了一半 */ weak: boolean; /** 几天没来了 */ since: number; today: number }
+interface Mark { hits: Hit[]; state: State; /** 最近两回里有错 */ shaky: boolean; /** 老错：最近六回错了一半 */ weak: boolean; /** 不稳：最近十二回错了四回。碰巧连对五回也算熟了，可还得常来 */ loose: boolean; /** 几天没来了 */ since: number; today: number }
 /** 一条规则，只看点词尾 */
 interface Stat extends Mark { row: Row }
 /** 一种形。use：放进句子的，没有句子的是 null */
 interface Stage { id: string; rows: Stat[]; use: Mark | null; lines: { line: Line; row: Row }[]; /** 练过 */ open: boolean; /** 今天才开的 */ fresh: boolean; /** 练过几天 */ days: number; count: number; /** 一回都没错 */ clean: boolean }
-const markOf = (hits: Hit[], day: number): Mark => ({ hits, state: stateOf(hits), shaky: hits.slice(-2).some((h) => !h.ok), weak: hits.length > 0 && hits.slice(-6).filter((h) => !h.ok).length * 2 >= Math.min(6, hits.length), since: hits.length ? day - hits[hits.length - 1].day : Infinity, today: hits.filter((h) => h.day === day).length });
+const markOf = (hits: Hit[], day: number): Mark => ({ hits, state: stateOf(hits), shaky: hits.slice(-2).some((h) => !h.ok), weak: hits.length > 0 && hits.slice(-6).filter((h) => !h.ok).length * 2 >= Math.min(6, hits.length), loose: hits.slice(-12).filter((h) => !h.ok).length > 3, since: hits.length ? day - hits[hits.length - 1].day : Infinity, today: hits.filter((h) => h.day === day).length });
 const statOf = (box: FormBox, row: Row, day: number): Stat => ({ row, ...markOf(hitsOf(box, row, day), day) });
 function stageOf(box: FormBox, id: string, rows: Row[], day: number): Stage {
   const stats = rows.map((r) => statOf(box, r, day)), lines = linesOf(rows), use = lines.length ? markOf(useHits(box, rows, day), day) : null, hits = [...stats.flatMap((x) => x.hits), ...(use?.hits ?? [])];
@@ -71,8 +71,8 @@ function fill(pool: Stat[], n: number, cap: (s: Stat) => number, step: number, s
 }
 /** 正在学的形：没见过的先来，照讲解那张表的先后；老错的、没熟的、熟了的。点得少的往前站，几条规则一起走到头 */
 const forNow = (s: Stat, i: number) => (s.state === 'new' ? 50 - i : s.shaky ? 45 : s.state === 'on' ? 36 : 12) - 3 * s.today - 2 * Math.min(5, s.hits.length);
-/** 以前的：老错的、没熟的、好久没来的 */
-const late = (x: Mark) => (x.shaky ? 40 : 0) + (x.state === 'done' ? 0 : 10) + Math.min(30, x.since) - 6 * x.today;
+/** 以前的：老错的、没熟的、不稳的、好久没来的 */
+const late = (x: Mark) => (x.shaky ? 40 : x.loose ? 15 : 0) + (x.state === 'done' ? 0 : 10) + Math.min(30, x.since) - 6 * x.today;
 const isType = (s: Stat) => s.row.form.id === 'type', forOld = (s: Stat) => late(s) - (isType(s) ? 8 : 0);
 /** 一组最多放几条没见过的 */
 const few = (rows: Stat[], n: number) => { let k = 0; return rows.filter((s) => s.state !== 'new' || k++ < n); };
@@ -169,7 +169,7 @@ export function group(data: FormsData, box: FormBox, day: number, o: Want): Ask[
   if (!now) { const n = many(open); return both(fill(old, size - n, mild(4), 40, forOld, r), n, open, undefined, (m, had) => fill(old, m, () => 6, 20, forOld, r, had)); }
   const after = ss[ss.indexOf(now) + 1], two = !old.length && !now.open && untried(now).length <= NEWS + 1 && after && !after.open ? after : undefined, from = [...open.filter((s) => s !== now), now, ...(two ? [two] : [])], n = many(from), room = size - n;
   // 老错的有好几条，一条先来一题。分三类的另挑；剩下的都给正在学的
-  const kinds = old.filter(isType), rest = old.filter((x) => !isType(x)), back = [...fill(kinds, rest.length ? 1 : 2, () => 1, 0, forOld, r), ...fill(rest, OLD - 1, () => 2, 60, forOld, r)], mine = few(now.rows, old.length ? NEWS : NEWS + 1);
+  const kinds = old.filter(isType), rest = old.filter((x) => !isType(x)), back = [...fill(kinds, rest.length ? 1 : 2, () => 1, 0, forOld, r), ...fill(rest, Math.round(room * OLD) - 1, () => 2, 60, forOld, r)], mine = few(now.rows, old.length ? NEWS : NEWS + 1);
   const a = two ? fill(mine, Math.round(room / 2), () => 4, 14, forNow, r) : fill(mine, room - back.length, mild(5), 14, forNow, r), b = two ? fill(few(two.rows, NEWS), room - a.length, () => 5, 14, forNow, r) : [];
   // 规则少的、条条都老错的、句子不够的，凑不满：放宽了再挑
   const wide = two ? few(two.rows, NEWS) : mine;
