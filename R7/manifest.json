@@ -1,6 +1,6 @@
 {
   "book": "R7",
-  "title": "波波岛 1：熄了十年的炉子",
+  "title": "波波岛 1：熄了十年的炉子 · 01–10 集",
   "width": 615,
   "height": 406,
   "source": "890f46dc",
@@ -40,18 +40,6 @@
       "anchorJa": "ティンが足を持って、出してくれました。",
       "file": "images/R7-02a.webp",
       "sha256": "5782f6b46b50ff191cfe017bf0d9fcaa3104cf4baec81761831ce7e268551e18"
-    },
-    {
-      "id": "R7-02b",
-      "episode": "R7-02",
-      "episodeTitle": "第一缕烟",
-      "scene": "第一缕烟",
-      "afterLine": 37,
-      "afterIndex": 36,
-      "anchorZh": "书，拿倒了。",
-      "anchorJa": "本は上と下が反対でした。",
-      "file": "images/R7-02b.webp",
-      "sha256": "72739df02a38c8fc540f4d2776cd14394e6aa058c03fa1b075d9d2a7f7d3c3a9"
     },
     {
       "id": "R7-02c",
@@ -102,16 +90,16 @@
       "sha256": "4dabe0c8586e1c808015e9bc5a67a8f3fdc27b0f743e7966a37df50ab3b81950"
     },
     {
-      "id": "R7-04b",
+      "id": "R7-04b-v2",
       "episode": "R7-04",
       "episodeTitle": "石头的用处",
       "scene": "码头上的镇纸",
-      "afterLine": 19,
-      "afterIndex": 18,
-      "anchorZh": "啾先生看见了我，不往下说了。",
-      "anchorJa": "チュンさんはぼくを見ました。もう、何も言いません。",
-      "file": "images/R7-04b.webp",
-      "sha256": "98bbc5f815f01d02e1f3f3c9256af78f4e6dbc561653890bc6bf0539e922df58"
+      "afterLine": 24,
+      "afterIndex": 23,
+      "anchorZh": "可是，也没有一个人把它吃完。",
+      "anchorJa": "でも、全部食べた人も、一人もいません。",
+      "file": "images/R7-04b-v2.webp",
+      "sha256": "e45b240aac7815da18660d25fa5003fd8e07cd8e2ebbe4fad110421cae32e722"
     },
     {
       "id": "R7-05a",
@@ -202,24 +190,24 @@
       "episode": "R7-08",
       "episodeTitle": "夜里的熊老板",
       "scene": "空瓶子",
-      "afterLine": 14,
-      "afterIndex": 13,
-      "anchorZh": "他把鼻子伸进瓶口，就那样待了很久。",
-      "anchorJa": "クマさんは瓶に鼻を入れました。ずっと、そうしていました。",
+      "afterLine": 31,
+      "afterIndex": 30,
+      "anchorZh": "熊老板看着那个瓶子。",
+      "anchorJa": "クマさんは瓶を見ました。",
       "file": "images/R7-08b.webp",
       "sha256": "253fc8c3036ab0a22deebbb0a84dc2401ee38c94a24cb1fb9180388268a8f28a"
     },
     {
-      "id": "R7-09a",
+      "id": "R7-09a-v2",
       "episode": "R7-09",
       "episodeTitle": "熊老板的那一份",
-      "scene": "熊躲在花花背后",
+      "scene": "灯塔下的花丛",
       "afterLine": 18,
       "afterIndex": 17,
       "anchorZh": "跑得最快的，是小厅。",
       "anchorJa": "一番速いのはティンでした。",
-      "file": "images/R7-09a.webp",
-      "sha256": "c556d8ef326b9f105771664850a0a26020da039e22493675747dbd3410f8bc18"
+      "file": "images/R7-09a-v2.webp",
+      "sha256": "f20a54d3f8dc9ec6e5dbea53e6eae345158138866e3e465a083500ac15d8fc05"
     },
     {
       "id": "R7-09b",
@@ -244,18 +232,6 @@
       "anchorJa": "夜、ずっと、生地を見ていました。",
       "file": "images/R7-10a.webp",
       "sha256": "10b0d969160a56e9c4780d43748d7b1c81a2cabcb0cd8bfaed8a89c4a76b7313"
-    },
-    {
-      "id": "R7-10b",
-      "episode": "R7-10",
-      "episodeTitle": "只给一个人的面包",
-      "scene": "满嘴的好七",
-      "afterLine": 22,
-      "afterIndex": 21,
-      "anchorZh": "圆圆的脸上，眼泪掉了下来。",
-      "anchorJa": "丸い顔から、涙が落ちました。",
-      "file": "images/R7-10b.webp",
-      "sha256": "565cf7cf965087a5c31e62946ce2a927f86282140278fe0af03f931ea13941b4"
     },
     {
       "id": "R7-10c",
