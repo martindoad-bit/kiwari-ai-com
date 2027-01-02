@@ -18,6 +18,7 @@ describe('错在哪', () => {
   it('这个词尾该变什么。る结尾的一类、二类不一样，先说是哪一类；别的词不说', () => {
     expect(forms.why({ code: 'rule', ends: ['む', 'ぶ', 'ぬ'], to: ['んで'] }, yomu)).toBe('む、ぶ、ぬ → んで');
     expect(forms.why({ code: 'rule', ends: ['る'], to: ['て'] }, taberu)).toBe('食べる是二类：る → て'); expect(forms.why({ code: 'rule', ends: ['う', 'つ', 'る'], to: ['って'] }, kaeru)).toBe('帰る是一类：う、つ、る → って');
+    expect(forms.why({ code: 'rule', ends: ['る'], to: ['れば'], any: true }, taberu)).toBe('る → れば');
     expect(forms.why({ code: 'rule', ends: [''], to: ['じゃない'] }, shizuka)).toBe('直接加じゃない'); expect(forms.why({ code: 'rule', ends: ['い'], to: ['くない'] }, takai)).toBe('い → くない');
   });
   it('就差那两点：写出对的是哪个、他点的是哪个，漏了和多了不写反', () => {
@@ -43,9 +44,10 @@ describe('错在哪', () => {
     expect([forms.why({ code: 'asI', word: 'きれい' }, a('きれい', 'きれい', 2)), forms.why({ code: 'asI', word: '静か' }, shizuka), forms.why({ code: 'asNa', word: '高い' }, takai)]).toEqual(['きれい看着像い形容词，其实是な形容词', '静か是な形容词，不照い形容词变', '高い是い形容词，不照な形容词变']);
     expect([forms.why({ code: 'no', word: '高い' }, takai), forms.why({ code: 'no', word: '静か' }, shizuka)]).toEqual(['高い直接接名词，不加の', '静か接名词加な，不加の']);
   });
-  it('用错了形：两种都写出来，各带一个意思，两个意思不一样；一眼看得完', () => {
-    expect(forms.why({ code: 'use', want: 'te', got: 'ta' }, yomu)).toBe('这里是て形（请…、正在…等），不是た形（…了、…过）');
-    for (const ids of [VERB.slice(1), ADJ]) for (const want of ids) for (const got of ids) if (want !== got) { const s = forms.why({ code: 'use', want, got }, yomu), [x, y] = [...s.matchAll(/（(.+?)）/g)].map((m) => m[1]); expect(x, s).toBeTruthy(); expect(y, s).toBeTruthy(); expect(x, s).not.toBe(y); expect(s.length, s).toBeLessThan(34); }
+  it('用错了形：两种都写出来，各说各的，看得出差别；320 宽、最大字号两行放得下；「…」不紧挨括号（ui/zh.ts 会挪出去）', () => {
+    const use = (want: string, got: string) => forms.why({ code: 'use', want, got }, yomu);
+    expect([use('te', 'masu'), use('ta', 'te'), use('a-ku', 'a-te')]).toEqual(['是て形（后面接着说），不是ます形（客气地收尾）', '是た形（做了、做过），不是て形（正在…）', '是接动词，不是て形（又…又…）']);
+    for (const ids of [VERB.slice(1), ADJ]) for (const want of ids) for (const got of ids) if (want !== got) { const s = use(want, got), [x, y] = s.slice(1).split('，不是'); expect(x.startsWith(forms.name(want)) && y.startsWith(forms.name(got)), s).toBe(true); expect(x, s).not.toBe(y); expect(s.length, s).toBeLessThan(25); expect(s).not.toContain('（…'); }
   });
   it('也说得通的：写原句里的那个字', () => expect(forms.also('帰ります')).toBe('也对，原句用的是帰ります'));
 });

@@ -15,36 +15,40 @@ type Of = 'verb' | 'adj';
 interface Word { ja: string; kana: string; of: Of; type: 1 | 2 | 3 }
 /** 错在哪：src/forms/ask.ts 的 Why，一字不差。下面的不认识上面的，所以这里照抄一份；那边多一种、改一种，页面传进来的时候类型对不上，就知道这里没跟上 */
 type Why =
-  | { code: 'rule'; ends: string[]; to: string[] } | { code: 'voice'; ends: string[]; to: string[]; more: boolean }
+  | { code: 'rule'; ends: string[]; to: string[]; any?: true } | { code: 'voice'; ends: string[]; to: string[]; more: boolean }
   | { code: 'suru'; word: string } | { code: 'as2'; word: string; like: boolean } | { code: 'as1'; word: string }
   | { code: 'odd'; word: string; base: string } | { code: 'asI'; word: string } | { code: 'asNa'; word: string } | { code: 'no'; word: string }
   | { code: 'type'; word: string; type: 1 | 2 | 3; got: number; like: boolean } | { code: 'use'; want: string; got: string };
 
 /**
- * 【学习】十七种形。name 名字，全 App 就这一个叫法。mean 极短的意思，只给「用错了形」那句用，两种形摆在一起看得出差别；用处多、说不全的两种写「等」，不然「可以开窗吗」下面写着「请…、正在…」，对不上。ask 点词尾的题面，不写的是「变成て形」。
- * 形容词的名字不拿变好的样子叫（くない形）：那就是答案。接动词、接名词说的是它后面跟着什么
+ * 【学习】十七种形。name 名字，全 App 就这一个叫法。ask 点词尾的题面，不写的是「变成て形」。
+ * mean 只给「用错了形」那句用：这种形是干什么的，只写一个，几个字（320 宽、最大字号，整句两行）。两种形摆在一起要看得出差别。
+ * here 是句子里该用它的时候，代替 mean。て形用处太多，写「正在…」，「可以开窗吗」就对不上；那些句子一样的是后面都还接着话。点错成て形的时候不能这么写：「睡觉前」后面也接着话。
+ * 都不拿「…」开头：紧挨着括号的「…」，ui/zh.ts 切开的时候会挪到括号外面去，「（…的）」变成「…（的）」
+ * 形容词的名字不拿变好的样子叫（くない形）：那就是答案。接动词、接名词说的是它后面跟着什么，接动词看名字就够了，没有 mean
  */
-const FORMS: Record<string, { name: string; mean: string; ask?: string }> = {
-  type: { name: '动词分类', mean: '看它是哪一类', ask: '这是哪一类？' },
+const FORMS: Record<string, { name: string; mean?: string; here?: string; ask?: string }> = {
+  type: { name: '动词分类', ask: '这是哪一类？' },
   masu: { name: 'ます形', mean: '客气地收尾' },
-  te: { name: 'て形', mean: '请…、正在…等' },
-  ta: { name: 'た形', mean: '…了、…过' },
-  nai: { name: 'ない形', mean: '不…、别…' },
-  dic: { name: '辞书形', mean: '…之前、喜欢…等', ask: '变回辞书形' },
+  te: { name: 'て形', mean: '正在…', here: '后面接着说' },
+  ta: { name: 'た形', mean: '做了、做过' },
+  nai: { name: 'ない形', mean: '不…' },
+  dic: { name: '辞书形', mean: '原来的样子', ask: '变回辞书形' },
   can: { name: '可能形', mean: '能…、会…' },
-  yo: { name: '意向形', mean: '…吧、打算…' },
-  ba: { name: 'ば形', mean: '要是…就…' },
-  do: { name: '命令形', mean: '快…，口气很冲' },
+  yo: { name: '意向形', mean: '提议、打算' },
+  ba: { name: 'ば形', mean: '要是…' },
+  do: { name: '命令形', mean: '口气很冲' },
   pass: { name: '被动形', mean: '被…' },
   make: { name: '使役形', mean: '让…做' },
   'a-nai': { name: '否定形', mean: '不…' },
   'a-ta': { name: '过去形', mean: '昨天、以前' },
-  'a-te': { name: 'て形', mean: '又…又…、因为…' },
-  'a-ku': { name: '接动词', mean: '变…了、弄…点', ask: '后面要接动词' },
-  'a-na': { name: '接名词', mean: '…的', ask: '后面要接名词' },
+  'a-te': { name: 'て形', mean: '又…又…', here: '后面接着说' },
+  'a-ku': { name: '接动词', ask: '后面要接动词' },
+  'a-na': { name: '接名词', mean: '什么样的', ask: '后面要接名词' },
 };
 const name = (form: string): string => FORMS[form]?.name ?? '';
-const withMean = (form: string) => `${name(form)}（${FORMS[form]?.mean ?? ''}）`;
+/** 「て形（正在…）」 */
+const told = (form: string, mean = FORMS[form]?.mean) => name(form) + (mean ? `（${mean}）` : '');
 
 /** 动词三类：分类那一题的三个键（键上是 1、2、3）、动词表的三段。形容词两种：形容词表的两段 */
 const TYPES: Record<Of, Record<string, string>> = { verb: { 1: '一类', 2: '二类', 3: '三类' }, adj: { 1: 'い形容词', 2: 'な形容词' } };
@@ -73,8 +77,8 @@ const ODD: Record<string, (word: string) => string> = {
 };
 /** 【学习】错在哪，一种一句 */
 const WHY: { [C in Why['code']]: (x: Extract<Why, { code: C }>, w: Word) => string } = {
-  // る结尾的，一类、二类变法不一样，先说它是哪一类：「食べる是二类：る → て」
-  rule: ({ ends, to }, w) => `${w.of === 'verb' && w.kana.endsWith('る') ? `${w.ja}是${TYPES.verb[w.type]}：` : ''}${arrow(ends, to)}`,
+  // る结尾的，一类、二类变法不一样，先说它是哪一类：「食べる是二类：る → て」。any 是哪一类都一样变（ば形、被动形），说了反倒像只有二类这样
+  rule: ({ ends, to, any }, w) => `${w.of === 'verb' && w.kana.endsWith('る') && !any ? `${w.ja}是${TYPES.verb[w.type]}：` : ''}${arrow(ends, to)}`,
   voice: ({ ends, to, more }) => dots(to, more) + arrow(ends, to),
   suru: ({ word }) => `${word}自己就是动词，不加する`,
   as2: ({ like }, w) => kind(w, like),
@@ -85,7 +89,7 @@ const WHY: { [C in Why['code']]: (x: Extract<Why, { code: C }>, w: Word) => stri
   asNa: ({ word }) => `${word}是い形容词，不照な形容词变`,
   no: ({ word }, w) => (w.type === 2 ? `${word}接名词加な，不加の` : `${word}直接接名词，不加の`),
   type: ({ word, type, got, like }, w) => (got === 3 ? `${word}是${TYPES.verb[type]}，三类只有来る和带する的` : kind(w, like)),
-  use: ({ want, got }) => `这里是${withMean(want)}，不是${withMean(got)}`,
+  use: ({ want, got }) => `是${told(want, FORMS[want]?.here)}，不是${told(got)}`,
 };
 
 /** 页面、寺子屋里那两条、标签页上的名字 */
