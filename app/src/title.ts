@@ -33,14 +33,14 @@ function shelved(kind: keyof typeof SHELVES, id: string, path: string): string |
   return name;
 }
 /** 变形的几页。て形动词、形容词都有，所以一种形前面都写是哪个的：「形容词变形：て形」。没有这种形的不写 */
-function formIn(page: PageName, id: string): string | undefined {
+function formIn(page: PageName, id: string, rule?: string): string | undefined {
   const of = page === 'form' || page === 'formGo' ? (id.startsWith('a-') ? 'adj' : 'verb') : id; if (of !== 'verb' && of !== 'adj') return undefined;
   const kind = forms.title[of], name = forms.name(id);
   switch (page) {
     case 'formsWords': return forms.words[of];
     case 'formsSay': return forms.say.title;
     case 'form': return name && title.of(kind, name);
-    case 'formGo': return name && title.of(kind, forms.page.go(id));
+    case 'formGo': return name && title.of(kind, forms.page.go(id, rule));
     default: return kind;
   }
 }
@@ -50,7 +50,7 @@ function nameIn(path: string): string | undefined {
   if (page === 'search') return query.get('q') || names.search;
   if (page === 'wordsBook' || page === 'linesGroup') return shelved(page, id, path);
   if (page === 'topic' && topic) return shelved(page, topic, path);
-  if (page.startsWith('form')) return formIn(page, id);
+  if (page.startsWith('form')) return formIn(page, id, query.get('rule') ?? undefined);
   // 听力题：一个地方有好几段长对话，只写地方分不出来。写短名：标题常常就是答案，短名不会
   if (page === 'detail') { const s = headOf(id)?.s; return s && title.of(names.detail, s); }
   if (!id) return NAMES[page];

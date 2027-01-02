@@ -37,7 +37,7 @@ it('标签页的名字跟着页面变', () => {
     ['/lines', names.sentences], ['/lines/learn?from=2', sentences.run.learn], ['/lines/go', sentences.run.review],
     ['/start', grade.start.title], ['/speak', names.speak], ['/speak/reply', names.reply], ['/speak/topic', names.topic], ['/atlas?town=snow', names.atlas], ['/atlas?town=fuji', names.atlas],
     ['/forms/verb', forms.title.verb], ['/forms/adj', forms.title.adj], ['/forms/adj/go', forms.title.adj], ['/forms/verb/say', forms.say.title], ['/forms/verb/words', forms.words.verb], ['/forms/adj/words', forms.words.adj],
-    ['/form/te', title.of(forms.title.verb, forms.name('te'))], ['/form/te/go?rule=te.mu', title.of(forms.title.verb, forms.page.go('te'))], ['/form/a-te', title.of(forms.title.adj, forms.name('a-te'))], ['/form/a-te/go', title.of(forms.title.adj, forms.page.go('a-te'))],
+    ['/form/te', title.of(forms.title.verb, forms.name('te'))], ['/form/te/go?rule=te.mu', title.of(forms.title.verb, forms.page.go('te'))], ['/form/masu/go?rule=use', title.of(forms.title.verb, forms.page.go('masu', 'use'))], ['/form/a-te', title.of(forms.title.adj, forms.name('a-te'))], ['/form/a-te/go', title.of(forms.title.adj, forms.page.go('a-te'))],
   ] as const) expect(titleOf(path), path).toBe(title.page(name));
   expect(titleOf('/')).toBe(title.home);
 });
