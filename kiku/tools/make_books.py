@@ -148,8 +148,8 @@ def text(b):
     eps = [J({**pick(e, 'id rec art sec words tip'), 'lines': 0})[:-2] + '[\n' + ',\n'.join(J(pick(l, 'p who kana ja ruby zh a b')) for l in e['lines']) + '\n]}' for e in b['eps']]
     return J({'id': b['id'], **mute(b), 'cast': {c['name']: c['face'] for c in b['cast']}})[:-1] + ',"eps":[\n' + ',\n'.join(eps) + '\n]}\n'
 def shelf(kinds, books):
-    """目录，一本一行"""
-    row = lambda b: J(dict(id=b['id'], name=b['name'], zh=b['zh'], intro=b['简介'], kind=b['题材'], level=int(b['难度']), art=b['封面'], **mute(b), eps=[dict(pick(e, 'id ep name zh'), chars=sum(count(l['ja']) for l in e['lines'])) for e in b['eps']]))
+    """目录，一本一行。after：接着哪一本写的，那一本读完，大按钮先给这一本"""
+    row = lambda b: J(dict(id=b['id'], name=b['name'], zh=b['zh'], intro=b['简介'], kind=b['题材'], level=int(b['难度']), art=b['封面'], **mute(b), **({'after': b['接着']} if b.get('接着') in {x['id'] for x in books} else {}), eps=[dict(pick(e, 'id ep name zh'), chars=sum(count(l['ja']) for l in e['lines'])) for e in b['eps']]))
     return f'{{"kinds":{J(kinds)},"books":[\n' + ',\n'.join(map(row, books)) + '\n]}\n'
 
 def measure(b, fg, say=False):
