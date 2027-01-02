@@ -63,7 +63,7 @@ export const progress = {
   /** 第三行：练熟了几件事。about 是名字下面一行，说清数的是什么 */
   things: {
     name: place.clips, about: '结账算一件，问路算一件',
-    /** 点了问号，接在下面的 about 后面，另起一段：一件事怎么算掌握。照 progress/sum.ts 的 thingsOf（learn.done）写：六成的问在三个不同的日子答对过，出「试 5 个新句子」，对四个就过，以后不收回 */
+    /** 点了问号，接在下面的 about 后面（练过变形的，中间还有 forms.how），另起一段：一件事怎么算掌握。照 progress/sum.ts 的 thingsOf（learn.done）写：六成的问在三个不同的日子答对过，出「试 5 个新句子」，对四个就过，以后不收回 */
     how: `${place.clips}里的一件事，隔几天练几回，它那一页会出现「${place.tryNew}」。答对 4 个，就算${names.known}。`,
   },
   /**

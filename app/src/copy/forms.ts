@@ -30,7 +30,7 @@ type Why =
  */
 const FORMS: Record<string, { name: string; mean?: string; here?: string; ask?: string }> = {
   type: { name: '动词分类', ask: '这是哪一类？' },
-  masu: { name: 'ます形', mean: '客气地收尾' },
+  masu: { name: 'ます形', mean: '客气地说' },
   te: { name: 'て形', mean: '正在…', here: '后面接着说' },
   ta: { name: 'た形', mean: '做了、做过' },
   nai: { name: 'ない形', mean: '不…' },
@@ -111,14 +111,17 @@ const WHY: { [C in Why['code']]: (x: Extract<Why, { code: C }>, w: Word) => stri
 };
 
 /**
- * 【学习】放进去也说得通，可原句用的是另一种：差在哪。键是「原句的形/他选的形」，值是他选的、原句的各怎么样，接成「黙る也对，是大人训孩子的喊法；原句黙れ是命令」。
- * 一对一对写，不照形各写一个：同一个辞书形，跟た形比是「意思一样」，跟命令形比是「大人训孩子的喊法」。他碰得到的都在这里（forms.test.ts 拿真的句子对过），没写的只说原句是什么。
+ * 【学习】放进去也说得通，可答案用的是另一种：差在哪。键是「答案的形/他选的形」，值是他选的、答案的各怎么样，接成「黙る也对，是大人训孩子的喊法；答案黙れ是命令」。不写「原句」：屏幕上没有另一句，猜的人不知道指哪句。
+ * 一对一对写，不照形各写一个：同一个辞书形，跟た形比是「意思一样」，跟命令形比是「大人训孩子的喊法」。他碰得到的都在这里（forms.test.ts 拿真的句子对过），没写的只说答案是什么。
  * 这一回算没练过，不算对也不算错：不写，他看见「答对了」就往下走，写了反倒要想
  */
 const ALSO: Record<string, [mine: string, theirs: string]> = {
   // 曲がりますと ／ 脱ぐほうがいい ／ 降りた時に ／ うるさい、黙る！
   'dic/masu': ['更客气', '是平常的说法'], 'ta/dic': ['意思一样', '更常说'], 'dic/ta': ['是做完以后', '是正要做'], 'do/dic': ['是大人训孩子的喊法', '是命令'],
 };
+
+/** 怎么算已掌握（裁决 146，grow.ts 的 stateOf）。讲解那一页、「我的」都用这一句。写「以上」：头五次都在今天、第六次在明天，也算 */
+const ENOUGH = `连着答对五次以上，又不全在同一天，就算${names.known}`;
 
 /** 页面、寺子屋里那两条、标签页上的名字 */
 const TITLE = { verb: '动词变形', adj: '形容词变形' };
@@ -132,6 +135,9 @@ export const forms = {
 
   /** 寺子屋里，名字（title）下面一行。form 是 formsLine 给的。没练过的写里头练什么，不写「变形」是什么，举个例子就看得懂 */
   line: (of: Of, form: string | null) => (form && name(form) ? `学到${name(form)}` : of === 'verb' ? '把読む变成読んで、読んだ' : '把高い变成高くない、高かった'),
+
+  /** 「我的」学习进度，点开问号，接在单词、句子那一段后面，另起一段。练过变形、有那两行的时候才出。单词、句子要隔几个星期还记得，变形不看那个，所以另说 */
+  how: `变形写的是学到哪种形。里头的每条变法，${ENOUGH}。`,
 
   /* ---------- 变形首页 /forms/verb、/forms/adj ---------- */
   /** 最上面那张卡，形的名字上面的小字。on：练过，还没走完 ／ next：头一回碰到。一次都没练过的不写，按钮上是「开始」 */
@@ -160,8 +166,12 @@ export const forms = {
      * 练一条规则的（te.mu）还是「练て形」：标题写上是哪一条，就是答案
      */
     go: (form: string, rule?: string) => (rule === 'use' ? `${name(form)}${LINE}` : `练${name(form)}`),
-    /** 怎么算已掌握（裁决 146），点了问号才出，跟单词页一样。「每一行」是规则和放进句子的那几行。写「以上」：头五次都在今天、第六次在明天，也算（grow.ts 的 stateOf） */
-    about: `每一行，连着答对五次以上，又不全在同一天，就算${names.known}。答错会回到「${names.learning}」。`,
+    /** 「怎么变」「怎么分」旁边那个圈，写在它后面，读屏也念它。光一个圈，会以为点开讲的是怎么变、怎么分 */
+    ask: `怎么算${names.known}`,
+    /** 点开了才出，跟单词页一样。「每一行」是规则和放进句子的那几行 */
+    about: `每一行，${ENOUGH}。答错会回到「${names.learning}」。`,
+    /** 接在 about 后面，有「放进句子」那一行的才出（分类没有）。错点成这种形，这种形也记一回错（ask.ts 的 blame）：不说，他没答错过这种形，小签却退回去了，不知道为什么 */
+    blame: '放进句子时，该用别的形却点成这种，也算答错。',
   },
 
   /* ---------- 练 ---------- */
@@ -172,10 +182,10 @@ export const forms = {
   /** 【学习】错了，一句话。why 是 judge 给的，word 是 q.word */
   why: (why: Why, word: Word): string => (WHY[why.code] as (x: Why, w: Word) => string)(why, word),
   /**
-   * 【学习】算对（judge 的 also），可念出来的原句用的是另一种：差在哪。right 是原句的样子（q.right.ja），x 是他选的样子和两种形：{ ...res.also, made: res.made }。
+   * 【学习】算对（judge 的 also），可念出来的答案用的是另一种：差在哪。right 是答案的样子（q.right.ja），x 是他选的样子和两种形：{ ...res.also, made: res.made }。
    * 光说「也对」，他会以为两种形一样
    */
-  also: (right: string, x?: { made: string; want: string; got: string }) => { const d = x && ALSO[`${x.want}/${x.got}`]; return d ? `${x.made}也对，${d[0]}；原句${right}${d[1]}` : `也对，原句用的是${right}`; },
+  also: (right: string, x?: { made: string; want: string; got: string }) => { const d = x && ALSO[`${x.want}/${x.got}`]; return d ? `${x.made}也对，${d[0]}；答案${right}${d[1]}` : `也对，答案用的是${right}`; },
   /** 【学习】答错了（点「不知道」的也算）、隔几题又来的那道，题面上面的小签。换了个词、换了一句，只有一个词的规则（行く）还是它：所以不写「再问一次」「换一题」 */
   again: '再来一题',
 

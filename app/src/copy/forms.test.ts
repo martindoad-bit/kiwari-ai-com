@@ -60,15 +60,15 @@ describe('错在哪', () => {
   });
   it('用错了形：两种都写出来，各说各的，看得出差别；320 宽、最大字号两行放得下；「…」不紧挨括号（ui/zh.ts 会挪出去）', () => {
     const use = (want: string, got: string) => forms.why({ code: 'use', want, got }, yomu);
-    expect([use('te', 'masu'), use('ta', 'te'), use('a-ku', 'a-te')]).toEqual(['是て形（后面接着说），不是ます形（客气地收尾）', '是た形（做了、做过），不是て形（正在…）', '是接动词，不是て形（又…又…）']);
+    expect([use('te', 'masu'), use('ta', 'te'), use('a-ku', 'a-te')]).toEqual(['是て形（后面接着说），不是ます形（客气地说）', '是た形（做了、做过），不是て形（正在…）', '是接动词，不是て形（又…又…）']);
     for (const ids of [VERB.slice(1), ADJ]) for (const want of ids) for (const got of ids) if (want !== got) { const s = use(want, got), [x, y] = s.slice(1).split('，不是'); expect(x.startsWith(forms.name(want)) && y.startsWith(forms.name(got)), s).toBe(true); expect(x, s).not.toBe(y); expect(s.length, s).toBeLessThan(25); expect(s).not.toContain('（…'); }
   });
 });
 describe('也说得通的：说出两种差在哪', () => {
   const also = (right: string, made: string, want: string, got: string) => forms.also(right, { made, want, got });
-  it('两个样子都写，各说各的；没写过的那几对，只说原句是什么', () => {
-    expect([also('黙れ', '黙る', 'do', 'dic'), also('行った', '行く', 'ta', 'dic'), also('降りる', '降りた', 'dic', 'ta')]).toEqual(['黙る也对，是大人训孩子的喊法；原句黙れ是命令', '行く也对，意思一样；原句行った更常说', '降りた也对，是做完以后；原句降りる是正要做']);
-    expect([also('読む', '読まれる', 'dic', 'pass'), forms.also('読む')]).toEqual(['也对，原句用的是読む', '也对，原句用的是読む']);
+  it('两个样子都写，各说各的；没写过的那几对，只说答案是什么', () => {
+    expect([also('黙れ', '黙る', 'do', 'dic'), also('行った', '行く', 'ta', 'dic'), also('降りる', '降りた', 'dic', 'ta')]).toEqual(['黙る也对，是大人训孩子的喊法；答案黙れ是命令', '行く也对，意思一样；答案行った更常说', '降りた也对，是做完以后；答案降りる是正要做']);
+    expect([also('読む', '読まれる', 'dic', 'pass'), forms.also('読む')]).toEqual(['也对，答案用的是読む', '也对，答案用的是読む']);
   });
   it('真的句子里他碰得到的，一对不少，都写了差在哪；320 宽两行放得下。红了：内容多了一对，在 ALSO 里补上', () => {
     const data = JSON.parse(readFileSync(new URL('../../../content/forms.json', import.meta.url), 'utf8')) as FormsData, words = new Map(data.words.map((w) => [w.id, w])), plain = new Set<string>(); let asked = 0;
@@ -106,4 +106,8 @@ describe('需要再练，一条一行', () => {
   });
   it('放进句子的、分类的，给什么写什么', () => expect([forms.over.missed('ta', forms.page.line), forms.over.missed('type', '帰る')]).toEqual(['た形：放进句子', '动词分类：帰る']));
 });
-it('怎么算已掌握：跟裁决 146 对得上', () => { for (const w of ['连着答对五次以上', '不全在同一天', '答错', common.names.known, common.names.learning]) expect(forms.page.about).toContain(w); });
+it('怎么算已掌握：跟裁决 146 对得上；讲解和「我的」说的是同一个标准', () => {
+  for (const x of [forms.page.about, forms.how]) for (const w of ['连着答对五次以上', '不全在同一天', common.names.known]) expect(x).toContain(w);
+  for (const w of ['答错', common.names.learning]) expect(forms.page.about).toContain(w); expect(forms.page.ask).toContain(common.names.known); expect(forms.how.length).toBeLessThan(45); expect(forms.page.blame).toContain(forms.page.line);
+});
+it('寺子屋最下面那一条：去听的写听，只有题的写练', () => { expect(Object.values(place.low)).toEqual(['先听这个', '先练这个']); expect(place.begin).toBe('先学这个'); });

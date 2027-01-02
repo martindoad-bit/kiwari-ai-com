@@ -18,6 +18,8 @@ export const place = {
   tryNew: '试 5 个新句子',
   /** 画下面那一条的小标题，下面是那件事的名字，旁边是绿键：「先学这个 / 结账 / 开始听」。绿键用 names.start，停在半路的用 names.resume。都掌握了就没有这一条（docs/裁决.md 112） */
   begin: '先学这个',
+  /** 寺子屋里这一条在最下面，代替 begin：整页都看过了才看到它，写「先学」对不上。绿键是 names.start、resume 的用 hear，是 start（只有题的事：价格、片假名）的用 drill */
+  low: { hear: '先听这个', drill: '先练这个' },
   /** 格子角上小勾的名字（读屏）：这件事听过，还没掌握。掌握了的是樱花，用 doneOf */
   heard: '已听',
   clips: '对话',
