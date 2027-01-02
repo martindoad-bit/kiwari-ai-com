@@ -109,6 +109,8 @@ describe('看中文，一口气说', () => {
   it('十个词，不重复，每个词五个样子', () => { const xs = says(many, box, 120, { seed: 'x' }); expect(xs).toHaveLength(10); expect(new Set(xs.map((x) => x.word.id)).size).toBe(10); const y = xs.find((x) => x.word.id === '読む') ?? xs[0]; expect(y.shapes.map((s) => s.form)).toEqual(['masu', 'te', 'ta', 'nai', 'dic']); expect(y.shapes.every((s) => s.id === `${y.word.id}/${s.form}` && s.ja)).toBe(true); });
   it('刚说过的往后让', () => { const xs = says(many, box, 120, { seed: 'x' }); let b = box; for (const x of xs) for (const s of x.shapes) b = mark(b, { id: s.id, form: s.form, k: 'say' as never }, true, 120); const ys = says(many, b, 120, { seed: 'x' }); expect(ys.filter((y) => xs.some((x) => x.word.id === y.word.id))).toEqual([]); });
 });
+it('形容词：いい 一个词占四条规则，也不挨着、不扎堆（头一天两种形一起开，各两回）', () => { const run = play(many, days(12), most9, { of: 'adj' }); for (const d of run.days) { fine(d); expect(count(d.qs, (q) => q.word.id === 'いい' && q.k === 'tail' && !q.re), `第 ${d.day} 天`).toBeLessThanOrEqual(d.day === 101 ? 4 : 3); } });
+it('刚开て形的那几天，以前的只有ます三条规则，也不拿它凑数', () => { const run = play(many, days(6), most9); for (const d of run.days.filter((x) => x.form === 'te')) expect(count(d.qs, (q) => q.form === 'te' && !q.re), `第 ${d.day} 天`).toBeGreaterThan(11); });
 it('词少的小库，也出得满、不连着', () => { const run = play(data, days(6), most9); run.days.forEach(fine); expect(run.days.every((d) => d.qs.length >= 16)).toBe(true); });
 
 const REAL = new URL('../../../content/forms.json', import.meta.url), real = existsSync(REAL) ? (JSON.parse(readFileSync(REAL, 'utf8')) as FormsData) : null;
