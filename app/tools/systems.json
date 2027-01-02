@@ -45,6 +45,12 @@
    "paths": "^tools/(phrases/|build-phrases)|^src/phrases/data\\.ts$"
   },
   {
+   "name": "变形库",
+   "group": "素材",
+   "layer": 1,
+   "paths": "^tools/(forms/|build-forms)|^src/forms/data\\.ts$"
+  },
+  {
    "name": "记忆曲线",
    "group": "记录",
    "layer": 2.1,
@@ -71,6 +77,12 @@
    "layer": 3,
    "paths": "^src/phrases/[^/]+\\.ts$",
    "ask": "核心循环的一部分：改用户感觉得到的规矩，先出方案"
+  },
+  {
+   "name": "变形",
+   "group": "规则",
+   "layer": 3,
+   "paths": "^src/forms/[^/]+\\.ts$"
   },
   {
    "name": "练习时间",
@@ -109,6 +121,12 @@
    "group": "界面",
    "layer": 6,
    "paths": "^src/phrases/"
+  },
+  {
+   "name": "页·变形",
+   "group": "界面",
+   "layer": 6,
+   "paths": "^src/forms/"
   },
   {
    "name": "页·起点",

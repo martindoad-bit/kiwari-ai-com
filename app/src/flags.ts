@@ -13,6 +13,8 @@ export const FLAGS = {
   time: true,
   /** 攒的时间在图鉴里盖新街 */
   towns: true,
+  /** 动词变形、形容词变形（/forms），从寺子屋进。关了：入口不出，网址进不去；练过的（kiwari.forms）留着 */
+  forms: true,
   /** 头一回先听几句找起点（/start）。关了从 2 档开始 */
   start: true,
   /** 登录、同步、录音转文字。云上那一头没部署好之前是关的 */
