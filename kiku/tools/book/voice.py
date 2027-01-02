@@ -1,17 +1,16 @@
-"""【系统：内容】给书配音，VOICEVOX 念的。用「声音库」里的 python 跑，怎么装写在 app/tools/speak.py 开头（只检出了 kiku/ 的副本，先 git sparse-checkout add app/tools）：
+"""【系统：内容】给书配音，VOICEVOX 念的。用「声音库」里的 python 跑，怎么装写在 kiku/tools/speak.py 开头：
   $SPEAK_VV/py/bin/python kiku/tools/book/voice.py R7 [第几集 …]    配过、稿没改的跳过；中途断了再跑一遍，接着配
   … R7 --look     只对读音，不出声，几秒钟。念的跟假名行对不上的都列出来
 先跑过 make_books.py R7，没有 ✗ 再来。出来的是 audio/集的编号.mp3，每句的起止记进 script/books/voice/R7.json。
 重配的换新名字（R7-03-2.mp3），旧的删掉：手机里存着旧录音，同名就会放错。
 谁用哪个声音写在稿的「人物」里，第一个人是讲故事的人，没写谁说的都由他念。声音的名字看 speak.py 的 VOICES。"""
 import json, os, re, sys
-K = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))); APP = os.path.dirname(K) + '/app/tools'; sys.dont_write_bytecode = True
-sys.path[:0] = [K + '/tools', K + '/tools/book', APP]
-if not os.path.exists(APP + '/speak.py'): sys.exit('没有 app/tools/speak.py：git sparse-checkout add app/tools')
+K = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))); sys.dont_write_bytecode = True
+sys.path[:0] = [K + '/tools', K + '/tools/book']
 try: import numpy as np, speak as S
-except ImportError as x: sys.exit(f'缺 {x.name}：要用声音库里的 python 跑，装法在 app/tools/speak.py 开头')
+except ImportError as x: sys.exit(f'缺 {x.name}：要用声音库里的 python 跑，装法在 kiku/tools/speak.py 开头')
 import make_books as M, suji
-if not os.path.isdir(S.VV): sys.exit(f'没有声音库 {S.VV}：装好以后设环境变量 SPEAK_VV，装法在 app/tools/speak.py 开头')
+if not os.path.isdir(S.VV): sys.exit(f'没有声音库 {S.VV}：装好以后设环境变量 SPEAK_VV，装法在 kiku/tools/speak.py 开头')
 PACE = {'青山': 5.7, 'リツ': 6.0, 'WhiteCUL': 6.0}  # 每秒几拍，没写的 5.8。叙述再慢一点；难度 1 的书整本都慢
 args = [a for a in sys.argv[1:] if a[:1] != '-']; see = '--look' in sys.argv
 if not args: sys.exit(__doc__)

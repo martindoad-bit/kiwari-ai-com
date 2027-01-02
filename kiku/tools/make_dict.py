@@ -11,5 +11,5 @@ for w, x in load('kiku/script/词/对话里的词.json').items(): add(w, x['read
 for p in load('kiku/data/pieces.json')['pieces']:
     for l in p['lines']:
         for s in l['seg']:
-            if len(s) == 4 and s[3]: add(*s[1:])
+            if len(s) == 4 and s[3] and not re.match('[〇一二三四五六七八九十百千万何数]', s[1]): add(*s[1:])  # 三百円、四人 这种不收
 json.dump(list(out.values()), open('kiku/data/dict.json', 'w', encoding='utf-8'), ensure_ascii=False, separators=(',', ':')); print(len(out), '个词')

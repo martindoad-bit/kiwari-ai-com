@@ -2,6 +2,7 @@
 """【系统：内容】稿和录音 → data/pieces.json。在仓库根目录跑：python3 kiku/tools/make_pieces.py
 要装：pip install fugashi unidic-lite；ffmpeg。
 稿：script/编号.json，一篇一个；放的先后：script/order.json，新的加在后面。编号用过就不改，记录靠它认。
+连续剧：编号「哪一部-第几集」（A1-01），稿里写 show 和 ep；一部一行写在 script/shows.json。
 录音：audio/编号.mp3；重录过的换了名字（编号-2.mp3），写在稿的 rec。怎么配看 tools/voice_pieces.py。每句的起止：data/voice.json 有就用它；没有就找句子之间的停顿（配音时每行留半秒以上）。
 最早那十篇从波波岛挑的（001–010）留在 data/old.json，不再生成；解释错了直接改那里的 seg 和 w。
 单词解释写在三处，越往后越优先，都没有才查词典：
@@ -13,7 +14,7 @@
 import collections, json, os, re, subprocess, sys
 import fugashi
 K = 'kiku/'; load = lambda p: json.load(open(p, encoding='utf-8'))
-WORDS, VOCAB, T = load('content/words.json'), load('content/vocab.json')['words'], fugashi.Tagger()
+WORDS, VOCAB, T = load(K + 'script/词/对话里的词.json'), load(K + 'script/词/两千词.json')['words'], fugashi.Tagger()
 H = lambda s: ''.join(chr(ord(c) - 96) if 'ァ' <= c <= 'ヶ' else c for c in s or '')
 EXTRA = load(K + 'script/extra.json')
 HEAD = {'名詞', '動詞', '形容詞', '副詞', '形状詞', '代名詞', '接頭辞', '感動詞', '連体詞', '接続詞'}
@@ -93,6 +94,22 @@ def split(ja, ruby, mine):
     assert ''.join(re.sub(r'\{([^|]+)\|[^}]+\}', r'\1', s[0]) for s in out) == ja, (ja, out)
     return out
 
+# 数字带着单位的（四人、二時、三百円）：点开有中文，不进单词单子。读音照这一句的假名
+COUNT = {'人': '个人', '時': '点', '分': '分（钟）', '円': '日元', '枚': '张', '個': '个', 'つ': '个', '回': '次', '度': '次', '歳': '岁', '階': '楼', '号室': '号房', '番': '号', 'グラム': '克', 'キロ': '公斤；公里', '年': '年', '月': '月', '日': '日', '日間': '天', '週間': '个星期', 'か月': '个月', '時間': '个小時', '秒': '秒', '匹': '只，条', '冊': '本', '杯': '杯', '台': '台', '軒': '家', '泊': '晚', '通': '封', '歩': '步', '名': '位', '名様': '位', '行': '行', 'ページ': '页', '箱': '箱', '割': '成', 'センチ': '厘米', '晩': '个晚上', '年間': '年', '分後': '分钟后', '時間後': '个小时后', '人とも': '个人都', '人分': '人份', '両': '節', '曲': '首', '丁目': '丁目', '倍': '倍', '代': '几岁的人'}
+COUNT['時間'] = '个小时'; COUNT['両'] = '节'
+def count(w):
+    m = re.fullmatch('([〇一二三四五六七八九十百千万0-9]+|何|数)(.*)', w)
+    if not m: return None
+    n, u = m.groups()
+    if not u: return n
+    n = {'何': '几', '数': '几'}.get(n, '两' if n == '二' and u not in ('階', '月', '日', '番', '号室', '丁目', '割', '分') else n)
+    if re.fullmatch('点[〇一二三四五六七八九]+', u): return w
+    if u[-1:] == '目' and (u[:-1] in COUNT or u == '番目'): return f"第{n.replace('两', '二')}{'个' if u == '番目' else COUNT[u[:-1]]}"
+    if u == 'パーセント': return f'百分之{n}'.replace('两', '二')
+    if u == '日': return f'{n}号；{n}天'
+    if u not in COUNT: return None
+    return n + COUNT[u]
+
 def times(pid, n, rec):
     """每句从几秒到几秒。没写好的，照停顿切"""
     v = load(K + 'data/voice.json') if os.path.exists(K + 'data/voice.json') else {}
@@ -109,26 +126,29 @@ def times(pid, n, rec):
     s = next((b for a, b in gaps if a <= .05), 0); e = next((a for a, b in gaps if b >= whole - .05), whole); edge = [s] + [x for g in cut for x in g] + [e]
     return [(max(0, edge[i * 2] - .08), min(whole, edge[i * 2 + 1] + .12)) for i in range(n)], whole
 
+ALL = '--words' in sys.argv  # 只查词：还没配音的也看，一样都不写
 out, miss, used = [], {}, set()
 for pid in load(K + 'script/order.json'):
     p = load(f'{K}script/{pid}.json')
     rec = p.get('rec', pid)
-    if not os.path.exists(f'{K}audio/{rec}.mp3'): print('  没有录音，先不放：', pid); continue
-    mine = {w: v for w, *v in p['words']}; tt, whole = times(pid, len(p['lines']), rec); lines, hits = [], set()
+    if not ALL and not os.path.exists(f'{K}audio/{rec}.mp3'): print('  没有录音，先不放：', pid); continue
+    mine = {w: v for w, *v in p['words']}; tt, whole = ([(0, 1)] * len(p['lines']), 1) if ALL else times(pid, len(p['lines']), rec); lines, hits = [], set()
     for i, (l, (a, b)) in enumerate(zip(p['lines'], tt), 1):
         here = {w: v for n, w, *v in p.get('fix', []) if n == i}; used.clear()  # fix：只在这一句里这么讲，[第几句, 词, 读音, 中文]
         seg = split(l['ja'], l['ruby'], {**mine, **here}); w, seen = [], set(); hits |= used
         if here.keys() - used: print(f'  {pid} 第 {i} 句，fix 没认出来：', '、'.join(here.keys() - used))
         for s in seg:
+            if len(s) > 1 and not s[3] and count(s[1]): s[2], s[3] = ''.join(r or c for c, r in units(s[0])), count(s[1]); continue
             if len(s) > 1 and s[3] and s[1] not in seen: seen.add(s[1]); w.append(s[1:])
-            if len(s) > 1 and not s[3]: miss.setdefault(s[1], pid)
+            if len(s) > 1 and not s[3]: miss.setdefault(s[1], f'{pid}#{i} {l["ja"]}')
         w.sort(key=lambda x: 1 if x[2].endswith('人名') else 0 if x[0] not in mine else -1)
         lines.append(dict(who=l['who'], ja=l['ja'], ruby=l['ruby'], zh=l['zh'], a=round(a, 2), b=round(b, 2), seg=seg, w=w, g=[[g, z] for n, g, z in p['gram'] if n == i], **({'me': True} if l['who'] == p.get('you') else {})))
     if mine.keys() - hits: print(f'  {pid} words 没用上：', '、'.join(w for w in mine if w not in hits))
     x = dict(id=pid, name=p['name'], type=p['type'], level=p['level'], scene=p['scene'], art=p['pic'], sec=round(whole), **({'rec': rec} if rec != pid else {}), lines=lines)
-    if p['type'] == '连续剧': x['ep'] = int(pid[1:])
+    if p['type'] == '连续剧': x.update(show=p.get('show', pid[0]), ep=p.get('ep') or int(pid[1:]))  # 最早那部 S01–S16 稿里没写，从编号看
     if p['type'] == '办事': x['act'] = True  # 可以扮演其中一个人
     out.append(x)
+if ALL: [print(w, '|', at) for w, at in miss.items() if not re.match('[〇一二三四五六七八九十百千万何半0-9０-９]', w)]; sys.exit()
 # 单子一句最多六个词：稿里解释过的先留，再留四十篇里少见的；「でも」「私」到处都有，让出来。没进单子的，点一下还是有
 often = collections.Counter(w[0] for p in out for l in p['lines'] for w in l['w'])
 for p in out:
@@ -136,6 +156,18 @@ for p in out:
     for l in p['lines']:
         keep = sorted(l['w'], key=lambda w: (w[0] not in told, w[2].endswith('人名'), often[w[0]]))[:6]; l['w'] = [w for w in l['w'] if w in keep]
 old = load(K + 'data/old.json')
-json.dump({'pieces': out + old}, open(K + 'data/pieces.json', 'w', encoding='utf-8'), ensure_ascii=False, separators=(',', ':'))
+# 连续剧一部一行（script/shows.json）：名字、难度、讲什么、封面。没配齐录音的，整部先不放：听到一半没有下文，比没有还糟
+shows, full = [], {}
+for pid in load(K + 'script/order.json'):
+    p = load(f'{K}script/{pid}.json')
+    if p['type'] == '连续剧': full.setdefault(p.get('show', pid[0]), set()).add(p.get('ep') or int(pid[1:]))
+for s in load(K + 'script/shows.json'):
+    eps, want = {x['ep'] for x in out if x.get('show') == s['id']}, full.get(s['id'], set())
+    if want != set(range(1, len(want) + 1)): sys.exit(f"{s['name']} 集数不连着：{sorted(want)}")
+    if not want or eps != want: print(f"  录音 {len(eps)}/{len(want)} 集，先不放：", s['name']); out = [x for x in out if x.get('show') != s['id']]; continue
+    shows.append({k: s[k] for k in ('id', 'name', 'level', 'intro', 'art')})
+lone = {x['show'] for x in out if x.get('ep')} - {s['id'] for s in shows}
+if lone: sys.exit(f'shows.json 里没有这部：{lone}')
+json.dump({'shows': shows, 'pieces': out + old}, open(K + 'data/pieces.json', 'w', encoding='utf-8'), ensure_ascii=False, separators=(',', ':'))
 print(len(out), '篇新的，', len(old), '篇旧的；', round(sum(p['sec'] for p in out) / 60, 1), '分钟')
-if miss: print('没有中文的词：', '、'.join(f'{w}({p})' for w, p in miss.items()))
+if miss: print('没有中文的词：', '、'.join(f"{w}({p.split('#')[0]})" for w, p in miss.items()))
