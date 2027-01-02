@@ -3,7 +3,7 @@
  * 仓库单独一个（SAVED），平时听过的录音放在另一个、满了会挤掉旧的，这个不会。取的时候、满多少条，在 tools/sw.template.js 的 media()。
  * 存了哪些写在仓库自己里面（清单），仓库被清掉时清单也一起没了，不会对不上。
  * 清单有两种：整个地方的（saved/5.json、saved/5.3.json；单词和句子也算一处，saved/words.json），和挑着存的几段（saved/pick.json）。
- * 没点过下载的：单词、句子、话题的内容由 tools/sw.template.js 留下，今天明天要用的声音由最底下的 carry() 先取来。
+ * 没点过下载的：单词、句子、话题、变形的内容由 tools/sw.template.js 留下，今天明天要用的声音由最底下的 carry() 先取来。
  */
 import { useEffect, useSyncExternalStore } from 'react';
 import { crowdFor } from './audio/crowd';
@@ -14,7 +14,8 @@ import sizes from './data/sizes.json';
 import { clipsAt, headOf, isLong } from './engine';
 import { dayNo } from './engine/day';
 import { FLAGS } from './flags';
-import { getLearn, getMem, keep } from './store';
+import { loadForms, type Of } from './forms/data';
+import { getForms, getLearn, getMem, keep } from './store';
 import { getLines, type Line } from './phrases/data';
 import type { Clip, Unit } from './types';
 import { getVocab, type Word } from './vocab/data';
@@ -28,10 +29,10 @@ export const SAVED = 'k16-saved';
 /** 带着它去取，service worker 不插手，不会在平时的仓库里再存一份 */
 const DIRECT = { headers: { 'X-Save': '1' } };
 
-/** 单词和句子（连着话题）也是一处：save([WORDS])、useSaved([WORDS])、drop([WORDS])，跟大场景一样用。它的「几段」是词书里的一张一张、句子的一组一组、一个一个话题 */
+/** 单词和句子（连着话题、变形）也是一处：save([WORDS])、useSaved([WORDS])、drop([WORDS])，跟大场景一样用。它的「几段」是词书里的一张一张、句子的一组一组、一个一个话题、一种一种形 */
 export const WORDS = 'words';
 /** 它的内容是哪几个文件。跟 tools/offline-size.mjs、tools/sw.template.js 的 DAILY 一样 */
-const WORD_FILES = ['vocab', 'phrases', 'topics'];
+const WORD_FILES = ['vocab', 'phrases', 'topics', 'forms'];
 /** V18 的课程，拿掉了。以前整个下过的，清单还叫这个名字，moveCourse() 把用得着的挪走 */
 export const COURSE = 'course';
 /** 大场景的号变成它里面的小节 */
@@ -57,8 +58,10 @@ export function soundsIn(x: unknown, out = new Set<string>()): Set<string> {
   return out;
 }
 
+/** 寺子屋里变形那两条的小图，data/pictures.json 里没有 */
+const FORM_PICTURES = ['i-wen-note.webp', 'i-wen-point.webp'];
 /** 哪儿都用得上的图：地图、底下三个标签、练完那一屏的画（data/pictures.json，加了新的固定小图要写进去，有测试），和每件事的小图。没有它们，断网打开是一片空地 */
-export const PICTURES = [...new Set([...pictures, ...UNIT_ORDER.map((u) => `i-${thing(u).icon}.webp`)])];
+export const PICTURES = [...new Set([...pictures, ...FORM_PICTURES, ...UNIT_ORDER.map((u) => `i-${thing(u).icon}.webp`)])];
 const audio = (x: unknown) => [...soundsIn(x)].map((f) => `./audio/${f}`), json = (n: string) => `./content/${n}.json?v=${V}`;
 /** 放这几段要用的画、头像、背景人声 */
 const extras = (clips: Clip[]) => [...clips.map((c) => clipArt(c)), ...new Set(clips.flatMap((c) => c.lines.map((l) => picOf(c, l))).map((f) => f && `./art/${f}.webp`)), ...new Set(clips.filter((c) => c.noise === 1).map((c) => crowdFor(c.lv)))].filter((x): x is string => !!x);
@@ -72,14 +75,16 @@ const wordSounds = (w: Word) => audio(w), lineSounds = (l: Line) => audio([{ rec
 interface Batch { files: string[]; clip?: string }
 /** 内容从哪儿读：平常照旧，搬清单的时候读存着的那一版 */
 interface Read { unit(id: string): Promise<Unit>; clip(id: string): Promise<Clip | null> }
-/** 单词和句子：句子一组一份，词照词书的先后一张一份，最后是话题，一个一份。只存了一半的，前面几份是全的 */
+/** 单词和句子：句子一组一份，词照词书的先后一张一份，再是话题，一个一份，最后是变形，一种形一份。只存了一半的，前面几份是全的 */
 async function wordBatches(): Promise<Batch[]> {
-  const [{ books, words }, { groups, lines }, topics] = await Promise.all([getVocab(), getLines(), getTopics()]);
+  const [{ books, words }, { groups, lines }, topics, bent] = await Promise.all([getVocab(), getLines(), getTopics(), loadForms()]);
   return [
     { files: [...WORD_FILES.map(json), ...BASE] },
     ...groups.map((g) => ({ clip: `line/${g.id}`, files: g.lines.flatMap((id) => lineSounds(lines[id])) })),
     ...books.flatMap((b) => b.sets.map((x, i) => ({ clip: `word/${b.id}/${i}`, files: x.words.flatMap((id) => wordSounds(words[id])) }))),
     ...topics.map((t) => ({ clip: `topic/${t.id}`, files: audio(t) })),
+    // 讲解里的、练的句子，每个词的原形和变好的样子。好几种形都要的，只存一份
+    ...bent.forms.map((f) => ({ clip: `form/${f.id}`, files: audio([f.use, bent.lines.filter((l) => l.form === f.id), bent.words.filter((w) => w.of === f.of).map((w) => [{ recording: w.recording }, w.shapes[f.id]])]) })),
   ];
 }
 async function batchesOf(place: string, read: Read = { unit: getUnit, clip: getClip }): Promise<Batch[]> {
@@ -189,12 +194,14 @@ async function lookAgain(but?: string) {
   for (const k of [...states.keys()]) if (k !== but) { const [ps, only] = k.split('|'); void look(ps ? ps.split(',') : [], only?.split(','), found); }
 }
 
+/** 下好单词和句子以后，里面又多了几份（后来才有的变形）：照「有更新」算，点一下只下多的 */
+const short = (p: string, l: List) => p === WORDS && l.clips < sizes.wordParts;
 /** 看看存了没有。正在存的不动 */
 export async function look(places: string[], ids?: string[], found?: All) {
   const key = keyOf(places, ids), want = ids ?? clipsIn(places).map((c) => c.id), all = ids?.length ?? countOf(places);
   if (jobs.has(key)) return;
   const c = await open(); if (!c) { set(key, { at: 'none', clips: 0, all }); return; }
-  const { lists, picks } = found ?? await readAll(c), whole = [...lists].filter(([, l]) => l.done && l.v === V).map(([p, l]) => [p, new Set(idsOf(p, l))] as const);
+  const { lists, picks } = found ?? await readAll(c), whole = [...lists].filter(([p, l]) => l.done && l.v === V && !short(p, l)).map(([p, l]) => [p, new Set(idsOf(p, l))] as const);
   const got = new Set([...[...lists].flatMap(([p, l]) => idsOf(p, l)), ...picks?.got ?? []]), clips = want.filter((x) => got.has(x)).length + (!ids && places.includes(WORDS) ? lists.get(WORDS)?.ids?.length ?? 0 : 0);
   let done: boolean, own: boolean, inside: string[] | undefined;
   if (ids) {
@@ -370,7 +377,7 @@ async function move(): Promise<boolean> {
 }
 
 /* ---------- 没点下载的：趁有网，先备好 ---------- */
-/** 一回最多取几条，一条十来 KB。没取完的，下回接着 */
+/** 一回最多取几条，一条十来 KB：单词、句子一份，变形一份，各数各的，谁攒得多也不让另一份等着。没取完的，下回接着 */
 const MOST = 120;
 /** 今天明天要用的声音，要紧的在前：今天到日子的、今天的新的、明天的。明天出门的时候可能已经没网了。省得他点了「再学」没有声音，新的多备一天的份 */
 async function comingUp(): Promise<string[]> {
@@ -386,6 +393,25 @@ async function comingUp(): Promise<string[]> {
   }
   return [...new Set(out)];
 }
+/** 变形的题是当场随机出的。照它自己的规矩先走几趟，一趟连着几组，中间错几题（错了的会再来），碰到哪些声音就备哪些：坐车练三组，九成多都有声音 */
+const WALKS = 3, GROUPS = 3, MISS = 6;
+/** 今天明天练变形要用的：几张小图；题的声音；头一回碰到的形，讲解里的句子和例词；看中文说的那几个词 */
+async function formsUp(): Promise<string[]> {
+  if (!FLAGS.forms) return [];
+  const [{ canSay, group, says }, data] = await Promise.all([import('./forms'), loadForms()]), words = new Map(data.words.map((w) => [w.id, w])), today = dayNo(Date.now()), out: unknown[] = [];
+  const lesson = (id: string) => { const f = data.forms.find((x) => x.id === id)!; return [f.use, f.rules.map((r) => r.eg.slice(0, r.ends.length).map((w) => words.get(w)?.shapes[id] ?? { recording: words.get(w)?.recording }))]; };
+  for (const day of [today, today + 1]) for (const of of ['verb', 'adj'] satisfies Of[]) for (let i = 0; i < WALKS; i++) {
+    const now = getForms(), box = { ...now, tries: { ...now.tries } };
+    for (let g = 0; g < GROUPS; g++) group(data, box, day, { of, seed: `${i}/${g}` }).forEach((q, n) => {
+      out.push(q.k === 'line' ? q.line.full : q.right, q.teach ? lesson(q.form) : null);
+      box.tries[q.id] = [...box.tries[q.id] ?? [], { day, ok: (n + i) % MISS > 0, k: q.k }];
+    });
+    if (canSay(now, of)) out.push(says(data, now, day, { of, seed: String(i) }).map((q) => q.shapes));
+    // 一趟一歇：手机慢，别卡住他正在点的
+    await pause(0);
+  }
+  return [...[...FORM_PICTURES, 'i-wen-read.webp', 'i-wen-done.webp'].map((x) => `./art/${x}`), ...audio(out)];
+}
 /** 取一条。网不通、等太久了是错 */
 async function bring(url: string) { const one = new AbortController(), t = setTimeout(() => one.abort(), WAIT); try { await (await fetch(url, { priority: 'low', signal: one.signal })).arrayBuffer(); } finally { clearTimeout(t); } }
 let carrying = false;
@@ -398,7 +424,7 @@ export async function carry(): Promise<void> {
   carrying = true;
   try {
     const { unitsFor } = await import('./steps/reply'); await Promise.all(unitsFor(getLearn()).map(getUnit));
-    let n = 0; for (const f of (await comingUp()).map(full)) { if (await caches.match(f)) continue; if (++n > MOST || jobs.has(WORDS)) return; await bring(f); }
+    for (const list of [comingUp, formsUp]) { let n = 0; for (const f of (await list()).map(full)) { if (await caches.match(f)) continue; if (++n > MOST || jobs.has(WORDS)) break; await bring(f); } }
   } catch { /* 网断了 */ } finally { carrying = false; }
 }
 /** 什么时候备：打开以后等一会儿（眼前要的先走）、网回来了、切走了又回来，隔着一阵才再看一回 */

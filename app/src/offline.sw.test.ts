@@ -1,11 +1,11 @@
 /**
  * tools/sw.template.js 真的跑一遍：仓库和网是假的，接请求的那段是模板里原样的字。
  * 守五件事：配图用同一个名字换了，老用户不用改版本号就看得到；录音那条路没变（存着的一直用，Range 照切）；
- * 单词、句子的声音挤不掉别的；单词、句子、话题没点开过，没网、网慢、刚更新过，也都打得开；云的请求一样都不碰、不存。
+ * 单词、句子、变形的声音挤不掉别的；单词、句子、话题、变形没点开过，没网、网慢、刚更新过，也都打得开；云的请求一样都不碰、不存。
  */
 import fs from 'node:fs';
 import { afterEach, expect, it, vi } from 'vitest';
-import { SAVED } from './offline';
+import { SAVED, soundsIn } from './offline';
 
 const ROOT = 'https://x.test/', MEDIA = 'k14-media-1';
 const at = (f: string) => ROOT + f, keyOf = (k: string | { url: string }) => (typeof k === 'string' ? k : k.url);
@@ -155,14 +155,18 @@ it('单句的录音和整段的、配图各数各的：单词学得再多，挤�
   const sw = boot(), m = sw.box(MEDIA);
   for (let i = 0; i < 500; i++) m.fill(`audio/full/d-${i}.mp3`, 'x', 'audio/mpeg');
   for (let i = 0; i < 300; i++) m.fill(`art/p-${i}.webp`, 'x');
-  for (let i = 0; i < 5000; i++) m.fill(`audio/items/aa/${i}.mp3`, 'x', 'audio/mpeg');
+  for (let i = 0; i < 7300; i++) m.fill(`audio/items/aa/${i}.mp3`, 'x', 'audio/mpeg');
   sw.put('audio/items/bb/new.mp3', '新词'); await sw.get('audio/items/bb/new.mp3');
   const left = (await m.keys()).map((k) => k.url), n = (f: string) => left.filter((u) => u.startsWith(at(f))).length;
-  expect([n('audio/full/'), n('art/'), n('audio/items/')]).toEqual([500, 300, 5000]);
+  expect([n('audio/full/'), n('art/'), n('audio/items/')]).toEqual([500, 300, 7300]);
   expect(await m.read('audio/items/aa/0.mp3')).toBeUndefined(); expect(await m.read('audio/items/bb/new.mp3')).toBe('新词');
   // 反过来也是：整段的满了八百，挤掉的是最早的整段，单句一条不少
   sw.put('audio/full/new.mp3', '新的一段'); await sw.get('audio/full/new.mp3');
-  expect(await m.read('audio/full/d-0.mp3')).toBeUndefined(); expect(m.m.size).toBe(5800);
+  expect(await m.read('audio/full/d-0.mp3')).toBeUndefined(); expect(m.m.size).toBe(8100);
+});
+it('单词、句子、话题、变形的声音全在，还给对话的单句留着一千条', () => {
+  const all = new Set(['vocab', 'phrases', 'topics', 'forms'].flatMap((n) => [...soundsIn(JSON.parse(fs.readFileSync(`site/content/${n}.json`, 'utf8')))].filter((f) => f.startsWith('items/'))));
+  expect(Number(/MAX_LINES = (\d+)/.exec(fs.readFileSync('tools/sw.template.js', 'utf8'))![1]) - all.size).toBeGreaterThan(900);
 });
 it('几十条一起来：都留下，不一条数一遍', async () => {
   const sw = boot(), m = sw.box(MEDIA), names = Array.from({ length: 30 }, (_, i) => `audio/items/cc/${i}.mp3`); for (const f of names) sw.put(f, f);
@@ -171,11 +175,11 @@ it('几十条一起来：都留下，不一条数一遍', async () => {
 });
 
 /* ---------- 内容 ---------- */
-const DATA = 'k15-data', DAILY = ['vocab', 'phrases', 'topics'], json = (n: string, v = 1) => `content/${n}.json?v=${v}`, type = 'application/json';
+const DATA = 'k15-data', DAILY = ['vocab', 'phrases', 'topics', 'forms'], json = (n: string, v = 1) => `content/${n}.json?v=${v}`, type = 'application/json';
 /** 装好的，网上有这几样；存了的几样写在 kept 里 */
 const ready = (more: string[] = [], kept: string[] = []) => { const sw = boot(); for (const n of [...DAILY, ...more]) sw.put(json(n), n, { type }); for (const n of kept) sw.box(DATA).fill(json(n), n, type); return sw; };
 afterEach(() => { vi.useRealTimers(); });
-it('单词、句子、话题没点开过也留下了：读到随便哪样内容，背后就把三样补齐，补过的不再下；没网三样都打得开', async () => {
+it('单词、句子、话题、变形没点开过也留下了：读到随便哪样内容，背后就把四样补齐，补过的不再下；没网四样都打得开', async () => {
   const sw = ready(['1.1', '1.2']); await sw.get(json('1.1')); expect(sw.asked).toEqual(['1.1', ...DAILY].map((n) => json(n)));
   sw.asked.length = 0; await sw.get(json('1.2')); expect(sw.asked).toEqual([json('1.2')]);
   sw.state.offline = true; for (const n of DAILY) expect((await sw.get(json(n))).body).toBe(n);
@@ -190,7 +194,7 @@ it('整份下载过的：不在平时的仓库里再存一遍', async () => {
   const sw = ready(['1.1']), s = sw.box(SAVED); for (const n of DAILY) s.fill(json(n), n, type);
   await sw.get(json('1.1')); expect(sw.asked).toEqual([json('1.1')]);
 });
-it('以前留下的课程正文：三样都齐了才丢；别的内容不动', async () => {
+it('以前留下的课程正文：四样都齐了才丢；别的内容不动', async () => {
   const old = ['course', 'lessons-1', 'lessons-5'], sw = ready(['1.1']), d = sw.box(DATA); for (const n of [...old, '5.3', 'words']) d.fill(json(n, 0), n, type);
   sw.put(json('topics'), '', { status: 503, type }); await sw.get(json('1.1')); for (const n of old) expect(await d.read(json(n, 0)), n).toBe(n);
   sw.put(json('topics'), 'topics', { type }); await sw.get(json('1.1')); for (const n of old) expect(await d.read(json(n, 0)), n).toBeUndefined(); for (const n of ['5.3', 'words']) expect(await d.read(json(n, 0)), n).toBe(n);

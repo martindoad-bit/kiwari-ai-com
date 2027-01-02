@@ -1,17 +1,18 @@
 /**
- * 单词和句子：整个下载、删掉；没下载的，今天明天要用的声音先备好；以前下过课程的，用得着的留、用不着的清。浏览器的仓库和网是假的，内容是真的（site/content/）。
+ * 单词和句子（连着话题、变形）：整个下载、删掉；没下载的，今天明天要用的声音先备好；以前下过课程的，用得着的留、用不着的清。浏览器的仓库和网是假的，内容是真的（site/content/）。
  * 守着：下好了就真的够用；写的大小、份数跟真的存的对得上；一回不多取；已经有的一条都不重下
  */
 import fs from 'node:fs';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import type { Topic } from './course';
+import type { FormsData, Of } from './forms/data';
 import type { Phrases } from './phrases/data';
 import type { Mem } from './store';
 import type { Unit } from './types';
 import type { Vocab } from './vocab/data';
 
 const ROOT = 'http://x/', read = <T>(n: string): T => JSON.parse(fs.readFileSync(`site/content/${n}.json`, 'utf8')), at = (f: string) => ROOT + f, bare = (u: string) => u.replace(ROOT, '').split('?')[0];
-const vocab = read<Vocab>('vocab'), phrases = read<Phrases>('phrases'), topics = read<Topic[]>('topics');
+const vocab = read<Vocab>('vocab'), phrases = read<Phrases>('phrases'), topics = read<Topic[]>('topics'), bent = read<FormsData>('forms');
 interface Listed { v: string; done: boolean; ids: string[]; clips: number; all: number; files: string[] }
 
 let boxes: Map<string, Map<string, Response>>, asked: string[], dead: (url: string) => boolean, conn: { saveData?: boolean }, /** 清东西清得慢 */ gate: Promise<void> | undefined;
@@ -35,11 +36,11 @@ const inOrder = vocab.books.flatMap((b) => b.sets.flatMap((s) => s.words));
 beforeEach(() => { boxes = new Map(); asked = []; dead = () => false; conn = {}; gate = undefined; }); afterEach(() => { vi.unstubAllGlobals(); vi.useRealTimers(); });
 
 /* ---------- 整个下载 ---------- */
-it('下载单词和句子：内容、每个词和例句、200 句和该怎么回、话题的声音都在；不出声的错回答不带；份数和大小写的是真的', async () => {
+it('下载单词和句子：内容、每个词和例句、200 句和该怎么回、话题、变形的声音都在；不出声的错回答不带；份数和大小写的是真的', async () => {
   const { WORDS, save, sizeOf, soundsIn } = await boot(); await save([WORDS]);
   const l = (await list('words'))!, got = has(); expect(l.done).toBe(true); expect([l.ids.length, l.all]).toEqual([sizeOf([WORDS]).clips, sizeOf([WORDS]).clips]);
-  for (const f of ['vocab', 'phrases', 'topics']) expect(got, f).toContain(`content/${f}.json`);
-  const need = new Set([...inOrder.flatMap(ofWord), ...Object.keys(phrases.lines).flatMap(ofLine), ...[...soundsIn(topics)].map((f) => `audio/${f}`)]);
+  for (const f of ['vocab', 'phrases', 'topics', 'forms']) expect(got, f).toContain(`content/${f}.json`);
+  const need = new Set([...inOrder.flatMap(ofWord), ...Object.keys(phrases.lines).flatMap(ofLine), ...[...soundsIn(topics), ...soundsIn(bent)].map((f) => `audio/${f}`)]);
   expect(new Set([...got].filter((f) => f.startsWith('audio/')))).toEqual(need);
   // 词典、地图这些哪儿都带的，两边都不算
   const kb = [...got].filter((f) => /^(audio|content)\//.test(f) && !/\/(words|grammar|index|asks|search)\.json$/.test(f)).reduce((n, f) => n + fs.statSync(`site/${f}`).size, 0) / 1024; expect(Math.abs(kb - (sizeOf([WORDS]).kb - sizeOf(['没有']).kb))).toBeLessThan(2);
@@ -52,6 +53,16 @@ it('下到一半断了网：前面几份是全的；接着下，下过的不重�
   expect((await list('words'))!.done).toBe(true); for (const f of first) expect(asked).not.toContain(f);
   await save(['1.2']); await drop([WORDS]); const got = has(); expect(await list('words')).toBeUndefined(); expect(got).not.toContain('content/vocab.json'); for (const f of (await list('1.2'))!.files) expect(got).toContain(bare(f));
   await drop(['1.2']); expect(boxes.has('k16-saved')).toBe(false);
+}, 60_000);
+it('还没有变形的时候就整个下好了的：算「有更新」（还在下好了的里面，可是不全）；再点一下只下变形的，下完就全了', async () => {
+  const o = await boot(), talk = new Set([...inOrder.flatMap(ofWord), ...Object.keys(phrases.lines).flatMap(ofLine), ...[...o.soundsIn(topics)].map((f) => `audio/${f}`)]), its = new Set([...o.soundsIn(bent)].map((f) => `audio/${f}`).filter((f) => !talk.has(f)));
+  await o.save([o.WORDS]); const now = (await list('words'))!, ids = now.ids.filter((x) => !x.startsWith('form/')); for (const f of its) saved().delete(at(f)); expect(ids.length).toBe(now.ids.length - bent.forms.length);
+  saved().set(at('saved/words.json'), new Response(JSON.stringify({ ...now, ids, clips: ids.length, all: ids.length, files: now.files.filter((f) => saved().has(f)) })));
+  // 钩子直接读：这里没有页面
+  vi.doMock('react', async (real) => ({ ...await real<object>(), useEffect: () => {}, useSyncExternalStore: (_: unknown, get: () => unknown) => get() }));
+  const again = await boot(), look = async () => { await again.look([again.WORDS]); await new Promise((ok) => setTimeout(ok, 5)); return { at: again.useSaved([again.WORDS]).at, whole: again.useSaved().includes(again.WORDS) }; }; vi.doUnmock('react');
+  expect(await look()).toEqual({ at: 'some', whole: true });
+  asked = []; await again.save([again.WORDS]); expect(new Set(sounds())).toEqual(its); expect(await look()).toEqual({ at: 'done', whole: true });
 }, 60_000);
 it('长对话的细节题跟着那个地方下；这儿没有长对话的不带', async () => {
   const { LONGS, UNITS } = await import('./content'), u = LONGS[0].units[0], plain = Object.keys(UNITS).find((x) => !LONGS.some((l) => l.units.includes(x)))!;
@@ -67,16 +78,37 @@ const dayOf = async () => (await import('./engine/day')).dayNo(Date.now());
 it('一个词都没学过的：今天和明天的新词、新句子，声音都备好了，几样内容也读了一遍；再来一回，一条都不重取', async () => {
   const o = await boot(); await o.carry();
   for (const id of inOrder.slice(0, 20)) for (const f of ofWord(id)) expect(asked, id).toContain(f);
-  expect(sounds().length).toBeLessThan(80); for (const f of ['content/vocab.json', 'content/phrases.json']) expect(asked).toContain(f);
+  const its = new Set([...o.soundsIn(bent)].map((f) => `audio/${f}`)); expect(sounds().filter((f) => !its.has(f)).length).toBeLessThan(80); for (const f of ['content/vocab.json', 'content/phrases.json', 'content/forms.json']) expect(asked).toContain(f);
   // 听后回答：一段都没听过，也有几件事的内容
   expect(asked.filter((f) => /^content\/\d+\.\d+\.json$/.test(f)).length).toBeGreaterThanOrEqual(4);
-  const n = sounds().length; boxes.set('k14-media-1', new Map(sounds().map((f) => [at(f), new Response('x')]))); await o.carry(); expect(sounds().length).toBe(n);
+  // 一回没取完的，下回接着；取完了，一条都不再取
+  const keep = () => boxes.set('k14-media-1', new Map(asked.filter((f) => /^(audio|art)\//.test(f)).map((f) => [at(f), new Response('x')]))), n = sounds().length; expect(n).toBeLessThan(220); keep(); await o.carry(); keep();
+  const all = sounds().length; expect(new Set(sounds()).size).toBe(all); await o.carry(); expect(sounds().length).toBe(all);
+});
+it('变形：一次没练过的，没网也练得下去：小图在，头三组的题、讲解里的句子，九成有声音。练了几天的也是', async () => {
+  const o = await boot(), { addForm, getForms, sawForm } = await import('./store'), { group } = await import('./forms'), day = await dayOf(), fetched = () => { boxes.set('k14-media-1', new Map(asked.filter((f) => /^(audio|art)\//.test(f)).map((f) => [at(f), new Response('x')]))); };
+  for (const d of [0, 1, 2, 3]) {
+    // 前几天练的，往前挪着记：今天总是今天
+    const from = day - 3 + d; if (d === 0 || d === 3) { for (let i = 0; i < 3; i++) { await o.carry(); fetched(); } }
+    let all = 0, loud = 0;
+    for (let g = 0; g < 3; g++) for (const [n, q] of group(bent, getForms(), from, { of: 'verb' as Of, seed: `真的${d}/${g}` }).entries()) {
+      all++; if (asked.includes(`audio/${q.k === 'line' ? q.line.full.recording : q.right.recording}`)) loud++;
+      if (q.teach) { sawForm(q.form, from); if (!d && !g) for (const l of bent.forms.find((f) => f.id === q.form)!.use) expect(asked).toContain(`audio/${l.full.recording}`); } addForm(q.id, n % 7 !== 3, q.k, from);
+    }
+    if (d === 0 || d === 3) expect(loud / all, `第 ${d + 1} 天`).toBeGreaterThan(0.9);
+  }
+  for (const f of ['i-wen-note', 'i-wen-point', 'i-wen-read', 'i-wen-done']) expect(asked).toContain(`art/${f}.webp`);
+});
+it('单词攒了几百个没复习的，变形也备得上：各取各的，一回各取一截', async () => {
+  const o = await boot(), { updateMem } = await import('./store'), day = await dayOf(), its = new Set([...o.soundsIn(bent)].map((f) => `audio/${f}`));
+  updateMem((b) => ({ ...b, items: Object.fromEntries(inOrder.slice(100, 600).map((id) => [`w:${id}`, mem(day - 1)])) })); await o.carry();
+  expect(sounds().filter((f) => its.has(f)).length).toBeGreaterThan(80); expect(sounds().length).toBeLessThanOrEqual(240);
 });
 it('到日子的在新的前面；攒了几百个的，一回也只取一截，下回接着', async () => {
   const o = await boot(), { updateMem } = await import('./store'), day = await dayOf(), old = inOrder.slice(100, 600), line = phrases.groups[0].lines[0];
   updateMem((b) => ({ ...b, items: { ...Object.fromEntries(old.map((id) => [`w:${id}`, mem(day - 1)])), [line]: mem(day) } }));
-  await o.carry(); const one = sounds(), due = new Set(old.flatMap(ofWord)); expect(one.length).toBe(120); expect(one.every((f) => due.has(f))).toBe(true);
-  boxes.set('k14-media-1', new Map(one.map((f) => [at(f), new Response('x')]))); asked = []; await o.carry(); expect(sounds().length).toBe(120); expect(sounds().some((f) => one.includes(f))).toBe(false);
+  await o.carry(); const one = sounds().slice(0, 120), due = new Set(old.flatMap(ofWord)); expect(one.every((f) => due.has(f))).toBe(true);
+  boxes.set('k14-media-1', new Map(one.map((f) => [at(f), new Response('x')]))); asked = []; await o.carry(); expect(sounds().slice(0, 120).every((f) => due.has(f) && !one.includes(f))).toBe(true);
   // 今天只剩一句要复习的：它最先
   updateMem((b) => ({ ...b, items: { [line]: mem(day) } })); boxes.clear(); asked = []; await o.carry(); expect(sounds().slice(0, ofLine(line).length)).toEqual(ofLine(line));
 });

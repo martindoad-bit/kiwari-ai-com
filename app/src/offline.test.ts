@@ -16,7 +16,7 @@ it('一共几段、多大：大场景连着长对话；一个都没挑就是全�
 });
 it('仓库的名字，两边一样', () => { expect(fs.readFileSync('tools/sw.template.js', 'utf8')).toContain(`const SAVED = '${SAVED}'`); });
 it('没网时要有的小图都带上了：代码里写死的、每件事的；都真有这个文件', () => {
-  const files = (d: string): string[] => fs.readdirSync(d, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? files(`${d}/${e.name}`) : /\.(tsx|css)$/.test(e.name) ? [`${d}/${e.name}`] : [])), src = files('src').map((f) => fs.readFileSync(f, 'utf8')).join('\n');
+  const files = (d: string): string[] => fs.readdirSync(d, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? files(`${d}/${e.name}`) : /(?<!\.test)\.(tsx?|css)$/.test(e.name) ? [`${d}/${e.name}`] : [])), src = files('src').map((f) => fs.readFileSync(f, 'utf8')).join('\n');
   const used = [...src.matchAll(/Pix name="([a-z0-9-]+)"|icon: '([a-z0-9-]+)'/g)].map((m) => `i-${m[1] ?? m[2]}.webp`), css = [...src.matchAll(/art\/((?:strip|s-|i-)[a-z0-9-]*\.webp)/g)].map((m) => m[1]).filter((f) => !f.startsWith('s-second-'));
   for (const f of [...used, ...css]) expect(PICTURES, f).toContain(f);
   if (fs.existsSync('site/art')) for (const f of PICTURES) expect(fs.existsSync(`site/art/${f}`), f).toBe(true);

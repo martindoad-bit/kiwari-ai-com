@@ -24,15 +24,15 @@ for (const id of Object.keys(cat.units)) { of[id] = soundsIn(JSON.parse(fs.readF
 const places = JSON.parse(fs.readFileSync(path.join(ROOT, 'src/data/places.json'), 'utf8')), moved = new Set(Object.values(places).flat());
 for (const s of cat.scenes) put(s.no, [...places[s.no] ?? [], ...s.units.filter((u) => !moved.has(u))]);
 for (const [no, us] of Object.entries(places)) if (!cat.scenes.some((s) => String(s.no) === no)) put(no, us);
-// 单词和句子：词和例句、200 句和该怎么回、话题的声音。wordParts 是分几份存，下载的进度照它走。跟 src/offline.ts 的 wordBatches 是同一条规则
-const files = ['vocab', 'phrases', 'topics'], [vocab, phrases, topics] = files.map((n) => JSON.parse(fs.readFileSync(path.join(S, `content/${n}.json`), 'utf8')));
-const heard = [Object.values(vocab.words), Object.values(phrases.lines).map((l) => [{ recording: l.recording }, l.back?.ok]), topics];
+// 单词和句子：词和例句、200 句和该怎么回、话题、变形的声音。wordParts 是分几份存，下载的进度照它走。跟 src/offline.ts 的 wordBatches 是同一条规则
+const files = ['vocab', 'phrases', 'topics', 'forms'], [vocab, phrases, topics, forms] = files.map((n) => JSON.parse(fs.readFileSync(path.join(S, `content/${n}.json`), 'utf8')));
+const heard = [Object.values(vocab.words), Object.values(phrases.lines).map((l) => [{ recording: l.recording }, l.back?.ok]), topics, forms];
 out.words = sum(soundsIn(heard), files.map((n) => `content/${n}.json`));
-// 词典、说法表、搜索用的句子、哪儿都用的图，只存一份：单独记在「all」里。图跟 src/offline.ts 的 PICTURES 是同一条规则：data/pictures.json，加上 things.ts 里每件事的小图
+// 词典、说法表、搜索用的句子、哪儿都用的图，只存一份：单独记在「all」里。图跟 src/offline.ts 的 PICTURES 是同一条规则：data/pictures.json，加上变形的两张、things.ts 里每件事的小图
 const icons = [...fs.readFileSync(path.join(ROOT, 'src/world/things.ts'), 'utf8').matchAll(/'\d+\.\d+': '([a-z0-9-]+)'/g)].map((m) => `i-${m[1]}.webp`);
-const pictures = [...new Set([...JSON.parse(fs.readFileSync(path.join(ROOT, 'src/data/pictures.json'), 'utf8')), ...icons])];
+const pictures = [...new Set([...JSON.parse(fs.readFileSync(path.join(ROOT, 'src/data/pictures.json'), 'utf8')), 'i-wen-note.webp', 'i-wen-point.webp', ...icons])];
 out.all = sum([], [...['words', 'grammar', 'index', 'asks', 'search'].map((n) => `content/${n}.json`), ...pictures.map((n) => `art/${n}`)]);
 // 到 KB 就够
-fs.writeFileSync(path.join(ROOT, 'src/data/sizes.json'), JSON.stringify(Object.fromEntries(Object.entries(out).map(([k, v]) => [k, Math.round(v / 1024)]).concat([['wordParts', phrases.groups.length + vocab.books.reduce((n, b) => n + b.sets.length, 0) + topics.length]]))) + '\n');
+fs.writeFileSync(path.join(ROOT, 'src/data/sizes.json'), JSON.stringify(Object.fromEntries(Object.entries(out).map(([k, v]) => [k, Math.round(v / 1024)]).concat([['wordParts', phrases.groups.length + vocab.books.reduce((n, b) => n + b.sets.length, 0) + topics.length + forms.forms.length]]))) + '\n');
 if (lost.size) console.error('没有这些录音：', lost.size, [...lost].slice(0, 5));
 console.log(cat.scenes.map((s) => `${s.name} ${(out[s.no] / 1048576).toFixed(1)}MB`).join('  '), ` 单词和句子 ${(out.words / 1048576).toFixed(1)}MB`);
