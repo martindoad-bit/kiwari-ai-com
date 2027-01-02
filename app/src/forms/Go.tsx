@@ -19,8 +19,8 @@ import { picking } from '../ui/pick';
 import { rubyParts } from '../ui/text';
 import type { Ask, Look, TailQ, Want } from '.';
 import type { FormsData } from './data';
-import { Bent, cx, Filled, Lesson, ofIn, shapeOf, useBank, useGuard, useKana } from './parts';
-import { alongOf, answer, begin, goesOn, learnt, missedOf, NONE, nowOf, onward, REST, scoreOf, step, teachOf, type Log, type Missed, type Walk } from './walk';
+import { Bent, cx, Filled, kindsOf, Lesson, ofIn, shapeOf, useBank, useGuard, useKana, wordsOf } from './parts';
+import { alongOf, answer, begin, goesOn, learnt, missedOf, NONE, nowOf, onward, REST, scoreOf, slipped, step, teachOf, type Log, type Missed, type Walk } from './walk';
 
 /** 接着练：/forms/verb/go */
 export function FormsGo({ of }: { of: string }) {
@@ -43,7 +43,9 @@ export function Practice({ data, want, title, onClose }: { data: FormsData; want
   const [stay, setStay] = useState(false), [run, setRun] = useState(0), [help, setHelp] = useState(false), heard = useRef<Promise<number>>(Promise.resolve(0)), down = useRef(0), going = goesOn(w, stay);
   const settle = useGuard(`${w.seed}/${w.at}/${!!res}/${teach}`);
 
-  const next = () => { if (!now.current.res) return; sound.stop(); setStay(false); setHelp(false); put(step(now.current)); };
+  /** 自己走过来的那一刻；他按着走的是 null */
+  const came = useRef<number | null>(null);
+  const next = (self?: boolean) => { if (!now.current.res) return; came.current = self ? performance.now() : null; sound.stop(); setStay(false); setHelp(false); put(step(now.current)); };
   const say = (x: Ask, auto?: boolean) => sound.play('r', voiceOf(x), { auto });
   const choose = (key: string) => {
     const was = now.current, x = answer(was, key, data, today(), (id, ok, k) => { addForm(id, ok, k, today()); return getForms(); }); if (x === was) return;
@@ -51,7 +53,7 @@ export function Practice({ data, want, title, onClose }: { data: FormsData; want
     heard.current = loud ? say(at, true).then((h) => read || (h === 'done' ? REST.said : REST.mute)) : Promise.resolve(read || REST.mute);
   };
   const then = useRef(next); then.current = next;
-  useEffect(() => { if (!going) return; const off = onward(document, heard.current, { onRun: setRun, onNext: () => then.current(), onHalt: () => setStay(true) }); return () => { off(); setRun(0); }; }, [going, w.at]);
+  useEffect(() => { if (!going) return; const off = onward(document, heard.current, { onRun: setRun, onNext: () => then.current(true), onHalt: () => setStay(true) }); return () => { off(); setRun(0); }; }, [going, w.at]);
   // 后面几题的声音先读好：点了马上就念
   useEffect(() => { preload(w.qs.slice(w.at, w.at + 4).map((x) => voiceOf(x).recording)); document.querySelector('.taskbody')?.scrollTo(0, 0); }, [w.at, teach]); // eslint-disable-line react-hooks/exhaustive-deps
   useKeys({ ' ': res && (() => { setStay(true); void say(q!); }), 0: !res && !teach && !!q && (() => choose(NONE)), ...(res || teach || !q ? {} : board(q)) });
@@ -69,7 +71,7 @@ export function Practice({ data, want, title, onClose }: { data: FormsData; want
     <div className="fm-task" {...settle} onPointerDown={() => { down.current = performance.now(); readyToSay(); }} onClick={tap}>
       {!q ? <Task {...top} foot={<div className="pair"><Btn wide onClick={onClose}>{quiz.over.leave}</Btn><Btn wide kind="primary" data-main onClick={again}>{words.go}</Btn></div>}><Over log={w.log} data={data} sound={sound} /></Task>
         : teach ? <Task {...top} title={words.name(teach)} foot={<Btn big wide kind="primary" data-main onClick={() => { sound.stop(); sawForm(teach, today()); put(learnt(now.current)); }}>{words.teach}</Btn>}><Lesson data={data} form={form(teach)} sound={sound} /></Task>
-        : <Task {...top} foot={<div className="fm-foot"><Keys q={q} res={res} kana={kana} onPick={choose} />{res ? <Btn big wide kind="primary" data-main onClick={next}>{run ? <i className="push" style={{ '--ms': `${run}ms` } as CSSProperties} aria-hidden="true" /> : null}<span>{quiz.next}</span></Btn> : <Btn big wide onClick={() => choose(NONE)}>{quiz.unknown}</Btn>}</div>}>
+        : <Task {...top} foot={<div className="fm-foot"><Keys q={q} res={res} kana={kana} onPick={choose} />{res ? <Btn big wide kind="primary" data-main onClick={() => next()}>{run ? <i className="push" style={{ '--ms': `${run}ms` } as CSSProperties} aria-hidden="true" /> : null}<span>{quiz.next}</span></Btn> : <Btn big wide onClick={(e) => { if (!slipped(came.current, e.detail ? down.current : performance.now())) choose(NONE); }}>{quiz.unknown}</Btn>}</div>}>
             <Card q={q} res={res} zh={form(q.form).zh} kana={kana} sound={sound} onHear={() => { setStay(true); if (sound.on('r')) sound.stop(); else void say(q); }} onHelp={() => setHelp(true)} />
           </Task>}
       {help && q ? <Sheet title={words.name(q.form)} onClose={() => { sound.stop(); setHelp(false); }}><Lesson data={data} form={form(q.form)} sound={sound} now={q.k === 'tail' ? q.rule.id : undefined} /></Sheet> : null}
@@ -86,9 +88,11 @@ const voiceOf = (q: Ask): Look => (q.k === 'line' ? q.line.full : q.right);
 /* ---------- 键 ---------- */
 interface Key { key: string; ja: string; ruby?: string }
 const rowsOf = (q: Ask): Key[][] => (q.k === 'line' ? q.keys : q.keys.map((r) => r.map((key) => ({ key, ja: q.form === 'type' ? words.types.verb[key] : key }))));
-/** 一样大，一行几个照最长的那一行，短的那行右边空着：位置永远不变。字照最长的那个定大小，窄的手机、最大的字号也装得下 */
+/** 一个键几个字宽：头一个汉字的注音比它宽的（{働|はたら}きます），两边各露出来一截，也算上，不然注音顶出键外面。注音是字的 RT 那么大（forms.css 的 .whole） */
+const RT = 0.56, wideOf = ({ ja, ruby }: Key, kana: boolean): number => { const n = [...ja].length, m = kana && ruby ? /^\{([^|]+)\|([^}]+)\}/.exec(ruby) : null; return m ? n + Math.min(1, Math.max(0, m[2].length * RT - m[1].length)) : n; };
+/** 一样大，一行几个照最长的那一行，短的那行右边空着。摆哪儿听 q.keys 的：点词尾的永远不变，放进句子的每题自己打乱。字照最长的那个定大小，窄的手机、最大的字号也装得下 */
 export function Keys({ q, res, kana, onPick }: { q: Ask; res: Walk['res']; kana: boolean; onPick(key: string): void }) {
-  const rows = rowsOf(q), cols = Math.max(...rows.map((r) => r.length)), long = Math.max(...rows.flat().map((k) => [...k.ja].length));
+  const rows = rowsOf(q), cols = Math.max(...rows.map((r) => r.length)), long = Math.max(...rows.flat().map((k) => wideOf(k, kana)));
   return (
     <div className={cx('fm-keys', q.k === 'line' && 'whole')} data-rows={rows.length} role="group" aria-label={q.k === 'line' ? words.aria.line : words.aria.tail} style={{ '--cols': cols, '--long': long, '--rows': rows.length } as CSSProperties}>{rows.flatMap((r, i) => r.map((k, n) => {
       const mark = !res ? undefined : k.key === q.key ? 'right' : k.key === res.key ? (res.ok ? 'right' : 'wrong') : 'rest';
@@ -123,7 +127,7 @@ export function Card({ q, res, zh, kana, sound, onHear, onHelp }: { q: Ask; res:
           <p className="fm-made">{res ? <>{wrong}<span className="fm-got">{right}</span></> : <>{q.stem ? <Ja p={stemOf(q)} kana={kana} /> : null}<Gap /></>}</p>
         </> : <>
           <p className="fm-say"><Zh>{q.line.zh}</Zh></p>
-          <p className="fm-sen"><Filled l={q.line} kana={kana}>{res ? <span className="fm-in">{wrong}<span className="fm-got">{right}</span></span> : <Gap />}</Filled></p>
+          <p className="fm-sen"><Filled l={q.line} kana={kana} lead={wrong}>{res ? <span className="fm-got">{right}</span> : <Gap />}</Filled></p>
           <p className="fm-use1"><Ja p={q.word} kana={kana} /><span><Zh>{q.word.zh}</Zh></span></p>
         </>}
       </div>
@@ -145,11 +149,12 @@ function Verdict({ q, res, zh, onHelp, horn, at }: { q: Ask; res: Walk['res']; z
 
 /* ---------- 一组完了 ---------- */
 export function Over({ log, data, sound }: { log: Log[]; data: FormsData; sound: Sound }) {
-  const { ok, all } = scoreOf(log), missed = missedOf(log), [open, set] = useState<Missed | null>(null), form = data.forms.find((f) => f.id === open?.form);
+  const { ok, all } = scoreOf(log), missed = missedOf(log), [open, set] = useState<Missed | null>(null), form = data.forms.find((f) => f.id === open?.form), bank = wordsOf(data);
+  const what = (m: Missed) => { const f = data.forms.find((x) => x.id === m.form), r = f?.rules.find((x) => x.id === m.rule); return m.line ? words.page.line : m.word ?? { ends: m.ends, to: m.to, kinds: f && r ? kindsOf(r, f.of, bank) : [] }; };
   return (
     <div className="fm-over">
       <header><Pix name="wen-done" size={96} /><h1><Zh>{words.over.title(ok, all)}</Zh></h1></header>
-      {missed.length ? <section><h2 className="fm-h2">{quiz.over.wrong}</h2><div className="box">{missed.map((m) => <button key={m.key} type="button" className="li" onClick={() => set(m)}><span className="grow"><b><Zh>{words.over.missed(m.form, m.line ? words.page.line : m.word ?? words.arrow(m.ends, m.to))}</Zh></b></span><ChevronRight size={20} aria-hidden="true" /></button>)}</div></section> : null}
+      {missed.length ? <section><h2 className="fm-h2">{quiz.over.wrong}</h2><div className="box">{missed.map((m) => <button key={m.key} type="button" className="li" onClick={() => set(m)}><span className="grow"><b><Zh>{words.over.missed(m.form, what(m))}</Zh></b></span><ChevronRight size={20} aria-hidden="true" /></button>)}</div></section> : null}
       {form ? <Sheet title={words.name(form.id)} onClose={() => { sound.stop(); set(null); }}><Lesson data={data} form={form} sound={sound} now={open?.rule} /></Sheet> : null}
     </div>
   );

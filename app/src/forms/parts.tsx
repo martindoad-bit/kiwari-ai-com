@@ -44,10 +44,10 @@ export function Bent({ p, tail, kana }: { p: Pick<Look, 'ja' | 'ruby'>; tail: st
 const TIED = /^[、。，！？!?…」』）]+/;
 /** 空后面到下一个能换行的地方，短短几个假名的（から、　よ。　です。），整个跟着空走；长的（ください。）只带标点 */
 const tiedTo = (rest: string): string => { const near = rest.split(BREAK)[0]; return near.length <= 3 && !near.includes('{') ? near : TIED.exec(rest)?.[0] ?? ''; };
-/** 一句话，空里填着 children */
-export function Filled({ l, kana, children }: { l: Line; kana: boolean; children: ReactNode }) {
-  const [head, rest = ''] = l.ruby.split(BLANK), tied = tiedTo(rest), some = (x: string) => (x ? <Ja p={{ ja: plainOf(x), ruby: x }} kana={kana} /> : null);
-  return <>{some(head)}<span className="fm-tied">{children}{tied ? <span className="ja" lang="ja">{tied}</span> : null}</span>{some(rest.slice(tied.length))}</>;
+/** 一句话，空里填着 children。lead：他拼错的，写在空前面，放不下就跟空分两行，不顶出框去。切开的地方原来能换行的，还能换 */
+export function Filled({ l, kana, lead, children }: { l: Line; kana: boolean; lead?: ReactNode; children: ReactNode }) {
+  const [head, rest = ''] = l.ruby.split(BLANK), tied = tiedTo(rest), tail = rest.slice(tied.length), some = (x: string) => (x ? <Ja p={{ ja: plainOf(x), ruby: x }} kana={kana} /> : null);
+  return <>{some(head)}{head.endsWith(BREAK) ? <wbr /> : null}{lead ? <>{lead}<wbr /></> : null}<span className="fm-tied">{children}{tied ? <span className="ja" lang="ja">{tied}</span> : null}</span>{tail.startsWith(BREAK) ? <wbr /> : null}{some(tail)}</>;
 }
 /** 点了念。放不出来的没有喇叭，也点不动。用 div 不用 button：字要能选中复制 */
 export function Hear({ k, p, sound, className, children }: { k: string; p: Look; sound: Sound; className?: string; children: ReactNode }) {
@@ -63,6 +63,9 @@ export function Hear({ k, p, sound, className, children }: { k: string; p: Look;
 export const Tag = ({ state }: { state: State }) => <StateTag state={state === 'on' ? 'learning' : state === 'done' ? 'mastered' : 'new'} />;
 
 /* ---------- 一条规则 ---------- */
+export const wordsOf = (data: FormsData): Map<string, Word> => new Map(data.words.map((w) => [w.id, w]));
+/** 这条规则管的是哪几类词：看它管的所有词，不是看例子 */
+export const kindsOf = (r: Rule, of: Of, all: Map<string, Word>): string[] => [...new Set(r.eg.flatMap((id) => all.get(id)?.type ?? []))].sort().map((k) => words.types[of][k]);
 const Arrow = () => <i className="fm-to" aria-hidden="true" />;
 /** 几个词尾最后一样的那一截：います、きます、ぎます 都是 ます */
 function endOf(xs: string[]): string { let n = 0; while (xs.every((x) => x.length > n + 1 && x[x.length - 1 - n] === xs[0][xs[0].length - 1 - n])) n++; return n ? xs[0].slice(-n) : ''; }
@@ -124,10 +127,8 @@ function RuleLi({ rule: r, form, words: all, sound, kana, kinds, tag, only, now 
  * row、onOnly 只有一种形那一页给：每条规则练得怎么样，点「练」只练这一条（rule 是 use 就是只练放进句子）
  */
 export function Lesson({ data, form, sound, row, now, onOnly }: { data: FormsData; form: Form; sound: Sound; row?: FormRow; /** 刚错的是哪一条规则：点开来看的时候标出来 */ now?: string; onOnly?(rule: string): void }) {
-  const kana = useKana(), [about, setAbout] = useState(false), all = new Map(data.words.map((w) => [w.id, w])), t = words.page;
+  const kana = useKana(), [about, setAbout] = useState(false), all = wordsOf(data), t = words.page;
   const only = (rule: string, name: string) => (onOnly ? <button type="button" className="btn secondary fm-only" aria-label={t.onlyOf(name)} onClick={() => onOnly(rule)}>{t.only}</button> : null);
-  /** 这条规则管的是哪几类词 */
-  const kindsOf = (r: Rule) => [...new Set(r.eg.flatMap((id) => all.get(id)?.type ?? []))].sort().map((k) => words.types[form.of][k]);
   return (
     <div className="fm-lesson">
       <p className="fm-zh"><Zh>{form.zh}</Zh></p>
@@ -138,7 +139,7 @@ export function Lesson({ data, form, sound, row, now, onOnly }: { data: FormsDat
         <h2>{form.id === 'type' ? t.sort : t.how}{row ? <button type="button" className="fm-ask" aria-expanded={about} aria-label={t.about} onClick={() => setAbout(!about)}><Info size={20} aria-hidden="true" /></button> : null}</h2>
         {about ? <p className="fm-about"><Zh>{t.about}</Zh></p> : null}
         <div className="box fm-rules">
-          {form.rules.map((r) => <RuleLi key={r.id} rule={r} now={r.id === now} kinds={form.id === 'type' ? [] : kindsOf(r)} form={form} words={all} sound={sound} kana={kana} tag={row ? <Tag state={row.rules.find((x) => x.rule.id === r.id)?.state ?? 'new'} /> : null} only={only(r.id, words.arrow(r.ends, r.to))} />)}
+          {form.rules.map((r) => <RuleLi key={r.id} rule={r} now={r.id === now} kinds={form.id === 'type' ? [] : kindsOf(r, form.of, all)} form={form} words={all} sound={sound} kana={kana} tag={row ? <Tag state={row.rules.find((x) => x.rule.id === r.id)?.state ?? 'new'} /> : null} only={only(r.id, words.arrow(r.ends, r.to))} />)}
           {row?.use ? <div className="fm-rule fm-uses"><div className="fm-top fm-map"><b>{t.line}</b><Tag state={row.use} /></div>{only('use', t.line)}</div> : null}
         </div>
       </section>

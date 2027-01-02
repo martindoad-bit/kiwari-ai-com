@@ -1,6 +1,6 @@
 // 【系统：页·变形】先读 docs/系统.md。
 /** 动词表 /forms/verb/words、形容词表：按类分，一行一个词，点开是它所有的形，点了念。返回：从哪来回哪去，直接打开的回变形首页 */
-import { memo, useMemo, useState } from 'react';
+import { memo, useMemo, useState, type CSSProperties } from 'react';
 import { ChevronRight } from 'lucide-react';
 import { common, forms as words } from '../copy';
 import { Missing, Top, useKeepScroll, useKept } from '../pages/ca-kit';
@@ -31,11 +31,11 @@ const Line = memo(function Line({ w, kana, onOpen }: { w: Word; kana: boolean; o
 /** 一个词所有的形。没收的（平时很少说）不在里面，底下说一声，不然像是漏了 */
 export function All({ w, data, sound, kana, onClose }: { w: Word; data: FormsData; sound: Sound; kana: boolean; onClose(): void }) {
   // 分三类不是一种样子，不算
-  const own = data.forms.filter((f) => f.of === w.of && f.id !== 'type'), have = own.filter((f) => w.shapes[f.id]);
+  const own = data.forms.filter((f) => f.of === w.of && f.id !== 'type'), have = own.filter((f) => w.shapes[f.id]), long = Math.max(...have.map((f) => [...w.shapes[f.id]!.ja].length));
   return (
     <Sheet title={w.ja} onClose={onClose}>
       <p className="fm-szh"><Zh>{w.zh}</Zh></p>
-      <div className="box fm-all">{have.map((f) => { const s = w.shapes[f.id]!; return <Hear key={f.id} k={`a:${f.id}`} p={s} sound={sound} className="fm-row"><span className="fm-nm">{words.name(f.id)}</span><Bent p={s} tail={s.tail} kana={kana} /></Hear>; })}</div>
+      <div className="box fm-all" style={{ '--long': long } as CSSProperties}>{have.map((f) => { const s = w.shapes[f.id]!; return <Hear key={f.id} k={`a:${f.id}`} p={s} sound={sound} className="fm-row"><span className="fm-nm">{words.name(f.id)}</span><Bent p={s} tail={s.tail} kana={kana} /></Hear>; })}</div>
       {have.length < own.length ? <p className="fm-few"><Zh>{words.few}</Zh></p> : null}
     </Sheet>
   );

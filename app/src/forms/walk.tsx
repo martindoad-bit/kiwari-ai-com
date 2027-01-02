@@ -28,11 +28,11 @@ export const nowOf = (w: Walk): Ask | undefined => w.qs[w.at];
 /** 这一题出来之前，先看哪种形的讲解 */
 export const teachOf = (w: Walk): string | null => { const q = nowOf(w); return q?.teach && !w.taught.includes(q.form) ? q.form : null; };
 export const learnt = (w: Walk): Walk => { const f = teachOf(w); return f ? { ...w, taught: [...w.taught, f] } : w; };
-/** 点了一个键。一题只认头一下：答过的、讲解还没看完的，原样给回。save 记一笔，给回新的记录 */
+/** 点了一个键。一题只认头一下：答过的、讲解还没看完的，原样给回。save 记一笔，给回新的记录。「也对」（也说得通，可不是原句那种）当对的走，可是不记：他每题都选原词，全是「也对」，不能算会用这种形 */
 export function answer(w: Walk, key: string, data: FormsData, day: number, save: (id: string, ok: boolean, k: FormTry['k']) => FormBox): Walk {
   const q = nowOf(w); if (!q || w.res || teachOf(w)) return w;
-  const res = judge(q, key), box = save(q.id, res.ok, q.k);
-  return { ...w, res: { ...res, key }, log: [...w.log, { q, ok: res.ok }], qs: res.ok ? w.qs : again(data, box, day, w.qs, w.at, `${w.seed}/${w.at}`) };
+  const res = judge(q, key), box = res.also ? null : save(q.id, res.ok, q.k);
+  return { ...w, res: { ...res, key }, log: [...w.log, { q, ok: res.ok }], qs: res.ok || !box ? w.qs : again(data, box, day, w.qs, w.at, `${w.seed}/${w.at}`) };
 }
 /** 自己往下走：对了才走，他没碰过才走 */
 export const goesOn = (w: Walk, stay: boolean): boolean => !!w.res?.ok && !stay;
@@ -54,13 +54,15 @@ export function missedOf(log: Log[]): Missed[] {
   const out = new Map<string, Missed>();
   for (const { q, ok } of log) {
     if (ok) continue;
-    const pair = q.k === 'tail' ? pairOf(q.rule, q.from.kana) : { ends: [], to: [] }, x = { form: q.form, line: q.k === 'line', ...(q.k === 'tail' ? { rule: q.rule.id } : {}), ...(q.form === 'type' ? { word: q.word.ja } : {}), ...pair }, key = x.line ? `${q.form}/line` : `${q.form}/${x.word ?? pair.ends.join()}`;
+    const pair = q.k === 'tail' ? pairOf(q.rule, q.from.kana) : { ends: [], to: [] }, /** 带上是哪条规则：ます形的 る，一类变ります、二类变ます，是两条 */ x = { form: q.form, line: q.k === 'line', ...(q.k === 'tail' ? { rule: q.rule.id } : {}), ...(q.form === 'type' ? { word: q.word.ja } : {}), ...pair }, key = x.line ? `${q.form}/line` : `${q.rule.id}/${x.word ?? pair.ends.join()}`;
     if (!out.has(key)) out.set(key, { key, ...x });
   }
   return [...out.values()];
 }
 
 /* ---------- 对了，自己往下走 ---------- */
+/** 自己走到下一题，「继续」原地变成「不知道」：他正要按「继续」，按下去就成了不会。落下的手指离走过来不够这么久（毫秒），「不知道」不接；别的键照旧。from 是自己走过来的那一刻，他自己按着走的没有 */
+export const SLIP = 800, slipped = (from: number | null, down: number): boolean => from !== null && down < from + SLIP;
 /** 念完停多久（毫秒）：念过了 ／ 没出声，看一眼 ／ 写着「也对，原句用的是…」，看得完。声音一直放不完的，最多等 MOST */
 export const REST = { said: 450, mute: 1200, read: 4000 } as const, MOST = 8000;
 type Doc = Pick<Document, 'hidden' | 'addEventListener' | 'removeEventListener' | 'querySelector'>;
