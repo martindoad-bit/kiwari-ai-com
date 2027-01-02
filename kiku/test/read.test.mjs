@@ -16,7 +16,7 @@ test('编号不重，也不跟听力的撞；集数从 1 数起，不断', () =>
 });
 test('上过线的编号一个都不能少、不能改：读过的记录靠它认', () => {
   const ids = new Set(eps.map(({ e }) => e.id)), old = [...Array.from({ length: 7 }, (_, i) => `R0${i + 1}`), ...['R2', 'R3', 'R4', 'R5', 'R6'].flatMap((b) => Array.from({ length: 12 }, (_, i) => `${b}-${String(i + 1).padStart(2, '0')}`))];
-  assert.deepEqual(books.filter((b) => b.mute && old.includes(b.eps[0].id)).map((b) => b.id), [], '最早六本一直有录音'); const later = { R7: 30 }; // 后来上线的长篇，没有录音：几集就写几，只加不减
+  assert.deepEqual(books.filter((b) => b.mute && old.includes(b.eps[0].id)).map((b) => b.id), [], '最早六本一直有录音'); const later = { R7: 30, R10: 30 }; // 后来上线的长篇，没有录音：几集就写几，只加不减
   assert.deepEqual([...old, ...Object.entries(later).flatMap(([b, n]) => Array.from({ length: n }, (_, i) => `${b}-${String(i + 1).padStart(2, '0')}`))].filter((i) => !ids.has(i)), []); assert.deepEqual(['rin1', 'R2', 'R3', 'R4', 'R5', 'R6', ...Object.keys(later)].filter((i) => !books.some((b) => b.id === i)), []);
 });
 test('目录和正文对得上：书、集、先后、字数；题材、难度、简介、封面都有', () => {
