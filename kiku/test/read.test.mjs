@@ -31,7 +31,8 @@ test('目录和正文对得上：书、集、先后、字数；题材、难度�
 test('该有的都有：名字、图、头像、录音；每句的起止接得上。写明没有录音的书，一点录音的痕迹都没有', () => {
   for (const { b, e, s } of eps) {
     for (const k of ['name', 'zh']) assert.ok(s[k], `${e.id} 少 ${k}`); for (const k of ['art', 'tip']) assert.ok(e[k], `${e.id} 少 ${k}`); assert.ok(e.words.length && e.words.every((w) => w.length === 2 && w[0] && w[1]), `${e.id} 的新词`);
-    assert.ok(existsSync(at(`../art/${e.art}.webp`)), `${e.id} 没有图 ${e.art}`); if (!b.mute) assert.ok(existsSync(at(`audio/${rec(e)}.mp3`)), `${e.id} 没有录音 ${rec(e)}`); else assert.ok(!('sec' in e || 'rec' in e), `${e.id} 没有录音，不该写多长`);
+    assert.ok(existsSync(at(`../art/${e.art}.webp`)), `${e.id} 没有图 ${e.art}`); const pics = e.lines.flatMap((l, i) => (l.pic ? [[l.pic, i]] : [])); if (!b.mute) assert.ok(existsSync(at(`audio/${rec(e)}.mp3`)), `${e.id} 没有录音 ${rec(e)}`); else assert.ok(!('sec' in e || 'rec' in e), `${e.id} 没有录音，不该写多长`);
+    for (const [n, i] of pics) { assert.ok(existsSync(at(`../art/${n}.webp`)), `${e.id} 没有插画 ${n}`); assert.ok(!e.lines[i + 1] || e.lines[i + 1].p, `${e.id} 的插画 ${n} 夹在一段中间`); } assert.equal(new Set(pics.map(([n]) => n)).size, pics.length, `${e.id} 有一张插画放了两次`);
     let t = 0; for (const [i, l] of e.lines.entries()) {
       const w = `${e.id} 第 ${i + 1} 句`; for (const k of ['kana', 'ja', 'ruby', 'zh']) assert.ok(l[k], `${w} 少 ${k}`);
       if (b.mute) assert.ok(!('a' in l || 'b' in l), `${w} 没有录音，不该有起止`); else assert.ok(l.a >= t && l.b > l.a && l.b <= e.sec + 1, `${w} 起止不对`); t = l.b; if (l.who) assert.ok(existsSync(at(`../art/${b.text.cast?.[l.who]}.webp`)), `${w}：cast 里没有 ${l.who} 的头像`);
@@ -76,6 +77,8 @@ test('开头写「录音：没有」，不配音也能生成；没写的，少�
   assert.deepEqual(x.eps[0].lines, [{ kana: 'パンを やきます。', ja: 'パンを焼きます。', ruby: x.eps[0].lines[0].ruby, zh: '烤面包。' }, { p: 1, who: '小厅', kana: '「いい においです。」', ja: '「いい匂いです。」', ruby: x.eps[0].lines[1].ruby, zh: '“好香。”' }]); assert.ok(!('sec' in x.eps[0])); assert.ok(make(draft(), '--check').ok);
   const four = CAST.map((c) => c.replace(/｜(?=f-)/, '｜玄野｜')); r = make(draft({ 录音: '' }, four)); assert.ok(!r.ok && r.out.includes('X1-01 还没配音'), r.out); assert.ok(make(draft({}, four)).ok, '写了声音也行');
   for (const [s, say] of [[draft({ 录音: '' }), '少了声音'], [draft({ 录音: '有' }), '录音：有'], [draft({ 动物: '不行' }), '动物：不行'], [draft({}, ['花花仔｜f-huahua']), '人物写成']]) { r = make(s); assert.ok(!r.ok && r.out.includes(say), say + '\n' + r.out); }
+  const drawn = (s) => draft().replace('\n\n【小厅】', `\n\n${s}\n\n【小厅】`); r = make(drawn('插画：b-R7-01a')); assert.ok(r.ok, r.out); assert.deepEqual(load('books/X1.json').eps[0].lines.map((l) => [l.pic, l.p]), [['b-R7-01a', undefined], [undefined, 1]], '跟在前一段后面');
+  for (const [s, say] of [['插画：没这张', '没有这张图'], ['＊\n\n插画：b-R7-01a', '换场的 ＊ 写在它后面'], ['插画：b-R7-01a\n\n插画：b-R7-01b', '插画写成']]) { r = make(drawn(s)); assert.ok(!r.ok && r.out.includes(say), say + '\n' + r.out); }
   assert.ok(!make(draft(), 'X1').out.includes('是动物')); assert.ok(make(draft({ 动物: '' }), 'X1').out.includes('f-huahua 是动物')); put('voice/X1.json', '{}'); r = make(draft()); assert.ok(!r.ok && r.out.includes('配过音'), r.out);
 });
 test('读了多少字：同一集一天只算一次，隔天再算；不碰听力和对话的数', () => {

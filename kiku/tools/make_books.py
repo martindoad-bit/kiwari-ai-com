@@ -56,6 +56,10 @@ def parse(path):
                 else: bad.append(f'第 {n} 行：人物写成「人物：名字｜是谁｜声音｜头像」，没有录音的书不写声音')
             elif k in ('简介', '题材', '难度', '封面', '集号', '接着', *ONLY): b[k] = v
             elif s: bad.append(f'第 {n} 行看不懂：{s[:30]}')
+        elif k == '插画':
+            loose = cut and not block; flush(); last = e['lines'][-1] if e['lines'] else None  # 画跟在刚写完的那一段后面：先读到，再看到
+            if not v or not last or loose or 'pic' in last: bad.append(f'第 {n} 行：插画写成「插画：b-R7-01a」，单独一行，放在它画的那一段后面；换场的 ＊ 写在它后面')
+            else: last['pic'] = v
         elif not s: flush()
         elif s in ('＊', '*'): flush(); cut = True
         elif not e['lines'] and not block and k in ('新词', '语法', '图'):
@@ -85,12 +89,13 @@ def look(b, kinds, fg):
     for k, v in ONLY.items():
         if b.get(k, v) != v: bad.append(f'开头的「{k}：{b[k]}」看不懂。只有「{k}：{v}」这一种写法，用不着就删掉整行')
     if '录音' not in b: bad += [f"人物 {c['name']} 少了声音：「人物：名字｜是谁｜声音｜头像」。这本要是不配音，开头加一行「录音：没有」" for c in b['cast'] if not c['voice']]
-    for w, a in [('封面', b.get('封面')), *((c['name'] + '的头像', c['face']) for c in b['cast']), *((e['id'], e['art']) for e in b['eps'])]:
+    for w, a in [('封面', b.get('封面')), *((c['name'] + '的头像', c['face']) for c in b['cast']), *((e['id'], e['art']) for e in b['eps']), *((e['id'] + ' 的插画', l['pic']) for e in b['eps'] for l in e['lines'] if 'pic' in l)]:
         if a and not has(f'{ART}{a}.webp'): bad.append(f'{w}：没有这张图 art/{a}.webp')
     if [e['ep'] for e in b['eps']] != list(range(1, len(b['eps']) + 1)): bad.append('集数要从 1 数起，不断')
     for e in b['eps']:
         for k, w in (('name', '日文名'), ('zh', '中文名'), ('art', '图'), ('words', '新词'), ('tip', '语法'), ('lines', '正文')):
             if not e[k]: bad.append(f"{e['id']} 少了{w}")
+        pics = [i for i, l in enumerate(e['lines']) if 'pic' in l]; hint += [f"{e['id']} 两张插画只隔 {y - x} 句，在手机上会连成一片：{e['lines'][x]['pic']}、{e['lines'][y]['pic']}" for x, y in zip(pics, pics[1:]) if y - x < 8]
         para = 0; prev = None
         for l in e['lines']:
             at = f"{e['id']}（稿第 {l['at']} 行）"; who = l.get('who') or l.get('voice'); kind = l.get('who') or quoted(l['kana'])
@@ -145,7 +150,7 @@ def save_voice(f, b, V):
     os.makedirs(os.path.dirname(f), exist_ok=True); open(f, 'w', encoding='utf-8').write('{\n' + ',\n'.join(f"{J(e['id'])}:{J(V[e['id']])}" for e in b['eps'] if e['id'] in V) + '\n}\n')
 def text(b):
     """正文，一句一行，改了哪句看得见"""
-    eps = [J({**pick(e, 'id rec art sec words tip'), 'lines': 0})[:-2] + '[\n' + ',\n'.join(J(pick(l, 'p who kana ja ruby zh a b')) for l in e['lines']) + '\n]}' for e in b['eps']]
+    eps = [J({**pick(e, 'id rec art sec words tip'), 'lines': 0})[:-2] + '[\n' + ',\n'.join(J(pick(l, 'p who kana ja ruby zh a b pic')) for l in e['lines']) + '\n]}' for e in b['eps']]
     return J({'id': b['id'], **mute(b), 'cast': {c['name']: c['face'] for c in b['cast']}})[:-1] + ',"eps":[\n' + ',\n'.join(eps) + '\n]}\n'
 def shelf(kinds, books):
     """目录，一本一行。after：接着哪一本写的，那一本读完，大按钮先给这一本"""
