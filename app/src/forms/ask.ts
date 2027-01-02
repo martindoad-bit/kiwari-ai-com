@@ -4,13 +4,13 @@ import type { Line, Rule, Word } from './data';
 import { keyOf, type Row } from './book';
 import { ADJ, keysOf, LINE, looksTwo, masuStem, one, regular, stemOf, SURU, tailOf, TWO } from './tails';
 
-/** 一个样子，念得出来的 */
-export interface Look { ja: string; kana: string; recording: string }
+/** 一个样子，念得出来的。ruby 是 {読|よ}む */
+export interface Look { ja: string; kana: string; ruby?: string; recording: string }
 interface Base { /** 読む/te，学习记录里的编号 */ id: string; form: string; rule: Rule; word: Word; /** 变好的样子。揭晓、念，都用它 */ right: Look; /** 头一回碰到这种形：先让他看讲解，再出这一题 */ teach?: true; /** 刚才答错了，又来一回 */ re?: true }
 /** 点词尾 */
-export interface TailQ extends Base { k: 'tail'; /** 题面上那个样子：読む；变回辞书形的是 読みます */ from: Look; /** 空前面留着的：読。是空的，就整个词都空着（留着会露答案） */ stem: string; /** 固定的键，一行一行的。type 的键是 1、2、3，写什么由文案定 */ keys: string[][]; /** 对的键，别露出来 */ key: string }
+export interface TailQ extends Base { k: 'tail'; /** 题面上那个样子：読む；变回辞书形的是 読みます */ from: Look; /** 空前面留着的：読。是空的，就整个词都空着（留着会露答案）。带注音的：from.ruby 去掉后面 from.ja.length - stem.length 个字 */ stem: string; /** 固定的键，一行一行的。type 的键是 1、2、3，写什么由文案定 */ keys: string[][]; /** 对的键，别露出来 */ key: string }
 /** 放进句子。键是这个词的几种形，key 是形的编号 */
-export interface LineQ extends Base { k: 'line'; line: Line; keys: { key: string; ja: string; kana: string }[][]; key: string }
+export interface LineQ extends Base { k: 'line'; line: Line; keys: { key: string; ja: string; kana: string; ruby?: string }[][]; key: string }
 export type Ask = TailQ | LineQ;
 /** 看中文，一口气说 */
 export interface SayQ { k: 'say'; word: Word; shapes: (Look & { /** 読む/masu */ id: string; form: string })[] }
@@ -37,7 +37,7 @@ export type Why =
 export interface Answer { ok: boolean; /** 照他点的拼出来的：読して。不一定真有这个词 */ made: string; why?: Why; /** 放进去也说得通，可原句用的不是它：原句用的是 want。算对 */ also?: { want: string; got: string } }
 
 /* ---------- 出题 ---------- */
-const look = ({ ja, kana, recording }: Look): Look => ({ ja, kana, recording });
+export const look = ({ ja, kana, ruby, recording }: Look): Look => ({ ja, kana, ...(ruby ? { ruby } : {}), recording });
 /** 变好的样子。分三类的，就是词自己；变回辞书形的，也是 */
 const shapeOf = (w: Word, form: string): Look => look((form === 'type' ? undefined : w.shapes[form]) ?? w);
 export const tail = (row: Row, w: Word): TailQ => {
@@ -46,9 +46,9 @@ export const tail = (row: Row, w: Word): TailQ => {
 };
 /** 一样的字只留一个键（食べられる 又是能吃又是被吃）。再往上的形，这个词只有一两种的（ある 只有 あれば），连基本的一起摆 */
 function lineKeys(w: Word, form: string): LineQ['keys'] {
-  const sets = LINE[w.of], own = sets.find((s) => s.some((r) => r.includes(form))) ?? [], has = (key: string) => (key === 'dic' ? shapeOf(w, 'dic') : w.shapes[key]), had = new Set<string>();
+  const sets = LINE[w.of], own = sets.find((s) => s.some((r) => r.includes(form))) ?? [], has = (key: string): Look | undefined => (key === 'dic' ? shapeOf(w, 'dic') : w.shapes[key]), had = new Set<string>();
   const rows = own.flat().filter(has).length > 2 ? own : sets.flat();
-  return rows.map((r) => r.flatMap((key) => { const s = has(key); if (!s || had.has(s.ja)) return []; had.add(s.ja); return [{ key, ja: s.ja, kana: s.kana }]; })).filter((r) => r.length);
+  return rows.map((r) => r.flatMap((key) => { const s = has(key); if (!s || had.has(s.ja)) return []; had.add(s.ja); return [{ key, ja: s.ja, kana: s.kana, ...(s.ruby ? { ruby: s.ruby } : {}) }]; })).filter((r) => r.length);
 }
 export const line = (row: Row, l: Line, w: Word): LineQ => { const right = shapeOf(w, l.form), keys = lineKeys(w, l.form); return { k: 'line', id: keyOf(w.id, l.form), form: l.form, rule: row.rule, word: w, right, line: l, keys, key: keys.flat().find((x) => x.ja === right.ja)?.key ?? l.form }; };
 /** 键少于三个的不出：等于告诉他了 */

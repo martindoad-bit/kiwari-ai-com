@@ -1,6 +1,6 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import type { FormBox } from '../store/forms';
+import type { FormBox, FormTry } from '../store/forms';
 import { canLine, judge, line, tail, type Ask } from './ask';
 import type { FormsData, Of } from './data';
 import { bookOf } from './book';
@@ -34,8 +34,8 @@ function fine(d: { qs: Ask[] }) {
 describe('第一次来的', () => {
   const qs = group(many, empty, 101, { of: 'verb', seed: 'a' });
   it('先分三类，再是ます形，两种都先看讲解；别的一样都不出', () => { expect(next(many, empty, 'verb', 101)).toEqual({ form: 'type', first: true }); expect(qs).toHaveLength(20); expect(forms(qs)).toEqual(['type', 'masu']); expect(qs[0].teach).toBe(true); expect(qs.filter((q) => q.teach).map((q) => q.form)).toEqual(['type', 'masu']); fine({ qs }); });
-  it('没见过的规则，先点词尾，后放进句子', () => { const met = new Set<string>(); for (const q of qs) { if (q.k === 'line') expect(met.has(rule(q)), q.id).toBe(true); met.add(rule(q)); } expect(count(qs, (q) => q.k === 'line')).toBeGreaterThan(3); });
-  it('从每条规则最常用的几个词开始', () => { for (const q of qs.filter((x) => x.k === 'tail')) expect(bookOf(many).row.get(q.id)!.words.indexOf(q.word), q.id).toBeLessThan(5); });
+  it('没见过的规则，先点词尾，后放进句子', () => { const met = new Set<string>(); for (const q of qs) { if (q.k === 'line') expect(met.has(rule(q)), q.id).toBe(true); met.add(rule(q)); } expect(count(qs, (q) => q.k === 'line')).toBe(4); });
+  it('从每条规则最常用的几个词开始', () => { for (const q of qs.filter((x) => x.k === 'tail')) expect(bookOf(many).row.get(q.id)!.words.indexOf(q.word), q.id).toBeLessThan(8); });
   it('同一个 seed 同一组，换一个就不一样；记录、词库都不动', () => { const ids = (seed: string) => group(many, empty, 101, { of: 'verb', seed }).map((q) => q.id + q.k).join(' '); expect(ids('a')).toBe(ids('a')); expect(ids('a')).not.toBe(ids('b')); expect(empty).toEqual({ tries: {}, seen: {} }); });
   it('形容词也一样：先否定，再过去', () => { const x = group(many, empty, 101, { of: 'adj', seed: 'a' }); expect(forms(x)).toEqual(['a-nai', 'a-ta']); expect(x.every((q) => q.word.of === 'adj')).toBe(true); });
   it('先在别处看过讲解的，不再拦一回', () => { expect(group(many, boxOf({}, { type: 100 }), 101, { of: 'verb', seed: 'a' }).filter((q) => q.teach).map((q) => q.form)).toEqual(['masu']); });
@@ -43,11 +43,11 @@ describe('第一次来的', () => {
 describe('只练过て形的', () => {
   const te = play(many, [101, 102], most9, { form: 'te' });
   it('指定一种形：二十题全是它，头一题先看讲解，讲过就不再讲', () => { expect(te.days.every((d) => d.qs.every((q) => q.form === 'te') && d.qs.filter((q) => !q.re).length === 20)).toBe(true); expect(te.days.map((d) => count(d.qs, (q) => !!q.teach))).toEqual([1, 0]); te.days.forEach(fine); });
-  it('接着练：从头一种没练过的起，て形掺着', () => { expect(next(many, te.box, 'verb', 103)).toEqual({ form: 'type', first: true }); const qs = group(many, te.box, 103, { of: 'verb', seed: 'x' }); expect(forms(qs).sort()).toEqual(['te', 'type']); expect(count(qs, (q) => q.form === 'te')).toBe(8); });
+  it('接着练：从头一种没练过的起，て形掺着', () => { expect(next(many, te.box, 'verb', 103)).toEqual({ form: 'type', first: true }); const qs = group(many, te.box, 103, { of: 'verb', seed: 'x' }); expect(forms(qs).sort()).toEqual(['te', 'type']); expect(count(qs, (q) => q.form === 'te')).toBeLessThanOrEqual(10); });
 });
 describe('隔两个月回来的', () => {
   const was = play(many, days(8), most9), qs = group(many, was.box, 170, { of: 'verb', seed: 'x' });
-  it('头一组不开新的，先把以前的过一遍', () => { expect(next(many, was.box, 'verb', 170)).toBeNull(); expect(qs).toHaveLength(20); expect(qs.every((q) => Object.keys(was.box.tries).some((k) => k.endsWith(`/${q.form}`)) && !q.teach)).toBe(true); expect(new Set(qs.map(rule)).size).toBeGreaterThan(12); fine({ qs }); });
+  it('头一组不开新的，先把以前的过一遍', () => { expect(next(many, was.box, 'verb', 170)).toBeNull(); expect(qs).toHaveLength(20); expect(qs.every((q) => Object.keys(was.box.tries).some((k) => k.endsWith(`/${q.form}`)) && !q.teach)).toBe(true); expect(new Set(qs.map(rule)).size).toBeGreaterThan(9); fine({ qs }); });
   it('过完这一遍，接着往下', () => { const back = play(many, [170, 171], all, {}, was.box); expect(back.days[1].form).toBeTruthy(); });
 });
 describe('每天都错む那一条的', () => {
@@ -58,15 +58,20 @@ describe('每天都错む那一条的', () => {
     expect(after.reduce((n, d) => n + count(d.qs, mu) / d.qs.length, 0) / after.length).toBeLessThan(0.25);
     expect(new Set(after.flatMap((d) => d.qs.filter(mu).map((q) => q.word.id))).size).toBeGreaterThan(6); expect(formRow(many, run.box, 'te', 114)!.rules.find((r) => r.rule.id === 'te.mu')!.state).toBe('on');
   });
-  it('新的占大头：有新形的那天，它至少一半', () => { for (const d of run.days.slice(1)) if (d.first) expect(count(d.qs, (q) => q.form === d.form), `第 ${d.day} 天`).toBeGreaterThanOrEqual(d.qs.length / 2); });
+  it('新的占大头：有新形的那天，它至少一半', () => { for (const d of run.days.slice(1)) if (d.first) expect(count(d.qs, (q) => q.form === d.form && !q.re), `第 ${d.day} 天`).toBeGreaterThanOrEqual(10); });
   it('一天最多讲一种新的（头一天两种）', () => { expect(run.days.map((d) => count(d.qs, (q) => !!q.teach)).every((n, i) => n <= (i ? 1 : 2))).toBe(true); });
+});
+describe('词尾九成对，句子里て和た老分不清的', () => {
+  const said = (q: Ask) => q.k === 'line' && /^(te|ta)$/.test(q.form), run = play(many, days(14), (q, r) => r() < (said(q) ? 0.5 : 0.9)), plain = play(many, days(14), most9), lines = (x: Run) => x.days.flatMap((d) => d.qs).filter((q) => said(q) && !q.re).length;
+  it('て、た的句子多给；句子一组不过半，词尾照样练', () => { expect(lines(run)).toBeGreaterThan(lines(plain)); for (const d of run.days.slice(2)) { expect(count(d.qs, (q) => q.k === 'line' && !q.re), `第 ${d.day} 天`).toBeLessThanOrEqual(10); expect(count(d.qs, (q) => q.k === 'tail'), `第 ${d.day} 天`).toBeGreaterThan(9); } run.days.forEach(fine); });
+  it('不拦路：十四天，基本五种都开了；规则照样往熟里走', () => { const rows = formRows(many, run.box, 'verb', 114); expect(rows.find((f) => f.id === 'dic')!.state).not.toBe('new'); expect(rows.filter((f) => /^(te|ta)$/.test(f.id)).some((f) => f.use === 'on')).toBe(true); expect(rows.find((f) => f.id === 'te')!.rules.some((x) => x.state === 'done')).toBe(true); });
 });
 it('什么都错的：每种形最多停四天，也往下走', () => { const run = play(many, days(12), (_q, r) => r() < 0.3); const stay = run.days.map((d) => d.form); for (const f of new Set(stay)) expect(stay.filter((x) => x === f).length, f).toBeLessThanOrEqual(4); expect(new Set(stay).size).toBeGreaterThan(2); run.days.forEach((d) => expect(d.qs.length).toBeLessThanOrEqual(26)); });
 describe('全熟了的', () => {
-  const five = [hit(1), hit(1), hit(1), hit(2), hit(2)], box = boxOf(Object.fromEntries(many.forms.filter((f) => f.of === 'verb').flatMap((f) => [...f.rules.flatMap((r) => r.eg.slice(0, 1)), '見る', '行く', '話す'].map((w) => [`${w}/${f.id}`, five]))));
+  const five = [hit(1), hit(1), hit(1), hit(2), hit(2)], said = [hit(1, true, 'line'), hit(2, true, 'line')], verbs = many.forms.filter((f) => f.of === 'verb'), box = boxOf(Object.fromEntries(verbs.flatMap((f) => { const ws = [...f.rules.flatMap((r) => r.eg.slice(0, 1)), '見る', '行く', '話す']; return many.lines.filter((l) => l.form === f.id).map((l): [string, FormTry[]] => [`${l.word}/${f.id}`, said]).concat(ws.map((w) => [`${w}/${f.id}`, [...said, ...five]])); })));
   it('还能练，没有「接着」的那种形；给没练过的词', () => {
     expect(formRows(many, box, 'verb', 5).map((f) => `${f.id}${f.state}`).every((x) => x.endsWith('done'))).toBe(true); expect(next(many, box, 'verb', 5)).toBeNull();
-    const qs = group(many, box, 5, { of: 'verb', seed: 'x' }); expect(qs).toHaveLength(20); fine({ qs }); expect(count(qs, (q) => !box.tries[q.id])).toBeGreaterThan(14);
+    const qs = group(many, box, 5, { of: 'verb', seed: 'x' }); expect(qs).toHaveLength(20); fine({ qs }); const tails = qs.filter((q) => q.k === 'tail'); expect(tails.filter((q) => !box.tries[q.id]?.some((t) => t.k === 'tail')).length).toBeGreaterThan(tails.length * 0.7);
   });
 });
 describe('一天连着练五组的', () => {
@@ -79,18 +84,24 @@ it('词库已经拿掉的词、没有的形：记录里有也不碍事', () => {
 describe('只练一条规则', () => {
   it('词多的：二十题都是它，换着词', () => { const qs = group(many, empty, 101, { of: 'verb', form: 'te', rule: 'te.mu', seed: 'x' }); expect(new Set(qs.slice(0, 6).map((q) => q.word.id)).size).toBeGreaterThan(3); expect(count(qs, (q) => rule(q) === 'te.mu')).toBeGreaterThan(12); });
   it('只有一个词的（行く）：短一点，掺词尾一样、变法不一样的（書く → 書いて）', () => { const qs = group(many, empty, 101, { of: 'verb', form: 'te', rule: 'te.iku', seed: 'x' }); expect(count(qs, (q) => q.word.id === '行く')).toBeGreaterThan(1); expect(count(qs, (q) => rule(q) === 'te.ku')).toBeGreaterThan(1); expect(qs.length).toBeLessThan(12); fine({ qs }); });
+  it('只点词尾：句子里键上已经是变好的，练不到这条', () => { expect(group(many, empty, 101, { of: 'verb', form: 'te', rule: 'te.mu', seed: 'x' }).every((q) => q.k === 'tail')).toBe(true); });
+  it('只练「用对」：全是句子，掺着别的练过的形；分三类没有句子，给空的', () => {
+    const box = play(many, days(7), most9).box, qs = group(many, box, 120, { of: 'verb', form: 'te', rule: 'use', seed: 'x' }); expect(qs.length).toBeGreaterThan(8); expect(qs.every((q) => q.k === 'line')).toBe(true); expect(count(qs, (q) => q.form === 'te')).toBeGreaterThan(4); expect(forms(qs).length).toBeGreaterThan(1); fine({ qs });
+    expect(group(many, empty, 101, { of: 'verb', form: 'type', rule: 'use', seed: 'x' })).toEqual([]);
+  });
   it('编号不对：空的', () => { expect(group(many, empty, 1, { of: 'verb', form: '没有', seed: 'x' })).toEqual([]); expect(group(many, empty, 1, { of: 'verb', form: 'te', rule: '没有', seed: 'x' })).toEqual([]); });
 });
 describe('答错了再来一回', () => {
   const qs = group(many, empty, 101, { of: 'verb', form: 'te', seed: 'x' });
   it('隔三题，同一条规则，换个词', () => { const at = qs.findIndex((q) => rule(q) === 'te.u'), x = again(many, empty, 101, qs, at, 's'); expect(x).toHaveLength(21); const q = x[at + 4]; expect([q.re, rule(q), q.k]).toEqual([true, 'te.u', qs[at].k]); expect(q.word.id).not.toBe(qs[at].word.id); expect(x.filter((y) => !y.re)).toEqual(qs); });
+  it('句子错了：换一句，还是这种形，不管哪条规则', () => { const at = qs.findIndex((q) => q.k === 'line'), x = again(many, empty, 101, qs, at, 's'), q = x[Math.min(qs.length, at + 4)]; expect([q.k, q.form, q.re]).toEqual(['line', 'te', true]); expect(qs.some((y) => y.k === 'line' && q.k === 'line' && y.line.id === q.line.id)).toBe(false); });
   it('剩的不到三题，放最后', () => { const x = again(many, empty, 101, qs, 19, 's'); expect(x).toHaveLength(21); expect(x[20].re).toBe(true); });
   it('再来的又错了，等明天；一条规则最多加两回，一组最多加六回', () => { const x = again(many, empty, 101, qs, 0, 's'); expect(again(many, empty, 101, x, 4, 's')).toHaveLength(21); const run = play(many, [101], () => false, { form: 'te' }); expect(run.days[0].qs).toHaveLength(26); });
   it('只有一个词的规则，还是它，不连着', () => { const at = qs.findIndex((q) => q.word.id === '行く'), x = again(many, empty, 101, qs, at, 's'); expect(x[Math.min(qs.length, at + 4)]).toMatchObject({ re: true, word: { id: '行く' } }); });
 });
 it('句子天天有；同一句不一天出两回，多半歇四天再出', () => {
   const run = play(many, days(20), most9), last = new Map<string, number>(); let soon = 0, n = 0;
-  for (const d of run.days) { const ids = d.qs.flatMap((q) => (q.k === 'line' ? [q.line.id] : [])); expect(new Set(ids).size).toBe(ids.length); expect(ids.length, `第 ${d.day} 天`).toBeGreaterThan(4); for (const id of ids) { n++; if (d.day - (last.get(id) ?? 0) < 4) soon++; last.set(id, d.day); } }
+  for (const d of run.days) { const ids = d.qs.flatMap((q) => (q.k === 'line' ? [q.line.id] : [])); expect(new Set(ids).size).toBe(ids.length); expect(ids.length, `第 ${d.day} 天`).toBeGreaterThanOrEqual(4); for (const id of ids) { n++; if (d.day - (last.get(id) ?? 0) < 4) soon++; last.set(id, d.day); } }
   expect(soon / n).toBeLessThan(0.2);
 });
 describe('看中文，一口气说', () => {

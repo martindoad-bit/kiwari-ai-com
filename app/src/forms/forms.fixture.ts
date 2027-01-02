@@ -11,10 +11,12 @@ const ENDS: Record<string, string> = {
   く: 'きます いて いた かない く ける こう けば け かれる かせる', ぐ: 'ぎます いで いだ がない ぐ げる ごう げば げ がれる がせる', す: 'します して した さない す せる そう せば せ される させる',
 };
 const TWO = 'ます て た ない る られる よう れば ろ られる させる', SURU = 'します して した しない する できる しよう すれば しろ される させる';
-const shape = (ja: string, kana: string, tail: string): Shape => ({ ja, kana, tail, recording: kana });
+/** 注音整个词一块：真的是 {読|よ}む，这里用不着分那么细 */
+const ruby = (ja: string, kana: string) => (ja === kana ? ja : `{${ja}|${kana}}`);
+const shape = (ja: string, kana: string, tail: string): Shape => ({ ja, kana, ruby: ruby(ja, kana), tail, recording: kana });
 const word = (of: Word['of'], type: Word['type'], ja: string, kana: string, zh: string, ids: string[], tails: string, stem: [string, string]): Word => {
   const t = tails.split(' '), shapes: Word['shapes'] = {}; ids.forEach((id, i) => { if (t[i] !== '-') shapes[id] = shape(stem[0] + t[i], stem[1] + t[i], t[i]); });
-  return { id: ja, of, type, ja, kana, zh, recording: kana, shapes };
+  return { id: ja, of, type, ja, kana, ruby: ruby(ja, kana), zh, recording: kana, shapes };
 };
 const ids = VERBS.slice(1), cut = (s: string, n = 1) => s.slice(0, -n);
 const one = (ja: string, kana: string, zh: string) => word('verb', 1, ja, kana, zh, ids, ENDS[kana.slice(-1)], [cut(ja), cut(kana)]);
@@ -64,7 +66,7 @@ function rules(id: string, ws: Word[]): Rule[] {
 const form = (id: string, ws: Word[]): Form => ({ id, of: id.startsWith('a-') ? 'adj' : 'verb', tier: ['can', 'yo', 'ba', 'do', 'pass', 'make'].includes(id) ? 'more' : 'base', name: id, zh: id, from: id === 'dic' ? 'masu' : 'dic', use: [], rules: rules(id, ws) });
 
 /** 每个词隔一种形一句。待つ 的て形那一句，た形也说得通 */
-const lines = (ws: Word[]): Line[] => ws.flatMap((w, n) => (w.of === 'verb' ? VERBS.slice(1) : ADJS).filter((f, m) => w.shapes[f] && ((n + m) % 2 === 0 || (w.id === '待つ' && f === 'te'))).map((f): Line => ({ id: `${w.id}-${f}`, form: f, word: w.id, zh: w.zh, ja: `＿＿（${f}）`, kana: '', full: { ja: w.shapes[f]!.ja, kana: '', ruby: '', recording: '' }, ...(w.id === '待つ' && f === 'te' ? { also: ['ta'] } : {}) })));
+const lines = (ws: Word[]): Line[] => ws.flatMap((w, n) => (w.of === 'verb' ? VERBS.slice(1) : ADJS).filter((f, m) => w.shapes[f] && ((n + m) % 2 === 0 || (w.id === '待つ' && f === 'te'))).map((f): Line => ({ id: `${w.id}-${f}`, form: f, word: w.id, zh: w.zh, ja: `＿＿（${f}）`, kana: '', ruby: '', full: { ja: w.shapes[f]!.ja, kana: '', ruby: '', recording: '' }, ...(w.id === '待つ' && f === 'te' ? { also: ['ta'] } : {}) })));
 const pack = (ws: Word[]): FormsData => ({ v: 1, forms: [...VERBS, ...ADJS].map((id) => form(id, ws)), words: ws, lines: lines(ws) });
 /** 小的 */
 export const data = pack(words);

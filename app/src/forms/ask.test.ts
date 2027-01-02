@@ -29,6 +29,9 @@ describe('题面不露答案', () => {
   it('变回辞书形的，题面是ます形，整个词空着：留着「起き」就看得出是二类', () => { const x = q('起きる', 'dic'); expect([x.from.ja, x.stem, x.key, x.right.ja]).toEqual(['起きます', '', 'る', '起きる']); });
   it('形容词整个词空着：留着「高」就看得出い要换掉', () => { expect([q('高い', 'a-nai').stem, q('きれい', 'a-nai').stem]).toEqual(['', '']); });
 });
+it('注音都带上：题面、揭晓的、句子的键', () => {
+  const x = q('読む', 'dic'); expect([x.from.ruby, x.right.ruby]).toEqual(['{読みます|よみます}', '{読む|よむ}']); const l = data.lines.find((y) => y.word === '待つ' && y.form === 'te')!; expect(line(book.row.get('待つ/te')!, l, wordOf('待つ')).keys.flat().every((k) => k.ruby?.includes('{'))).toBe(true);
+});
 describe('错在哪', () => {
   it('这个词尾该变什么', () => { expect(say('読む', 'te', 'いて')).toEqual(['読いて', 'rule', { ends: ['む', 'ぶ', 'ぬ'], to: ['んで'] }]); expect(say('会う', 'nai', 'あない').slice(0, 2)).toEqual(['会あない', 'rule']); expect(say('読む', 'te', 'て').slice(0, 2)).toEqual(['読て', 'rule']); });
   it('一个对一个的规则，只说他这个词的那一对', () => { expect(say('読む', 'masu', 'ります')[2]).toEqual({ ends: ['む'], to: ['みます'] }); expect(say('帰る', 'dic', 'う')[2]).toEqual({ ends: ['ります'], to: ['る'] }); expect(say('静か', 'a-nai', 'よくない')[2]).toEqual({ ends: [''], to: ['じゃない'] }); });

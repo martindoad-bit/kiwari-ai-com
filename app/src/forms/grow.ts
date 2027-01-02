@@ -1,12 +1,16 @@
 // 【系统：变形】熟没熟（裁决 146）。先读 docs/系统.md、docs/寺子屋.md。
 /**
- * 一条规则熟了：最近五回都对，而且不在同一天。点词尾、放进句子都算一回，同一条规则的词合在一起看。
+ * 两样分开看，都是最近五回都对、而且不在同一天，才算熟：
+ *   规则（む → んで）：只看点词尾，同一条规则的词合在一起。放进句子不算：键上已经是变好的样子，选对了不说明会变，选错了也不是不会变。
+ *   用对（什么时候用て形）：看这种形放进句子的，不分哪条规则。
+ * 一种形熟了：规则都熟，用对也熟。
  * 学习记录只记哪天，不记几点，同一天谁先谁后分不出：那天错过的，当成那天最后一回。所以错了的当天补对，不算熟，往后五回都对才算。
- * 「一口气说」对没对是他自己判的：说错了算错，说对了不算数（熟没熟由机器判）。
+ * 「一口气说」对没对是他自己判的：说错了，算那条规则错一回；说对了不算数（熟没熟由机器判）。
  * 变形库拿掉了的词，记录留着，这里不数。
  */
 import type { FormBox, FormTry } from '../store/forms';
-import type { FormsData, Of, Rule } from './data';
+import type { FormsData, Line, Of, Rule } from './data';
+import { canLine } from './ask';
 import { bookOf, keyOf, rowsOf, split, type Row } from './book';
 import { BASE, ORDER } from './tails';
 
@@ -17,8 +21,13 @@ const ENOUGH = 5;
 const triesOf = (box: FormBox, key: string): FormTry[] => (Object.hasOwn(box.tries, key) ? box.tries[key] : []);
 /** 手机的时间调快过，记成了以后的日子：不数。差一天的是换了时区，当今天 */
 const upTo = (xs: FormTry[], day: number) => xs.filter((t) => t.day <= day + 1).map((t) => (t.day > day ? { ...t, day } : t));
-/** 一条规则答过的，旧的在前 */
-export const hitsOf = (box: FormBox, row: Row, day: number): Hit[] => row.words.flatMap((w) => upTo(triesOf(box, keyOf(w.id, row.form.id)), day).filter((t) => t.k !== 'say' || !t.ok).map((t) => ({ ...t, word: w.id }))).sort((a, b) => a.day - b.day || Number(b.ok) - Number(a.ok));
+const hits = (box: FormBox, rows: Row[], day: number, mine: (t: FormTry) => boolean): Hit[] => rows.flatMap((r) => r.words.flatMap((w) => upTo(triesOf(box, keyOf(w.id, r.form.id)), day).filter(mine).map((t) => ({ ...t, word: w.id })))).sort((a, b) => a.day - b.day || Number(b.ok) - Number(a.ok));
+/** 一条规则答过的，旧的在前：点词尾的，和一口气说说错的 */
+export const hitsOf = (box: FormBox, row: Row, day: number): Hit[] => hits(box, [row], day, (t) => t.k === 'tail' || (t.k === 'say' && !t.ok));
+/** 一种形放进句子答过的，不分规则 */
+export const useHits = (box: FormBox, rows: Row[], day: number): Hit[] => hits(box, rows, day, (t) => t.k === 'line');
+/** 一种形出得了的句子。没有句子的（分三类），就没有「用对」 */
+export const linesOf = (rows: Row[]): { line: Line; row: Row }[] => rows.flatMap((row) => row.lines.filter((l) => row.words.some((w) => w.id === l.word && canLine(w, l))).map((line) => ({ line, row })));
 /** 不在同一天，看的是一直对下来的这一串，不只是最后五回：今天一口气又对了六回，不能反倒不熟了 */
 export function stateOf(hits: Hit[]): State {
   if (!hits.length) return 'new';
@@ -28,13 +37,13 @@ export function stateOf(hits: Hit[]): State {
 
 /** 一条规则现在怎么样 */
 export interface RuleRow { rule: Rule; state: State; /** 管着几个词 */ words: number }
-/** 一种形现在怎么样。done、all：几条规则里熟了几条 */
-export interface FormRow { id: string; state: State; done: number; all: number; rules: RuleRow[] }
+/** 一种形现在怎么样。use：放进句子用得对不对，没有句子的是 null。done、all：几条里熟了几条，「用对」也算一条 */
+export interface FormRow { id: string; state: State; done: number; all: number; rules: RuleRow[]; use: State | null }
 /** 一种形的那张表。没有这种形给 null */
 export function formRow(data: FormsData, box: FormBox, form: string, day: number): FormRow | null {
-  const rules = rowsOf(data, form).map((r): RuleRow => ({ rule: r.rule, state: stateOf(hitsOf(box, r, day)), words: r.words.length })); if (!rules.length) return null;
-  const done = rules.filter((r) => r.state === 'done').length;
-  return { id: form, state: done === rules.length ? 'done' : rules.some((r) => r.state !== 'new') ? 'on' : 'new', done, all: rules.length, rules };
+  const rows = rowsOf(data, form), rules = rows.map((r): RuleRow => ({ rule: r.rule, state: stateOf(hitsOf(box, r, day)), words: r.words.length })); if (!rules.length) return null;
+  const use = linesOf(rows).length ? stateOf(useHits(box, rows, day)) : null, all = [...rules.map((r) => r.state), ...(use ? [use] : [])], done = all.filter((x) => x === 'done').length;
+  return { id: form, state: done === all.length ? 'done' : all.some((x) => x !== 'new') ? 'on' : 'new', done, all: all.length, rules, use };
 }
 /** 变形首页：每种形一条，照学的先后 */
 export const formRows = (data: FormsData, box: FormBox, of: Of, day: number): FormRow[] => bookOf(data).forms.filter((f) => f.form.of === of).map((f) => formRow(data, box, f.form.id, day)!);
