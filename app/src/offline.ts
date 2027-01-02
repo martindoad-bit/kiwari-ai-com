@@ -401,10 +401,10 @@ async function formsUp(): Promise<string[]> {
   const [{ canSay, group, says }, data] = await Promise.all([import('./forms'), loadForms()]), words = new Map(data.words.map((w) => [w.id, w])), today = dayNo(Date.now()), out: unknown[] = [];
   const lesson = (id: string) => { const f = data.forms.find((x) => x.id === id)!; return [f.use, f.rules.map((r) => r.eg.slice(0, r.ends.length).map((w) => words.get(w)?.shapes[id] ?? { recording: words.get(w)?.recording }))]; };
   for (const day of [today, today + 1]) for (const of of ['verb', 'adj'] satisfies Of[]) for (let i = 0; i < WALKS; i++) {
-    const now = getForms(), box = { ...now, tries: { ...now.tries } };
+    const now = getForms(), box = { ...now, tries: { ...now.tries } }; let at = Math.floor(Date.now() / 1000) + (day - today) * 86_400;
     for (let g = 0; g < GROUPS; g++) group(data, box, day, { of, seed: `${i}/${g}` }).forEach((q, n) => {
       out.push(q.k === 'line' ? q.line.full : q.right, q.teach ? lesson(q.form) : null);
-      box.tries[q.id] = [...box.tries[q.id] ?? [], { day, ok: (n + i) % MISS > 0, k: q.k }];
+      box.tries[q.id] = [...box.tries[q.id] ?? [], { day, at: at++, ok: (n + i) % MISS > 0, k: q.k }];
     });
     if (canSay(now, of)) out.push(says(data, now, day, { of, seed: String(i) }).map((q) => q.shapes));
     // 一趟一歇：手机慢，别卡住他正在点的
