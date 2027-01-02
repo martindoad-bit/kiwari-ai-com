@@ -13,11 +13,23 @@ const cssLater: Plugin = {
  */
 const cssOrder: Plugin = { name: 'css-order', apply: 'build', renderChunk: (code) => (code.includes('document.head.appendChild') ? { code: code.replaceAll('document.head.appendChild', 'document.body.appendChild'), map: null } : null) };
 
+/**
+ * 2027-01-02 起主网页是每日日语，这个 App 的壳搬到了 /old/；内容、录音、图留在根目录没动。源码里照旧写 ./audio/，出包时在这里统一换成 ../audio/，
+ * 算出来的网址跟搬家以前一字不差：手机里听过的、下载过的录音（存的时候记的是网址）照样认得，清单（saved/）也是
+ */
+const HOME = /(["'`])\.\/(content|audio|art|saved)\//g;
+const fromOld: Plugin = {
+  name: 'from-old', apply: 'build', enforce: 'pre',
+  transform: (code, id) => (/\/src\/.*\.tsx?$/.test(id) && code.search(HOME) >= 0 ? { code: code.replace(HOME, '$1../$2/'), map: null } : null),
+  transformIndexHtml: (html) => html.replace('content="https://kiwari-ai.com/"', 'content="https://kiwari-ai.com/old/"'),
+  generateBundle(_, files) { for (const f of Object.values(files)) if (f.type === 'chunk' && f.code.search(HOME) >= 0) this.error(`还有没换的网址：${f.fileName}`); },
+};
+
 // site/ 里是内容、录音、配图（指向仓库里的 content、audio、art），体积大，构建时不复制。
 export default defineConfig({
   base: './',
   publicDir: 'site',
-  plugins: [react(), cssLater, cssOrder],
+  plugins: [fromOld, react(), cssLater, cssOrder],
   server: { hmr: false, watch: { ignored: ['**/site/**', '**/旧/**'] } }, // 录音有一万多个，盯着它们会把系统的名额占满
   build: { copyPublicDir: false, outDir: 'dist', target: 'es2021', chunkSizeWarningLimit: 900 },
 });

@@ -52,7 +52,7 @@ try {
   run('git', ['sparse-checkout', 'set', '--no-cone', '/*', '!/audio/'], tmp); run('git', ['checkout', '-q', 'HEAD'], tmp);
   fs.symlinkSync(fs.realpathSync(path.join(ROOT, 'node_modules')), path.join(app, 'node_modules'));
   fs.mkdirSync(path.join(app, 'site'), { recursive: true });
-  for (const d of ['content', 'audio', 'art', 'mark.svg', 'apple-touch-icon.png', 'manifest.webmanifest', 'pwa-192.png', 'pwa-512.png']) fs.symlinkSync(d === 'audio' ? path.join(TOP, d) : path.join(tmp, d), path.join(app, 'site', d));
+  for (const d of ['content', 'audio', 'art', 'old/mark.svg', 'old/apple-touch-icon.png', 'old/manifest.webmanifest', 'old/pwa-192.png', 'old/pwa-512.png']) fs.symlinkSync(d === 'audio' ? path.join(TOP, d) : path.join(tmp, d), path.join(app, 'site', path.basename(d)));
   const set = new Set(want), why = new Map(); let verdict = '', note = '', keep = [];
   for (let round = 0; round < 12; round++) {
     revert(tmp, set);

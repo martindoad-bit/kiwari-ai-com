@@ -6,8 +6,8 @@
 
 这个仓库里有两个，各有各的纪律，不混在一个提交里：
 
-- **每日日语**（界面上叫「波波岛」，`kiku/`）：现在主要做的这个。**读 [kiku/AGENTS.md](./kiku/AGENTS.md)，照那一页报到、干活，下面的都不用看。**
-- **波波岛日语**（`app/`，和根目录那些生成的文件）：以前的，慢慢收掉，只修坏的，不加新东西。接着往下读。
+- **每日日语**（界面上叫「波波岛」，`kiku/`）：现在主要做的这个。主网址 https://kiwari-ai.com/ 和 https://kiwari-ai.com/kiku/ 打开的都是它，程序只有 `kiku/` 一份。**读 [kiku/AGENTS.md](./kiku/AGENTS.md)，照那一页报到、干活，下面的都不用看。**
+- **波波岛日语**（源码 `app/`，网页在 `old/`，https://kiwari-ai.com/old/ ）：以前的，留着能用，只修坏的。他 2027-01-02 说：「以后波波岛日语就不存在了，这些基础训练会并入到现在的波波岛」，所以新东西往 `kiku/` 加。接着往下读。
 
 ## 先报到
 
@@ -27,7 +27,7 @@
 
 1. 动手前先 `git pull`：不止一个 AI 在往这里推。再读 [app/AGENTS.md](./app/AGENTS.md)、[app/docs/产品设计.md](./app/docs/产品设计.md)。[app/docs/裁决.md](./app/docs/裁决.md) 用到再搜。
 2. 源码只有一份，在 `app/`。根目录 `docs/`、`scripts/` 是 V13 以前留下的，已经过时，不要照着做。
-3. 根目录的 `index.html`、`404.html`、`assets/`、`sw.js` 和 `content/` 是生成的，不要手改。
+3. `old/` 里的 `index.html`、`assets/`、`sw.js`，和根目录的 `content/`，是生成的，不要手改。根目录的 `index.html`、`404.html`、`sw.js` 是手写的，只做一件事：打开主网址就去 `kiku/`。录音 `audio/`、图 `art/`、内容 `content/` 留在根目录，`old/` 从那里取，别搬：手机里下载过的是照网址认的。
 4. `art/` 归画，`audio/` 归录音：各自门口有一份 `AGENTS.md`。只交自己那一样，不顺手改别的。
 5. **推到 `main` 就是上线。改完、查过、演练过退回，直接推，不用先问。** 这里没有预览版。出包用 `cd app && node tools/release.mjs ..`（它先过检查，不过不出）；上线的那个提交标题写 `【检查发布】出包 V17.2`，工具靠它认版本。
 6. 一个提交只属于一个系统，标题写 `【系统名】做了什么`。要退回一个系统：`cd app && node tools/back.mjs 系统名`。
