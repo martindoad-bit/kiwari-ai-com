@@ -107,13 +107,13 @@ export function panel(trouble) {
 
 /** 对话用的：同一份凭证，同两条路，走通哪条记住哪条。只等回信开头，话是一段一段来的，后面不掐。换了路再发也不会说两遍，云上按编号认 */
 let road = CLOUD;
-export async function ask(body, wait = 15000) {
+export async function ask(body, wait = 15000, path = '/talk') {
   const roads = road === CLOUD ? [CLOUD, LEGACY] : [LEGACY, CLOUD];
   for (const base of roads) {
     const stop = new AbortController(), t = setTimeout(() => stop.abort(), wait);
     try {
       if (!current()) throw new Stop('auth', T.sync.other);
-      const r = await fetch(new URL('/talk', base), { method: 'POST', headers: { Authorization: 'Bearer ' + session.user + '.' + session.token }, body: JSON.stringify(body), signal: stop.signal, credentials: 'omit', cache: 'no-store', redirect: 'error' });
+      const r = await fetch(new URL(path, base), { method: 'POST', headers: { Authorization: 'Bearer ' + session.user + '.' + session.token }, body: body instanceof Blob ? body : JSON.stringify(body), signal: stop.signal, credentials: 'omit', cache: 'no-store', redirect: 'error' });
       if (r.status === 401) { logout(); throw new Stop('auth', T.sync.other); } road = base; return r;
     } catch (e) { if (e instanceof Stop || navigator.onLine === false || base === roads[1]) throw e; } finally { clearTimeout(t); }
   }

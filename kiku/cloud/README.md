@@ -66,7 +66,8 @@ node accounts.mjs "$HOME/Downloads/kiku-access-NEW.txt" | npx wrangler@4.177.0 s
 
 - `POST /sync`：`{events, after, book}` → `{user, events, cursor, more, book, full}`。收下没见过的，给回第 `after` 条以后的；`more` 是还有下一页，拿 `cursor` 当下一次的 `after`。`book` 是这一份的号，删掉重放过就变了，手机看到会从头对一遍。`full` 是收不下新的了。
 - `GET /log`：当前账号的全部记录，照发生的先后。
-- `POST /talk`：对话，代码在 `talk.js`。`{do:'open', before?}` 最近说过的；`{do:'say', id, text, day}` 说一句，回的是一段一段的字，`\u001e` 后面跟一段 JSON；`{do:'memory'}`、`{do:'change', me?, drop?}` 看记忆、改记忆。同一个 `id` 再来，给存着的，不再花钱。对话、记忆跟学习记录在同一个 `Book` 里，一人一份；大家一共花了多少记在单独一本 `talk-purse`。上限写在 `talk.js` 的 `CAP`。用哪个模型可以用变量 `TALK_MODEL` 换。
+- `POST /talk`：对话，代码在 `talk.js`。`{do:'open', before?, lv?}` 最近说过的，`ears` 是能不能听人说话；`{do:'say', id, text, day, act?, lv?}` 说一句，`act` 是按了哪个快速按钮，回的是一段一段的字，`\u001e` 后面跟一段 JSON；`{do:'settings'}`、`{do:'change', me?, level?, drop?}` 看记忆、改记忆。同一个 `id` 再来，给存着的，不再花钱。对话、记忆跟学习记录在同一个 `Book` 里，一人一份；大家一共花了多少记在单独一本 `talk-purse`。上限写在 `talk.js` 的 `CAP`。用哪个模型可以用变量 `TALK_MODEL` 换。
+- `POST /hear`：一段录音（请求体就是声音）→ `{text}`。用 Cloudflare 自己的 Workers AI（`wrangler.jsonc` 里的 `ai`，不用另外的钥匙），声音不存。没有这一项的时候，App 里不出话筒。
 - 不成的时候是 `{error, why}`。
 
 登录后，别的网页一律不理；只追加，不改不删；每条核对编号、日子、种类、时间和认得的字段；一次最多 500 条、1 MB，一条最多 2000 字，一共 2 万条（他一天练两小时，够大半年）；同一个来源一分钟 60 次、一天新加 2000 条。里面只有哪天听了哪篇、哪句没听懂。

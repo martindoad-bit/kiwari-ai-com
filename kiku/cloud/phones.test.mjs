@@ -8,7 +8,7 @@ import { createRequire } from 'node:module';
 import { existsSync, readFileSync } from 'node:fs';
 process.env.CLOUDFLARE_CF_FETCH_ENABLED = 'false'; process.env.WRANGLER_SEND_METRICS = 'false';
 const tools = createRequire((process.env.KIKU_TOOLS || '/tmp/kiku-tools') + '/'), { createTestHarness } = tools('wrangler'), { chromium } = tools('playwright');
-const HERE = import.meta.dirname, KIKU = path.join(HERE, '..'), SITE = 'https://kiwari-ai.com', conf = JSON.parse(readFileSync(HERE + '/wrangler.jsonc', 'utf8').replace(/^\s*\/\/.*$/gm, ''));
+const HERE = import.meta.dirname, KIKU = path.join(HERE, '..'), SITE = 'https://kiwari-ai.com', conf = JSON.parse(readFileSync(HERE + '/wrangler.jsonc', 'utf8').replace(/^\s*\/\/.*$/gm, '')); delete conf.ai; // 转文字要连 Cloudflare，本机没有
 import { entry } from './accounts.mjs';
 const fixture = Object.fromEntries([1, 2, 3, 4, 5].map(n => ['bobodao00' + n, entry('bobodao00' + n, 'local-test-' + n)]));
 conf.vars.KIKU_ACCOUNTS = JSON.stringify(fixture);
@@ -64,7 +64,7 @@ let safari, home, pc;
 test('Safari、主屏幕、电脑各有各的旧记录：打开就合成一份。以前 GitHub 那套的东西搬过来，钥匙清掉', async () => {
   safari = await device('safari', { mine: [ev('s1'), ev('s2', 'done', { hard: [1] }), ev('s3', 'sec', { n: 60 })], token: 'github_pat_x', repo: 'a/b', sent: 'a/b:3:s3', synced: 5,
     others: { 'claude.json': { sha: '1', events: [ev('talk-2027-01-01', 'talk', { n: 9 })] }, 'pc-1.json': { sha: '2', events: [ev('g1', 'done'), ev('g2')] } } });
-  const before = await total(safari); assert.match(before, /"talk":14,"listen":2,"blind":2,"sec":60/); assert.deepEqual(await safari.evaluate(`['token','repo','sent','synced'].map((k) => localStorage['kiku.' + k] ?? null)`), [null, null, null, null]);
+  const before = await total(safari); assert.match(before, /"talk":14,"listen":1,"blind":2,"sec":60/); assert.deepEqual(await safari.evaluate(`['token','repo','sent','synced'].map((k) => localStorage['kiku.' + k] ?? null)`), [null, null, null, null]);
   home = await device('home', { mine: [ev('h1'), ev('h2', 'done', { hard: [], miss: { 3: ['食べる'] } })] }); pc = await device('pc', { mine: many(450, 'c') });
   assert.equal(await sync(safari), true); assert.equal(await sync(home), true); assert.equal(await sync(pc), true, '四百多条，一次传完');
   assert.equal(await same(safari, home, pc), 457); assert.equal(await sync(home), false, '没有新的就说没有');

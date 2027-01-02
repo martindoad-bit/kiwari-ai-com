@@ -8,6 +8,8 @@
   // 在自己电脑上试的时候写 "1"，localhost 的网页也放行。放上去的这份留空
   "vars": { "LOCAL": "" },
   "durable_objects": { "bindings": [{ "name": "BOOK", "class_name": "Book" }] },
+  // 对话里说的转成字（talk.js 的 hear）。Cloudflare 自带的，不用另外的钥匙
+  "ai": { "binding": "AI" },
   "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Book"] }],
   // 谁来过、传了什么，不记日志
   "observability": { "enabled": false }

@@ -3,7 +3,7 @@ import { DurableObject } from 'cloudflare:workers';
 import { Talk } from './talk.js';
 const SITE = 'https://kiwari-ai.com';
 /** App 会记的几种。要加新的：先加在这里、放上去，再改 App，不然那一种传不上来。talk（对话句数）不从手机收：说了几句，是云上自己数、自己记的（talk.js） */
-const KINDS = ['blind', 'done', 'skip', 'back', 'why', 'sec', 'read', 'goal', 'word', 'gram', 'gone', 'quiz'];
+const KINDS = ['blind', 'done', 'skip', 'back', 'why', 'sec', 'read', 'goal', 'word', 'gram', 'slip', 'gone', 'quiz'];
 /** 一次：最多几条、多大；一条多大；一共多少条（再多手机存不下，照他练的量够大半年）；一次给回多少条。同一个来源：一分钟几次、一天新加几条 */
 const MAX = { batch: 500, body: 1_000_000, one: 2000, all: 20_000, page: 1000, minute: 60, day: 2000 };
 
@@ -61,16 +61,18 @@ export class Book extends DurableObject {
     const rows = this.#sql.exec("SELECT body FROM events ORDER BY json_extract(body, '$.at'), id").toArray();
     return `{"count":${rows.length},"events":[\n${rows.map((r) => r.body).join(',\n')}\n]}`;
   }
-  /** 对话：打开、说一句、看记忆、改记忆。say 回的是一条流 */
+  /** 对话：打开、说一句、看设置、改设置。say 回的是一条流 */
   async fetch(req) {
-    const j = await req.json(), t = this.#talk;
-    return j.do === 'say' ? t.say(j) : Response.json(await (j.do === 'memory' ? t.memory() : j.do === 'change' ? t.change(j) : t.open(j)));
+    const t = this.#talk; if (req.url.endsWith('/hear')) return t.hear(await req.arrayBuffer()); const j = await req.json();
+    return j.do === 'say' ? t.say(j) : Response.json(await (j.do === 'settings' ? t.settings(j) : j.do === 'change' ? t.change(j) : t.open(j)));
   }
   /** 好一会儿没说话了：收一场，写一句聊了什么 */
   alarm() { return this.#talk.close('', true); }
   // 大家一共花了多少，记在单独的一本（talk-purse）里
   #purse() { this.#sql.exec('CREATE TABLE IF NOT EXISTS purse (day TEXT PRIMARY KEY, yuan REAL NOT NULL)'); return new Date(Date.now() + 9 * 3600000).toISOString().slice(0, 10); }
   spent() { return this.#one('SELECT yuan FROM purse WHERE day = ?', this.#purse())?.yuan || 0; }
+  /** 大家今天一共说了几秒：还放得下就记上，放不下给 false */
+  listen(n, max) { this.#sql.exec('CREATE TABLE IF NOT EXISTS ears (day TEXT PRIMARY KEY, secs INTEGER NOT NULL)'); const d = this.#purse(), was = this.#one('SELECT secs FROM ears WHERE day = ?', d)?.secs || 0; if (was + n > max) return false; this.#sql.exec('INSERT INTO ears VALUES (?1, ?2) ON CONFLICT (day) DO UPDATE SET secs = secs + ?2', d, n); return true; }
   spend(y) { this.#sql.exec('INSERT INTO purse VALUES (?1, ?2) ON CONFLICT (day) DO UPDATE SET yuan = yuan + ?2', this.#purse(), y); }
 }
 
@@ -103,7 +105,7 @@ export default {
     if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: ours ? { 'Access-Control-Allow-Origin': from, 'Access-Control-Allow-Methods': 'POST', 'Access-Control-Allow-Headers': 'Content-Type, Authorization', 'Access-Control-Max-Age': '86400', Vary: 'Origin' } : {} });
     const at = `${req.method} ${path}`;
     if (at === 'GET /') return say(200, { ok: true });
-    if (!['POST /login', 'GET /log', 'POST /sync', 'POST /talk'].includes(at)) return no(404, 'path', '只有 POST /login、POST /sync、POST /talk 和 GET /log');
+    if (!['POST /login', 'GET /log', 'POST /sync', 'POST /talk', 'POST /hear'].includes(at)) return no(404, 'path', '只有 POST /login、POST /sync、POST /talk、POST /hear 和 GET /log');
     if (at !== 'GET /log' && !ours) return no(403, 'origin', `只认 ${SITE} 来的网页`);
     try {
       const users = JSON.parse(env.KIKU_ACCOUNTS);
@@ -120,13 +122,15 @@ export default {
       }
       const auth = /^Bearer (bobodao00[1-5])\.([a-f0-9]{64})$/.exec(req.headers.get('Authorization') || '');
       if (!auth || !equal(auth[2], users[auth[1]]?.token)) return denied();
-      const book = open(auth[1] === 'bobodao001' ? 'all' : auth[1]); let out;
+      const book = open(auth[1] === 'bobodao001' ? 'all' : auth[1]), pass = (r) => { const h = new Headers(say(200, '').headers); h.set('Content-Type', r.headers.get('Content-Type') || 'application/json'); return new Response(r.body, { status: r.status, headers: h }); }; let out;
       if (at === 'GET /log') out = await book.log(source(req));
       else if (at === 'POST /talk') {
         const s = await read(req, 20_000); let j; try { j = JSON.parse(s); } catch { return no(400, 'json', '不是 JSON'); } if (!j || typeof j !== 'object') return no(400, 'shape', '要写成 {"do":"say",…}');
         // 哪一天照手机说的，差得太远就照东京的
         const now = new Date(Date.now() + 9 * 3600000).toISOString().slice(0, 10), day = isDay(j.day) && Math.abs(Date.parse(j.day) - Date.parse(now)) < 3 * 86400000 ? j.day : now;
-        const r = await book.fetch('https://book/talk', { method: 'POST', body: JSON.stringify({ ...j, day }) }), h = new Headers(say(200, '').headers); h.set('Content-Type', r.headers.get('Content-Type') || 'application/json'); return new Response(r.body, { status: r.status, headers: h });
+        return pass(await book.fetch('https://book/talk', { method: 'POST', body: JSON.stringify({ ...j, day }) }));
+      } else if (at === 'POST /hear') {
+        if (+(req.headers.get('Content-Length') || 0) > MAX.body) return no(413, 'big', '录得太长'); return pass(await book.fetch('https://book/hear', { method: 'POST', body: await req.arrayBuffer() }));
       }
       else {
         const s = await read(req); if (s === null) return no(413, 'big', `一次最多 ${MAX.body} 字节`);
