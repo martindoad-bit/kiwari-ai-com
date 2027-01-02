@@ -64,7 +64,7 @@ test('没有录音的书：字和图照样要，录音一条也不要；别的�
   const w = R.wants(); assert.deepEqual(w.texts, ['X1', books[2].id]); assert.deepEqual(w.audio, books[2].eps.map((e) => e.id)); assert.ok(w.arts.includes(X.art));
 });
 /** 几本书交错着读。read 读完一集，at 读到一半 */
-const [A, B, D, F] = books.slice(1, 5), id = (b, n) => b.eps[n - 1].id, done = (b, ns, t) => ns.map((n, i) => rd(id(b, n), t + i)), at = (b, n, t, i = 8) => ({ [id(b, n)]: { i, ms: 0, at: t } });
+const [A, B, D, F] = books.filter((b) => !b.mute).slice(1, 5), id = (b, n) => b.eps[n - 1].id, done = (b, ns, t) => ns.map((n, i) => rd(id(b, n), t + i)), at = (b, n, t, i = 8) => ({ [id(b, n)]: { i, ms: 0, at: t } });
 test('每一集各记各的：去别的书滑一点、翻回前面看一眼，都不顶掉读到一半的那一集', () => {
   const ev = done(A, [1], 10), mid = at(A, 2, 20), here = (pl, e = ev) => got(R.pick([A], e, pl));
   assert.equal(here(mid), `mid ${id(A, 2)}`); assert.equal(here({ ...mid, ...at(B, 1, 30, 2) }), `mid ${id(A, 2)}`, '去别的书滑了一点'); assert.equal(got(R.pick(books, ev, { ...mid, ...at(B, 1, 30, 2) })), `mid ${id(B, 1)}`, '大按钮跟着最近的一本'); assert.equal(got(R.pick(books, ev, { ...at(B, 1, 30, 2), ...at(A, 2, 40) })), `mid ${id(A, 2)}`, '回来又读了几句');
