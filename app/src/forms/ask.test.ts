@@ -35,15 +35,22 @@ it('注音都带上：题面、揭晓的、句子的键', () => {
 describe('错在哪', () => {
   it('这个词尾该变什么', () => { expect(say('読む', 'te', 'いて')).toEqual(['読いて', 'rule', { ends: ['む', 'ぶ', 'ぬ'], to: ['んで'] }]); expect(say('会う', 'nai', 'あない').slice(0, 2)).toEqual(['会あない', 'rule']); expect(say('読む', 'te', 'て').slice(0, 2)).toEqual(['読て', 'rule']); });
   it('一个对一个的规则，只说他这个词的那一对', () => { expect(say('読む', 'masu', 'ります')[2]).toEqual({ ends: ['む'], to: ['みます'] }); expect(say('帰る', 'dic', 'う')[2]).toEqual({ ends: ['ります'], to: ['る'] }); expect(say('静か', 'a-nai', 'よくない')[2]).toEqual({ ends: [''], to: ['じゃない'] }); });
-  it('乱粘「して」：自己就是动词。老毛病，每种形都认得出', () => {
+  it('乱粘「して」：自己就是动词。できる、させる 看不出是する变的，照规则说', () => {
     expect(say('読む', 'te', 'して')).toEqual(['読して', 'suru', { word: '読む' }]); expect(say('食べる', 'te', 'して')[1]).toBe('suru'); expect(say('読む', 'ta', 'した')[1]).toBe('suru'); expect(say('書く', 'masu', 'します')[1]).toBe('suru');
-    expect(say('読む', 'nai', 'しない')[1]).toBe('suru'); expect(say('話す', 'dic', 'する')).toEqual(['話する', 'suru', { word: '話す' }]); expect(say('読む', 'can', 'できる')[1]).toBe('suru'); expect(say('読む', 'yo', 'しよう')[1]).toBe('suru'); expect(say('読む', 'do', 'しろ')[1]).toBe('suru');
+    expect(say('読む', 'nai', 'しない')[1]).toBe('suru'); expect(say('話す', 'dic', 'する')).toEqual(['話する', 'suru', { word: '話す' }]); expect([say('読む', 'can', 'できる')[1], say('読む', 'make', 'させる')[1]]).toEqual(['rule', 'rule']); expect(say('読む', 'yo', 'しよう')[1]).toBe('suru'); expect(say('読む', 'do', 'しろ')[1]).toBe('suru');
     expect([say('行く', 'te', 'して')[1], say('来る', 'te', 'して')[1], say('ある', 'nai', 'しない')[1]]).toEqual(['suru', 'suru', 'suru']); expect(judge(q('話す', 'te'), 'して').ok).toBe(true); expect(judge(q('勉強する', 'te'), 'して').ok).toBe(true);
   });
   it('一类当成了二类，二类当成了一类', () => {
     expect(say('帰る', 'te', 'て')).toEqual(['帰て', 'as2', { word: '帰る', like: true }]); expect(say('ある', 'te', 'て')).toEqual(['あて', 'as2', { word: 'ある', like: false }]); expect(say('帰る', 'nai', 'ない')[1]).toBe('as2'); expect(say('帰る', 'make', 'させる')[1]).toBe('as2');
     expect(say('食べる', 'te', 'って')).toEqual(['食べって', 'as1', { word: '食べる' }]); expect(say('見る', 'nai', 'らない')[1]).toBe('as1'); expect(say('食べる', 'can', 'れる').slice(0, 2)).toEqual(['食べれる', 'as1']);
-    expect(say('読む', 'dic', 'る').slice(0, 2)).toEqual(['読みる', 'as2']); expect(say('起きる', 'dic', 'く').slice(0, 2)).toEqual(['起く', 'as1']); expect(say('食べる', 'dic', 'む')[1]).toBe('rule');
+    });
+  it('变回辞书形的，不说是几类，说 みます → む', () => {
+    expect(say('読む', 'dic', 'る')).toEqual(['読みる', 'rule', { ends: ['みます'], to: ['む'] }]); expect(say('起きる', 'dic', 'く')).toEqual(['起く', 'rule', { ends: ['ます'], to: ['る'] }]); expect(say('見る', 'dic', 'う')[0]).toBe('見う'); expect(say('泳ぐ', 'dic', 'く')[1]).toBe('voice');
+  });
+  it('する、来る 的ば形是照规则变的（る → れば），不是例外；る结尾的，ば形、被动形哪一类都一样（any）', () => {
+    expect(say('来る', 'ba', 'えば')).toEqual(['来えば', 'rule', { ends: ['る'], to: ['れば'], any: true }]); expect(say('勉強する', 'ba', 'れば')).toEqual(['勉強れば', 'rule', { ends: ['する'], to: ['すれば'], any: true }]); expect(say('来る', 'ba', 'すれば')[1]).toBe('suru');
+    expect(say('食べる', 'ba', 'えば')[2]).toMatchObject({ any: true }); expect(say('帰る', 'pass', 'あれる')[2]).toMatchObject({ any: true }); expect(say('食べる', 'can', 'える')[2]).not.toHaveProperty('any'); expect(say('読む', 'ba', 'えば')[2]).not.toHaveProperty('any');
+    for (const f of BASE.verb) for (const w of ['する', '来る']) expect(say(w, f, keysOf(f).flat().find((k) => ![q(w, f).key, 'する', 'します', 'して', 'した', 'しない'].includes(k))!)[1], `${w} ${f}`).toBe('odd');
   });
   it('就差那两点：漏了，多了', () => {
     expect(say('読む', 'te', 'んて')).toEqual(['読んて', 'voice', { ends: ['む', 'ぶ', 'ぬ'], to: ['んで'], more: false }]); expect(say('泳ぐ', 'te', 'いて')).toEqual(['泳いて', 'voice', { ends: ['ぐ'], to: ['いで'], more: false }]);

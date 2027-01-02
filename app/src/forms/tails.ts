@@ -76,5 +76,5 @@ export function tailOf(w: Word, form: string): string | undefined {
 }
 /** 点词尾出不出得了：有这种形，而且键上有它 */
 export const canTap = (w: Word, form: string): boolean => { const t = tailOf(w, form); return t !== undefined && keysOf(form).some((r) => r.includes(t)); };
-/** 照规矩该按哪个。する、来る 没有规矩 */
-export const regular = (w: Word, form: string): string | undefined => (w.of === 'adj' ? ADJ[w.type === 2 ? 2 : 1][form] : w.type === 1 ? one(w.kana.slice(-1), form) : w.type === 2 ? TWO[form] : undefined);
+/** 照规矩该按哪个。する、来る 每种形单独一条，没有规矩；只有ば形，る → れば，哪一类都一样 */
+export const regular = (w: Word, form: string): string | undefined => (w.of === 'adj' ? ADJ[w.type === 2 ? 2 : 1][form] : w.type === 1 ? one(w.kana.slice(-1), form) : w.type === 2 ? TWO[form] : form === 'ba' ? (w.kana.endsWith('する') ? SURU.ba : TWO.ba) : undefined);
