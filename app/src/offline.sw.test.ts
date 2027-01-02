@@ -151,22 +151,24 @@ it('「存到手机」自己去取的（带 X-Save）：不插手，也不在背
 });
 
 /* ---------- 单词、句子的声音多，别的不能因此没了 ---------- */
+/** 单句最多留几条，照模板里写的 */
+const LINES = Number(/MAX_LINES = (\d+)/.exec(fs.readFileSync('tools/sw.template.js', 'utf8'))![1]);
 it('单句的录音和整段的、配图各数各的：单词学得再多，挤掉的也只是最早的单句', async () => {
   const sw = boot(), m = sw.box(MEDIA);
   for (let i = 0; i < 500; i++) m.fill(`audio/full/d-${i}.mp3`, 'x', 'audio/mpeg');
   for (let i = 0; i < 300; i++) m.fill(`art/p-${i}.webp`, 'x');
-  for (let i = 0; i < 7300; i++) m.fill(`audio/items/aa/${i}.mp3`, 'x', 'audio/mpeg');
+  for (let i = 0; i < LINES; i++) m.fill(`audio/items/aa/${i}.mp3`, 'x', 'audio/mpeg');
   sw.put('audio/items/bb/new.mp3', '新词'); await sw.get('audio/items/bb/new.mp3');
   const left = (await m.keys()).map((k) => k.url), n = (f: string) => left.filter((u) => u.startsWith(at(f))).length;
-  expect([n('audio/full/'), n('art/'), n('audio/items/')]).toEqual([500, 300, 7300]);
+  expect([n('audio/full/'), n('art/'), n('audio/items/')]).toEqual([500, 300, LINES]);
   expect(await m.read('audio/items/aa/0.mp3')).toBeUndefined(); expect(await m.read('audio/items/bb/new.mp3')).toBe('新词');
   // 反过来也是：整段的满了八百，挤掉的是最早的整段，单句一条不少
   sw.put('audio/full/new.mp3', '新的一段'); await sw.get('audio/full/new.mp3');
-  expect(await m.read('audio/full/d-0.mp3')).toBeUndefined(); expect(m.m.size).toBe(8100);
+  expect(await m.read('audio/full/d-0.mp3')).toBeUndefined(); expect(m.m.size).toBe(800 + LINES);
 });
 it('单词、句子、话题、变形的声音全在，还给对话的单句留着一千条', () => {
   const all = new Set(['vocab', 'phrases', 'topics', 'forms'].flatMap((n) => [...soundsIn(JSON.parse(fs.readFileSync(`site/content/${n}.json`, 'utf8')))].filter((f) => f.startsWith('items/'))));
-  expect(Number(/MAX_LINES = (\d+)/.exec(fs.readFileSync('tools/sw.template.js', 'utf8'))![1]) - all.size).toBeGreaterThan(900);
+  expect(LINES - all.size).toBeGreaterThan(900);
 });
 it('几十条一起来：都留下，不一条数一遍', async () => {
   const sw = boot(), m = sw.box(MEDIA), names = Array.from({ length: 30 }, (_, i) => `audio/items/cc/${i}.mp3`); for (const f of names) sw.put(f, f);
