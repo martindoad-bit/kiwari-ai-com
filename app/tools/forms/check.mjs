@@ -1,7 +1,8 @@
 // 【系统：变形库】查 tools/forms/ 的稿里机器判不了、要人看的两样。稿写错的，build-forms.mjs 自己会报。
 // 用法：node tools/forms/check.mjs [形，比如 te]
 //   1. 空里填别的形，接得上、又没写进 also 的，一句一句列出来：意思跟中文对得上的，就是漏了，要补进 also
-//   2. 中文跟词库里同一个词不一样的；中文有一个意思一样的
+//   2. 每种形，每个别的形在 also 里占几成：超过两成，每句都选它也能混过去，改中文把它排除掉
+//   3. 中文跟词库里同一个词不一样的；中文有一个意思一样的
 import fs from 'node:fs';
 import path from 'node:path';
 import { GAP, build, load } from '../build-forms.mjs';
@@ -32,4 +33,8 @@ for (const w of data.words) {
   for (const s of new Set(w.zh.split('；').map((x) => x.replace(/（[^）]*）/g, '').trim()))) senses.set(`${w.of}${s}`, [...(senses.get(`${w.of}${s}`) ?? []), `${w.id}〔${w.zh}〕`]);
 }
 for (const [, x] of senses) if (x.length > 1) console.log(`有一个意思一样　${x.join('　')}`);
+for (const f of data.forms) {
+  const mine = data.lines.filter((l) => l.form === f.id), count = data.forms.map((g) => [g.name, mine.filter((l) => l.also?.includes(g.id)).length / mine.length]).filter(([, x]) => x > 0).sort((a, b) => b[1] - a[1]);
+  if (mine.length && (!only || only === f.id)) console.log(`${f.name} ${mine.length} 句　也对的：${count.map(([g, x]) => `${g} ${Math.round(x * 100)}%${x > 0.2 ? '（超了）' : ''}`).join('、') || '没有'}`);
+}
 console.log(`一共列出 ${n} 处接得上、没写进 also 的`);

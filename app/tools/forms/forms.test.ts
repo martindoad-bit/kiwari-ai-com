@@ -131,10 +131,10 @@ it('hint：每句都有，先说看哪里、再说用什么；说的地方真在
   const end = (x: string) => x.replace(/[うるい]$/, ''), why = (l: Line) => l.hint!, tip = /^(.+?)(前面|后面)，/;
   for (const l of lines) {
     expect(l.hint, l.id).toBeTruthy(); expect(why(l).length, why(l)).toBeLessThanOrEqual(20); expect(why(l), l.id).not.toMatch(/只能|只有|必须|一定|接续|接名词|接动词|[。！？]$/);
-    const [before, after] = l.ja.split('＿＿'), { tail } = word(l.word).shapes[l.form]!, used = /用([^，]+)$/.exec(why(l))?.[1];
+    const [before, after] = l.ja.split('＿＿'), { tail } = word(l.word).shapes[l.form]!, used = /用([^，]+)/.exec(why(l))?.[1];
     if (l.form === 'a-ku') expect(used, l.id).toBe(tail); else if (l.form === 'a-na') expect(why(l), l.id).toBe(tail === 'な' ? '后面是名词，用な' : '后面是名词，い不用变'); else expect(used, l.id).toBe(copy.name(l.form));
     const at = tip.exec(why(l)); if (at && /[ぁ-ゖ]/.test(at[1])) expect(at[2] === '前面' ? after.startsWith(end(at[1])) : before.endsWith(at[1]), `${l.id} ${why(l)}`).toBe(true);
-    const next = /^后面是([ぁ-ゖ一-鿿]+)，用/.exec(why(l))?.[1]; if (next && next !== '名词') expect(after.startsWith(next.endsWith('する') ? next.slice(0, -2) || 'し' : end(next)), `${l.id} ${why(l)}`).toBe(true);
+    const next = /^后面是([ぁ-ゖ一-鿿]+)，用/.exec(why(l))?.[1]; if (next && next !== '名词') expect(after.startsWith(next.endsWith('する') ? next.slice(0, -2) || 'し' : next.slice(0, -1)), `${l.id} ${why(l)}`).toBe(true);
   }
   for (const f of forms) {
     const mine = lines.filter((l) => l.form === f.id), said = new Map(mine.flatMap((l) => { const m = tip.exec(why(l)); return m && m[2] === '前面' ? [[end(m[1]), why(l)] as const] : []; }));
@@ -142,10 +142,17 @@ it('hint：每句都有，先说看哪里、再说用什么；说的地方真在
   }
   for (const f of forms) for (const l of f.use) expect(l.hint, l.id).toBeUndefined();
 });
-it('句子在规则之间摊匀：基本五种每条规则 5 句以上（只有一个词的、ぐ结尾的 3 句）；别的形一共 12 句以上，每条 3 句以上；词尽量不重。每种三句用法；讲解一屏看得完', () => {
+it('每句都选同一个别的形，过不了关：放进去也对的，一种形里最多占两成', () => {
+  for (const f of forms) { const mine = lines.filter((l) => l.form === f.id); for (const g of forms) { const n = mine.filter((l) => l.also?.includes(g.id)).length; expect(n / (mine.length || 1), `${copy.name(f.id)}，每句都选${copy.name(g.id)}`).toBeLessThanOrEqual(0.2); } }
+});
+it('ます形、命令形的中文写着跟谁说、冲谁喊，hint 说的是同一个人', () => {
+  for (const l of lines.filter((x) => x.form === 'masu')) { const who = /^（((?:跟|问).+?)(?:说)?）/.exec(l.zh)?.[1]; expect(who, l.zh).toBeTruthy(); expect(l.hint, l.zh).toBe(`${who!.replace('旁边的', '')}${who!.startsWith('跟') ? '说' : ''}，用ます形`); expect(l.also, l.id).toBeUndefined(); }
+  for (const l of lines.filter((x) => x.form === 'do')) expect(l.zh, l.id).toMatch(/^（.*冲.+喊）|训我/);
+});
+it('句子在规则之间摊匀：基本五种每条规则 5 句以上（只有一个词的、ぐ结尾的 3 句）；别的形一共 20 句，每条 3 句以上；词尽量不重。每种三句用法；讲解一屏看得完', () => {
   for (const f of forms) {
     if (f.id === 'type') { expect(f.use).toEqual([]); continue; }
-    expect(f.use.length, f.id).toBe(3); expect(f.use.every((l) => l.form === f.id)).toBe(true); const mine = lines.filter((l) => l.form === f.id), base = f.of === 'verb' && f.tier === 'base'; expect(mine.length, f.id).toBeGreaterThanOrEqual(12);
+    expect(f.use.length, f.id).toBe(3); expect(f.use.every((l) => l.form === f.id)).toBe(true); const mine = lines.filter((l) => l.form === f.id), base = f.of === 'verb' && f.tier === 'base'; expect(mine.length, f.id).toBeGreaterThanOrEqual(20);
     for (const r of f.rules) { const ws = mine.map((l) => l.word).filter((w) => r.eg.includes(w)), few = !base || r.eg.length === 1 || r.ends.join() === 'ぐ' ? 3 : 5; expect(ws.length, r.id).toBeGreaterThanOrEqual(few); expect(new Set(ws).size, `${r.id} 词重了`).toBe(Math.min(ws.length, r.eg.length)); }
   }
   for (const f of forms) { expect(f.zh.length, f.id).toBeLessThanOrEqual(26); const rows = f.note!.split('\n'); expect(rows.length, f.id).toBeLessThanOrEqual(3); for (const x of rows) { expect(x.length, x).toBeGreaterThan(5); expect(x.length, x).toBeLessThanOrEqual(28); expect(x, x).not.toMatch(/^\s|\s$|。/); } expect(f.name, f.id).toBe(copy.name(f.id)); for (const r of f.rules) expect((r.note ?? '').length, r.id).toBeLessThanOrEqual(42); }
