@@ -118,6 +118,8 @@ export function body(id) {
   const p = (async () => { const j = await H.text(id); if (!j?.eps?.length) throw new Error(id); have.set(id, j); return j; })();
   bodies.set(id, p); p.catch(() => { if (bodies.get(id) === p) bodies.delete(id); }); return p;
 }
+/** 目录里写着 mute 的书没有录音：本来就没有，不是没下载。跟声音有关的键、字、下载，都先问这一声 */
+const loud = () => !E.b.mute && !look().quiet;
 /** 一集的录音叫什么，写在正文里。正文还没到手，就先报集的编号，离线那边会照正文换过来 */
 const recOf = (b, e) => have.get(b.id)?.eps.find((x) => x.id === e.id)?.rec || e.id;
 /** 存几本在读的。一本的录音 9 MB，5 本加接下来那本大约 55 MB，手机放得下；同时追的书很少超过 5 本，再多，最久没翻的那本要连网才能听 */
@@ -128,7 +130,7 @@ export function wants() {
   const was = past(ev), st = new Map(books.map((b) => [b, stage(b, was, pl)])), lead = (E && bookOf(E.b.id)) || now.b, going = books.filter((b) => st.get(b).how === 'on' || (st.get(b).how === 'ok' && C.dayOf(st.get(b).at) === H.today())).sort((a, b) => (st.get(a).how === 'ok') - (st.get(b).how === 'ok') || st.get(b).at - st.get(a).at);
   const mine = [...new Set([lead, now.b, ...going])].slice(0, MOST), next = books.find((b) => !mine.includes(b) && st.get(b).how === 'new') || (mine.length < 2 && books.find((b) => !mine.includes(b))), all = [...mine, next].filter(Boolean);
   // 一本里，接着读的那集往后先存，前面读过的在后
-  const audio = all.flatMap((b) => { const e = E?.b.id === b.id ? E.e : onward(b, was, pl).e, i = Math.max(0, b.eps.findIndex((x) => x.id === e.id)); return [...b.eps.slice(i), ...b.eps.slice(0, i)].map((x) => recOf(b, x)); }), of = (b) => { const j = have.get(b.id); return j ? [...Object.values(j.cast || {}), ...j.eps.map((e) => e.art)] : []; };
+  const audio = all.filter((b) => !b.mute).flatMap((b) => { const e = E?.b.id === b.id ? E.e : onward(b, was, pl).e, i = Math.max(0, b.eps.findIndex((x) => x.id === e.id)); return [...b.eps.slice(i), ...b.eps.slice(0, i)].map((x) => recOf(b, x)); }), of = (b) => { const j = have.get(b.id); return j ? [...Object.values(j.cast || {}), ...j.eps.map((e) => e.art)] : []; };
   return { texts: all.map((b) => b.id), audio, arts: [...new Set([...of(lead), 'i-huahua', 'i-huahua-joy', ...books.map((b) => b.art), ...all.slice(1).flatMap(of)].filter(Boolean))] };
 }
 const find = (id) => flat(books).find((x) => x.e.id === id), bookOf = (id) => books.find((b) => b.id === id);
@@ -195,6 +197,8 @@ function rack() {
 /* ---------- 一本书 ---------- */
 /** 从哪来的：ep 读一集，book 一本书（of 是哪一本）。从上一层来的，返回就是真的退一步，书架还停在原来的地方 */
 const came = { ep: '', book: '', of: '' };
+/** 长的书，一集一行排下来要滑好几屏：过了 12 集就十集一组，只打开正读着的那一组，别的点开看。folds 是现在打开着哪几组 */
+const LONG = 12, TEN = 10; let folds = new Set();
 const isEp = (from) => from.startsWith('read/') && !!find(from.slice(5));
 function cardOf(b) {
   const pl = places(), was = past(H.events()), st = stage(b, was, pl), x = pick([b], H.events(), pl);
@@ -203,16 +207,20 @@ function cardOf(b) {
     const s = was.get(e.id), mid = !s && pl[e.id]?.i > 0, seen = s || pl[e.id] || x.e === e, now = x.e === e && x.how !== 'again';
     return `<button class="ep ${seen ? '' : 'veil'}" data-do="ep" data-p="${e.id}" ${now ? 'aria-current="true"' : ''}><i class="${s ? 'ok' : ''}">${e.ep}</i><span>${seen ? `<b lang="ja">${esc(e.name)}</b><small>${esc(e.zh)}</small>` : `<b>${T.ep(e.ep)}</b>`}</span><em>${glue(W.chars(e.chars))}<small>${mid ? W.half : s ? W.times(s.n) : ''}</small></em></button>`;
   };
+  const tens = (_, g) => {
+    const xs = b.eps.slice(g * TEN, (g + 1) * TEN), k = xs.filter((e) => was.has(e.id)).length, on = folds.has(g);
+    return `<button class="fold" data-do="fold" data-g="${g}" aria-expanded="${on}"><b>${W.span(xs[0].ep, xs.at(-1).ep)}</b><em class="${k === xs.length ? 'ok' : ''}">${k === xs.length ? W.whole : k ? W.part(k) : ''}</em>${svg(DOWN, 20)}</button><div ${on ? '' : 'hidden'}>${xs.map(row).join('')}</div>`;
+  };
   return `<main class="yomi one"><header class="up"><button class="btn text" data-do="up">${H.ic('back', 24)}${W.shelf}</button></header>
   <section class="face1">${cover(b, 'big')}<div><h1 class="h1" lang="ja">${esc(b.name)}</h1><p>${esc(b.zh)}</p><p class="muted small">${glue(W.meta(esc(b.kind), b.level, num(size(b))))}</p><p class="muted small">${glue(W.so(st.k, b.eps.length))}</p></div></section>
   <p class="intro">${esc(b.intro || '')}</p>
   ${cta(x)}
-  <p class="muted small net"></p>
-  <section class="card">${b.eps.map(row).join('')}</section></main>`;
+  <p class="muted small net">${b.mute ? W.mute : ''}</p>
+  <section class="card">${b.eps.length > LONG ? Array.from({ length: Math.ceil(b.eps.length / TEN) }, tens).join('') : b.eps.map(row).join('')}</section></main>`;
 }
 /** 一本书那一页：录音下载了没有；正文拿不到（没网，又没存过）就说清楚 */
 function net(id, lost) {
-  const el = $('.net'), b = bookOf(id); if (!el || !b || el.dataset.b !== id) return; if (lost) { el.textContent = W.lost; return; } if (!H.known() || !have.has(id)) return;
+  const el = $('.net'), b = bookOf(id); if (!el || !b || el.dataset.b !== id) return; if (lost) { el.textContent = W.lost; return; } if (b.mute || !H.known() || !have.has(id)) return;
   const k = b.eps.filter((e) => H.saved.has(recOf(b, e))).length, n = b.eps.length; el.textContent = glue(W.net(k, n));
 }
 /** 又存好了一条录音 */
@@ -222,6 +230,8 @@ export function stocked() { const el = $('.net'); if (el) net(el.dataset.b); }
 export function view(id, from = '') {
   if (!id) { if (navigator.onLine === false || away.size) probe(); return rack(); } const b = bookOf(id); if (!b) return '';
   if (from !== 'read/' + id && (!isEp(from) || came.of !== id)) { came.book = isEp(from) ? '' : from; came.of = id; }
+  // 刚到这一页：打开接着读的那一组，和刚才读的那一集在的那一组。同步、存好录音的时候也会重画，那时候留着他打开的样子
+  if (from !== 'read/' + id) folds = new Set([pick([b], H.events(), places()).e.id, from.slice(5)].map((x) => b.eps.findIndex((e) => e.id === x)).filter((i) => i >= 0).map((i) => Math.floor(i / TEN)));
   body(id).then(() => net(id), () => net(id, true)); return cardOf(b).replace('class="muted small net"', `$& data-b="${esc(id)}"`);
 }
 /** 画好以后翻到哪：从一本书、一集回到书架，还在原来的地方 */
@@ -260,7 +270,7 @@ function fill(j) {
   const x = j?.eps.find((y) => y.id === E.e.id);
   if (!x?.lines?.length) { bodies.delete(E.b.id); $('.rd main').innerHTML = `${head()}<p class="wait">${W.lost}</p><button class="btn primary wide" data-do="retry">${W.retry}</button><button class="btn wide" data-do="up">${W.back}</button>`; return; }
   E.x = x; E.cast = j.cast || {}; E.i = Math.min(E.i, x.lines.length - 1); E.last = Date.now(); $('.rd main').innerHTML = page(); for (const b of $$('.rd-bar [disabled]')) b.disabled = b.dataset.do === 'words' && !x.words?.length; tell();
-  scrollTo(0, E.i ? lines()[E.i].getClientRects()[0].top + scrollY - under() - 8 : 0); E.rest = scrollY; along(); if (E.i && !look().met) dock('hint'); H.sound(recOf(E.b, E.e)).catch(() => {});
+  scrollTo(0, E.i ? lines()[E.i].getClientRects()[0].top + scrollY - under() - 8 : 0); E.rest = scrollY; along(); if (E.i && !look().met) dock('hint'); if (!E.b.mute) H.sound(recOf(E.b, E.e)).catch(() => {});
 }
 /** 谁在说：一段话头上一个头像。名字会漏剧情（「妈妈」「女儿」），画面上、读屏的字里都不写。两个人同一张脸的，底色不一样；图没有的时候露出他是第几个出来的 */
 function speaker(who) {
@@ -299,7 +309,7 @@ function frame(main) {
   <main>${main}</main><section class="rd-dock" hidden></section></div>`;
 }
 const head = () => `<header class="rd-head"><div><p>${ja(E.b.name)} ${T.ep(E.e.ep)}</p><h1 lang="ja">${esc(E.e.name)}</h1><p class="zh">${esc(E.e.zh)}</p></div>${E.x ? H.pic(E.x.art, 'th') : ''}</header>`;
-const lead = () => glue(W.lead(E.e.chars, !look().quiet));
+const lead = () => glue(W.lead(E.e.chars, loud()));
 function page() {
   // 生词一集里只在头一次画点线，不然「せんにん」一屏七八道
   const { x, e } = E, seen = new Set(), one = (i) => {
@@ -328,13 +338,16 @@ function tell(just) {
 const shut = `<button class="btn text small" data-do="shut">${W.shut}</button>`;
 const list = (xs) => `<ul class="words">${xs.map(([k, z]) => `<li><b lang="ja">${esc(k)}</b> ${esc(z)}</li>`).join('')}</ul>`;
 const BLOCK = {
-  hint: () => `<div class="dk-h"><p>${W.hint(!look().quiet)}</p>${shut}</div>`,
+  hint: () => `<div class="dk-h"><p>${W.hint(loud())}</p>${shut}</div>`,
   words: () => `<div class="dk-h"><b>${W.words}</b>${shut}</div><div class="dk-b">${list(E.x.words)}</div>`,
-  setup: () => { const v = look(); return `<div class="dk-h"><b>${W.setup}</b>${shut}</div><div class="dk-b"><div class="dk-r"><span>${W.size}</span>${[-1, 1].map((d) => `<button class="btn small" data-do="size" data-d="${d}" ${SIZES[v.size + d] ? '' : 'disabled'}>${d < 0 ? W.less : W.larger}</button>`).join('')}</div><button class="sw" role="switch" data-do="quiet" aria-checked="${!v.quiet}">${W.aloud}<i></i></button></div>`; },
+  setup: () => { const v = look(); return `<div class="dk-h"><b>${W.setup}</b>${shut}</div><div class="dk-b"><div class="dk-r"><span>${W.size}</span>${[-1, 1].map((d) => `<button class="btn small" data-do="size" data-d="${d}" ${SIZES[v.size + d] ? '' : 'disabled'}>${d < 0 ? W.less : W.larger}</button>`).join('')}</div>${E.b.mute ? '' : `<button class="sw" role="switch" data-do="quiet" aria-checked="${!v.quiet}">${W.aloud}<i></i></button>`}</div>`; },
   line: () => {
-    const l = E.x.lines[E.at], xs = gloss(E.bank ??= bank(have.get(E.b.id)?.eps || [E.x], E.e.id), l), key = (d, i, t, more = '') => `<button class="key" data-do="${d}" ${more}>${i}<small>${t}</small></button>`, n = E.x.lines.length - 1;
-    return `<div class="dk-b"><p class="dk-z">${l.who ? speaker(l.who) : ''}${esc(l.zh)}</p><p class="dk-j" lang="ja">${furigana(cut(l).bits)}</p>${xs.length ? list(xs) : ''}<p class="dk-e" hidden>${T.err.noAudioLine}</p></div>
-    <div class="keys"><button class="key" data-do="slow" aria-pressed="${look().slow}"><b>${look().slow ? SLOW : 1}×</b><small>${T.speed}</small></button>${key('near', H.ic('prev', 20), T.prev, `data-d="-1" ${E.at ? '' : 'disabled'}`)}<button class="key big" data-do="hear"></button>${key('near', H.ic('next', 20), T.next, `data-d="1" ${E.at < n ? '' : 'disabled'}`)}${key('shut', svg(DOWN, 20), W.shut)}</div>`;
+    const l = E.x.lines[E.at], xs = gloss(E.bank ??= bank(have.get(E.b.id)?.eps || [E.x], E.e.id), l), key = (d, i, t, more = '') => `<button class="key" data-do="${d}" ${more}>${i}<small>${t}</small></button>`, n = E.x.lines.length - 1, { mute } = E.b;
+    const prev = key('near', H.ic('prev', 20), T.prev, `data-d="-1" ${E.at ? '' : 'disabled'}`), next = key('near', H.ic('next', 20), T.next, `data-d="1" ${E.at < n ? '' : 'disabled'}`), less = key('shut', svg(DOWN, 20), W.shut);
+    // 没有录音的书：速度、听这句都没有，剩下三个键平分
+    const keys = mute ? prev + next + less : `<button class="key" data-do="slow" aria-pressed="${look().slow}"><b>${look().slow ? SLOW : 1}×</b><small>${T.speed}</small></button>${prev}<button class="key big" data-do="hear"></button>${next}${less}`;
+    return `<div class="dk-b"><p class="dk-z">${l.who ? speaker(l.who) : ''}${esc(l.zh)}</p><p class="dk-j" lang="ja">${furigana(cut(l).bits)}</p>${xs.length ? list(xs) : ''}${mute ? '' : `<p class="dk-e" hidden>${T.err.noAudioLine}</p>`}</div>
+    <div class="keys">${keys}</div>`;
   },
 };
 /** 安卓的返回键：小窗开着，先收小窗，再按才退出这一集。用浏览器给的 CloseWatcher，不动历史记录；没有它的（iPhone）从边上划还是退出这一集 */
@@ -359,9 +372,9 @@ function reveal(i) {
   const rs = lines()[i].getClientRects(), top = rs[0].top, bottom = rs[rs.length - 1].bottom, lo = under() + 10, hi = floor() - 12, y = top < lo || bottom - top > hi - lo ? top - lo : bottom > hi ? bottom - hi : 0; if (!y) return;
   E.hold = Date.now() + 900; scrollBy({ top: y, behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'instant' : 'smooth' });
 }
-/** 点了第 i 句：看意思，放这一句，放完就停，不往下放。正放着再点，从头再来；点了别的句，这一句马上停。loud：设置里关了声音，只看意思，点喇叭才放 */
-async function say(i, loud = !look().quiet) {
-  const me = ++E.run, l = E.x.lines[i], still = () => E?.run === me; A.stop(); E.done = E.at === i && E.done; E.at = i; E.on = loud ? i : -1; if (!look().met) set({ met: true }); dock('line'); reveal(i); if (!loud) return;
+/** 点了第 i 句：看意思，放这一句，放完就停，不往下放。正放着再点，从头再来；点了别的句，这一句马上停。sound：设置里关了声音、这本没有录音，只看意思；关了声音的，点喇叭才放 */
+async function say(i, sound = loud()) {
+  const me = ++E.run, l = E.x.lines[i], still = () => E?.run === me; A.stop(); E.done = E.at === i && E.done; E.at = i; E.on = sound ? i : -1; if (!look().met) set({ met: true }); dock('line'); reveal(i); if (!sound) return;
   let u; try { u = await H.sound(recOf(E.b, E.e)); } catch { if (still()) { E.on = -1; paint(); $('.dk-e').hidden = false; $('.rd').style.setProperty('--dock', $('.rd-dock').offsetHeight + 'px'); reveal(i); } return; }
   if (!still()) return; await A.play(u, { from: Math.max(0, l.a - .04), to: l.b + .08, rate: look().slow ? SLOW : 1 }); if (still()) { E.on = -1; E.done = true; paint(); }
 }
@@ -398,13 +411,15 @@ export const DO = {
   // 读一集 → 这本书 → 书架。从那儿来的就真的退一步，别的地方来的就换过去
   up: () => { const to = E ? 'read/' + E.b.id : 'read'; if ((E ? came.ep : came.book) === to) history.back(); else H.go(to, true); },
   rack: () => H.go('read', true),
+  fold: (b) => { const g = +b.dataset.g, on = !folds.has(g); if (on) folds.add(g); else folds.delete(g); b.setAttribute('aria-expanded', on); b.nextElementSibling.hidden = !on; },
   retry: () => { if (!E) return; $('.rd main').innerHTML = `<p class="muted wait">${T.loading}</p>`; fetchIt(); },
   anew: () => { sift = {}; H.draw(); },
   script: (b) => turn({ kanji: !!b.dataset.v }), zh: () => turn({ zh: !look().zh }), size: (b) => { turn({ size: Math.max(0, Math.min(SIZES.length - 1, look().size + +b.dataset.d)) }); dock('setup'); },
   words: () => dock(E.dock === 'words' ? '' : 'words'), setup: () => dock(E.dock === 'setup' ? '' : 'setup'), shut: () => { if (E.dock === 'hint') set({ met: true }); dock(''); },
   quiet: (b) => { set({ quiet: !look().quiet }); b.setAttribute('aria-checked', !look().quiet); $('.lead').innerHTML = lead(); },
   slow: (b) => { const slow = !look().slow; set({ slow }); b.setAttribute('aria-pressed', slow); b.firstElementChild.textContent = (slow ? SLOW : 1) + '×'; if (E.on >= 0) A.setRate(slow ? SLOW : 1); },
-  line: (b) => say(+b.dataset.i), near: (b) => say(E.at + +b.dataset.d), // 正在放，点了就停；停着，点了从这一句的头放
+  // 没有录音的书，再点一下同一句就收起来；有录音的，是再放一遍
+  line: (b) => (E.b.mute && E.at === +b.dataset.i ? dock('') : say(+b.dataset.i)), near: (b) => say(E.at + +b.dataset.d), // 正在放，点了就停；停着，点了从这一句的头放
   hear: () => { if (E.on < 0) return say(E.at, true); E.run++; E.on = -1; E.done = true; A.stop(); paint(); },
 };
 export function link(o) {

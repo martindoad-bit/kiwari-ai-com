@@ -59,6 +59,10 @@ test('手机里该存什么：正在读的那本和接下来那一本，录音�
   let w = R.wants(); assert.deepEqual(w.texts, [books[1].id, books[2].id]); assert.equal(w.audio[0], books[1].eps[1].id, '接着读的那一集最先'); assert.equal(w.audio.length, books[1].eps.length + books[2].eps.length); for (const b of books) assert.ok(w.arts.includes(b.art), '每本的封面都要');
   await R.body('R2'); w = R.wants(); const at = books[1].eps[4].id; assert.ok(w.audio.includes(at + 'b') && !w.audio.includes(at), '录音换过名字的，要新的'); assert.ok(w.arts.includes('f-you'));
 });
+test('没有录音的书：字和图照样要，录音一条也不要；别的书照旧', async () => {
+  const keep = globalThis.setInterval, X = { ...books[1], id: 'X1', mute: true, eps: books[1].eps.map((e, i) => ({ ...e, id: 'X1-' + i })) }; globalThis.setInterval = () => 0; globalThis.fetch = async () => ({ json: async () => ({ kinds: [], books: [X, books[2]] }) }); R.link({ events: () => [rd('X1-0', 1)], today: () => day(0), text: async () => null, saved: new Set(), known: () => true, pic: () => '', ic: () => '' }); globalThis.setInterval = keep; await R.load();
+  const w = R.wants(); assert.deepEqual(w.texts, ['X1', books[2].id]); assert.deepEqual(w.audio, books[2].eps.map((e) => e.id)); assert.ok(w.arts.includes(X.art));
+});
 /** 几本书交错着读。read 读完一集，at 读到一半 */
 const [A, B, D, F] = books.slice(1, 5), id = (b, n) => b.eps[n - 1].id, done = (b, ns, t) => ns.map((n, i) => rd(id(b, n), t + i)), at = (b, n, t, i = 8) => ({ [id(b, n)]: { i, ms: 0, at: t } });
 test('每一集各记各的：去别的书滑一点、翻回前面看一眼，都不顶掉读到一半的那一集', () => {
