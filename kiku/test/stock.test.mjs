@@ -42,6 +42,10 @@ test('只存要的：听力全存，阅读存要的两本，字也一样；别�
   assert.deepEqual(keys(), ['audio/K01', 'audio/S01', 'read/R01', 'read/R02', 'read/R2-01', 'read/R2-02', 'text/R2', 'text/rin1']); assert.ok(!asked.some((u) => /R7/.test(u)));
   assert.deepEqual([...K.saved].sort(), ['K01', 'S01']); assert.deepEqual([...K.kept].sort(), ['R01', 'R02', 'R2-01', 'R2-02']); assert.deepEqual(told, ['R01', 'R02', 'R2-01', 'R2-02']); assert.deepEqual(heard, ['S01', 'K01']);
 });
+test('听力只先存接下来要听的那些；以前存下的不删', async () => {
+  K.link({ soon: () => pieces.slice(0, 1) }); await K.stock(); assert.deepEqual(keys(/^audio/), ['audio/' + pieces[0].id]);
+  K.link({ soon: () => pieces.slice(1, 2) }); await K.stock(); assert.deepEqual(keys(/^audio/), pieces.slice(0, 2).map((p) => 'audio/' + p.id).sort());
+});
 test('读完一本，换下一本：读完的录音和字删掉，听力的一条不少；流量只花在新的那本上', async () => {
   want = all(A, B); await K.stock(); await boot(); want = all(B, D); asked = []; await K.stock();
   assert.deepEqual(keys(), ['audio/K01', 'audio/S01', 'read/R2-01', 'read/R2-02', 'read/R7-01', 'text/R2', 'text/R7']); assert.deepEqual(asked.filter((u) => /mp3/.test(u)), [HOME + 'audio/R7-01.mp3']); assert.ok(!K.kept.has('R01'));

@@ -1,4 +1,4 @@
-// 【系统：离线】录音和书存在手机里：拿、存、删。听力的录音全存，永远不删；阅读只存 R.wants() 要的那几本（正在读的、开了头没读完的、接下来那一本），别的删掉
+// 【系统：离线】录音和书存在手机里：拿、存、删。听力的录音，存接下来要听的那几十篇（H.soon），听过的、存下的永远不删；阅读只存 R.wants() 要的那几本（正在读的、开了头没读完的、接下来那一本），别的删掉
 // 手机里（IndexedDB）的名字：audio/编号 听力的录音，read/名字 阅读的录音，text/编号 一本书的字，art|网址 图（跟 sw.js 一个写法，没网时由它拿出来）。
 // 都不带版本号，换新版不会丢。页面、样式、目录归 sw.js
 import * as S from './store.js';
@@ -8,8 +8,8 @@ const BOOK = (id) => `./data/books/${id}.json`, HOUR = 3600000, LUMP = 'data|dat
 /** 阅读改版以前的版本（2027-01-01），把阅读的录音也放在 audio/ 下面，就是这 67 条。别的 audio/ 都是听力的。sw.js 里也有一份 */
 const OLD = /^R(0[1-7]|[2-6]-(0[1-9]|1[0-2]))$/;
 
-/** app.js 交进来的：pieces 听力有哪些篇，wants 阅读要哪些，seen 手机里有哪些变了，heard、told 存好了一条听力、阅读的录音 */
-let H = { pieces: () => [], wants: () => null, seen() {}, heard() {}, told() {} };
+/** app.js 交进来的：pieces 听力有哪些篇，soon 接下来要听的、照先后，wants 阅读要哪些，seen 手机里有哪些变了，heard、told 存好了一条听力、阅读的录音 */
+let H = { pieces: () => [], soon: () => H.pieces(), wants: () => null, seen() {}, heard() {}, told() {} };
 export const link = (o) => { H = { ...H, ...o }; };
 /** saved 听力的，kept 阅读的：手机里有哪些录音。known：查过了没有，没查之前页面上不说 */
 export const saved = new Set(), kept = new Set();
@@ -113,10 +113,10 @@ async function round() {
   // 没网的时候不删：删了拿不回来
   if (sure && met >= from && ps.length && (await tidy(have, w.texts, audio).catch(() => 1))) H.seen();
   for (const n of new Set([...ps.map((p) => p.art), ...arts])) { if (more) return; const u = new URL(`../art/${n}.webp`, location.href).href; if (have.has('art|' + u)) continue; const r = await fetch(u); if (r.ok) await S.putFile('art|' + u, { type: 'image/webp', body: await r.arrayBuffer() }); }
-  for (const p of ps) {
+  for (const p of H.soon()) {
     if (more) return; const { id } = p, f = fileOf(p); if (saved.has(id)) continue; const b = await fetched(f); if (!b) continue; await S.putFile('audio/' + f, b); saved.add(id); H.heard(id);
   }
   // 重录过的，旧的那条用不着了。新的存好了才删
-  for (const k of have) { const m = /^audio\/([A-Z]\d+)(-\d+)?$/.exec(k), p = m && ps.find((x) => x.id === m[1]); if (p && saved.has(p.id) && k !== 'audio/' + fileOf(p)) await S.delFile(k).catch(() => {}); }
+  for (const k of have) { const m = /^audio\/([A-Z]\d+(?:-\d\d)?)(-\d+)?$/.exec(k), p = m && ps.find((x) => x.id === m[1]); if (p && saved.has(p.id) && k !== 'audio/' + fileOf(p)) await S.delFile(k).catch(() => {}); }
   for (const rec of audio) { if (more) return; if (kept.has(rec)) continue; let got; try { got = await pull(rec); } catch (e) { if (e instanceof TypeError) throw e; continue; } if (!(await got.stays)) return; }
 }
