@@ -11,13 +11,15 @@ import { ALIKE } from './tails';
 import { rand } from './mix';
 
 type Right = (q: Ask, r: () => number) => boolean;
+/** 钟：一题走八秒 */
+let clock = 0; const tick = () => (clock += 8);
 interface Run { box: FormBox; days: { day: number; qs: Ask[]; ok: boolean[]; first: boolean; form?: string }[] }
 /** 照页面那样走：一组一组练，答错了插一题 */
 function play(d: FormsData, days: number[], right: Right, o: Partial<Want> = {}, from: FormBox = empty): Run {
   const of: Of = o.of ?? 'verb', r = rand('人'), out: Run = { box: from, days: [] };
   days.forEach((day, g) => {
     const n = next(d, out.box, of, day), ok: boolean[] = []; let qs = group(d, out.box, day, { seed: `组${g}`, ...o, of });
-    for (let i = 0; i < qs.length; i++) { const y = right(qs[i], r); ok.push(y); out.box = mark(out.box, qs[i], y, day); if (!y) qs = again(d, out.box, day, qs, i, `${g}/${i}`); }
+    for (let i = 0; i < qs.length; i++) { const y = right(qs[i], r); ok.push(y); out.box = mark(out.box, qs[i], y, day, tick()); if (!y) qs = again(d, out.box, day, qs, i, `${g}/${i}`); }
     out.days.push({ day, qs, ok, first: !!n?.first, form: n?.form });
   });
   return out;
@@ -53,14 +55,22 @@ describe('隔两个月回来的', () => {
 });
 describe('每天都错む那一条的', () => {
   const run = play(many, days(14), (q, r) => (/\.mu$/.test(rule(q)) ? r() < 0.1 : r() < 0.9)), mu = (q: Ask) => /\.mu$/.test(rule(q));
-  it('不会卡住：十四天，基本五种都开了', () => { expect(formRows(many, run.box, 'verb', 114).filter((f) => f.state === 'new').map((f) => f.id)).not.toContain('dic'); expect(run.days.map((d) => d.form)).toContain('can'); run.days.forEach(fine); });
+  it('不会卡住：十四天，基本五种都开了', () => { expect(formRows(many, run.box, 'verb', 114).filter((f) => f.state === 'new').map((f) => f.id)).not.toContain('dic'); run.days.forEach(fine); });
   it('む每天都在，可是平均不到一组的四分之一，最多三分之一；换着词练', () => {
     const after = run.days.slice(2); for (const d of after) { expect(count(d.qs, mu), `第 ${d.day} 天`).toBeGreaterThan(0); expect(count(d.qs, mu) / d.qs.length, `第 ${d.day} 天`).toBeLessThanOrEqual(1 / 3); }
     expect(after.reduce((n, d) => n + count(d.qs, mu) / d.qs.length, 0) / after.length).toBeLessThan(0.25);
     expect(new Set(after.flatMap((d) => d.qs.filter(mu).map((q) => q.word.id))).size).toBeGreaterThan(6); expect(formRow(many, run.box, 'te', 114)!.rules.find((r) => r.rule.id === 'te.mu')!.state).toBe('on');
   });
-  it('新的占大头：有新形的那天，它至少一半', () => { for (const d of run.days.slice(1)) if (d.first) expect(count(d.qs, (q) => q.form === d.form && !q.re), `第 ${d.day} 天`).toBeGreaterThanOrEqual(10); });
+  it('有新形的那天，它是最多的：就算て、た 都还不牢，也有八道往上', () => { for (const d of run.days.slice(1)) if (d.first) expect(count(d.qs, (q) => q.form === d.form && !q.re), `第 ${d.day} 天`).toBeGreaterThanOrEqual(8); });
   it('一天最多讲一种新的（头一天两种）', () => { expect(run.days.map((d) => count(d.qs, (q) => !!q.teach)).every((n, i) => n <= (i ? 1 : 2))).toBe(true); });
+});
+describe('て形头两天六成对、慢慢到九成的', () => {
+  /** 每组开始前，这种形最近十二回点词尾几成对 */
+  const walk = (right: Right, n = 14) => { const r = rand('慢'); let box = empty; const last = new Map<string, boolean[]>(), out: { day: number; form?: string; rate: number; te: number }[] = []; for (const day of days(n)) { const now = next(many, box, 'verb', day)?.form, xs = (last.get('te') ?? []).slice(-12); let qs = group(many, box, day, { of: 'verb', seed: `${day}` }); out.push({ day, form: now, rate: xs.length ? xs.filter(Boolean).length / xs.length : 1, te: count(qs, (q) => q.form === 'te' && q.k === 'tail') }); for (let i = 0; i < qs.length; i++) { const q = qs[i], y = right(q, r); if (q.k === 'tail') last.set(q.form, [...(last.get(q.form) ?? []), y]); box = mark(box, q, y, day, tick()); if (!y) qs = again(many, box, day, qs, i, `${day}/${i}`); } } return out; };
+  const slow = (): Right => { let n = 0; return (q, r) => r() < (q.form === 'te' && q.k === 'tail' ? (n++ < 30 ? 0.6 : n < 50 ? 0.75 : 0.9) : 0.9); };
+  it('不到八成，不往下走，最多四天；走过去了又不到八成的，每组至少四道て形', () => { const xs = walk(slow()), stay = xs.filter((x) => x.form === 'te'), went = xs.slice(xs.findIndex((x) => x.form === 'ta')); expect(stay.length).toBeGreaterThan(2); expect(stay.length).toBeLessThanOrEqual(4); if (stay.length < 4) expect(went[0].rate).toBeGreaterThanOrEqual(0.8); for (const x of went) if (x.rate < 0.8) expect(x.te, `第 ${x.day} 天`).toBeGreaterThanOrEqual(4); });
+  it('一直只有七成的：四天也往下走，往后每组都有四道', () => { const xs = walk((q, r) => r() < (q.form === 'te' ? 0.65 : 0.95)), went = xs.slice(xs.findIndex((x) => x.form === 'ta')); expect(xs.filter((x) => x.form === 'te')).toHaveLength(4); const low = went.filter((x) => x.rate < 0.8); expect(low.length).toBeGreaterThan(3); expect(low.every((x) => x.te >= 4)).toBe(true); });
+  it('学得好的照旧快：て形不超过三天，十四天到可能形往后', () => { const xs = walk((_q, r) => r() < 0.96); expect(xs.filter((x) => x.form === 'te').length).toBeLessThanOrEqual(3); expect(xs.some((x) => x.form === 'can')).toBe(true); });
 });
 describe('词尾九成对，句子里て和た老分不清的', () => {
   const said = (q: Ask) => q.k === 'line' && /^(te|ta)$/.test(q.form), run = play(many, days(14), (q, r) => r() < (said(q) ? 0.5 : 0.9)), plain = play(many, days(14), most9), lines = (x: Run) => x.days.flatMap((d) => d.qs).filter((q) => said(q) && !q.re).length;
@@ -98,7 +108,7 @@ describe('只练一条规则', () => {
   it('编号不对：空的', () => { expect(group(many, empty, 1, { of: 'verb', form: '没有', seed: 'x' })).toEqual([]); expect(group(many, empty, 1, { of: 'verb', form: 'te', rule: '没有', seed: 'x' })).toEqual([]); });
 });
 /** 同一天连着要 n 组，一组做完再要下一组 */
-function drain(d: FormsData, from: FormBox, day: number, o: Omit<Want, 'seed'>, n = 20, right: Right = most9): Ask[][] { const r = rand('连着'), out: Ask[][] = []; let box = from; for (let g = 0; g < n; g++) { let qs = group(d, box, day, { ...o, seed: `${g}` }); for (let i = 0; i < qs.length; i++) { const y = right(qs[i], r); box = mark(box, qs[i], y, day); if (!y) qs = again(d, box, day, qs, i, `${g}/${i}`); } out.push(qs); } return out; }
+function drain(d: FormsData, from: FormBox, day: number, o: Omit<Want, 'seed'>, n = 20, right: Right = most9): Ask[][] { const r = rand('连着'), out: Ask[][] = []; let box = from; for (let g = 0; g < n; g++) { let qs = group(d, box, day, { ...o, seed: `${g}` }); for (let i = 0; i < qs.length; i++) { const y = right(qs[i], r); box = mark(box, qs[i], y, day, tick()); if (!y) qs = again(d, box, day, qs, i, `${g}/${i}`); } out.push(qs); } return out; }
 describe('不管什么时候，要一组就有一组：同一天连着要二十组', () => {
   const lines = (d: FormsData, form: string) => linesOf(bookOf(d).forms.find((f) => f.form.id === form)!.rows).length > 0, L = (w: string, f: string) => [`${w}/${f}`, [hit(101, true, 'line')]] as [string, FormTry[]];
   const people: [string, FormBox][] = [['第一次来的', empty], ['练了十天的', play(many, days(10), most9).box], ['全熟了的', play(many, days(45), all).box], ['只练过放进句子的', boxOf(Object.fromEntries([L('待つ', 'te'), L('食べる', 'ta'), L('見る', 'nai'), L('行く', 'masu'), L('読む', 'dic')]))]];
@@ -141,7 +151,7 @@ describe.skipIf(!real)('真的变形库（生成出来了才查）', () => {
     const book = bookOf(d), miss = d.forms.flatMap((f) => f.rules.flatMap((x) => x.eg.map((w) => `${w}/${f.id}`))).filter((k) => !book.row.has(k)); expect(miss).toEqual([]);
     for (const row of new Set(book.row.values())) for (const w of row.words) { const q = tail(row, w); for (const k of q.keys.flat()) { const a = judge(q, k); expect(a.ok, `${q.id} ${k}`).toBe(k === q.key); expect(!!a.why, `${q.id} ${k}`).toBe(!a.ok); } }
   });
-  it('每句都放得进题里：键不少于三个，原句的那个算对', () => { const book = bookOf(d); for (const l of d.lines) { const row = book.row.get(`${l.word}/${l.form}`)!, w = row?.words.find((x) => x.id === l.word); expect(w && canLine(w, l), l.id).toBe(true); const q = line(row, l, w!); expect(judge(q, q.key), l.id).toEqual({ ok: true, made: q.right.ja }); } });
+  it('每句都放得进题里：键不少于三个，原句的那个算对', () => { const book = bookOf(d); for (const l of d.lines) { const row = book.row.get(`${l.word}/${l.form}`)!, w = row?.words.find((x) => x.id === l.word); expect(w && canLine(w, l), l.id).toBe(true); const q = line(row, l, w!); expect(judge(q, q.key), l.id).toMatchObject({ ok: true, made: q.right.ja }); } });
   it('每条规则单练：不看题，老按它那个键，对不过三分之二多一点；每种形、每条规则、只练放进句子，同一天连着要五组都有', () => {
     for (const { form, rows } of bookOf(d).forms) for (const x of [undefined, 'use', ...rows.map((y) => y.rule.id)]) { if (x === 'use' && !linesOf(rows).length) continue; for (const qs of drain(d, empty, 101, { of: form.of, form: form.id, rule: x }, 5)) { const own = qs.filter((q) => !q.re); expect(own.length, `${form.id} ${x}`).toBeGreaterThan(2); if (x && x !== 'use') expect(count(own, (q) => q.rule.id === x) / own.length, `${form.id} ${x}`).toBeLessThan(0.7); } }
   });

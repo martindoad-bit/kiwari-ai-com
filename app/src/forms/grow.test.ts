@@ -10,6 +10,12 @@ describe('一条规则熟没熟（裁决 146）', () => {
     expect(of({})).toBe('new'); expect(of({ '読む/te': [hit(1), hit(1), hit(1)], '飲む/te': [hit(2)] })).toBe('on'); expect(of({ '読む/te': [hit(1), hit(1), hit(1)], '飲む/te': [hit(2), hit(2)] })).toBe('done');
     expect(of({ '読む/te': [hit(2), hit(2), hit(2)], '飲む/te': [hit(2), hit(2), hit(2)] })).toBe('on');
   });
+  it('照记的时刻排先后：同一天先错后对，错的在前；跨三天连对六回，就是熟了', () => {
+    const t = (day: number, n: number, ok = true) => hit(day, ok, 'tail', day * 86400 + n);
+    expect(of({ '読む/te': [t(1, 1, false), t(1, 2), t(1, 3)], '飲む/te': [t(2, 1), t(2, 2)], '遊ぶ/te': [t(3, 1)] })).toBe('done'); expect(of({ '読む/te': [t(1, 1), t(1, 2), t(1, 3)], '飲む/te': [t(2, 2), t(2, 3)], '遊ぶ/te': [t(2, 9, false)] })).toBe('on');
+    expect(of({ '読む/te': [t(1, 1, false), ...[2, 3, 4, 5, 6].map((n) => t(1, n))] })).toBe('on');
+  });
+  it('没有时刻的老记录照原来的办法；同一天里老的在前，新的在后', () => { const t = (n: number, ok = true) => hit(2, ok, 'tail', 2 * 86400 + n); expect(of({ '読む/te': [hit(1), hit(2, false)], '飲む/te': [t(1), t(2), t(3), t(4), t(5)] })).toBe('on'); expect(of({ '読む/te': [hit(1), hit(2, false)], '飲む/te': [t(1), t(2), t(3), t(4)], '遊ぶ/te': [hit(3)] })).toBe('done'); expect(of({ '読む/te': [hit(1), hit(2), t(1, false)], '飲む/te': [t(2), t(3)] })).toBe('on'); });
   it('熟了的，今天一口气又对了六回，还是熟的', () => { expect(of({ '読む/te': [hit(1), hit(1), hit(1), hit(2), hit(2)], '飲む/te': Array(6).fill(hit(9)) })).toBe('done'); });
   it('答错就不算，往后五回都对才又熟；同一天补对了的，还是错过', () => {
     const was = { '読む/te': [hit(1), hit(1), hit(1), hit(2), hit(2)] }; expect(of({ ...was, '遊ぶ/te': [hit(3, false)] })).toBe('on'); expect(of({ ...was, '遊ぶ/te': [hit(3, false), hit(3), hit(3), hit(3), hit(3), hit(3)] })).toBe('on');

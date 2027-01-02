@@ -17,6 +17,7 @@ export interface SayQ { k: 'say'; word: Word; shapes: (Look & { /** 読む/masu 
 
 /**
  * 错在哪。ends、to 是那条规则的，都是假名：む、ぶ、ぬ → んで。一个对一个的规则（ます形：う → います，む → みます…），只给他这个词的那一对。な形容词的 ends 是 ['']：直接加。
+ * rule、voice 以外的，ends、to 只给这个词自己的那一对：急ぐ 是 ぐ → いで，帰る 是 る → って（不带 う、つ）。说完错在哪，还得说该变什么。
  *   rule   这个词尾该变什么（别的都说不上的时候）。any：る结尾的，哪一类都这么变（ば形、被动形），不用提它是几类
  *   voice  就差那两点。more：多点了（書いで），不然是漏点了（読んて、泳いて）
  *   suru   自己就是动词，不加する：読む + して，行く + して
@@ -31,10 +32,10 @@ export interface SayQ { k: 'say'; word: Word; shapes: (Look & { /** 読む/masu 
  */
 export type Why =
   | { code: 'rule'; ends: string[]; to: string[]; any?: true } | { code: 'voice'; ends: string[]; to: string[]; more: boolean }
-  | { code: 'suru'; word: string } | { code: 'as2'; word: string; like: boolean } | { code: 'as1'; word: string }
-  | { code: 'odd'; word: string; base: string } | { code: 'asI'; word: string } | { code: 'asNa'; word: string } | { code: 'no'; word: string }
+  | { code: 'suru'; word: string; ends: string[]; to: string[] } | { code: 'as2'; word: string; like: boolean; ends: string[]; to: string[] } | { code: 'as1'; word: string; ends: string[]; to: string[] }
+  | { code: 'odd'; word: string; base: string; ends: string[]; to: string[] } | { code: 'asI'; word: string; ends: string[]; to: string[] } | { code: 'asNa'; word: string; ends: string[]; to: string[] } | { code: 'no'; word: string }
   | { code: 'type'; word: string; type: 1 | 2 | 3; got: number; like: boolean } | { code: 'use'; want: string; got: string };
-export interface Answer { ok: boolean; /** 照他点的拼出来的：読して。不一定真有这个词 */ made: string; why?: Why; /** 放进去也说得通，可原句用的不是它：原句用的是 want。算对 */ also?: { want: string; got: string } }
+export interface Answer { ok: boolean; /** 照他点的拼出来的：読して。不一定真有这个词 */ made: string; /** 它的注音：{運|はこ}して。变形库没给注音的，没有 */ madeRuby?: string; why?: Why; /** 放进去也说得通，可原句用的不是它：原句用的是 want。算对 */ also?: { want: string; got: string } }
 
 /* ---------- 出题 ---------- */
 export const look = ({ ja, kana, ruby, recording }: Look): Look => ({ ja, kana, ...(ruby ? { ruby } : {}), recording });
@@ -58,15 +59,18 @@ export const canLine = (w: Word, l: Line): boolean => lineKeys(w, l.form).flat()
 const ODD = ['する', 'くる', 'いく', 'ある', 'いい'], oddBase = (w: Word) => ODD.find((x) => w.kana.endsWith(x)) ?? w.kana;
 /** 去掉浊点：んで → んて */
 const plain = (s: string) => s.normalize('NFD').replace(/\u3099/g, '');
-function madeOf(q: TailQ, key: string): string {
-  const w = q.word;
-  if (key === q.key) return q.right.ja;
-  if (q.form === 'type') return w.ja;
-  if (w.of === 'adj') return (Object.values(ADJ[2]).includes(key) || key === 'の' ? w.ja : w.type === 2 && w.ja.endsWith('い') ? w.ja.slice(0, -1) : stemOf(w)) + key;
+/** 后面去掉 n 个字，接上他点的。去掉的都是假名，在注音的花括号外面 */
+const join = (x: { ja: string; ruby?: string }, n: number, key: string) => ({ made: x.ja.slice(0, x.ja.length - n) + key, ...(x.ruby ? { madeRuby: x.ruby.slice(0, x.ruby.length - n) + key } : {}) });
+function madeOf(q: TailQ, key: string): { made: string; madeRuby?: string } {
+  const w = q.word, rest = w.ja.length - stemOf(w).length;
+  if (key === q.key) return join(q.right, 0, '');
+  if (q.form === 'type') return join(w, 0, '');
+  if (w.of === 'adj') return join(w, Object.values(ADJ[2]).includes(key) || key === 'の' || (w.type === 2 && !w.ja.endsWith('い')) ? 0 : 1, key);
   // 从ます形变回来：読み + る，起き → 起く，寝 → 寝う（只剩汉字的，不能再去掉）
-  if (q.form === 'dic' && key === 'る') return `${masuStem(w)}る`;
-  if (q.form === 'dic' && w.type === 2 && key !== 'する') return masuStem(w).replace(/(?<=.)[ぁ-ゖ]$/, '') + key;
-  return stemOf(w) + key;
+  if (q.form === 'dic' && key === 'る') return join(q.from, 2, key);
+  if (q.form === 'dic' && w.type === 2 && key !== SURU.dic) return join(q.from, /.[ぁ-ゖ]$/.test(masuStem(w)) ? 3 : 2, key);
+  // 来る 的读音跟着形变：来 + って 念きって，照对的那个样子的读音
+  return stemOf(w) + q.key === q.right.ja ? join(q.right, q.key.length, key) : join(w, rest, key);
 }
 function pairOf({ rule: { ends, to }, from, word: w, form, key }: TailQ): { ends: string[]; to: string[] } {
   // 空是从する前面切的，键上是すれば：说「る → れば」，他点的正是れば
@@ -74,24 +78,28 @@ function pairOf({ rule: { ends, to }, from, word: w, form, key }: TailQ): { ends
   const own = ends.map((e, i) => ({ e, i })).filter((x) => from.kana.endsWith(x.e)).sort((a, b) => b.e.length - a.e.length)[0];
   return own && ends.length > 1 && ends.length === to.length ? { ends: [own.e], to: [to[own.i]] } : { ends, to };
 }
+/** 这个词自己的那一对：帰る 是 る → って */
+function ownOf(q: TailQ): { ends: string[]; to: string[] } {
+  const { ends, to } = pairOf(q), e = ends.filter((x) => q.from.kana.endsWith(x)).sort((a, b) => b.length - a.length)[0]; return e === undefined ? { ends, to } : { ends: [e], to: to.length > 1 ? [to[ends.indexOf(e)]] : to };
+}
 function whyOf(q: TailQ, key: string): Why {
-  const w = q.word, word = w.ja, f = q.form, { ends, to } = pairOf(q), rule: Why = { code: 'rule', ends, to, ...(w.of === 'verb' && w.kana.endsWith('る') && one('る', f) === TWO[f] && f !== 'dic' ? { any: true as const } : {}) };
+  const w = q.word, word = w.ja, f = q.form, { ends, to } = pairOf(q), own = ownOf(q), rule: Why = { code: 'rule', ends, to, ...(w.of === 'verb' && w.kana.endsWith('る') && one('る', f) === TWO[f] && f !== 'dic' ? { any: true as const } : {}) };
   if (f === 'type') return { code: 'type', word, type: w.type, got: Number(key), like: looksTwo(w) };
   // できる、させる 看着不像する变的（させる 还是二类的词尾），说「不加する」对不上他点的，照规则说
-  if (w.of === 'verb' && key === SURU[f] && !w.kana.endsWith('する') && f !== 'can' && f !== 'make') return { code: 'suru', word };
+  if (w.of === 'verb' && key === SURU[f] && !w.kana.endsWith('する') && f !== 'can' && f !== 'make') return { code: 'suru', word, ...own };
   // 例外先说：行く 点了 いて，是照规矩变的，不能怪他规矩不对
-  if (regular(w, f) !== q.key) return { code: 'odd', word, base: oddBase(w) };
-  if (w.of === 'adj') return key === 'の' ? { code: 'no', word } : w.type === 2 && key === ADJ[1][f] ? { code: 'asI', word } : w.type === 1 && key === ADJ[2][f] ? { code: 'asNa', word } : rule;
+  if (regular(w, f) !== q.key) return { code: 'odd', word, base: oddBase(w), ...own };
+  if (w.of === 'adj') return key === 'の' ? { code: 'no', word } : w.type === 2 && key === ADJ[1][f] ? { code: 'asI', word, ...own } : w.type === 1 && key === ADJ[2][f] ? { code: 'asNa', word, ...own } : rule;
   if (f === 'dic') return plain(key) === plain(q.key) ? { code: 'voice', ends, to, more: key !== plain(key) } : rule;
-  if (w.type === 1 && key === TWO[f] && w.kana.endsWith('る')) return { code: 'as2', word, like: looksTwo(w) };
-  if (w.type === 2 && key === one('る', f)) return { code: 'as1', word };
+  if (w.type === 1 && key === TWO[f] && w.kana.endsWith('る')) return { code: 'as2', word, like: looksTwo(w), ...own };
+  if (w.type === 2 && key === one('る', f)) return { code: 'as1', word, ...own };
   if (plain(key) === plain(q.key)) return { code: 'voice', ends, to, more: key !== plain(key) };
   return rule;
 }
 /** 他点了这个键 */
 export function judge(q: Ask, key: string): Answer {
-  if (q.k === 'tail') return key === q.key ? { ok: true, made: q.right.ja } : { ok: false, made: madeOf(q, key), why: whyOf(q, key) };
-  const made = q.keys.flat().find((x) => x.key === key)?.ja ?? '', x = { want: q.form, got: key };
-  if (key === q.key || made === q.right.ja) return { ok: true, made };
-  return q.line.also?.some((f) => f === key || q.word.shapes[f]?.ja === made) ? { ok: true, made, also: x } : { ok: false, made, why: { code: 'use', ...x } };
+  if (q.k === 'tail') return key === q.key ? { ok: true, ...madeOf(q, key) } : { ok: false, ...madeOf(q, key), why: whyOf(q, key) };
+  const hit = q.keys.flat().find((x) => x.key === key), made = hit?.ja ?? '', out = { made, ...(hit?.ruby ? { madeRuby: hit.ruby } : {}) }, x = { want: q.form, got: key };
+  if (key === q.key || made === q.right.ja) return { ok: true, ...out };
+  return q.line.also?.some((f) => f === key || q.word.shapes[f]?.ja === made) ? { ok: true, ...out, also: x } : { ok: false, ...out, why: { code: 'use', ...x } };
 }

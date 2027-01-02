@@ -4,7 +4,7 @@
  *   规则（む → んで）：只看点词尾，同一条规则的词合在一起。放进句子不算：键上已经是变好的样子，选对了不说明会变，选错了也不是不会变。
  *   用对（什么时候用て形）：看这种形放进句子的，不分哪条规则。
  * 一种形熟了：规则都熟，用对也熟。
- * 学习记录只记哪天，不记几点，同一天谁先谁后分不出：那天错过的，当成那天最后一回。所以错了的当天补对，不算熟，往后五回都对才算。
+ * 先后照记的时刻（at）。老记录只有哪天，同一天的分不出先后：排在那天有时刻的前面，里头错的当成最后一回。
  * 「一口气说」对没对是他自己判的：说错了，算那条规则错一回；说对了不算数（熟没熟由机器判）。
  * 变形库拿掉了的词，记录留着，这里不数。
  */
@@ -21,7 +21,11 @@ const ENOUGH = 5;
 const triesOf = (box: FormBox, key: string): FormTry[] => (Object.hasOwn(box.tries, key) ? box.tries[key] : []);
 /** 手机的时间调快过，记成了以后的日子：不数。差一天的是换了时区，当今天 */
 const upTo = (xs: FormTry[], day: number) => xs.filter((t) => t.day <= day + 1).map((t) => (t.day > day ? { ...t, day } : t));
-const hits = (box: FormBox, rows: Row[], day: number, mine: (t: FormTry) => boolean): Hit[] => rows.flatMap((r) => r.words.flatMap((w) => upTo(triesOf(box, keyOf(w.id, r.form.id)), day).filter(mine).map((t) => ({ ...t, word: w.id })))).sort((a, b) => a.day - b.day || Number(b.ok) - Number(a.ok));
+/** 哪一下答的，秒。老记录没有 */
+const when = (t: FormTry): number | undefined => (t as { at?: number }).at;
+const before = (a: FormTry, b: FormTry): number => { const x = when(a), y = when(b); return a.day - b.day || (x !== undefined && y !== undefined ? x - y : x === undefined && y === undefined ? Number(b.ok) - Number(a.ok) : x === undefined ? -1 : 1); };
+export const inOrder = <T extends FormTry>(xs: T[]): T[] => [...xs].sort(before);
+const hits = (box: FormBox, rows: Row[], day: number, mine: (t: FormTry) => boolean): Hit[] => inOrder(rows.flatMap((r) => r.words.flatMap((w) => upTo(triesOf(box, keyOf(w.id, r.form.id)), day).filter(mine).map((t) => ({ ...t, word: w.id })))));
 /** 一条规则答过的，旧的在前：点词尾的，和一口气说说错的 */
 export const hitsOf = (box: FormBox, row: Row, day: number): Hit[] => hits(box, [row], day, (t) => t.k === 'tail' || (t.k === 'say' && !t.ok));
 /** 一种形放进句子答过的，不分规则 */

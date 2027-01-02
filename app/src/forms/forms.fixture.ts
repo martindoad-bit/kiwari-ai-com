@@ -11,8 +11,8 @@ const ENDS: Record<string, string> = {
   く: 'きます いて いた かない く ける こう けば け かれる かせる', ぐ: 'ぎます いで いだ がない ぐ げる ごう げば げ がれる がせる', す: 'します して した さない す せる そう せば せ される させる',
 };
 const TWO = 'ます て た ない る られる よう れば ろ られる させる', SURU = 'します して した しない する できる しよう すれば しろ される させる';
-/** 注音整个词一块：真的是 {読|よ}む，这里用不着分那么细 */
-const ruby = (ja: string, kana: string) => (ja === kana ? ja : `{${ja}|${kana}}`);
+/** {読|よ}む：后面一样的假名留在外面 */
+const ruby = (ja: string, kana: string) => { let n = 0; while (n < ja.length && ja[ja.length - 1 - n] === kana[kana.length - 1 - n]) n++; return n === ja.length ? ja : `{${ja.slice(0, ja.length - n)}|${kana.slice(0, kana.length - n)}}${ja.slice(ja.length - n)}`; };
 const shape = (ja: string, kana: string, tail: string): Shape => ({ ja, kana, ruby: ruby(ja, kana), tail, recording: kana });
 const word = (of: Word['of'], type: Word['type'], ja: string, kana: string, zh: string, ids: string[], tails: string, stem: [string, string]): Word => {
   const t = tails.split(' '), shapes: Word['shapes'] = {}; ids.forEach((id, i) => { if (t[i] !== '-') shapes[id] = shape(stem[0] + t[i], stem[1] + t[i], t[i]); });
@@ -75,9 +75,10 @@ export const many = pack([...words, ...list(MORE, one), ...list(MORE2, two), ...
 
 export const wordOf = (id: string, d = data) => d.words.find((w) => w.id === id)!;
 export const empty: FormBox = { tries: {}, seen: {} };
-export const hit = (day: number, ok = true, k: FormTry['k'] = 'tail'): FormTry => ({ day, ok, k });
+/** at：哪一下，秒。不写的是老记录 */
+export const hit = (day: number, ok = true, k: FormTry['k'] = 'tail', at?: number): FormTry => ({ day, ok, k, ...(at === undefined ? {} : { at }) }) as FormTry;
 export const boxOf = (tries: Record<string, FormTry[]>, seen: Record<string, number> = {}): FormBox => ({ tries, seen });
 /** 照【学习记录】那样记一笔（store/forms.ts 的 addForm、sawForm），只是不存 */
-export function mark(box: FormBox, q: Pick<Ask, 'id' | 'form' | 'k' | 'teach'>, ok: boolean, day: number): FormBox {
-  return { tries: { ...box.tries, [q.id]: [...(box.tries[q.id] ?? []), hit(day, ok, q.k)].slice(-8) }, seen: q.teach ? { [q.form]: day, ...box.seen } : box.seen };
+export function mark(box: FormBox, q: Pick<Ask, 'id' | 'form' | 'k' | 'teach'>, ok: boolean, day: number, at?: number): FormBox {
+  return { tries: { ...box.tries, [q.id]: [...(box.tries[q.id] ?? []), hit(day, ok, q.k, at)].slice(-8) }, seen: q.teach ? { [q.form]: day, ...box.seen } : box.seen };
 }

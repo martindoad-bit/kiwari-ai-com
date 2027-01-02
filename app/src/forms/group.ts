@@ -6,7 +6,9 @@
  *   头一回来：没有以前的，就先分三类，再开一种形。只开了一种有句子的形，句子只出四题：答案全是它，考不出会不会用。
  *   往下走：每条规则点过两回词尾（只有一个词的一回），平均两回半，练过两天（一天里连着练的，二十题；基本的几种一回都没错，当天就行），老错的不多。
  *     「用对」只当一条看，不单独拦路：て和た分不清的，要等两样都开了才练得出来。老错的那一两条，跟着掺在后头的组里。
- *     怎么都不顺的，练过四天也往下走：一直停在一种形上，比带着不熟的往下走更没意思。
+ *     怎么都不顺的，练过四天（一天里连着练的，八十题）也往下走：一直停在一种形上，比带着不熟的往下走更没意思。
+ *   一种形最近十二回点词尾不到八成对的，算不牢：还在学的，先别往下走（最多还是四天）；已经走过去了的，每组至少给它四道点词尾，直到上了八成。
+ *     好几种都不牢、不够分的，平着分，给正在学的留五道。分三类只是认，不牢给两道。
  *   只有一个词的规则（行く、ある），头一回两题，以后一组一题。分三类只是认，往后一组一题，没有别的可掺才两题。
  *   一天最多开三种新的形（分三类不算）。开够了，这一组就全是练过的。
  *   隔了两个星期以上才回来：这一组不开新的，先把以前的过一遍。
@@ -21,13 +23,15 @@ import type { FormBox } from '../store/forms';
 import type { FormsData, Line, Of, Word } from './data';
 import { line, look, tail, type Ask, type SayQ } from './ask';
 import { bookOf, keyOf, type Row } from './book';
-import { canSay, hitsOf, linesOf, stateOf, useHits, type Hit, type State } from './grow';
+import { canSay, hitsOf, inOrder, linesOf, stateOf, useHits, type Hit, type State } from './grow';
 import { best, rand } from './mix';
 import { ALIKE, BASE, tailOf } from './tails';
 
 /** 句子：平常几题，只有一种形有句子的时候几题，有老选错的形再加几题，少到几题就不等它歇够 */
 const LINES = 5, ALONE = 4, MORE = 2, FEW = 4, REST = 4;
-const SIZE = 20, OLD = 0.45, NEWS = 4, A_DAY = 3, AWAY = 14, STUCK = 4, EACH = 2.5;
+const SIZE = 20, OLD = 0.45, NEWS = 4, A_DAY = 3, AWAY = 14, STUCK = 4, LONG = 80, EACH = 2.5;
+/** 不牢：最近几回、不到几成；少于几回的不算。走过去了的，每组至少给几道；正在学的至少留几道 */
+const LAST = 12, FIRM = 0.8, LEAST = 6, OWED = 4, ROOM = 5;
 /** 答错了，隔几题再来一回（再错，就等明天）；一条规则、一种形的句子，一组里最多加几回，一组一共加几回 */
 const GAP = 3, RETRY = 2, RETRIES = 6;
 const SAY = 10;
@@ -37,20 +41,21 @@ interface Mark { hits: Hit[]; state: State; /** 最近两回里有错 */ shaky: 
 /** 一条规则，只看点词尾 */
 interface Stat extends Mark { row: Row }
 /** 一种形。use：放进句子的，没有句子的是 null */
-interface Stage { id: string; rows: Stat[]; use: Mark | null; lines: { line: Line; row: Row }[]; /** 练过 */ open: boolean; /** 今天才开的 */ fresh: boolean; /** 练过几天 */ days: number; count: number; /** 一回都没错 */ clean: boolean }
+interface Stage { id: string; rows: Stat[]; use: Mark | null; lines: { line: Line; row: Row }[]; /** 练过 */ open: boolean; /** 今天才开的 */ fresh: boolean; /** 练过几天 */ days: number; count: number; /** 一回都没错 */ clean: boolean; /** 最近十二回点词尾，几成对。点得太少还看不出的，当全对 */ rate: number }
 const markOf = (hits: Hit[], day: number): Mark => ({ hits, state: stateOf(hits), shaky: hits.slice(-2).some((h) => !h.ok), weak: hits.length > 0 && hits.slice(-6).filter((h) => !h.ok).length * 2 >= Math.min(6, hits.length), loose: hits.slice(-12).filter((h) => !h.ok).length > 3, since: hits.length ? day - hits[hits.length - 1].day : Infinity, today: hits.filter((h) => h.day === day).length });
+const rateOf = (hits: Hit[]) => { const xs = inOrder(hits).slice(-LAST); return xs.length < LEAST ? 1 : xs.filter((h) => h.ok).length / xs.length; }, soft = (s: Stage) => s.rate < FIRM;
 const statOf = (box: FormBox, row: Row, day: number): Stat => ({ row, ...markOf(hitsOf(box, row, day), day) });
 function stageOf(box: FormBox, id: string, rows: Row[], day: number): Stage {
   const stats = rows.map((r) => statOf(box, r, day)), lines = linesOf(rows), use = lines.length ? markOf(useHits(box, rows, day), day) : null, hits = [...stats.flatMap((x) => x.hits), ...(use?.hits ?? [])];
-  return { id, rows: stats, use, lines, open: hits.length > 0, fresh: hits.length > 0 && hits.every((h) => h.day === day), days: new Set(hits.map((h) => h.day)).size, count: hits.length, clean: hits.every((h) => h.ok) };
+  return { id, rows: stats, use, lines, open: hits.length > 0, fresh: hits.length > 0 && hits.every((h) => h.day === day), days: new Set(hits.map((h) => h.day)).size, count: hits.length, clean: hits.every((h) => h.ok), rate: rateOf(rows.flatMap((x) => hitsOf(box, x, day))) };
 }
 const stages = (data: FormsData, box: FormBox, of: Of, day: number): Stage[] => bookOf(data).forms.filter((f) => f.form.of === of).map(({ form, rows }) => stageOf(box, form.id, rows, day));
 const untried = (s: Stage) => s.rows.filter((r) => r.state === 'new');
 /** 可以往下走了 */
 function ready(s: Stage): boolean {
   const all = [...s.rows, ...(s.use ? [s.use] : [])], bad = all.filter((x) => x.weak).length;
-  if (untried(s).length) return false; if (s.days >= STUCK) return true;
-  return s.rows.every((r) => r.hits.length >= (r.row.words.length > 1 ? 2 : 1)) && s.rows.reduce((n, r) => n + r.hits.length, 0) >= s.rows.length * EACH && (s.days > 1 || s.count >= SIZE || (s.rows[0].row.form.tier === 'base' && s.clean)) && bad <= Math.max(1, Math.floor(all.length / 4));
+  if (untried(s).length) return false; if (s.days >= STUCK || s.count >= LONG) return true;
+  return !soft(s) && s.rows.every((r) => r.hits.length >= (r.row.words.length > 1 ? 2 : 1)) && s.rows.reduce((n, r) => n + r.hits.length, 0) >= s.rows.length * EACH && (s.days > 1 || s.count >= SIZE || (s.rows[0].row.form.tier === 'base' && s.clean)) && bad <= Math.max(1, Math.floor(all.length / 4));
 }
 /** 正在学的是哪种形。没有（都走过了、今天开够了、隔了好久才回来）就全是练过的 */
 function current(ss: Stage[]): Stage | null {
@@ -185,10 +190,12 @@ export function group(data: FormsData, box: FormBox, day: number, o: Want): Ask[
   }
 
   const now = current(ss), old = lone(ss.filter((s) => s !== now).flatMap((s) => s.rows).filter((x) => x.state !== 'new'));
-  if (!now) { const n = many(open); return both(fill(old, size - n, mild(4), 40, forOld, r), (met) => sentences(open, undefined, n, met, day, used, r), (m, had) => fill(old, m, () => 6, 20, forOld, r, had)); }
+  /** 走过去了、可是不牢的，先把该给的几道给上。好几种都不牢、不够分的，平着分 */
+  const owe = (most: number) => { const xs = ss.filter((s) => s !== now && s.id !== 'type' && soft(s)).sort((a, b) => a.rate - b.rate), each = Math.min(OWED, Math.max(1, Math.floor(most / Math.max(1, xs.length)))); return xs.reduce<Slot[]>((had, s) => fill(old.filter((x) => s.rows.includes(x)), Math.min(most, had.length + each), () => 2, 60, forOld, r, had), []); };
+  if (!now) { const n = many(open); return both(fill(old, size - n, mild(4), 40, forOld, r, owe(size - n)), (met) => sentences(open, undefined, n, met, day, used, r), (m, had) => fill(old, m, () => 6, 20, forOld, r, had)); }
   const after = ss[ss.indexOf(now) + 1], two = !old.length && !now.open && untried(now).length <= NEWS + 1 && after && !after.open ? after : undefined, from = [...open.filter((s) => s !== now), now, ...(two ? [two] : [])], n = many(from), room = size - n;
   // 一条一题，错着的才来第二题：以前的只有三条规则的时候，别拿它们凑数，都给正在学的。分三类的另挑
-  const kinds = old.filter(isType), rest = old.filter((x) => !isType(x)), back = [...fill(kinds, rest.length ? 1 : 2, () => 1, 0, forOld, r), ...fill(rest, Math.round(room * OLD) - 1, (x) => (x.shaky ? 2 : 1), 60, forOld, r)], mine = few(now.rows, old.length ? NEWS : NEWS + 1);
+  const kinds = old.filter(isType), rest = old.filter((x) => !isType(x)), type = fill(kinds, rest.length && !ss.some((s) => s.id === 'type' && soft(s)) ? 1 : 2, () => 1, 0, forOld, r), owed = owe(room - type.length - ROOM), back = [...type, ...fill(rest, Math.max(owed.length, Math.round(room * OLD) - 1), (x) => (x.shaky ? 2 : 1), 60, forOld, r, owed)], mine = few(now.rows, old.length ? NEWS : NEWS + 1);
   const a = two ? fill(mine, Math.round(room / 2), () => 4, 14, forNow, r) : fill(mine, room - back.length, mild(5), 14, forNow, r), b = two ? fill(few(two.rows, NEWS), room - a.length, () => 5, 14, forNow, r) : [];
   // 规则少的、条条都老错的、句子不够的，凑不满：放宽了再挑
   const wide = two ? few(two.rows, NEWS) : mine;

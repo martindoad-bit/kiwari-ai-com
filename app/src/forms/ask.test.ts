@@ -6,7 +6,9 @@ import { ADJ, BASE, keysOf, LINE, ORDER, tailOf } from './tails';
 
 const book = bookOf(data);
 const q = (word: string, form: string): TailQ => tail(book.row.get(keyOf(word, form))!, wordOf(word));
-const say = (word: string, form: string, key: string) => { const a = judge(q(word, form), key), { code, ...x } = a.why ?? { code: 'ok' as const }; return [a.made, code, x] as const; };
+/** 拼出来的、代码、参数。rule、voice 以外的 ends、to 另外查（toOf） */
+const say = (word: string, form: string, key: string) => { const a = judge(q(word, form), key), { code, ...x } = a.why ?? { code: 'ok' as const }; if (code !== 'rule' && code !== 'voice') { delete (x as { ends?: string[] }).ends; delete (x as { to?: string[] }).to; } return [a.made, code, x] as const; };
+const toOf = (word: string, form: string, key: string) => { const w = judge(q(word, form), key).why as { code: string; ends: string[]; to: string[] }; return `${w.code} ${w.ends.join('、')} → ${w.to.join('、')}`; }, rubyOf = (word: string, form: string, key: string) => judge(q(word, form), key).madeRuby;
 const verbs = data.words.filter((w) => w.of === 'verb'), adjs = data.words.filter((w) => w.of === 'adj');
 
 describe('键', () => {
@@ -19,7 +21,7 @@ describe('键', () => {
     for (const w of verbs) expect(q(w.id, 'te').keys).toEqual(keysOf('te'));
   });
   it('每个词每种形，对的键都在上面；点了它就对，揭晓的是变形库的样子', () => {
-    for (const w of data.words) for (const f of ORDER[w.of]) { if (f !== 'type' && f !== 'dic' && !w.shapes[f]) continue; const x = q(w.id, f); expect(x.keys.flat(), x.id).toContain(x.key); expect(judge(x, x.key), x.id).toEqual({ ok: true, made: x.right.ja }); if (f !== 'type') expect(x.right.ja).toBe(w.shapes[f]!.ja); }
+    for (const w of data.words) for (const f of ORDER[w.of]) { if (f !== 'type' && f !== 'dic' && !w.shapes[f]) continue; const x = q(w.id, f); expect(x.keys.flat(), x.id).toContain(x.key); expect(judge(x, x.key), x.id).toEqual({ ok: true, made: x.right.ja, madeRuby: x.right.ruby }); if (f !== 'type') expect(x.right.ja).toBe(w.shapes[f]!.ja); }
   });
   it('别的键全是错的，都说得出为什么', () => { for (const w of data.words) for (const f of ORDER[w.of]) { if (!book.row.has(keyOf(w.id, f))) continue; const x = q(w.id, f); for (const k of x.keys.flat()) if (k !== x.key) { const a = judge(x, k); expect(a.ok, `${x.id} ${k}`).toBe(false); expect(a.why, `${x.id} ${k}`).toBeTruthy(); expect(a.made, `${x.id} ${k}`).not.toBe(x.right.ja === w.ja ? '' : x.right.ja); } } });
   it('没有的形不出：わかる没有命令形', () => { expect(book.row.has('わかる/do')).toBe(false); expect(tailOf(wordOf('わかる'), 'do')).toBeUndefined(); });
@@ -34,7 +36,7 @@ describe('题面不露答案', () => {
   it('形容词整个词空着：留着「高」就看得出い要换掉', () => { expect([q('高い', 'a-nai').stem, q('きれい', 'a-nai').stem]).toEqual(['', '']); });
 });
 it('注音都带上：题面、揭晓的、句子的键', () => {
-  const x = q('読む', 'dic'); expect([x.from.ruby, x.right.ruby]).toEqual(['{読みます|よみます}', '{読む|よむ}']); const l = data.lines.find((y) => y.word === '待つ' && y.form === 'te')!; expect(line(book.row.get('待つ/te')!, l, wordOf('待つ')).keys.flat().every((k) => k.ruby?.includes('{'))).toBe(true);
+  const x = q('読む', 'dic'); expect([x.from.ruby, x.right.ruby]).toEqual(['{読|よ}みます', '{読|よ}む']); const l = data.lines.find((y) => y.word === '待つ' && y.form === 'te')!; expect(line(book.row.get('待つ/te')!, l, wordOf('待つ')).keys.flat().every((k) => k.ruby?.includes('{'))).toBe(true);
 });
 describe('错在哪', () => {
   it('这个词尾该变什么', () => { expect(say('読む', 'te', 'いて')).toEqual(['読いて', 'rule', { ends: ['む', 'ぶ', 'ぬ'], to: ['んで'] }]); expect(say('会う', 'nai', 'あない').slice(0, 2)).toEqual(['会あない', 'rule']); expect(say('読む', 'te', 'て').slice(0, 2)).toEqual(['読て', 'rule']); });
@@ -64,11 +66,22 @@ describe('错在哪', () => {
     expect(say('行く', 'te', 'いて')).toEqual(['行いて', 'odd', { word: '行く', base: 'いく' }]); expect(say('ある', 'nai', 'らない')).toEqual(['あらない', 'odd', { word: 'ある', base: 'ある' }]); expect(say('来る', 'te', 'って')[2]).toEqual({ word: '来る', base: 'くる' }); expect(say('来る', 'do', 'ろ')[1]).toBe('odd');
     expect(say('勉強する', 'te', 'て')).toEqual(['勉強て', 'odd', { word: '勉強する', base: 'する' }]); expect(say('いい', 'a-nai', 'くない')).toEqual(['いくない', 'odd', { word: 'いい', base: 'いい' }]);
     // 它们不例外的那几种形，照平常说
-    expect(say('行く', 'masu', 'ぎます')[1]).toBe('voice'); expect(say('ある', 'te', 'んで')[1]).toBe('rule'); expect(judge(q('ある', 'nai'), 'ない')).toEqual({ ok: true, made: 'ない' });
+    expect(say('行く', 'masu', 'ぎます')[1]).toBe('voice'); expect(say('ある', 'te', 'んで')[1]).toBe('rule'); expect(judge(q('ある', 'nai'), 'ない')).toMatchObject({ ok: true, made: 'ない' });
   });
   it('形容词：い的、な的弄反了；多加了の', () => {
     expect(say('きれい', 'a-nai', 'くない')).toEqual(['きれくない', 'asI', { word: 'きれい' }]); expect(say('静か', 'a-ku', 'く')).toEqual(['静かく', 'asI', { word: '静か' }]); expect(say('高い', 'a-nai', 'じゃない')).toEqual(['高いじゃない', 'asNa', { word: '高い' }]); expect(say('高い', 'a-te', 'で').slice(0, 2)).toEqual(['高いで', 'asNa']);
     expect(say('高い', 'a-na', 'の')).toEqual(['高いの', 'no', { word: '高い' }]); expect(say('静か', 'a-na', 'の')[1]).toBe('no'); expect(say('高い', 'a-na', 'な')[1]).toBe('asNa');
+  });
+  it('说完错在哪，还说得出这个词该变什么：只给它自己的那一对', () => {
+    expect([toOf('泳ぐ', 'ta', 'した'), toOf('買う', 'te', 'して'), toOf('行く', 'te', 'して'), toOf('食べる', 'te', 'して'), toOf('話す', 'dic', 'する')]).toEqual(['suru ぐ → いだ', 'suru う → って', 'suru いく → いって', 'suru る → て', 'suru します → す']);
+    expect([toOf('帰る', 'te', 'て'), toOf('帰る', 'masu', 'ます'), toOf('食べる', 'te', 'って')]).toEqual(['as2 る → って', 'as2 る → ります', 'as1 る → て']);
+    expect([toOf('きれい', 'a-nai', 'くない'), toOf('高い', 'a-nai', 'じゃない'), toOf('いい', 'a-te', 'くて'), toOf('来る', 'te', 'って'), toOf('する', 'nai', 'ない')]).toEqual(['asI  → じゃない', 'asNa い → くない', 'odd いい → よくて', 'odd くる → きて', 'odd する → しない']);
+    for (const w of data.words) for (const f of ORDER[w.of]) { if (f === 'type' || !book.row.has(keyOf(w.id, f))) continue; const x = q(w.id, f); for (const k of x.keys.flat()) { const y = judge(x, k).why; if (y && y.code !== 'rule' && y.code !== 'voice' && 'ends' in y) expect([y.ends.length, y.to.length], `${x.id} ${k}`).toEqual([1, 1]); } }
+  });
+  it('拼错的词也带注音：词干的读音，加他点的键', () => {
+    expect([rubyOf('泳ぐ', 'te', 'して'), rubyOf('帰る', 'te', 'て'), rubyOf('勉強する', 'te', 'て'), rubyOf('ある', 'nai', 'らない'), rubyOf('高い', 'a-nai', 'じゃない'), rubyOf('静か', 'a-ku', 'く')]).toEqual(['{泳|およ}して', '{帰|かえ}て', '{勉強|べんきょう}て', 'あらない', '{高|たか}いじゃない', '{静|しず}かく']);
+    expect([rubyOf('読む', 'dic', 'る'), rubyOf('起きる', 'dic', 'く'), rubyOf('見る', 'dic', 'う'), rubyOf('来る', 'te', 'って'), rubyOf('来る', 'nai', 'らない')]).toEqual(['{読|よ}みる', '{起|お}く', '{見|み}う', '{来|き}って', '{来|こ}らない']);
+    for (const w of data.words) for (const f of ORDER[w.of]) { if (!book.row.has(keyOf(w.id, f))) continue; const x = q(w.id, f); for (const k of x.keys.flat()) { const a = judge(x, k); expect(a.madeRuby!.replace(/\{([^|]+)\|[^}]+\}/g, '$1'), `${x.id} ${k}`).toBe(a.made); } }
   });
   it('分三类', () => { expect(say('帰る', 'type', '2')).toEqual(['帰る', 'type', { word: '帰る', type: 1, got: 2, like: true }]); expect(say('読む', 'type', '3')[2]).toMatchObject({ type: 1, got: 3, like: false }); });
 });
@@ -78,9 +91,9 @@ describe('放进句子', () => {
     expect(l('待つ', 'te').keys.map((r) => r.map((x) => x.ja))).toEqual([['待つ', '待ちます', '待って'], ['待った', '待たない']]); expect(l('待つ', 'nai').keys).toEqual(l('待つ', 'te').keys);
     expect(l('読む', 'yo').keys.map((r) => r.map((x) => x.key))).toEqual(LINE.verb[1]); expect(l('高い', 'a-ku').keys.flat().map((x) => x.ja)).toEqual(['高くない', '高かった', '高くて', '高く', '高い']);
   });
-  it('变得对，用错了形：说要哪种、点了哪种', () => { expect(judge(l('待つ', 'te'), 'nai')).toEqual({ ok: false, made: '待たない', why: { code: 'use', want: 'te', got: 'nai' } }); });
-  it('也说得通的：算对，告诉他原句用的是哪个', () => { expect(judge(l('待つ', 'te'), 'ta')).toEqual({ ok: true, made: '待った', also: { want: 'te', got: 'ta' } }); expect(judge(l('待つ', 'te'), 'te')).toEqual({ ok: true, made: '待って' }); });
-  it('一样的字只有一个键，点了就对：食べられる 又是能吃又是被吃', () => { const x = l('食べる', 'pass'); expect(x.keys.flat().filter((k) => k.ja === '食べられる')).toHaveLength(1); expect(judge(x, x.key)).toEqual({ ok: true, made: '食べられる' }); });
+  it('变得对，用错了形：说要哪种、点了哪种', () => { expect(judge(l('待つ', 'te'), 'nai')).toEqual({ ok: false, made: '待たない', madeRuby: '{待|ま}たない', why: { code: 'use', want: 'te', got: 'nai' } }); });
+  it('也说得通的：算对，告诉他原句用的是哪个', () => { expect(judge(l('待つ', 'te'), 'ta')).toMatchObject({ ok: true, made: '待った', also: { want: 'te', got: 'ta' } }); expect(judge(l('待つ', 'te'), 'te')).toEqual({ ok: true, made: '待って', madeRuby: '{待|ま}って' }); });
+  it('一样的字只有一个键，点了就对：食べられる 又是能吃又是被吃', () => { const x = l('食べる', 'pass'); expect(x.keys.flat().filter((k) => k.ja === '食べられる')).toHaveLength(1); expect(judge(x, x.key)).toMatchObject({ ok: true, made: '食べられる' }); });
   it('再往上的形只有一种的（ある → あれば），连基本的一起摆', () => { expect(l('ある', 'ba').keys.map((r) => r.map((x) => x.ja))).toEqual([['ある', 'あります', 'あって'], ['あった', 'ない'], ['あれば']]); });
   it('键少于三个的不出', () => { const w = { ...wordOf('ある'), shapes: { ba: wordOf('ある').shapes.ba } }; expect(canLine(w, { ...data.lines[0], word: 'ある', form: 'ba' })).toBe(false); });
 });
