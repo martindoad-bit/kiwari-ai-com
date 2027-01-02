@@ -4,21 +4,21 @@ import { createElement, type ReactNode } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Cloud } from '../cloud';
-import { cloud, common, progress as words, records, sentences, settings, towns } from '../copy';
+import { cloud, common, forms, progress as words, records, sentences, settings, towns } from '../copy';
 import { install } from '../copy/install';
 import type { Way } from '../install';
 import { dayNo } from '../engine/day';
-import type { Base, MemBox, TimeBox } from '../store';
+import type { Base, FormBox, MemBox, TimeBox } from '../store';
 import { emptyLearn } from '../store/shape';
 import type { Learn } from '../types';
 import { unitName } from './ca-kit';
 import Me from './Me';
 import Settings from './Settings';
 
-/** 测试里拨的：图鉴、练习时间的开关、谁的记录（四份）、云、这台设备存不存得了、怎么添加到主屏幕（null 是不用加）。开关两头都自己拨，不看 flags.ts 现在写的是开是关：哪天关掉它，这里不拦 */
-const set = vi.hoisted(() => ({ atlas: true, time: true, now: 0, learn: null as unknown, base: { words: {}, says: {}, lessons: {}, topics: {} } as Base, mem: { items: {}, set: { words: 10, lines: 5 } } as MemBox, spent: { me: 'a', days: {} } as TimeBox, cloud: { state: 'off', email: null, at: null } as Cloud, can: false, way: null as Way | null }));
-vi.mock('../flags', async (real) => { const m = await real<typeof import('../flags')>(); return { ...m, FLAGS: { ...m.FLAGS, get atlas() { return set.atlas; }, get time() { return set.time; } } }; });
-vi.mock('../store', async (real) => ({ ...(await real<typeof import('../store')>()), useLearn: () => set.learn, useBase: () => set.base, useMem: () => set.mem, useTime: () => set.spent, useLost: () => false }));
+/** 测试里拨的：图鉴、练习时间、变形的开关、谁的记录（五份）、云、这台设备存不存得了、怎么添加到主屏幕（null 是不用加）。开关两头都自己拨，不看 flags.ts 现在写的是开是关：哪天关掉它，这里不拦 */
+const set = vi.hoisted(() => ({ atlas: true, time: true, formsOn: true, now: 0, learn: null as unknown, base: { words: {}, says: {}, lessons: {}, topics: {} } as Base, mem: { items: {}, set: { words: 10, lines: 5 } } as MemBox, spent: { me: 'a', days: {} } as TimeBox, forms: { tries: {}, seen: {} } as FormBox, cloud: { state: 'off', email: null, at: null } as Cloud, can: false, way: null as Way | null }));
+vi.mock('../flags', async (real) => { const m = await real<typeof import('../flags')>(); return { ...m, FLAGS: { ...m.FLAGS, get atlas() { return set.atlas; }, get time() { return set.time; }, get forms() { return set.formsOn; } } }; });
+vi.mock('../store', async (real) => ({ ...(await real<typeof import('../store')>()), useLearn: () => set.learn, useBase: () => set.base, useMem: () => set.mem, useTime: () => set.spent, useForms: () => set.forms, useLost: () => false }));
 vi.mock('../progress', async (real) => { const m = await real<typeof import('../progress')>(); return { ...m, useProgress: () => m.progress({ learn: set.learn as Learn, mem: set.mem, time: set.spent, base: set.base }, set.now) }; });
 vi.mock('../cloud', async (real) => ({ ...(await real<typeof import('../cloud')>()), useCloud: () => set.cloud }));
 vi.mock('../offline', async (real) => ({ ...(await real<typeof import('../offline')>()), useCanSave: () => set.can }));
@@ -41,7 +41,7 @@ const spent = (days: Record<number, object>): TimeBox => ({ me: 'a', days: Objec
 const draw = (page: () => ReactNode) => renderToStaticMarkup(createElement(page));
 /** 去掉标签，只剩看得见的字 */
 const text = (html: string) => html.replace(/<[^>]*>/g, '');
-beforeEach(() => { vi.useFakeTimers({ now: NOW, toFake: ['Date'] }); Object.assign(set, { atlas: true, time: true, now: NOW, way: null, base: NONE, mem: NEW, spent: { me: 'a', days: {} }, cloud: { state: 'off', email: null, at: null }, can: false, learn: fresh() }); });
+beforeEach(() => { vi.useFakeTimers({ now: NOW, toFake: ['Date'] }); Object.assign(set, { atlas: true, time: true, formsOn: true, forms: { tries: {}, seen: {} }, now: NOW, way: null, base: NONE, mem: NEW, spent: { me: 'a', days: {} }, cloud: { state: 'off', email: null, at: null }, can: false, learn: fresh() }); });
 afterEach(() => { vi.useRealTimers(); });
 
 it('图鉴独立后，「我的」不再重复放入口。个人记录、下载和设置保持原来的条件和顺序', () => {
@@ -132,6 +132,15 @@ describe('练到哪了', () => {
   it('学习进度：单词、句子点进自己的页；对话没有一页列得出是哪几件，点不了，也没有箭头', () => {
     set.learn = used(); const html = draw(Me), rows = [...html.matchAll(/<(a|div) class="li md-got[^"]*"(?: href="#([^"]*)")?>(.*?)<\/\1>/gs)].map(([, tag, to, inside]) => [tag, to, inside.includes('<svg')]);
     expect(rows.slice(0, 2)).toEqual([['a', '/words', true], ['a', '/lines', true]]); expect(rows[2]).toEqual(['div', undefined, false]); expect(rows).toHaveLength(3); expect(text(html)).toContain(`${names.learning} 1`);
+  });
+  it('学习进度里有变形：练过的才出，动词、形容词各一行，写学到哪种形，点了去各自的页；不写还差多少；开关关了不出', () => {
+    const box = (...ids: string[]): FormBox => ({ tries: Object.fromEntries(ids.map((id, i) => [id, [{ day: D, at: NOW + i, ok: true, k: 'tail' as const }]])), seen: {} });
+    const rows = (...ids: string[]) => { set.forms = box(...ids); return [...draw(Me).matchAll(/<a class="li md-got" href="#(\/forms\/[^"]*)">(.*?)<\/a>/gs)].map(([, to, inside]) => [to, text(inside), inside.includes('me-bar')]); };
+    const verb = ['/forms/verb', forms.title.verb + forms.line('verb', 'masu'), false], adj = ['/forms/adj', forms.title.adj + forms.line('adj', 'a-nai'), false];
+    expect(rows()).toEqual([]); expect(rows('読む/type', '読む/masu')).toEqual([verb]); expect(rows('高い/a-nai')).toEqual([adj]); expect(rows('読む/type', '読む/masu', '高い/a-nai')).toEqual([verb, adj]);
+    // 跟单词、句子挨着，在对话上面：点得动的在一起
+    const html = draw(Me), at = ['href="#/lines"', 'href="#/forms/verb"', 'href="#/forms/adj"', 'class="li md-got flat"'].map((k) => html.indexOf(k)); expect(at.every((n) => n > 0)).toBe(true); expect([...at].sort((a, b) => a - b)).toEqual(at);
+    set.formsOn = false; expect(rows('読む/type', '高い/a-nai')).toEqual([]);
   });
   it('今天没练、以前练过：不放头一回那张画，这周照样看得见；这周也没有，七根柱子不出', () => {
     set.spent = spent({ [D - 1]: { hear: 720 } }); set.learn = { ...used(), clips: {} }; const html = draw(Me); expect(text(html)).toContain(words.today.none); expect(html).not.toContain('s-second-'); expect(text(html)).toContain(words.time.week);

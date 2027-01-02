@@ -1,11 +1,13 @@
-/** 「我的」中间两块：学到哪了（单词、句子、对话）、今天练了什么 */
+/** 「我的」中间两块：学到哪了（单词、句子、变形、对话）、今天练了什么 */
 import { useEffect, useState } from 'react';
 import { ChevronRight, CircleHelp } from 'lucide-react';
-import { common, progress as words } from '../copy';
+import { common, forms, progress as words } from '../copy';
 import { getTopics } from '../course';
 import { FLAGS } from '../flags';
+import { formsLine } from '../forms';
 import { homeOf } from '../play/list';
 import type { Bar, Progress } from '../progress';
+import { useForms } from '../store';
 import { IconBtn, Link, Zh } from '../ui';
 import { unitName } from './ca-kit';
 import { rowsOf } from './MeKit';
@@ -24,6 +26,13 @@ function Got({ to, name, about, bar }: { to?: string; name: string; about?: stri
   );
   return to ? <Link className="li md-got" to={to}>{inside}<ChevronRight size={20} aria-hidden="true" /></Link> : <div className="li md-got flat">{inside}</div>;
 }
+/** 动词变形、形容词变形：学到哪种形，只看记录，不等变形的内容下来。没练过的不出。不画条：练熟几种不是目标，不写还差多少 */
+function Forms() {
+  const box = useForms();
+  return (['verb', 'adj'] as const).map((of) => { const form = formsLine(box, of); return form ? (
+    <Link key={of} className="li md-got" to={`/forms/${of}`}><span className="grow"><b>{forms.title[of]}</b><span className="md-key">{forms.line(of, form)}</span></span><ChevronRight size={20} aria-hidden="true" /></Link>
+  ) : null; });
+}
 export function Learned({ p }: { p: Progress }) {
   const [open, set] = useState(false);
   return (
@@ -33,6 +42,7 @@ export function Learned({ p }: { p: Progress }) {
       <div className="box">
         {FLAGS.words ? <Got to="/words" name={names.vocab} bar={p.words} /> : null}
         {FLAGS.lines ? <Got to="/lines" name={names.sentences} bar={p.lines} /> : null}
+        {FLAGS.forms ? <Forms /> : null}
         <Got name={words.things.name} about={words.things.about} bar={p.things} />
       </div>
     </section>
