@@ -21,8 +21,8 @@
 | `index.html`、`404.html`、`assets/`、`sw.js` | 构建出来的，不要手改 |
 | `content/编号.json`、`content/` 里的 `long`、`words`、`grammar`、`index`、`search` | 每个小节的内容、长对话、词典、说法表、反查表、搜索，由 `app/` 里的 `npm run data` 生成，不要手改 |
 | `content/vocab.json`、`content/phrases.json`、`content/topics.json`、`content/details.json` | 2000 个单词、200 句、三十个话题、长对话的听力题，也是 `npm run data` 生成的 |
-| `audio/`、`art/` | 录音和配图。`audio/long/` 是接好的长对话 |
-| `docs/`、`scripts/`、`phrases.json`、`content/catalog.json`、`content/packs`、`content/v3` | V13 以前留下的，现在不用，只作参考 |
+| `audio/`、`art/` | 录音和配图。2027-01-02 给每日日语腾地方：整段录音（`audio/full/`、`audio/long/`）只留寺子屋、买东西、在外吃饭三个场景的，别的场景一句一句接着放，单句的都在。要拿回来，去提交 `a7f1b282` |
+| `docs/`、`scripts/`、`phrases.json`、`content/catalog.json` | V13 以前留下的，现在不用，只作参考。`content/packs`、`content/v3` 2027-01-02 删了 |
 
 ## 改完怎么上线
 
