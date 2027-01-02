@@ -1,13 +1,13 @@
 #!/usr/bin/env python3
 """【系统：单词本】搜词用的词典 → data/dict.json：[[词, 读音, 中文]]。在仓库根目录跑：python3 kiku/tools/make_dict.py
-三处合起来：波波岛的 2000 个核心词（content/vocab.json）、对话里出现过的词（content/words.json），和听力里讲过的词。波波岛那边改了内容，想要新的就再跑一遍。"""
+三处合起来：2000 个核心词（script/词/两千词.json）、对话里出现过的词（script/词/对话里的词.json），和听力里讲过的词。前两份 2027-01-02 从波波岛日语抄过来，以后两边各改各的。"""
 import json, re
 load = lambda p: json.load(open(p, encoding='utf-8')); out = {}
 def add(w, r, zh):
     w, r, zh = w.strip('〜^ '), r.split('・')[0].strip(), zh.replace(';', '；').strip()
     if w and r and zh and w not in out and re.search('[ぁ-んァ-ヶ一-龯]', w) and not re.search('人名|地名|店名|站名', zh): out[w] = [w, r, zh]
-for w, x in load('content/vocab.json')['words'].items(): add(w, x['kana'], x['zh'])
-for w, x in load('content/words.json').items(): add(w, x['read'], x['zh'])
+for w, x in load('kiku/script/词/两千词.json')['words'].items(): add(w, x['kana'], x['zh'])
+for w, x in load('kiku/script/词/对话里的词.json').items(): add(w, x['read'], x['zh'])
 for p in load('kiku/data/pieces.json')['pieces']:
     for l in p['lines']:
         for s in l['seg']:
