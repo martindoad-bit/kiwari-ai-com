@@ -1,0 +1,93 @@
+// 【系统：变形】题：一道题里有什么，点了以后对不对、错在哪。先读 docs/系统.md、docs/寺子屋.md。
+/** 纯函数。给出去的是代码和参数，一个中文字都不写：字是【文案】的 */
+import type { Line, Rule, Word } from './data';
+import { keyOf, type Row } from './book';
+import { ADJ, keysOf, LINE, looksTwo, masuStem, one, regular, stemOf, SURU, tailOf, TWO } from './tails';
+
+/** 一个样子，念得出来的 */
+export interface Look { ja: string; kana: string; recording: string }
+interface Base { /** 読む/te，学习记录里的编号 */ id: string; form: string; rule: Rule; word: Word; /** 变好的样子。揭晓、念，都用它 */ right: Look; /** 头一回碰到这种形：先让他看讲解，再出这一题 */ teach?: true; /** 刚才答错了，又来一回 */ re?: true }
+/** 点词尾 */
+export interface TailQ extends Base { k: 'tail'; /** 题面上那个样子：読む；变回辞书形的是 読みます */ from: Look; /** 空前面留着的：読。是空的，就整个词都空着（留着会露答案） */ stem: string; /** 固定的键，一行一行的。type 的键是 1、2、3，写什么由文案定 */ keys: string[][]; /** 对的键，别露出来 */ key: string }
+/** 放进句子。键是这个词的几种形，key 是形的编号 */
+export interface LineQ extends Base { k: 'line'; line: Line; keys: { key: string; ja: string; kana: string }[][]; key: string }
+export type Ask = TailQ | LineQ;
+/** 看中文，一口气说 */
+export interface SayQ { k: 'say'; word: Word; shapes: (Look & { /** 読む/masu */ id: string; form: string })[] }
+
+/**
+ * 错在哪。ends、to 是那条规则的，都是假名：む、ぶ、ぬ → んで。一个对一个的规则（ます形：う → います，む → みます…），只给他这个词的那一对。な形容词的 ends 是 ['']：直接加。
+ *   rule   这个词尾该变什么（别的都说不上的时候）
+ *   voice  就差那两点。more：多点了（書いで），不然是漏点了（読んて、泳いて）
+ *   suru   自己就是动词，不加する：読む + して，行く + して
+ *   as2    一类当成了二类：帰て。like：看着像二类的那几个
+ *   as1    二类当成了一类：食べって、起く
+ *   odd    自己一套的。base 是哪一个，写假名：する、くる、いく、ある、いい（勉強する 的是 する）
+ *   asI    な的当成了い的：きれくない
+ *   asNa   い的当成了な的：高いじゃない
+ *   no     不用加の：高いの本
+ *   type   分三类分错了。type 是它真的哪一类，got 是他点的
+ *   use    变得对，用错了形：该用 want，点了 got（都是形的编号）
+ */
+export type Why =
+  | { code: 'rule'; ends: string[]; to: string[] } | { code: 'voice'; ends: string[]; to: string[]; more: boolean }
+  | { code: 'suru'; word: string } | { code: 'as2'; word: string; like: boolean } | { code: 'as1'; word: string }
+  | { code: 'odd'; word: string; base: string } | { code: 'asI'; word: string } | { code: 'asNa'; word: string } | { code: 'no'; word: string }
+  | { code: 'type'; word: string; type: 1 | 2 | 3; got: number; like: boolean } | { code: 'use'; want: string; got: string };
+export interface Answer { ok: boolean; /** 照他点的拼出来的：読して。不一定真有这个词 */ made: string; why?: Why; /** 放进去也说得通，可原句用的不是它：原句用的是 want。算对 */ also?: { want: string; got: string } }
+
+/* ---------- 出题 ---------- */
+const look = ({ ja, kana, recording }: Look): Look => ({ ja, kana, recording });
+/** 变好的样子。分三类的，就是词自己；变回辞书形的，也是 */
+const shapeOf = (w: Word, form: string): Look => look((form === 'type' ? undefined : w.shapes[form]) ?? w);
+export const tail = (row: Row, w: Word): TailQ => {
+  const f = row.form, back = f.from === 'masu' && w.shapes.masu;
+  return { k: 'tail', id: keyOf(w.id, f.id), form: f.id, rule: row.rule, word: w, right: shapeOf(w, f.id), from: look(back || w), stem: back || w.of === 'adj' || f.id === 'type' ? '' : stemOf(w), keys: keysOf(f.id), key: tailOf(w, f.id)! };
+};
+/** 一样的字只留一个键（食べられる 又是能吃又是被吃）。再往上的形，这个词只有一两种的（ある 只有 あれば），连基本的一起摆 */
+function lineKeys(w: Word, form: string): LineQ['keys'] {
+  const sets = LINE[w.of], own = sets.find((s) => s.some((r) => r.includes(form))) ?? [], has = (key: string) => (key === 'dic' ? shapeOf(w, 'dic') : w.shapes[key]), had = new Set<string>();
+  const rows = own.flat().filter(has).length > 2 ? own : sets.flat();
+  return rows.map((r) => r.flatMap((key) => { const s = has(key); if (!s || had.has(s.ja)) return []; had.add(s.ja); return [{ key, ja: s.ja, kana: s.kana }]; })).filter((r) => r.length);
+}
+export const line = (row: Row, l: Line, w: Word): LineQ => { const right = shapeOf(w, l.form), keys = lineKeys(w, l.form); return { k: 'line', id: keyOf(w.id, l.form), form: l.form, rule: row.rule, word: w, right, line: l, keys, key: keys.flat().find((x) => x.ja === right.ja)?.key ?? l.form }; };
+/** 键少于三个的不出：等于告诉他了 */
+export const canLine = (w: Word, l: Line): boolean => lineKeys(w, l.form).flat().length > 2;
+
+/* ---------- 对不对，错在哪 ---------- */
+const ODD = ['する', 'くる', 'いく', 'ある', 'いい'], oddBase = (w: Word) => ODD.find((x) => w.kana.endsWith(x)) ?? w.kana;
+/** 去掉浊点：んで → んて */
+const plain = (s: string) => s.normalize('NFD').replace(/\u3099/g, '');
+function madeOf(q: TailQ, key: string): string {
+  const w = q.word;
+  if (key === q.key) return q.right.ja;
+  if (q.form === 'type') return w.ja;
+  if (w.of === 'adj') return (Object.values(ADJ[2]).includes(key) || key === 'の' ? w.ja : w.type === 2 && w.ja.endsWith('い') ? w.ja.slice(0, -1) : stemOf(w)) + key;
+  // 从ます形变回来：読み + る，起き → 起く
+  if (q.form === 'dic' && key === 'る') return `${masuStem(w)}る`;
+  if (q.form === 'dic' && w.type === 2 && key !== 'する') return masuStem(w).slice(0, -1) + key;
+  return stemOf(w) + key;
+}
+function pairOf({ rule: { ends, to }, from }: TailQ): { ends: string[]; to: string[] } {
+  const own = ends.map((e, i) => ({ e, i })).filter((x) => from.kana.endsWith(x.e)).sort((a, b) => b.e.length - a.e.length)[0];
+  return own && ends.length > 1 && ends.length === to.length ? { ends: [own.e], to: [to[own.i]] } : { ends, to };
+}
+function whyOf(q: TailQ, key: string): Why {
+  const w = q.word, word = w.ja, f = q.form, { ends, to } = pairOf(q);
+  if (f === 'type') return { code: 'type', word, type: w.type, got: Number(key), like: looksTwo(w) };
+  if (w.of === 'verb' && key === SURU[f] && !w.kana.endsWith('する') && !(w.type === 1 && w.kana.endsWith('る') && key === TWO[f])) return { code: 'suru', word };
+  // 例外先说：行く 点了 いて，是照规矩变的，不能怪他规矩不对
+  if (regular(w, f) !== q.key) return { code: 'odd', word, base: oddBase(w) };
+  if (w.of === 'adj') return key === 'の' ? { code: 'no', word } : w.type === 2 && key === ADJ[1][f] ? { code: 'asI', word } : w.type === 1 && key === ADJ[2][f] ? { code: 'asNa', word } : { code: 'rule', ends, to };
+  if (w.type === 1 && key === TWO[f] && (w.kana.endsWith('る') || f === 'dic')) return { code: 'as2', word, like: looksTwo(w) };
+  if (w.type === 2 && (f === 'dic' ? one(key, 'masu') === `${masuStem(w, 'kana').slice(-1)}ます` : key === one('る', f))) return { code: 'as1', word };
+  if (plain(key) === plain(q.key)) return { code: 'voice', ends, to, more: key !== plain(key) };
+  return { code: 'rule', ends, to };
+}
+/** 他点了这个键 */
+export function judge(q: Ask, key: string): Answer {
+  if (q.k === 'tail') return key === q.key ? { ok: true, made: q.right.ja } : { ok: false, made: madeOf(q, key), why: whyOf(q, key) };
+  const made = q.keys.flat().find((x) => x.key === key)?.ja ?? '', x = { want: q.form, got: key };
+  if (key === q.key || made === q.right.ja) return { ok: true, made };
+  return q.line.also?.some((f) => f === key || q.word.shapes[f]?.ja === made) ? { ok: true, made, also: x } : { ok: false, made, why: { code: 'use', ...x } };
+}
