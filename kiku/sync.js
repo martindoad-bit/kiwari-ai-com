@@ -9,7 +9,7 @@ export class Stop extends Error { constructor(why, text) { super(text); this.why
 /* 手里的 others：cloud 是云上那份（book 哪一份，after 收到第几条，events 别的设备的，sent 这台的已经在云上的编号），old 是还没传上去的别处的记录。
    app.js 只管把每一格的 events 合起来 */
 const empty = () => ({ book: '', after: 0, events: [], sent: [] });
-const real = (e) => e && e.id && e.k !== 'talk'; // 句数归 talk.json，不从云上走
+const real = (e) => e && e.id && !/^talk-/.test(e.id); // talk-日子 是 talk.json 里的旧句数，不从云上走。App 里聊的那些（编号 t-…）是云上记的，照常收
 /* 以前用 GitHub 同步留下的：钥匙扔掉；收到过的记录留着，头一次同步一起传上去 */
 (() => {
   if (!current()) return;
@@ -71,13 +71,14 @@ async function post(o, route) {
 let latest = [], fresh = false, going = null;
 /** 没传过的传上去，新的收下来，收到一页存一页。传没传到只看云上给没给回来，所以断在哪儿都不丢；编号一样只留一份，所以不重 */
 async function walk() {
-  const route = { url: CLOUD }, o = read('others', {}), tried = new Set(); let c = o.cloud || empty(), old = o.old?.events || [], more = true, full = false;
+  const route = { url: CLOUD }, o = read('others', {}), tried = new Set(); let c = o.cloud || empty(); if (!c.v) c = { ...c, after: 0, v: 1 }; // 以前的版本不认云上记的句数，收到就丢了：换上新版头一次，从头再收一遍，编号一样的只留一份
+  let old = o.old?.events || [], more = true, full = false;
   const cloud = () => new Set([...c.sent, ...c.events.map((e) => e.id)]);
   const left = () => { const on = cloud(); return full ? [] : [...latest, ...old].filter((e) => real(e) && !on.has(e.id) && !tried.has(e.id)); };
   for (let todo = left(); todo.length || more; todo = left()) {
     const some = todo.slice(0, BATCH), r = await post({ events: some, after: c.after, book: c.book }, route); for (const e of some) tried.add(e.id);
     // 云上换成了一份新的（删掉重放过）：以前从云上收来的，也当没传过的传回去
-    if (r.book !== c.book) { old = [...old, ...c.events]; c = { ...empty(), book: r.book }; }
+    if (r.book !== c.book) { old = [...old, ...c.events]; c = { ...empty(), book: r.book, v: 1 }; }
     const mine = new Set(latest.map((e) => e.id)), on = cloud();
     for (const e of r.events) if (real(e) && !on.has(e.id)) { if (mine.has(e.id)) c.sent.push(e.id); else { c.events.push(e); fresh = true; } }
     more = r.more && r.cursor > c.after; full ||= r.full; c.after = r.cursor;
@@ -104,7 +105,21 @@ export function panel(trouble) {
     : `<div class="row2"><p class="muted small wide">${last}</p><button class="btn text small" data-do="sync">${T.sync.now}</button></div>`;
 }
 
-/* 在 Claude 里说了几句：data/talk.json，{"2027-01-01":14}，Claude 维护，只有句数 */
+/** 对话用的：同一份凭证，同两条路，走通哪条记住哪条。只等回信开头，话是一段一段来的，后面不掐。换了路再发也不会说两遍，云上按编号认 */
+let road = CLOUD;
+export async function ask(body, wait = 15000) {
+  const roads = road === CLOUD ? [CLOUD, LEGACY] : [LEGACY, CLOUD];
+  for (const base of roads) {
+    const stop = new AbortController(), t = setTimeout(() => stop.abort(), wait);
+    try {
+      if (!current()) throw new Stop('auth', T.sync.other);
+      const r = await fetch(new URL('/talk', base), { method: 'POST', headers: { Authorization: 'Bearer ' + session.user + '.' + session.token }, body: JSON.stringify(body), signal: stop.signal, credentials: 'omit', cache: 'no-store', redirect: 'error' });
+      if (r.status === 401) { logout(); throw new Stop('auth', T.sync.other); } road = base; return r;
+    } catch (e) { if (e instanceof Stop || navigator.onLine === false || base === roads[1]) throw e; } finally { clearTimeout(t); }
+  }
+}
+
+/* 以前在 Claude 里说了几句：data/talk.json，{"2027-01-01":14}，Claude 维护，只有句数 */
 const said = (d) => Object.entries(d || {}).filter(([day, n]) => /^\d{4}-\d\d-\d\d$/.test(day) && Number.isFinite(n) && n > 0).map(([day, n]) => ({ id: 'talk-' + day, at: Date.parse(day + 'T03:00:00Z'), day, k: 'talk', n }));
 /** 上次存下的，不用等网。刚打开先拿它画 */
 export const talked = () => session?.user === 'bobodao001' ? said(read('talk', {})) : [];
