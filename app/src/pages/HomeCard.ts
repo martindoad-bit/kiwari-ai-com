@@ -14,7 +14,7 @@ import type { Learn } from '../types';
 import { TOWNS } from '../world/atlas';
 import { beginOf, heardIn, playable, tilesOf, type Begin } from './place-kit';
 
-/** 方图：六组，一组三个，照生活分。寺子屋（0）不在组里，在最下面单独一条 */
+/** 方图：六组，一组三个，照生活分。寺子屋（0）不在组里，单独一条，在单词、句子、口语下面 */
 export const GROUPS: { id: keyof typeof home.groups; places: number[] }[] = [
   { id: 'eat', places: [1, 2, 9] }, { id: 'out', places: [4, 15, 10] }, { id: 'sick', places: [5, 17, 8] },
   { id: 'house', places: [6, 3, 18] }, { id: 'paper', places: [11, 16, 12] }, { id: 'work', places: [7, 13, 14] },

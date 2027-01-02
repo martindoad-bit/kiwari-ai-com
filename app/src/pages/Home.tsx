@@ -1,5 +1,6 @@
 /**
- * 首页，从上到下：学过课程的人升级后有一张说明卡（HomeNews.tsx，点掉就没有了）；练了多久（点了去「我的」）；一张大卡，只答「现在点哪里」；单词、句子、口语，写着今天还有几个；底下是方图，按生活分六组，寺子屋单独一条。不问问题，不替他挑别的。
+ * 首页，从上到下：学过课程的人升级后有一张说明卡（HomeNews.tsx，点掉就没有了）；练了多久（点了去「我的」）；一张大卡，只答「现在点哪里」；单词、句子、口语，写着今天还有几个；寺子屋一条，横的；底下是方图，按生活分六组。不问问题，不替他挑别的。
+ * 寺子屋紧跟着单词、句子、口语（裁决 147）：这四样都是练基本功，挨在一起；「添加到主屏幕」不是学的，让到它下面，再往下是去哪个地方。
  * 大卡接着他上次听的，那一件听完、练完了就是下一件（HomeCard.ts 的 cardOf）。头一天、一件都没听过、没定过难度的，是「先听几句」（startOf），底下一行照样能直接去听。
  * 这一页要的数全从手机里的记录算，不等词库、句库、网：一打开就是全的，没有「加载中」。
  * 开关（flags.ts）：time 上面那条（图鉴里有新盖好的房子，它底下多一行；towns 关了不出），start「先听几句」，words、lines 两个入口。关了哪个，别的照常；口语一直在。
@@ -53,11 +54,11 @@ export default function Home() {
       {FLAGS.time ? <Strip p={p} day={day} /> : null}
       <Top card={card} start={start} online={online} day={day} />
       <div className="hm-ways">{ways}</div>
+      {spot(TEMPLE)}
       <InstallHint />
       <div className="hm-groups">{GROUPS.map(({ id, places }) => (
         <section key={id} aria-labelledby={`hm-${id}`}><h2 id={`hm-${id}`}>{home.groups[id]}</h2><ul>{places.map((no) => <li key={no}>{spot(no)}</li>)}</ul></section>
       ))}</div>
-      {spot(TEMPLE)}
     </main>
   );
 }
@@ -101,9 +102,9 @@ const Way = ({ to, icon, name, line, me, off }: { to: string; icon: string; name
   </Link>
 );
 
-/** 一个地方。寺子屋是横的一条，样子在 Home.css */
+/** 一个地方。寺子屋是横的一条，样子在 Home.css；它在头一屏，画不等 */
 const Spot = ({ no, off, bloom }: { no: number; off: boolean; bloom?: Bloom }) => (
-  <Link className={`hm-spot${no === TEMPLE ? ' long' : ''}${off ? ' off' : ''}`} to={pathOf(no)} aria-label={spotName(no)}><ScenePic scene={no} lazy /><Sign no={no} /><Flowers no={no} bloom={bloom} /></Link>
+  <Link className={`hm-spot${no === TEMPLE ? ' long' : ''}${off ? ' off' : ''}`} to={pathOf(no)} aria-label={spotName(no)}><ScenePic scene={no} lazy={no !== TEMPLE} /><Sign no={no} /><Flowers no={no} bloom={bloom} /></Link>
 );
 
 /* ---------- 大卡 ---------- */

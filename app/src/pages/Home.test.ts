@@ -24,14 +24,14 @@ import { closeNews, newsClosed, tookCourse } from './HomeNews';
 import { beginOf, farOf, tilesOf } from './place-kit';
 
 /** 测试里拨的：谁的记录、有没有网、在放什么、开关 */
-const set = vi.hoisted(() => ({ learn: null as unknown, mem: null as unknown, time: null as unknown, online: true, deck: null as unknown, flags: {} as Record<string, boolean>, seen: [] as string[], base: null as unknown }));
+const set = vi.hoisted(() => ({ learn: null as unknown, mem: null as unknown, time: null as unknown, online: true, deck: null as unknown, flags: {} as Record<string, boolean>, seen: [] as string[], base: null as unknown, install: null as string | null }));
 vi.mock('../flags', async (real) => { const m = await real<typeof import('../flags')>(); return { ...m, FLAGS: new Proxy(m.FLAGS, { get: (t, k) => set.flags[k as string] ?? t[k as keyof typeof t] }) }; });
 vi.mock('../store', async (real) => ({ ...(await real<typeof import('../store')>()), useLearn: () => set.learn, useMem: () => set.mem, useTime: () => set.time, useBase: () => set.base }));
 vi.mock('../progress', async (real) => { const m = await real<typeof import('../progress')>(); return { ...m, /* 图鉴记着看过的几栋 */ seenHouses: () => set.seen, useProgress: (got?: Parameters<typeof m.progress>[2]) => m.progress({ learn: set.learn as Learn, mem: set.mem as MemBox, time: set.time as TimeBox, base: BASE }, Date.now(), got) }; });
 vi.mock('../world/saved', async (real) => ({ ...(await real<typeof import('../world/saved')>()), useOnline: () => set.online, useSavedScenes: () => [] }));
 vi.mock('../play/deck', async (real) => ({ ...(await real<typeof import('../play/deck')>()), useDeck: () => set.deck }));
 vi.mock('../offline', async (real) => ({ ...(await real<typeof import('../offline')>()), useSavedClips: () => new Set<string>() }));
-vi.mock('../install', async (real) => ({ ...(await real<typeof import('../install')>()), useInstall: () => ({ way: null, device: null, closed: true }) }));
+vi.mock('../install', async (real) => ({ ...(await real<typeof import('../install')>()), useInstall: () => ({ way: set.install, device: null, closed: !set.install }) }));
 
 const BASE: Base = { words: {}, says: {}, lessons: {}, topics: {} };
 const { names } = common, T = Date.now(), D = dayNo(T), none = { src: null, ids: [], at: 0, playing: false, before: null, dial: null };
@@ -51,8 +51,8 @@ const box = (items: MemBox['items'] = {}, o: Partial<MemBox['set']> = {}): MemBo
 const mem = (from: number, last: number, on: number, o: Partial<Mem> = {}): Mem => ({ s: 2, d: 5, from, last, due: on, n: 1, tries: [{ day: last, g: 3, k: 'ear' }], ...o });
 
 const bare = (x: string) => x.replace(/<wbr\/?>/g, ''), html = () => bare(renderToStaticMarkup(createElement(Home))), text = (x: string) => x.replace(/<[^>]+>/g, '');
-const card = () => /class="box hm-card"[^]*?(?=class="hm-ways"|class="hm-groups")/.exec(html())?.[0] ?? '', ways = () => /class="hm-ways"[^]*?(?=class="hm-groups")/.exec(html())?.[0] ?? '';
-beforeEach(() => { set.learn = FRESH; set.mem = box(); set.time = spent({}); set.online = true; set.deck = none; set.flags = {}; set.seen = []; set.base = BASE; });
+const card = () => /class="box hm-card"[^]*?(?=class="hm-ways"|class="hm-groups")/.exec(html())?.[0] ?? '', ways = () => /class="hm-ways"[^]*?(?=class="hm-spot long)/.exec(html())?.[0] ?? '';
+beforeEach(() => { set.learn = FRESH; set.mem = box(); set.time = spent({}); set.online = true; set.deck = none; set.flags = {}; set.seen = []; set.base = BASE; set.install = null; });
 
 describe('方图', () => {
   it('19 个地方每个正好一次，一组三个，寺子屋不在组里', () => {
@@ -60,9 +60,14 @@ describe('方图', () => {
     expect(GROUPS.map((g) => g.id).sort()).toEqual(Object.keys(home.groups).sort());
     const all = [...GROUPS.flatMap((g) => g.places), TEMPLE]; expect(all).toHaveLength(19); expect([...all].sort((a, b) => a - b)).toEqual(SCENES.map((x) => x.no).sort((a, b) => a - b));
   });
-  it('页面上也是：每处一个链接，去对的地方，读屏念得出名字。寺子屋在最下面', () => {
+  it('页面上也是：每处一个链接，去对的地方，读屏念得出名字', () => {
     const x = html(); for (const { no } of SCENES) { expect(x.split(`href="#${pathOf(no)}"`).length - 1, spotName(no)).toBe(1); expect(x).toContain(`aria-label="${spotName(no)}"`); }
-    expect(x.match(/<h2/g)).toHaveLength(6); expect(x.lastIndexOf('<h2')).toBeLessThan(x.indexOf(`href="#${pathOf(TEMPLE)}"`));
+    expect(x.match(/<h2/g)).toHaveLength(6);
+  });
+  it('寺子屋紧跟着单词、句子、口语，在「添加到主屏幕」和六组方图上面（裁决 147）；单词、句子关了也在', () => {
+    set.install = 'browser'; const order = (...ks: string[]) => { const x = html(), at = ks.map((k) => x.indexOf(k)); expect(at.every((n) => n > 0), ks.join()).toBe(true); expect([...at].sort((a, b) => a - b)).toEqual(at); }, temple = `href="#${pathOf(TEMPLE)}"`;
+    order('data-main', 'href="#/words"', 'href="#/lines"', 'href="#/speak"', temple, 'ih-card', '<h2', `href="#${pathOf(1)}"`);
+    set.flags = { words: false, lines: false }; order('data-main', 'href="#/speak"', temple, '<h2');
   });
 });
 

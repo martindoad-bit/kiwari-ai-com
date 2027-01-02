@@ -12,5 +12,5 @@ export const Flowers = ({ no, bloom }: { no: number; bloom?: Bloom }) => (bloom 
   <Blossom key={bloom} id={`s${no}-${bloom}`} size={bloom === 'petal' ? 19 : 27} petal={bloom === 'petal'} className={`tw-bl ${bloom}`} />
   {bloom === 'full' ? <Blossom id={`s${no}-both`} size={27} className="tw-bl left" /> : null}
 </> : null);
-/** 读屏念的：「寺子屋，数字、片假名」 */
+/** 读屏念的：「寺子屋，动词变形、数字」 */
 export const spotName = (no: number) => home.spot(signOf(no), home.subs[no]);
