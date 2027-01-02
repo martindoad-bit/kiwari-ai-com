@@ -6,11 +6,12 @@
  *   next(data, box, 'verb', day)                            「接着练」接的是哪种形：{ form: 'ta', first: true }。null：都是练过的，混着来
  *   group(data, box, day, { of: 'verb', seed })              接着练，一组。进来的时候算一次，放在 state 里；别跟着 box 重算，答一题就变了
  *   group(data, box, day, { of: 'verb', form: 'te', rule: 'te.mu', seed })   只练一种形、只练一条规则（rule 不写就是整种形）。编号不对给 []
- *     只练一条规则，全是点词尾；rule 写 'use' 是只练「用对」，全是句子（没有句子的给 []）。只练一种形、只练「用对」，句子里都会掺几句练过的别的形，不然不看也选得对
+ *     只练一条规则，全是点词尾；rule 写 'use' 是只练「用对」，全是句子。都是它占三分之二，掺三分之一像的（别的规则、练过的容易混的形），不然不看题也按得对
+ *     不会没题：没有这种形、没有这条规则、没有句子（分三类的 'use'）才给 []；当天都出过了，就拿出过的再来
  *     一组不一定正好二十题：只有一个词的规则（行く）短一点，答错了会变长。题数看 length，别写死
  *   一题一题走：
  *     q.teach      头一回碰到这种形。先放 q.form 的讲解，记 sawForm(q.form, day)，再出这一题
- *     q.k 'tail'   点词尾：q.from（読む）→ q.form；空是 q.stem + 空，stem 是空的就整个词空着；键 q.keys，一行一行摆，别换位置
+ *     q.k 'tail'   点词尾：q.from（読む）→ q.form；空是 q.stem + 空，stem 是空的就整个词空着（不空的，stem + 对的键就是 q.right.ja）；键 q.keys，一行一行摆，别换位置
  *     q.k 'line'   放进句子：q.line.zh、q.line.ja；键 q.keys，写 ja。不说要哪种形
  *     judge(q, key)   → { ok, made, why?, also? }。why 是代码和参数，每种什么意思写在 ask.ts 的 Why 上面。key：tail 的是键上的字，line 的是 x.key。揭晓的整个词用 q.right（ある → ない，拿 stem 拼就错了），他拼出来的是 made
  *     记一笔 addForm(q.id, ok, q.k, day)，只记头一下点的；答错了 setQs(again(data, 新的 box, day, qs, 第几题, seed))，隔三题会再来：词尾错了换个词，句子错了换一句同一种形的

@@ -11,6 +11,8 @@ export const ORDER: Record<Of, readonly string[]> = { verb: ['type', 'masu', 'te
 export const BASE: Record<Of, readonly string[]> = { verb: ['masu', 'te', 'ta', 'nai', 'dic'], adj: ORDER.adj };
 /** 放进句子的键：几种形照这个先后，两行。练到「再往上」的，六种一起摆 */
 export const LINE: Record<Of, readonly (readonly (readonly string[])[])[]> = { verb: [[['dic', 'masu', 'te'], ['ta', 'nai']], [['can', 'yo', 'ba'], ['do', 'pass', 'make']]], adj: [[['a-nai', 'a-ta', 'a-te'], ['a-ku', 'a-na']]] };
+/** 放进句子容易混的，同一排键里的，最像的在前：只练一种形的时候，掺的就是它们。不在一排键里的掺了没用，看键就知道不是它 */
+export const ALIKE: Record<string, readonly string[]> = { masu: ['dic', 'ta'], te: ['ta', 'dic'], ta: ['te', 'dic'], nai: ['te', 'dic'], dic: ['masu', 'nai'], can: ['pass', 'yo'], yo: ['do', 'can'], ba: ['do', 'can'], do: ['yo', 'ba'], pass: ['can', 'make'], make: ['pass', 'can'], 'a-nai': ['a-ta', 'a-te'], 'a-ta': ['a-nai', 'a-te'], 'a-te': ['a-ku', 'a-ta'], 'a-ku': ['a-te', 'a-na'], 'a-na': ['a-ku', 'a-te'] };
 
 /**
  * 每种形一套键，一行三到五个。照五十音排，二类那个（直接加上去的）放最后一个；两类共用一个键的，留在五十音的位置。

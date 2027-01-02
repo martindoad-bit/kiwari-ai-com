@@ -25,7 +25,11 @@ describe('键', () => {
   it('没有的形不出：わかる没有命令形', () => { expect(book.row.has('わかる/do')).toBe(false); expect(tailOf(wordOf('わかる'), 'do')).toBeUndefined(); });
 });
 describe('题面不露答案', () => {
-  it('留着的那一截：一类二类都只去掉最后一个音；ある 不因为是例外就不一样', () => { expect([q('読む', 'te').stem, q('食べる', 'te').stem, q('帰る', 'te').stem, q('ある', 'nai').stem, q('勉強する', 'te').stem, q('来る', 'nai').stem, q('する', 'te').stem]).toEqual(['読', '食べ', '帰', 'あ', '勉強', '来', '']); });
+  it('留着的一截加上对的键，就是对的样子；拼不出来的整个词空着：ある → ない，不能留着「あ」', () => {
+    for (const w of data.words) for (const f of ORDER[w.of]) { if (!book.row.has(keyOf(w.id, f))) continue; const x = q(w.id, f); if (x.stem) expect(x.stem + x.key, x.id).toBe(x.right.ja); }
+    expect([q('ある', 'nai').stem, q('ある', 'nai').right.ja, judge(q('ある', 'nai'), 'らない').made]).toEqual(['', 'ない', 'あらない']);
+  });
+  it('留着的那一截：一类二类都只去掉最后一个音', () => { expect([q('読む', 'te').stem, q('食べる', 'te').stem, q('帰る', 'te').stem, q('ある', 'te').stem, q('勉強する', 'te').stem, q('来る', 'nai').stem, q('する', 'te').stem]).toEqual(['読', '食べ', '帰', 'あ', '勉強', '来', '']); });
   it('变回辞书形的，题面是ます形，整个词空着：留着「起き」就看得出是二类', () => { const x = q('起きる', 'dic'); expect([x.from.ja, x.stem, x.key, x.right.ja]).toEqual(['起きます', '', 'る', '起きる']); });
   it('形容词整个词空着：留着「高」就看得出い要换掉', () => { expect([q('高い', 'a-nai').stem, q('きれい', 'a-nai').stem]).toEqual(['', '']); });
 });

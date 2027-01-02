@@ -8,7 +8,7 @@ import { ADJ, keysOf, LINE, looksTwo, masuStem, one, regular, stemOf, SURU, tail
 export interface Look { ja: string; kana: string; ruby?: string; recording: string }
 interface Base { /** 読む/te，学习记录里的编号 */ id: string; form: string; rule: Rule; word: Word; /** 变好的样子。揭晓、念，都用它 */ right: Look; /** 头一回碰到这种形：先让他看讲解，再出这一题 */ teach?: true; /** 刚才答错了，又来一回 */ re?: true }
 /** 点词尾 */
-export interface TailQ extends Base { k: 'tail'; /** 题面上那个样子：読む；变回辞书形的是 読みます */ from: Look; /** 空前面留着的：読。是空的，就整个词都空着（留着会露答案）。带注音的：from.ruby 去掉后面 from.ja.length - stem.length 个字 */ stem: string; /** 固定的键，一行一行的。type 的键是 1、2、3，写什么由文案定 */ keys: string[][]; /** 对的键，别露出来 */ key: string }
+export interface TailQ extends Base { k: 'tail'; /** 题面上那个样子：読む；变回辞书形的是 読みます */ from: Look; /** 空前面留着的：読。是空的，就整个词都空着：留着会露答案的，和 stem + 键 拼不出对的样子的（ある → ない，留着「あ」就填成了あない）。带注音的：from.ruby 去掉后面 from.ja.length - stem.length 个字 */ stem: string; /** 固定的键，一行一行的。type 的键是 1、2、3，写什么由文案定 */ keys: string[][]; /** 对的键，别露出来 */ key: string }
 /** 放进句子。键是这个词的几种形，key 是形的编号 */
 export interface LineQ extends Base { k: 'line'; line: Line; keys: { key: string; ja: string; kana: string; ruby?: string }[][]; key: string }
 export type Ask = TailQ | LineQ;
@@ -41,8 +41,8 @@ export const look = ({ ja, kana, ruby, recording }: Look): Look => ({ ja, kana, 
 /** 变好的样子。分三类的，就是词自己；变回辞书形的，也是 */
 const shapeOf = (w: Word, form: string): Look => look((form === 'type' ? undefined : w.shapes[form]) ?? w);
 export const tail = (row: Row, w: Word): TailQ => {
-  const f = row.form, back = f.from === 'masu' && w.shapes.masu;
-  return { k: 'tail', id: keyOf(w.id, f.id), form: f.id, rule: row.rule, word: w, right: shapeOf(w, f.id), from: look(back || w), stem: back || w.of === 'adj' || f.id === 'type' ? '' : stemOf(w), keys: keysOf(f.id), key: tailOf(w, f.id)! };
+  const f = row.form, back = f.from === 'masu' && w.shapes.masu, right = shapeOf(w, f.id), key = tailOf(w, f.id)!, stem = back || w.of === 'adj' || f.id === 'type' ? '' : stemOf(w);
+  return { k: 'tail', id: keyOf(w.id, f.id), form: f.id, rule: row.rule, word: w, right, from: look(back || w), stem: stem + key === right.ja ? stem : '', keys: keysOf(f.id), key };
 };
 /** 一样的字只留一个键（食べられる 又是能吃又是被吃）。再往上的形，这个词只有一两种的（ある 只有 あれば），连基本的一起摆 */
 function lineKeys(w: Word, form: string): LineQ['keys'] {
