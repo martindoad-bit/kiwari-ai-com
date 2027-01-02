@@ -176,7 +176,7 @@ function cover(b, big = '') {
 /** 书架挑书。书不多的时候一眼看得完，不出；翻到哪了记着，从一本书回来还在那儿 */
 const MANY = 8; let sift = {}, seat = 0;
 const how3 = (st) => (st.how === 'ok' ? W.whole : st.k ? W.part(st.k) : st.how === 'on' ? W.how.on : '');
-const about = (b) => glue(W.meta(esc(b.kind), b.level, num(size(b))) + (away.has(b.id) ? T.list.away : ''));
+const about = (b) => glue(W.meta(esc(b.kind), b.level, T.jlpt[b.level], num(size(b))) + (away.has(b.id) ? T.list.away : ''));
 /** 书架上的一本 */
 function spine(b, st) {
   return `<button class="bk ${away.has(b.id) ? 'away' : ''}" data-do="book" data-b="${esc(b.id)}">${cover(b)}<span><b lang="ja">${esc(b.name)}</b><span>${esc(b.zh)}</span><small>${about(b)}</small></span><em class="${st.how}">${how3(st)}</em></button>`;
@@ -216,7 +216,7 @@ function cardOf(b) {
     return `<button class="fold" data-do="fold" data-g="${g}" aria-expanded="${on}"><b>${W.span(xs[0].ep, xs.at(-1).ep)}</b><em class="${k === xs.length ? 'ok' : ''}">${k === xs.length ? W.whole : k ? W.part(k) : ''}</em>${svg(DOWN, 20)}</button><div ${on ? '' : 'hidden'}>${xs.map(row).join('')}</div>`;
   };
   return `<main class="yomi one"><header class="up"><button class="btn text" data-do="up">${H.ic('back', 24)}${W.shelf}</button></header>
-  <section class="face1">${cover(b, 'big')}<div><h1 class="h1" lang="ja">${esc(b.name)}</h1><p>${esc(b.zh)}</p><p class="muted small">${glue(W.meta(esc(b.kind), b.level, num(size(b))))}</p><p class="muted small">${glue(W.so(st.k, b.eps.length))}</p></div></section>
+  <section class="face1">${cover(b, 'big')}<div><h1 class="h1" lang="ja">${esc(b.name)}</h1><p>${esc(b.zh)}</p><p class="muted small">${glue(W.meta(esc(b.kind), b.level, T.jlpt[b.level], num(size(b))))}</p><p class="muted small">${glue(W.so(st.k, b.eps.length))}</p></div></section>
   <p class="intro">${esc(b.intro || '')}</p>
   ${cta(x)}
   <p class="muted small net">${b.mute ? W.mute : ''}</p>
@@ -331,7 +331,7 @@ function tell(just) {
   if (!E.x) return; const { e, x } = E, b = find(e.id)?.b || E.b, ev = H.events(), was = past(ev), ok = counted(), n = after(books, ev, e.id, places()), i = b.eps.findIndex((y) => y.id === e.id), up = b.eps[i - 1];
   const whole = ok && i === b.eps.length - 1 && b.eps.every((y) => was.has(y.id)), note = whole ? glue(W.end(b.eps.length, num(size(b)))) : ok && E.again ? W.once : '';
   const go = { next: () => W.next(ja(n.e.name)), new: () => W.resume(part(n.b, n.e)), book: () => W.other(title(n.b)), first: () => W.first }[n.how]();
-  const done = `${H.pic(ok ? 'i-huahua-joy' : 'i-huahua')}<div><b>${ok ? W.done(e.chars) : W.todo(e.chars)}</b><p class="muted">${ok ? sums() : W.auto}${note ? `<br>${note}` : ''}</p></div>${x.tip ? `<p class="gram">${esc(x.tip)}</p>` : ''}`;
+  const done = `${H.pic(ok ? 'i-huahua-joy' : 'i-huahua')}<div><b>${ok ? W.done(e.chars) : W.todo(e.chars)}</b><p class="muted">${ok ? sums() : W.auto}${note ? `<br>${note}` : ''}</p></div>${x.tip ? gram(x.tip) : ''}`;
   // 换一本：先去那本书的一页，看看讲什么再决定
   const keys = `<button class="btn wide ${ok ? 'primary' : ''}" ${n.how === 'book' ? `data-do="book" data-b="${esc(n.b.id)}"` : `data-do="ep" data-p="${n.e.id}"`}><span>${go}</span></button><div>${up ? `<button class="btn small" data-do="ep" data-p="${up.id}">${W.prev}</button>` : ''}<button class="btn small" data-do="top">${W.redo}</button><button class="btn small" data-do="up">${W.back}</button>${i === b.eps.length - 1 ? `<button class="btn small" data-do="rack">${W.shelf}</button>` : ''}</div>`;
   const now = done + keys; if (now === E.old) return; E.old = now;
@@ -340,7 +340,10 @@ function tell(just) {
 
 /* 下面那一块。点了一句：这一句的意思、汉字、生词，和听的键；也放生词表、设置。一次只开一样，他不收就不收 */
 const shut = `<button class="btn text small" data-do="shut">${W.shut}</button>`;
-const list = (xs) => `<ul class="words">${xs.map(([k, z]) => `<li><b lang="ja">${esc(k)}</b> ${esc(z)}</li>`).join('')}</ul>`;
+/** 右边的「＋」存进单词本。例句是这一集里头一回用到它的那句 */
+const list = (xs) => `<ul class="words">${xs.map(([k, z]) => { const l = E.x.lines.find((x) => spots([[k]], x.kana).length); return `<li><span><b lang="ja">${esc(k)}</b> ${esc(z)}</span>${H.plus({ p: 'word', w: k, zh: z, ja: l?.ja, jz: l?.zh })}</li>`; }).join('')}</ul>`;
+/** 一集的语法：「〜て います」：正在做 → 说法、中文。没写成这样的，冒号前面当说法 */
+const gram = (t) => { const m = /^「([^」]+)」[：:]\s*(.+)$/s.exec(t) || /^([^：:]{2,40})[：:]\s*(.+)$/s.exec(t); return `<p class="gram">${esc(t)}${m ? H.plus({ p: 'gram', w: m[1], zh: m[2] }) : ''}</p>`; };
 const BLOCK = {
   hint: () => `<div class="dk-h"><p>${W.hint(loud())}</p>${shut}</div>`,
   words: () => `<div class="dk-h"><b>${W.words}</b>${shut}</div><div class="dk-b">${list(E.x.words)}</div>`,

@@ -23,12 +23,14 @@ const fetched = async (name) => { const r = await fetch(`${AUDIO}${name}.mp3`); 
 
 /* ---------- 听力 ---------- */
 const urls = new Map();
+/** 一篇的录音叫什么。重录过的换了名字（rec），不然手机里的旧录音会配上新的起止 */
+const fileOf = (p) => p?.rec || p?.id, recOf = (id) => fileOf(H.pieces().find((p) => p.id === id)) || id;
 /** 一篇的录音，能放的地址。没网也没存就抛 */
 export async function sound(id) {
-  if (urls.has(id)) return urls.get(id);
-  let b = await S.getFile('audio/' + id).catch(() => null);
-  if (!b) { b = await fetched(id); if (!b) throw new Error(id); S.putFile('audio/' + id, b).catch(() => {}); saved.add(id); }
-  const u = URL.createObjectURL(b); urls.set(id, u); return u;
+  const f = recOf(id); if (urls.has(f)) return urls.get(f);
+  let b = await S.getFile('audio/' + f).catch(() => null);
+  if (!b) { b = await fetched(f); if (!b) throw new Error(f); S.putFile('audio/' + f, b).catch(() => {}); saved.add(id); }
+  const u = URL.createObjectURL(b); urls.set(f, u); return u;
 }
 
 /* ---------- 阅读 ---------- */
@@ -103,13 +105,18 @@ export async function stock() {
 async function round() {
   const from = Date.now(); await split();
   const have = new Set((await S.fileKeys()).map(String));
-  for (const k of have) { const [, kind, id] = /^(audio|read)\/(.+)$/.exec(k) || []; if (id) (kind === 'read' || OLD.test(id) ? kept : saved).add(id); }
+  const own = new Map(H.pieces().map((p) => [fileOf(p), p.id])); saved.clear(); // saved 记的是篇的编号，不是录音的名字
+  for (const k of have) { const [, kind, id] = /^(audio|read)\/(.+)$/.exec(k) || []; if (id) { if (kind === 'read' || OLD.test(id)) kept.add(id); else if (own.has(id)) saved.add(own.get(id)); } }
   if (!known) { known = true; H.seen(); }
   const books = new Map(); await Promise.all(wants().texts.map(async (id) => { const b = await book(id).catch(() => null); if (b) books.set(id, b); }));
   const w = wants(), { audio, arts, sure } = plan(w, books), ps = H.pieces();
   // 没网的时候不删：删了拿不回来
   if (sure && met >= from && ps.length && (await tidy(have, w.texts, audio).catch(() => 1))) H.seen();
   for (const n of new Set([...ps.map((p) => p.art), ...arts])) { if (more) return; const u = new URL(`../art/${n}.webp`, location.href).href; if (have.has('art|' + u)) continue; const r = await fetch(u); if (r.ok) await S.putFile('art|' + u, { type: 'image/webp', body: await r.arrayBuffer() }); }
-  for (const { id } of ps) { if (more) return; if (saved.has(id)) continue; const b = await fetched(id); if (!b) continue; await S.putFile('audio/' + id, b); saved.add(id); H.heard(id); }
+  for (const p of ps) {
+    if (more) return; const { id } = p, f = fileOf(p); if (saved.has(id)) continue; const b = await fetched(f); if (!b) continue; await S.putFile('audio/' + f, b); saved.add(id); H.heard(id);
+  }
+  // 重录过的，旧的那条用不着了。新的存好了才删
+  for (const k of have) { const m = /^audio\/([A-Z]\d+)(-\d+)?$/.exec(k), p = m && ps.find((x) => x.id === m[1]); if (p && saved.has(p.id) && k !== 'audio/' + fileOf(p)) await S.delFile(k).catch(() => {}); }
   for (const rec of audio) { if (more) return; if (kept.has(rec)) continue; let got; try { got = await pull(rec); } catch (e) { if (e instanceof TypeError) throw e; continue; } if (!(await got.stays)) return; }
 }
