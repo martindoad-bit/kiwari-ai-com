@@ -205,22 +205,23 @@ const came = { ep: '', book: '', of: '' };
 const LONG = 12, TEN = 10; let folds = new Set();
 const isEp = (from) => from.startsWith('read/') && !!find(from.slice(5));
 function cardOf(b) {
-  const pl = places(), was = past(H.events()), st = stage(b, was, pl), x = pick([b], H.events(), pl);
+  const pl = places(), was = past(H.events()), st = stage(b, was, pl), x = pick([b], H.events(), pl); let hid = false;
   const row = (e) => {
     // 没翻开过的集只写第几集：名字会漏剧情。跟听力的连续剧一样
-    const s = was.get(e.id), mid = !s && pl[e.id]?.i > 0, seen = s || pl[e.id] || x.e === e, now = x.e === e && x.how !== 'again';
+    const s = was.get(e.id), mid = !s && pl[e.id]?.i > 0, seen = s || pl[e.id] || x.e === e, now = x.e === e && x.how !== 'again'; if (!seen) hid = true;
     return `<button class="ep ${seen ? '' : 'veil'}" data-do="ep" data-p="${e.id}" ${now ? 'aria-current="true"' : ''}><i class="${s ? 'ok' : ''}">${e.ep}</i><span>${seen ? `<b lang="ja">${esc(e.name)}</b><small>${esc(e.zh)}</small>` : `<b>${T.ep(e.ep)}</b>`}</span><em>${glue(W.chars(e.chars))}<small>${mid ? W.half : s ? W.times(s.n) : ''}</small></em></button>`;
   };
   const tens = (_, g) => {
     const xs = b.eps.slice(g * TEN, (g + 1) * TEN), k = xs.filter((e) => was.has(e.id)).length, on = folds.has(g);
     return `<button class="fold" data-do="fold" data-g="${g}" aria-expanded="${on}"><b>${W.span(xs[0].ep, xs.at(-1).ep)}</b><em class="${k === xs.length ? 'ok' : ''}">${k === xs.length ? W.whole : k ? W.part(k) : ''}</em>${svg(DOWN, 20)}</button><div ${on ? '' : 'hidden'}>${xs.map(row).join('')}</div>`;
   };
+  const list = b.eps.length > LONG ? Array.from({ length: Math.ceil(b.eps.length / TEN) }, tens).join('') : b.eps.map(row).join('');
   return `<main class="yomi one"><header class="up"><button class="btn text" data-do="up">${H.ic('back', 24)}${W.shelf}</button></header>
   <section class="face1">${cover(b, 'big')}<div><h1 class="h1" lang="ja">${esc(b.name)}</h1><p>${esc(b.zh)}</p><p class="muted small">${glue(W.meta(esc(b.kind), b.level, T.jlpt[b.level], num(size(b))))}</p><p class="muted small">${glue(W.so(st.k, b.eps.length))}</p></div></section>
   <p class="intro">${esc(b.intro || '')}</p>
   ${cta(x)}
   <p class="muted small net">${b.mute ? W.mute : ''}</p>
-  <section class="card">${b.eps.length > LONG ? Array.from({ length: Math.ceil(b.eps.length / TEN) }, tens).join('') : b.eps.map(row).join('')}</section></main>`;
+  ${hid ? `<p class="muted small veiled">${W.veil}</p>` : ''}<section class="card">${list}</section></main>`;
 }
 /** 一本书那一页：录音下载了没有；正文拿不到（没网，又没存过）就说清楚 */
 function net(id, lost) {
