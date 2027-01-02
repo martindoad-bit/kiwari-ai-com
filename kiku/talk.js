@@ -50,6 +50,7 @@ export function body(ai, fix = []) {
   return ai.split(/\n+/).map((l) => l.trim()).filter(Boolean).map((l, i) => {
     if (!i && /^全对[。！]?/.test(l)) { const more = l.replace(/^全对[。！]?\s*/, ''); return `<p class="ok">✓ ${W.right}</p>${more ? `<p>${pretty(more)}</p>` : ''}`; }
     const m = /^\*\*(.+?)\*\*\s*(.*)$/.exec(l); if (m && (m[1].match(/[ぁ-んァ-ヶー]/g) || []).length > 1) return `<div class="fix"><p lang="ja">${pretty(m[1], marks)}</p>${hear(m[1])}</div>${m[2] ? `<p>${pretty(m[2])}</p>` : ''}`;
+    if (/^你说一遍[。！]?$/.test(l)) return `<p class="turn">${pretty(l.replace(/[。！]$/, ''))}</p>`;
     if (/^意思[：:]/.test(l)) return `<p class="muted mean1">${pretty(l)}</p>`;
     const eg = /^[-・•]\s*(.+)$/.exec(l); if (eg) return sample(eg[1]);
     return isJa(l) ? `<div class="askq"><p lang="ja">${pretty(l)}</p>${hear(l)}</div>` : `<p>${pretty(l)}</p>`;

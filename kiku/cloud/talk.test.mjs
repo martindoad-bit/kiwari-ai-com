@@ -39,12 +39,14 @@ const log = async (n = 1) => JSON.parse((await post('/sync', { events: [], after
 
 test('数句子：日语才算，抄一遍改好的不算，用中文问的不算', () => {
   for (const [n, t, fixed] of [[1, 'そのあと、にほんごのほんをよみして、ねしました。'], [1, '昨日、会社で同事と会议しました'], [2, '昨日は本を読みました。今日も読みます。'], [0, '〜ても 是什么意思'], [0, '「食べてしまいました」什么意思？'], [0, 'はい。'], [0, '始めましょう'],
-    [2, '什么时候需要加呢，帮我详解一下语法。そのあと、日本語のほんをよんで、寝ました。昨日は、AIがかいたほんをよみました。'], [0, 'きのうの朝、カフェで仕事をしました。', '**きのうの朝（あさ）、カフェで仕事（しごと）をしました。**'], [0, '你好，今天聊什么']]) assert.equal(count(t, fixed), n, t);
+    [2, '什么时候需要加呢，帮我详解一下语法。そのあと、日本語のほんをよんで、寝ました。昨日は、AIがかいたほんをよみました。'], [0, 'きのうの朝、カフェで仕事をしました。', '**きのうの朝（あさ）、カフェで仕事（しごと）をしました。**'], [0, '你好，今天聊什么'],
+    [0, 'きのうのあさ、カフェでしごとをしました', '**きのうの朝（あさ）、カフェで仕事（しごと）をしました。**']]) assert.equal(count(t, fixed), n, t);
 });
 test('最后一行拆得开；写坏了，话照样留下', () => {
   const a = split('话\n@@{"slip":[["a","b","c"],["只有一样"]],"test":{"3":1}}'); assert.equal(a.text, '话'); assert.deepEqual(a.slip, [['a', 'b', 'c']]); assert.deepEqual(a.test, { 3: 1 });
   for (const s of ['话', '话\n@@', '话\n@@{坏的', '话\n@@[]', '话\n@@{"slip":"x","test":[1],"word":[[1,2]]}']) { const b = split(s); assert.equal(b.text, '话'); assert.deepEqual([b.slip, b.word, b.gram, b.test], [[], [], [], {}]); }
 });
+test('它写完 @@ 又反悔、再写一遍：给人看的到头一个为止', () => { const a = split('全对\n@@{"slip":[["a","b"]]}\n\n不对，重写：\n@@{"word":[["犬","いぬ","狗"]]}'); assert.equal(a.text, '全对'); assert.deepEqual(a.slip, []); assert.equal(a.word.length, 1); });
 test('中日混写的改过来，词中间的空格去掉；正经的日语不动', () => {
   assert.equal(tidy('今天（きょう）は何（なに）をしましたか。'), '今日（きょう）は何（なに）をしましたか。'); assert.equal(tidy('东京（とうきょう）市中心（しちゅうしん）很贵。'), '东京市中心很贵。'); assert.equal(tidy('「緊張（きんちょう）」后面加する'), '「緊張（きんちょう）」后面加する'); assert.equal(tidy('その 本（ほん）を 读（よ）みました。'), 'その本（ほん）を読（よ）みました。');
   for (const x of ['今日（きょう）は寒（さむ）いです。', '意思：今天（星期六）很冷', '- 本（ほん）を読（よ）みます。 看书', '@@{"word":[["今天（きょう）","x"]]}']) assert.equal(tidy(x), x);
@@ -65,6 +67,12 @@ test('快速按钮：手机上是几个字，后面跟着要求；不算句数�
   const a = await post('/talk', { do: 'say', id: 'act1', text: '简单点', act: 'easy', day: day() }), e = JSON.parse(a.t.split('\u001e')[1]), last = asked.at(-1).body.messages.at(-1).content; assert.equal(e.said, 0); assert.equal(e.lv, 1); assert.ok(last.startsWith('简单点\n（太难了')); assert.ok(last.includes('1 级。')); assert.ok(!last.includes('{lv}'));
   await say('はい、わかりました。'); assert.ok(asked.at(-1).body.messages.some((m) => m.content.startsWith('简单点\n（太难了')), '后面还看得到'); assert.equal((await talk({ do: 'open' })).lv, 1); assert.equal((await post('/talk', { do: 'say', id: 'act2', text: 'x', act: '没有的', day: day() })).s, 400);
   const m = await talk({ do: 'change', level: 3 }); assert.equal(m.lv, 3); assert.equal((await talk({ do: 'open', lv: 1 }, 4)).lv, 1, '没调过的，照听力现在的级'); assert.equal((await talk({ do: 'open', lv: 7 }, 4)).lv, 4);
+});
+test('先说中文、再照着说：照着说的那句算一句；那个说法，下一天写在小抄里；同一天不写', async () => {
+  const mind = () => asked.findLast((a) => a.body.stream).body.messages[1].content;
+  said.push({ text: '**歩（ある）きながら、話（はな）します。**\n〜ながら＝一边\n你说一遍。\n@@{"gram":[["〜ながら","一边……一边……"]]}' }, { text: '全对\n@@{}' }, { text: '全对\n@@{"gram":[["〜たり","又……又……"]]}' });
+  assert.equal((await say('边走边聊', { n: 4 })).end.said, 0); assert.equal((await say('あるきながら、はなします。', { n: 4 })).end.said, 1); await say('コーヒーをのみながら、かんがえます。', { n: 4 }); assert.ok(!mind().includes('上次教他的说法'));
+  await say('おはようございます。', { n: 4, d: 1 }); assert.match(mind(), /上次教他的说法：\n- 〜ながら＝一边……一边……/); assert.ok(!mind().includes('〜たり'), '没叫他说的，不写');
 });
 test('前面发过的一个字都不变，只往后接：规矩和记忆每次都在，缓存才认', async () => {
   const sent = []; for (const t of ['パンを食べました。', '为什么用を', 'コーヒーも飲みました。']) { await say(t); sent.push(asked.at(-1).body.messages); }
