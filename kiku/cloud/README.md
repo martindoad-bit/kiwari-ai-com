@@ -1,4 +1,4 @@
-# 每日日语 · 同步服务
+# 每日日语 · 同步和对话
 
 正式入口用 [sync.kiwari-ai.com](https://sync.kiwari-ai.com/)，旧入口 [kiku-sync.martindoad.workers.dev](https://kiku-sync.martindoad.workers.dev/) 保留作故障回退，旧版要联网更新后登录。同一账号在两个地址共用同一份学习记录。App 在网络错误、超时、服务出错或回信无法解析时转试旧入口。同一批数据使用原始 ID 和游标，后端按 ID 去重。403、429 等明确的客户端错误不切换。
 
@@ -40,6 +40,12 @@ npx wrangler@4.177.0 secret list --name kiku-sync
 npx wrangler@4.177.0 deploy --keep-vars
 ```
 
+**对话的钥匙**。DeepSeek 的 key 放成 Secret，名字 `DEEPSEEK_KEY`，在上面那个目录里跑下面这条，它问的时候把 key 贴进去。只用放一次，正常更新不动它。不写进文件、不写进命令行、不提交。没放的时候，App 里写着「对话还没开通」，别的都不受影响。
+
+```sh
+npx wrangler@4.177.0 secret put DEEPSEEK_KEY --name kiku-sync
+```
+
 **仅首次初始化或明确要重置全部五个密码时**，在上述目录中，使用 Node 22.18+，选择 Git 仓库之外、尚不存在的私有文件。不要将管道内容打印、保存到日志或加入 Git。现在已经初始化，正常更新跳过这一步。
 
 ```sh
@@ -60,6 +66,7 @@ node accounts.mjs "$HOME/Downloads/kiku-access-NEW.txt" | npx wrangler@4.177.0 s
 
 - `POST /sync`：`{events, after, book}` → `{user, events, cursor, more, book, full}`。收下没见过的，给回第 `after` 条以后的；`more` 是还有下一页，拿 `cursor` 当下一次的 `after`。`book` 是这一份的号，删掉重放过就变了，手机看到会从头对一遍。`full` 是收不下新的了。
 - `GET /log`：当前账号的全部记录，照发生的先后。
+- `POST /talk`：对话，代码在 `talk.js`。`{do:'open', before?}` 最近说过的；`{do:'say', id, text, day}` 说一句，回的是一段一段的字，`\u001e` 后面跟一段 JSON；`{do:'memory'}`、`{do:'change', me?, drop?}` 看记忆、改记忆。同一个 `id` 再来，给存着的，不再花钱。对话、记忆跟学习记录在同一个 `Book` 里，一人一份；大家一共花了多少记在单独一本 `talk-purse`。上限写在 `talk.js` 的 `CAP`。用哪个模型可以用变量 `TALK_MODEL` 换。
 - 不成的时候是 `{error, why}`。
 
 登录后，别的网页一律不理；只追加，不改不删；每条核对编号、日子、种类、时间和认得的字段；一次最多 500 条、1 MB，一条最多 2000 字，一共 2 万条（他一天练两小时，够大半年）；同一个来源一分钟 60 次、一天新加 2000 条。里面只有哪天听了哪篇、哪句没听懂。
@@ -67,5 +74,5 @@ node accounts.mjs "$HOME/Downloads/kiku-access-NEW.txt" | npx wrangler@4.177.0 s
 用例和依赖见两个测试文件开头。在仓库根目录运行另存工具目录的测试，浏览器用本地拦截，Worker 使用本机 workerd，不连线上进度库。
 
 ```sh
-KIKU_TOOLS=/tmp/kiku-tools node --test kiku/test/*.test.mjs kiku/cloud/worker.test.mjs kiku/cloud/phones.test.mjs
+KIKU_TOOLS=/tmp/kiku-tools node --test kiku/test/*.test.mjs kiku/cloud/worker.test.mjs kiku/cloud/talk.test.mjs kiku/cloud/phones.test.mjs
 ```

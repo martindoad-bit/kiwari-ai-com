@@ -73,6 +73,9 @@ test('什么都没有的新设备：第一次打开就是全的', async () => { 
 test('一台练完，别的设备再对一次就看得到；老的记录收到以后还在', async () => {
   await home.evaluate(`log('done', { p: 'S02', hard: [2] })`); await sync(home); assert.equal(await sync(safari), true); await open(safari); assert.equal(await total(safari), await total(home)); await same(safari, home, pc);
 });
+test('从不认云上句数的旧版换上来：游标早就走过去了，也从头再收一遍，不缺', async () => {
+  const all = await inCloud(), had = all.slice(2).filter((e) => e.k !== 'sec'), p = await device('older', { synced: 5, others: { cloud: { book: await pc.evaluate("S.read('others', {}).cloud.book"), after: all.length, events: had, sent: [] } } }); await same(p, pc); await p.ctx.close();
+});
 test('断网：照样能练，说得出怎么回事；来网接着传', async () => {
   await offline(home, true); await home.evaluate(`log('blind', { p: 'S03' }); log('sec', { n: 33 })`); assert.match(String(await sync(home)), /^net：没有网/); assert.match(await total(home), /"sec":/);
   await pc.evaluate(`log('blind', { p: 'S04' })`); await sync(pc); await offline(home, false); assert.equal(await sync(home), true); await same(home, safari, pc);
