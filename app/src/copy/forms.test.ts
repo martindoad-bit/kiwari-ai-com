@@ -80,8 +80,9 @@ describe('也说得通的：说出两种差在哪', () => {
     expect(asked).toBeGreaterThan(0); expect([...plain]).toEqual([]);
   });
 });
-it('练的时候顶上的标题：只练放进句子的分得开；只练一条规则的不写是哪一条，那是答案', () => {
-  expect([forms.page.go('pass'), forms.page.go('pass', 'use'), forms.page.go('te', 'te.mu')]).toEqual(['练被动形', '被动形放进句子', '练て形']); expect(forms.page.go('te', 'use')).toContain(forms.page.line);
+it('练的时候顶上的标题：只练放进句子的，一开始就说里头有别的形，顶上一行放得下；只练一条规则的不写是哪一条，那是答案', () => {
+  expect([forms.page.go('pass'), forms.page.go('pass', 'use'), forms.page.go('te', 'te.mu')]).toEqual(['练被动形', '被动形还是别的形？', '练て形']);
+  for (const id of [...VERB, ...ADJ]) expect(forms.page.go(id, 'use').length, id).toBeLessThan(12);
 });
 it('一条规则：没有词尾的是直接加，不用变的说不用变', () => expect([forms.arrow(['む'], ['みます']), forms.arrow([''], ['な']), forms.arrow(['い'], ['い'])]).toEqual(['む → みます', '直接加な', 'い不用变']));
 it('寺子屋里那两条：没练过的举例子，练过的写学到哪；不认识的形当没练过', () => {

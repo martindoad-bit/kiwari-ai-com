@@ -51,8 +51,6 @@ const name = (form: string): string => FORMS[form]?.name ?? '';
 /** 「て形（正在…）」 */
 const told = (form: string, mean = FORMS[form]?.mean) => name(form) + (mean ? `（${mean}）` : '');
 
-/** 练法的名字：一种形那一页的一行，练它的时候顶上的标题也带着 */
-const LINE = '放进句子';
 /** 动词三类：分类那一题的三个键（键上是 1、2、3）、动词表的三段。形容词两种：形容词表的两段 */
 const TYPES: Record<Of, Record<string, string>> = { verb: { 1: '一类', 2: '二类', 3: '三类' }, adj: { 1: 'い形容词', 2: 'な形容词' } };
 
@@ -158,14 +156,15 @@ export const forms = {
     /** 三个小标题。分类那一页没有「什么时候用」，「怎么变」写 sort。note 下面不只是例外，还有「跟て形一个变法」这样的，所以不写「例外」 */
     use: '什么时候用', how: '怎么变', sort: '怎么分', note: '注意',
     /** 规则下面单独一行，右边是小签：放进句子练得怎么样 */
-    line: LINE,
+    line: '放进句子',
     /** 每条规则右边的小按钮 ／ 读屏，rule 是 arrow 给的，或者 line。里头掺着三分之一别的，所以不写「只练」 */
     only: '练', onlyOf: (rule: string) => `练这一条：${rule}`,
     /**
-     * 底下绿的按钮：「练て形」。练的时候顶上的标题也是它；混着来的写 title。rule 是网址上的那个：只练放进句子的（use）是「て形放进句子」。
+     * 底下绿的按钮：「练て形」。练的时候顶上的标题也是它；混着来的写 title。rule 是网址上的那个。
+     * 只练放进句子的（use）是「て形还是别的形？」：里头三分之一是容易混的别的形，要看句子自己选。写「て形放进句子」，第四题突然要た形，他觉得被坑了。顶上一行，320 宽放得下十一个字
      * 练一条规则的（te.mu）还是「练て形」：标题写上是哪一条，就是答案
      */
-    go: (form: string, rule?: string) => (rule === 'use' ? `${name(form)}${LINE}` : `练${name(form)}`),
+    go: (form: string, rule?: string) => (rule === 'use' ? `${name(form)}还是别的形？` : `练${name(form)}`),
     /** 「怎么变」「怎么分」旁边那个圈，写在它后面，读屏也念它。光一个圈，会以为点开讲的是怎么变、怎么分 */
     ask: `怎么算${names.known}`,
     /** 点开了才出，跟单词页一样。「每一行」是规则和放进句子的那几行 */
