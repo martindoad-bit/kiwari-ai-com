@@ -119,13 +119,15 @@ export function writeStudy(dir, clips) {
   return { words: Object.keys(words).length, says: SAYS.length, index: Object.keys(index).length, picks: clips.reduce((n, c) => n + (c.picks?.length ?? 0), 0) };
 }
 /** 长对话：由现有的段落接成。录音没接好的不放 */
-export function buildLong(dir, raw, segOf) {
+/** cutUp：整段录音删了的小节，用到它们的长对话也没有整段的 */
+export function buildLong(dir, raw, segOf, cutUp = new Set()) {
   const LONG = read('long.json', []), CUT = read('long-cut.json', {}), out = [];
+  const whole = (x, cut) => ((x.parts ?? []).map((p) => p.id?.split('-')[0]).concat(x.units ?? []).some((id) => cutUp.has(id)) ? null : { path: cut.path, starts: cut.starts });
   for (const x of LONG) {
     const cut = CUT[x.id]; if (!cut) { console.error('长对话的录音还没接：', x.id); continue; }
     if (x.lines) { // 新写的，有自己的录音
       const parts = [{ id: '', from: 0 }], lines = x.lines.map(({ gap, ...l }, i) => { if (gap) parts.push({ id: '', from: i, gap }); l.speaker = SPEAKERS[l.speaker] ?? l.speaker; if (RUBY[l.ja]) l.ruby = RUBY[l.ja]; markLine(l); askLine(l, `${x.id}/${i}`); return l; });
-      out.push({ id: x.id, title: x.title, use: 'main', scene: x.scene, seg: segOf[x.id], note: null, lines, track: { path: cut.path, starts: cut.starts }, lv: x.lv, pace: 0, noise: 0, point: '', picks: picksOf(x.id, lines), ...(parts.length > 1 ? { parts } : {}), units: [x.unit], sec: cut.sec, scene_no: x.scene_no });
+      out.push({ id: x.id, title: x.title, use: 'main', scene: x.scene, seg: segOf[x.id], note: null, lines, track: whole(x, cut), lv: x.lv, pace: 0, noise: 0, point: '', picks: picksOf(x.id, lines), ...(parts.length > 1 ? { parts } : {}), units: [x.unit], sec: cut.sec, scene_no: x.scene_no });
       continue;
     }
     const lines = [], picks = [], parts = [];
@@ -138,7 +140,7 @@ export function buildLong(dir, raw, segOf) {
     // 同一个说法只留第一次；最多 6 条
     const seen = new Set(), keep = picks.filter((k) => !seen.has(k.base) && seen.add(k.base)).slice(0, 8);
     const units = [...new Set(x.parts.map((p) => p.id.split('-')[0]))];
-    out.push({ id: x.id, title: x.title, use: 'main', scene: x.scene, seg: segOf[x.id], note: null, lines, track: { path: cut.path, starts: cut.starts }, lv: 3, pace: 0, noise: 0, point: '', picks: keep, parts, units, sec: cut.sec, scene_no: x.scene_no });
+    out.push({ id: x.id, title: x.title, use: 'main', scene: x.scene, seg: segOf[x.id], note: null, lines, track: whole(x, cut), lv: 3, pace: 0, noise: 0, point: '', picks: keep, parts, units, sec: cut.sec, scene_no: x.scene_no });
   }
   fs.writeFileSync(path.join(dir, 'long.json'), JSON.stringify(out.map(({ units, sec, scene_no, ...c }) => (c.seg ? c : (delete c.seg, c)))));
   return out;
