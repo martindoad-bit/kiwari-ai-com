@@ -87,7 +87,8 @@
 没有登录，打开就同步，用户定的（2027-01-01）：「那就不要账号密码，现在没有别人用，你就确定我全平台都同步就行了。不要我手机上打开进度不对，哪个平台打开都是一样的。」
 
 - 听力：App 记下的传到云上合成一份，每台设备手里也有一整份，没网照样能用。云是 `cloud/` 里那个很小的服务，怎么放上去看 `cloud/README.md`。地址写在 `sync.js` 和 `index.html` 两处
-- 看他听了多少：打开 `https://kiku-sync.martindoad.workers.dev/log`
+- 正在接入 `https://sync.kiwari-ai.com`，等 DNS 和 HTTPS 通过后再切换。现用 `https://kiku-sync.martindoad.workers.dev/log` 查看记录。两个入口共用原库，保留旧入口。
+- [部署与验收](cloud/README.md)。只在 `kiku/cloud/pages/` 发布转发层，先在 Pages 登记自定义域名再添加 CNAME。主站仍由 GitHub Pages 发布。
 - 对话：Claude 改 `data/talk.json`，`{"2027-01-02":12}` 是那天一共说了几句，当天多练了就改那天的数。推上去就行，不用跑 `stamp.mjs`。**这个仓库是公开的，只写句数**
 - 存下的只追加，不改不删。一条：`{"id":"随机","at":毫秒,"day":"2027-01-02","k":"done","p":"S01","hard":[3]}`
 - 要记一种新的 `k`：加进 `cloud/worker.js` 的 `KINDS`、放上去，再改 App。先改了 App 也不丢：那一种留在各台设备手里，云上认得以后自己补传（`test/sync.test.mjs`）

@@ -72,3 +72,29 @@ test('开关打开，本机的网页才放行', async () => {
   await server.close(); await up({ LOCAL: '1' });
   assert.equal((await sync({ events: [], after: 0 }, { origin: 'http://localhost:8774' })).s, 200); assert.equal((await sync({ events: [], after: 0 }, { origin: 'http://localhost.evil.com' })).s, 403); assert.equal((await sync({ events: [], after: 0 })).s, 200);
 });
+
+test('Pages 通过同账号服务绑定转发，保留来源和每个访客独立的限额', async () => {
+  const pages = JSON.parse(readFileSync(HERE + '/pages/wrangler.jsonc', 'utf8'));
+  const relay = createTestHarness({ root: HERE, workers: [
+    { config: { name: pages.name, main: './pages/' + pages.pages_build_output_dir + '/_worker.js', compatibility_date: pages.compatibility_date, services: pages.services } },
+    { config: conf },
+  ] });
+  try {
+    await relay.listen();
+    const post = (ip, origin = SITE) => relay.fetch('/sync', { method: 'POST', headers: { Origin: origin, 'CF-Connecting-IP': ip }, body: '{"events":[],"after":0}' });
+    assert.deepEqual(await (await relay.fetch('/')).json(), { ok: true });
+    assert.equal((await post('192.0.2.1', 'https://example.com')).status, 403);
+    const first = await post('192.0.2.1');
+    assert.equal(first.headers.get('access-control-allow-origin'), SITE);
+    const { book, events } = await first.json();
+    assert.ok(book); assert.deepEqual(events, []);
+    // 只在本机测试服务中触发限额。跨过整分钟时重新计数。
+    let status = 200;
+    for (let n = 0; n < 130 && status === 200; n++) {
+      const r = await post('192.0.2.1'); status = r.status; await r.text();
+    }
+    assert.equal(status, 429);
+    const other = await post('192.0.2.2');
+    assert.equal(other.status, 200); assert.equal((await other.json()).book, book);
+  } finally { await relay.close(); }
+});
