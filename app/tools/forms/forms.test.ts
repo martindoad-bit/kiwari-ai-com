@@ -6,7 +6,7 @@ import { audioOf, build, load } from '../build-forms.mjs';
 import { forms as copy } from '../../src/copy/forms';
 
 interface Need { ja: string; kana: string; file: string; who: string; word?: true }
-interface Draft { words: { verb: Record<string, { type: number; ja: string; zh: string; more?: string[]; no?: string[] }>; adj: Record<string, { type: number; ja: string; zh: string }> }; forms: { id: string; rules: { id: string; to: string[]; eg: string[] }[] }[]; lines: Record<string, { use: { ja: string; also?: string[] }[]; lines: { ja: string; also?: string[] }[] }>; has: (f: string) => boolean }
+interface Draft { words: { verb: Record<string, { type: number; ja: string; zh: string; more?: string[]; no?: string[] }>; adj: Record<string, { type: number; ja: string; zh: string }> }; forms: { id: string; rules: { id: string; to: string[]; eg: string[] }[] }[]; lines: Record<string, { use: { ja: string; also?: string[] }[]; lines: { ja: string; also?: string[]; hint?: string }[] }>; has: (f: string) => boolean }
 const draft = load() as Draft, made = build(draft) as { data: FormsData; bad: string[]; need: Need[] }, { forms, words, lines } = made.data;
 /** 改一份稿的副本再生成 */
 const after = (f: (d: Draft) => void) => { const d = { ...draft, words: structuredClone(draft.words), forms: structuredClone(draft.forms), lines: structuredClone(draft.lines) }; f(d); return (build(d) as { bad: string[] }).bad.join('\n'); };
@@ -127,6 +127,21 @@ expect([plain(l.ruby), sound(l.ruby)], l.id).toEqual([l.ja, l.kana]); expect([pl
   }
   expect(new Set(all.map((l) => l.full.ja)).size).toBe(all.length);
 });
+it('hint：每句都有，先说看哪里、再说用什么；说的地方真在空的旁边，同样的结构说法一样', () => {
+  const end = (x: string) => x.replace(/[うるい]$/, ''), why = (l: Line) => l.hint!, tip = /^(.+?)(前面|后面)，/;
+  for (const l of lines) {
+    expect(l.hint, l.id).toBeTruthy(); expect(why(l).length, why(l)).toBeLessThanOrEqual(20); expect(why(l), l.id).not.toMatch(/只能|只有|必须|一定|接续|接名词|接动词|[。！？]$/);
+    const [before, after] = l.ja.split('＿＿'), { tail } = word(l.word).shapes[l.form]!, used = /用([^，]+)$/.exec(why(l))?.[1];
+    if (l.form === 'a-ku') expect(used, l.id).toBe(tail); else if (l.form === 'a-na') expect(why(l), l.id).toBe(tail === 'な' ? '后面是名词，用な' : '后面是名词，い不用变'); else expect(used, l.id).toBe(copy.name(l.form));
+    const at = tip.exec(why(l)); if (at && /[ぁ-ゖ]/.test(at[1])) expect(at[2] === '前面' ? after.startsWith(end(at[1])) : before.endsWith(at[1]), `${l.id} ${why(l)}`).toBe(true);
+    const next = /^后面是([ぁ-ゖ一-鿿]+)，用/.exec(why(l))?.[1]; if (next && next !== '名词') expect(after.startsWith(next.endsWith('する') ? next.slice(0, -2) || 'し' : end(next)), `${l.id} ${why(l)}`).toBe(true);
+  }
+  for (const f of forms) {
+    const mine = lines.filter((l) => l.form === f.id), said = new Map(mine.flatMap((l) => { const m = tip.exec(why(l)); return m && m[2] === '前面' ? [[end(m[1]), why(l)] as const] : []; }));
+    for (const l of mine) { const after = l.ja.split('＿＿')[1], k = [...said.keys()].filter((x) => after.startsWith(x)).sort((a, b) => b.length - a.length)[0]; if (k) expect(why(l), `${l.id} 跟别的「${k}」说法不一样`).toBe(said.get(k)); }
+  }
+  for (const f of forms) for (const l of f.use) expect(l.hint, l.id).toBeUndefined();
+});
 it('句子在规则之间摊匀：基本五种每条规则 5 句以上（只有一个词的、ぐ结尾的 3 句）；别的形一共 12 句以上，每条 3 句以上；词尽量不重。每种三句用法；讲解一屏看得完', () => {
   for (const f of forms) {
     if (f.id === 'type') { expect(f.use).toEqual([]); continue; }
@@ -138,6 +153,7 @@ it('句子在规则之间摊匀：基本五种每条规则 5 句以上（只有�
 
 it('看着像二类的一类动词，讲解里说的是八个，词表里也是八个', () => {
   const odd = forms.find((f) => f.id === 'type')!.rules.find((r) => r.id === 'type.odd')!; expect(odd.eg.length).toBe(8); expect(odd.note).toMatch(/八个/);
+  const { note } = forms.find((f) => f.id === 'type')!; expect(note).toMatch(/八个/); for (const id of odd.eg) expect(note, id).toContain(id); expect(note, '头一回用的人还没学ない形').not.toMatch(/ない/);
 });
 it('写法一样读音不一样的，录音各是各的；缺的列得出来', () => {
   expect(word('降る').shapes.masu!.recording).not.toBe(word('降りる').shapes.masu!.recording); expect(word('入る').shapes.can!.recording).toBe(audioOf('入れる（はいれる）')); expect(word('開く（あく）').recording).toBe(audioOf('開く（あく）'));
@@ -150,6 +166,7 @@ it('稿写错了，查得出来', () => {
   expect(after((d) => { d.words.verb['帰る'].type = 2; })).toMatch(/type\.odd　帰る 不归这一条/);
   expect(after((d) => { d.words.verb['読む'].ja = '{読|よん}む'; d.words.verb['読む'].more = ['cann']; })).toMatch(/読む　没有这种形：cann/);
   expect(after((d) => { d.forms.find((f) => f.id === 'te')!.rules.find((r) => r.id === 'te.mu')!.to = ['んて']; })).toBe('');   // 规则本身写错，稿里查不出：靠上面另写的那份变法
+  expect(after((d) => { delete d.lines.te.lines[0].hint; })).toMatch(/te-01　没写为什么用这种形/);
   expect(after((d) => { d.lines.te.lines[0].also = ['make']; })).toMatch(/te-01　also 里的 make，見せる 没有/);
   expect(after((d) => { d.lines.te.lines[0].ja = 'メニューを ＿＿下さい。'; })).toMatch(/te-01　有字没标读音/);
 });

@@ -56,6 +56,8 @@ export interface Line {
   full: { ja: string; kana: string; ruby: string; recording: string };
   /** 整句里变了形的那一截，full.ja 里的原字，正好一处：待って。只有讲解里的三句（Form.use）有，练习的句子空在哪儿就是哪儿 */
   mark?: string;
+  /** 这一句为什么用这种形，给他看的一句中文，20 个字以内：先说看哪里，再说用什么（「のが好き前面，用辞书形」「昨天的事，用た形」）。同样的结构说法一样。FormsData.lines 里每句都有；讲解的三句没有 */
+  hint?: string;
   /** 放进去也说得通的别的形，不能拿来当错的键。样子一模一样的也在里面（食べられる：能、被） */
   also?: string[];
 }

@@ -108,9 +108,10 @@ export function build({ words: src, forms: drafts, lines: say, units, vocab, has
     for (const f of l.also ?? []) if (f === form || !w.shapes[f]) throw new Error(`also 里的 ${f}，${l.word} 没有`);
     // 样子一模一样的（食べられる：可能、被动），放进去当然也对
     const also = order.filter((f) => f !== form && (l.also?.includes(f) || (w.shapes[f]?.ja === s.ja && w.shapes[f].kana === s.kana)));
+    if ((to === 'lines') !== !!l.hint) throw new Error(to === 'lines' ? '没写为什么用这种形（hint）' : '讲解的三句不写 hint');
     const gap = parse(l.ja), full = parse(l.ja.replace(GAP, s.ruby));
     if (to === 'use' && full.ja.split(s.ja).length !== 2) throw new Error(`「${s.ja}」在整句里不是正好一处，页面标不出来`);
-    return { id: l.id, form, word: l.word, zh: l.zh, ja: gap.ja, kana: gap.kana, ruby: gap.ruby, full: { ...full, recording: voice(full, l.id) }, ...(to === 'use' ? { mark: s.ja } : {}), ...(also.length ? { also } : {}) };
+    return { id: l.id, form, word: l.word, zh: l.zh, ja: gap.ja, kana: gap.kana, ruby: gap.ruby, full: { ...full, recording: voice(full, l.id) }, ...(to === 'use' ? { mark: s.ja } : { hint: l.hint }), ...(also.length ? { also } : {}) };
   };
   const lines = [], use = {};
   for (const [form, x] of Object.entries(say)) {
