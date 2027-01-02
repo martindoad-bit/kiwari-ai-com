@@ -37,17 +37,21 @@ export function onward(b, was, places = {}) {
   const last = most(done, read), mid = half(left); if (mid && (!last || held(mid) >= read(last))) return { b, e: mid, how: 'mid' };
   const e = (last && left.find((x) => b.eps.indexOf(x) > b.eps.indexOf(last))) || left[0]; return { b, e, how: held(e) ? 'mid' : 'new' };
 }
-/** 大按钮给哪一本：在读的、还没读完的里面最近的一本。一本都没有，才是：刚才在重读的，没翻开过的，最久没读的。重读一本读完的书，不把在读的挤下去 */
+/** 这本整本读完了，接着它写的那一部：还没翻开过的才给 */
+const part2 = (bs, b, was, places) => bs.find((y) => y.after === b.id && stage(y, was, places).how === 'new');
+/** 大按钮给哪一本：刚读完的那本有下一部，就是下一部。不然，在读的、还没读完的里面最近的一本。一本都没有，才是：刚才在重读的，没翻开过的，最久没读的。重读一本读完的书，不把在读的挤下去 */
 export function pick(bs, events, places = {}) {
-  if (!bs.length) return null; const was = past(events), st = new Map(bs.map((b) => [b, stage(b, was, places)])), on = most(bs.filter((b) => st.get(b).how === 'on'), (b) => st.get(b).at); if (on) return onward(on, was, places);
-  const last = most(bs, (b) => st.get(b).at), again = onward(last, was, places); if (again.how === 'mid') return again;
+  if (!bs.length) return null; const was = past(events), st = new Map(bs.map((b) => [b, stage(b, was, places)])), last = most(bs, (b) => st.get(b).at), then = st.get(last).how === 'ok' && part2(bs, last, was, places); if (then) return onward(then, was, places);
+  const on = most(bs.filter((b) => st.get(b).how === 'on'), (b) => st.get(b).at); if (on) return onward(on, was, places);
+  const again = onward(last, was, places); if (again.how === 'mid') return again;
   const fresh = bs.find((b) => st.get(b).how === 'new'); if (fresh) return onward(fresh, was, places);
   return bs.map((b) => onward(b, was, places)).reduce((a, x) => (was.get(x.e.id).at < was.get(a.e.id).at ? x : a));
 }
-/** 这一集读完，下面的大按钮去哪。how：next 下一集，new 前面漏下的，book 换一本（在读的先，再是没翻开过的），first 都读过了，回这本的第 1 集 */
+/** 这一集读完，下面的大按钮去哪。how：next 下一集，new 前面漏下的，book 换一本（接着写的那一部最先，再是在读的，再是没翻开过的），first 都读过了，回这本的第 1 集 */
 export function after(bs, events, id, places = {}) {
   const was = past(events), b = bs.find((x) => x.eps.some((e) => e.id === id)) || bs[0], i = b.eps.findIndex((e) => e.id === id), next = b.eps[i + 1]; if (next) return { b, e: next, how: 'next' };
   const miss = b.eps.find((e) => e.id !== id && !was.has(e.id)); if (miss) return { b, e: miss, how: 'new' };
+  const then = part2(bs, b, was, places); if (then) return { ...onward(then, was, places), how: 'book' };
   const x = pick(bs.filter((y) => y !== b && stage(y, was, places).how !== 'ok'), events, places); return x ? { ...x, how: 'book' } : { b, e: b.eps[0], how: 'first' };
 }
 /** 书架上留下哪几本。f：{ kind, level, how }，空的就是不挑。在读的在最前面，没读过的照目录的先后（由易到难），读完的在最后；在读的、读完的，刚读过的在前 */
@@ -128,7 +132,7 @@ const MOST = 5;
 export function wants() {
   const ev = H.events(), pl = places(), now = pick(books, ev, pl); if (!now) return { texts: [], audio: [], arts: [] };
   const was = past(ev), st = new Map(books.map((b) => [b, stage(b, was, pl)])), lead = (E && bookOf(E.b.id)) || now.b, going = books.filter((b) => st.get(b).how === 'on' || (st.get(b).how === 'ok' && C.dayOf(st.get(b).at) === H.today())).sort((a, b) => (st.get(a).how === 'ok') - (st.get(b).how === 'ok') || st.get(b).at - st.get(a).at);
-  const mine = [...new Set([lead, now.b, ...going])].slice(0, MOST), next = books.find((b) => !mine.includes(b) && st.get(b).how === 'new') || (mine.length < 2 && books.find((b) => !mine.includes(b))), all = [...mine, next].filter(Boolean);
+  const mine = [...new Set([lead, now.b, ...going])].slice(0, MOST), next = part2(books.filter((b) => !mine.includes(b)), lead, was, pl) || books.find((b) => !mine.includes(b) && st.get(b).how === 'new') || (mine.length < 2 && books.find((b) => !mine.includes(b))), all = [...mine, next].filter(Boolean);
   // 一本里，接着读的那集往后先存，前面读过的在后
   const audio = all.filter((b) => !b.mute).flatMap((b) => { const e = E?.b.id === b.id ? E.e : onward(b, was, pl).e, i = Math.max(0, b.eps.findIndex((x) => x.id === e.id)); return [...b.eps.slice(i), ...b.eps.slice(0, i)].map((x) => recOf(b, x)); }), of = (b) => { const j = have.get(b.id); return j ? [...Object.values(j.cast || {}), ...j.eps.map((e) => e.art)] : []; };
   return { texts: all.map((b) => b.id), audio, arts: [...new Set([...of(lead), 'i-huahua', 'i-huahua-joy', ...books.map((b) => b.art), ...all.slice(1).flatMap(of)].filter(Boolean))] };

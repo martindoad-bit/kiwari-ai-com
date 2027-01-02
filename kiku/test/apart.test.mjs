@@ -77,6 +77,12 @@ test('大按钮永远是在读的里面最近的那一本：重读一集读完�
   assert.equal(got(R.pick([D, F], all(D, 100), at(D, 4, 500))), `mid ${id(D, 4)}`, '没有在读的，刚才在重读'); assert.equal(got(R.pick([D, F], all(D, 100))), `new ${id(F, 1)}`, '都没有，才给没翻开过的');
   const last = D.eps.at(-1).id; assert.equal(got(R.after(books, ev, last)), `book ${id(B, 2)}`, '读完一本，下一本先给在读的'); assert.equal(got(R.after([D, F], ev, last)), `book ${id(F, 1)}`);
 });
+test('分几部的书：读完一部，大按钮先给下一部，别的书读到一半也一样；下一部翻开过了，照原来的规矩', async () => {
+  const T = (i, after) => ({ ...A, id: 'T' + i, after, eps: A.eps.map((e) => ({ ...e, id: `T${i}-${e.ep}` })) }), t1 = T(1), t2 = T(2, 'T1'), bs = [B, D, t1, F, t2], all = (b, t) => done(b, b.eps.map((e) => e.ep), t), ev = [...done(B, [1], 50), ...all(t1, 100)], last = t1.eps.at(-1).id;
+  assert.equal(got(R.after(bs, ev, last)), 'book T2-1'); assert.equal(got(R.pick(bs, ev)), 'new T2-1', '首页也是'); assert.equal(got(R.after(bs, [...done(B, [1], 50), ...all(t1, 100).slice(0, -1)], t1.eps.at(-2).id)), `next ${last}`, '还没读完，就是下一集');
+  assert.equal(got(R.pick(bs, [...ev, ...done(B, [2], 300)])), `new ${id(B, 3)}`, '后来又去读别的了'); assert.equal(got(R.after(bs, [...ev, ...done(t2, [1], 200), ...done(B, [2], 300)], last)), `book ${id(B, 3)}`, '下一部已经开了头，照最近在读的'); assert.equal(got(R.after(bs, [...ev, ...all(t2, 200)], t2.eps.at(-1).id)), `book ${id(B, 2)}`, '后面没有了');
+  const keep = globalThis.setInterval; globalThis.setInterval = () => 0; globalThis.fetch = async () => ({ json: async () => ({ kinds: [], books: bs }) }); R.link({ events: () => done(t1, [1], 50), today: () => day(0), text: async () => null, saved: new Set(), known: () => true, pic: () => '', ic: () => '' }); globalThis.setInterval = keep; box.delete('kiku.places'); await R.load(); assert.deepEqual(R.wants().texts, ['T1', 'T2'], '在读第一部，下一部先存进手机');
+});
 test('开了头、没读完的书都留在手机里，最近的 5 本；今天重读过的也算；再加接下来那一本', async () => {
   const keep = globalThis.setInterval, t = (d, h = 12) => Date.parse(`${day(d)}T${String(h).padStart(2, '0')}:00:00Z`), bs = [...books, ...Array.from({ length: 6 }, (_, i) => ({ ...A, id: 'X' + i, eps: A.eps.map((e) => ({ ...e, id: `X${i}-${e.ep}` })) }))], x = bs.slice(-6);
   let ev = [], now = day(3); globalThis.setInterval = () => 0; globalThis.fetch = async () => ({ json: async () => ({ kinds: [], books: bs }) }); R.link({ events: () => ev, today: () => now, text: async () => null, saved: new Set(), known: () => true, pic: () => '', ic: () => '' }); globalThis.setInterval = keep; await R.load();
