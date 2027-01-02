@@ -79,7 +79,7 @@ const wants = () => { let w = null; try { w = H.wants(); } catch { /* 当没说 
  */
 export function plan(w, books) {
   const bs = w.texts.map((id) => books.get(id)).filter(Boolean), eps = bs.filter((b) => !b.mute).flatMap((b) => b.eps), rec = new Map(eps.map((e) => [e.id, e.rec || e.id]));
-  return { audio: [...new Set([...w.audio.map((r) => rec.get(r) || r), ...rec.values()])], arts: [...new Set([...w.arts, ...bs.flatMap((b) => [...Object.values(b.cast || {}), ...b.eps.map((e) => e.art)])].filter(Boolean))], sure: w.texts.length > 0 && bs.length === w.texts.length };
+  return { audio: [...new Set([...w.audio.map((r) => rec.get(r) || r), ...rec.values()])], arts: [...new Set([...w.arts, ...bs.flatMap((b) => [...Object.values(b.cast || {}), ...b.eps.map((e) => e.art), ...b.eps.flatMap((e) => e.lines.map((l) => l.pic))])].filter(Boolean))], sure: w.texts.length > 0 && bs.length === w.texts.length };
 }
 /** 删掉不要的书和阅读的录音；旧版放在 audio/ 下面的，还要的搬到 read/。先删后搬，满着的手机也搬得动 */
 async function tidy(have, texts, audio) {
