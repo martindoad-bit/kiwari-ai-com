@@ -1,6 +1,6 @@
 // 【系统：学习记录｜最不能坏】只加不改；动之前读 docs/系统.md，先出方案，用户点头再改。
 /**
- * 自己占一个键的记录怎么存：mem.ts（kiwari.mem）、time.ts（kiwari.time）共用。读写、读坏了、别的标签页写过、存不进去，都照 base.ts 的办法。
+ * 自己占一个键的记录怎么存：mem.ts（kiwari.mem）、time.ts（kiwari.time）、forms.ts（kiwari.forms）共用。读写、读坏了、别的标签页写过、存不进去，都照 base.ts 的办法。
  * 不读、不写 kiwari.17 那三份，也不认识 Learn。旧版不认识这些键，读不到也弄不丢：程序退回去再升上来，都还在。
  * 比 base.ts 多一样：存着的读不懂，盖掉它之前另留一份（键后面加 .broken）。
  * 下半截是两份记录合成一份要用的几样，join.ts 也用。
@@ -87,7 +87,7 @@ export const order = <T,>(a: T, b: T, n: number): [T, T] => ((n || (text(a) < te
 /** 两张表：都有的用 f 合（本来就一样的不用合），只有一边有的留着 */
 export const both = <T,>(x: Record<string, T>, y: Record<string, T>, f: (a: T, b: T) => T): Record<string, T> => Object.fromEntries([...Object.entries(x).map(([k, a]) => [k, Object.hasOwn(y, k) && JSON.stringify(a) !== JSON.stringify(y[k]) ? f(a, y[k]) : a]), ...Object.entries(y).filter(([k]) => !Object.hasOwn(x, k))]);
 /** a 里有、b 里没有的。一模一样的有两个，b 里只有一个，就多一个 */
-function more<T>(a: T[], b: T[]): T[] { const n = new Map<string, number>(); for (const t of b) { const k = text(t); n.set(k, (n.get(k) ?? 0) + 1); } return a.filter((t) => { const k = text(t), c = n.get(k) ?? 0; if (c) n.set(k, c - 1); return !c; }); }
+export function more<T>(a: T[], b: T[]): T[] { const n = new Map<string, number>(); for (const t of b) { const k = text(t); n.set(k, (n.get(k) ?? 0) + 1); } return a.filter((t) => { const k = text(t), c = n.get(k) ?? 0; if (c) n.set(k, c - 1); return !c; }); }
 /** 两串：x 的先后不动，y 多出来的接在后头 */
 export const add = <T,>(x: T[], y: T[]): T[] => [...x, ...more(y, x)];
 /** 一样，可是 y 全有 x 的就照 y：有先后的（答过的几次、一段段写的字），不打乱 */

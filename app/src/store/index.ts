@@ -14,6 +14,7 @@ import { emptyLearn, fillGrades, fixLearn, follow, fromV13, fromV14, fromV15, fr
 import { clearAwards, fixAwards, getAwards, joinAwards, type Awards } from './awards';
 import { clearBase, fixBase, getBase, joinBase, type Base } from './base';
 import { same } from './box';
+import { clearForms, fixForms, getForms, joinForms, updateForms, type FormBox } from './forms';
 import { joinLearn } from './join';
 import { clearMem, fixMem, getMem, joinMem, updateMem, type MemBox } from './mem';
 import { clearTime, fixTime, getTime, moveTime, takeTime, type TimeBox } from './time';
@@ -24,6 +25,8 @@ export { getBase, updateBase, useBase, type Base, type Lane, type WordMark } fro
 /** 单词和句子记到哪了、练了多久：各自一个键，也不在 Learn 里（store/mem.ts、store/time.ts） */
 export { clearMem, fixMem, getMem, joinMem, updateMem, useMem, type Grade, type Mem, type MemBox, type Try } from './mem';
 export { addTime, clearTime, fixTime, getTime, joinTime, useTime, type TimeBox, type What } from './time';
+/** 变形练到哪了：也是自己一个键（store/forms.ts） */
+export { addForm, clearForms, fixForms, getForms, joinForms, sawForm, updateForms, useForms, type FormBox, type FormTry } from './forms';
 export { joinLearn };
 const GRADE = 'kiwari.grade', FULL = 'kiwari.17', K16 = 'kiwari.16', K15 = 'kiwari.15', HINT = 'kiwari.14.hint', V14 = 'kiwari.14', V13 = 'kiwari.11.personal.1';
 const WAIT = 400;
@@ -163,7 +166,7 @@ export const closeHint = () => { write(HINT, '1'); };
 
 /* ---------- 备份 ---------- */
 const VERSION = 17;
-export const exportBackup = (): Blob => new Blob([JSON.stringify({ app: 'kiwari', version: VERSION, at: Date.now(), learn: { ...state, show15 }, awards: getAwards(), base: getBase(), mem: getMem(), time: getTime() })], { type: 'application/json' });
+export const exportBackup = (): Blob => new Blob([JSON.stringify({ app: 'kiwari', version: VERSION, at: Date.now(), learn: { ...state, show15 }, awards: getAwards(), base: getBase(), mem: getMem(), time: getTime(), forms: getForms() })], { type: 'application/json' });
 /** 备份读不了的原因，文字在 copy/settings.ts */
 export type BadBackup = 'read' | 'other' | 'newer' | 'broken';
 export class BackupError extends Error { constructor(public why: BadBackup) { super(why); } }
@@ -171,8 +174,8 @@ export class BackupError extends Error { constructor(public why: BadBackup) { su
 const carried = new WeakMap<Learn, Awards>();
 /** 备份里带着的底子（store/base.ts），一样的办法 */
 const carriedBase = new WeakMap<Learn, Base>();
-/** 单词和句子、练习时间（store/mem.ts、time.ts），一样的办法 */
-const carriedMem = new WeakMap<Learn, MemBox>(), carriedTime = new WeakMap<Learn, TimeBox>();
+/** 单词和句子、练习时间、变形（store/mem.ts、time.ts、forms.ts），一样的办法 */
+const carriedMem = new WeakMap<Learn, MemBox>(), carriedTime = new WeakMap<Learn, TimeBox>(), carriedForms = new WeakMap<Learn, FormBox>();
 /** 检查备份文件，返回里面有什么；不合格就抛 BackupError。以前几版的备份也能读，收藏的、答过的照第一次打开这一版那样搬进复习 */
 export const readBackup = async (f: File): Promise<{ learn: Learn; heard: number; notes: number; at: number | null }> => {
   const x = parse(await f.text().catch(() => { throw new BackupError('read'); }));
@@ -188,16 +191,17 @@ export const readBackup = async (f: File): Promise<{ learn: Learn; heard: number
   const stars = fixAwards(x.awards); if (stars) carried.set(learn, stars);
   const base = fixBase(x.base); if (base) carriedBase.set(learn, base);
   const mem = fixMem(x.mem), time = fixTime(x.time); if (mem) carriedMem.set(learn, mem); if (time) carriedTime.set(learn, time);
+  const forms = fixForms(x.forms); if (forms) carriedForms.set(learn, forms);
   return { learn, heard: heardCount(learn), notes: learn.book.length, at: typeof at === 'number' ? at : null };
 };
 const replaceAll = (l: Learn) => { update(() => l); flush(); };
-/** 不在记录里的几样：跟手上的合，谁也不丢。星取多的，底子取走得远的，单词和句子、练习时间看 joinMem、joinTime。没带练习时间的老备份，从它的 learn.days 里搬 */
-const takeRest = (l: Learn) => { const stars = carried.get(l), base = carriedBase.get(l), mem = carriedMem.get(l), time = carriedTime.get(l); if (stars) joinAwards(stars); if (base) joinBase(base); if (mem) updateMem((m) => same(m, joinMem(m, mem))); if (time) takeTime(time); moveTime(state.days); };
+/** 不在记录里的几样：跟手上的合，谁也不丢。星取多的，底子取走得远的，单词和句子、练习时间、变形看 joinMem、joinTime、joinForms。没带练习时间的老备份，从它的 learn.days 里搬 */
+const takeRest = (l: Learn) => { const stars = carried.get(l), base = carriedBase.get(l), mem = carriedMem.get(l), time = carriedTime.get(l), forms = carriedForms.get(l); if (stars) joinAwards(stars); if (base) joinBase(base); if (mem) updateMem((m) => same(m, joinMem(m, mem))); if (time) takeTime(time); if (forms) updateForms((f) => same(f, joinForms(f, forms))); moveTime(state.days); };
 /** 记录换成备份里的。老备份没有听、说各在几档，留着手上的。别的几样不换，合起来 */
 export const restoreBackup = (l: Learn) => { replaceAll(onTime(fillGrades(fixLearn(l), state.prefs), Date.now())); takeRest(l); };
 /** 同步用：别的设备的一整份（写法跟备份一样，先过 readBackup）并进来，记录也是合，不是换 */
 export const joinBackup = (l: Learn) => { update((mine) => same(mine, onTime(joinLearn(mine, l), Date.now()))); flush(); takeRest(l); };
-/** 图鉴的星、底子、单词和句子、练习时间一起清 */
-export const clearAll = () => { replaceAll(emptyLearn()); clearAwards(); clearBase(); clearMem(); clearTime(); };
+/** 图鉴的星、底子、单词和句子、练习时间、变形一起清 */
+export const clearAll = () => { replaceAll(emptyLearn()); clearAwards(); clearBase(); clearMem(); clearTime(); clearForms(); };
 // 打开的时候：以前听的秒数搬进练习时间，搬过的天不再搬
 moveTime(state.days);
