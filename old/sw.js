@@ -1,5 +1,5 @@
 /* 波波岛日语：App 外壳先缓存；单词、句子、话题、变形的内容跟着外壳一起留下，别的内容看过就留着，留着的先给、背后取新的；录音和配图用过就留着（单句的录音最多 7500 条，整段的和配图最多 800 条）；配图留着的同时在背后看一眼换没换。「存到手机」的另放一处，不会被挤掉。云的请求一样都不碰。 */
-const VERSION = 'ed52ef6fde';
+const VERSION = '7c771eb545';
 /** 录音用过就一直用存下来的那份。换了录音、文件名没变时，这里加 1，旧的才会丢掉重新读（下面 SAVED 的名字也要一起换）。配图换了不用加：renew() 自己会换 */
 const MEDIA_VERSION = 1;
 // 录音的仓库名字沿用上一版，已经存在手机里的不用重下
@@ -11,7 +11,7 @@ const SHELL = 'k15-shell-' + VERSION, DATA = 'k15-data', MEDIA = 'k14-media-' + 
 const MAX_MEDIA = 800, MAX_LINES = 7500;
 /** 「存到手机」存下来的（src/offline.ts 写进来，名字两边要一样）。只有用户自己点了才删 */
 const SAVED = 'k16-saved';
-const FILES = ["./index.html","./mark.svg","./manifest.webmanifest","./assets/AskSheet-C4XXo531.css","./assets/AskSheet-gJB7W_pQ.js","./assets/End-BQXqInxW.css","./assets/End-Bc5fYoks.js","./assets/Run-1r03XwS5.css","./assets/Run-CrfVnnmS.js","./assets/Speak-ByrIcF1v.css","./assets/Speak-DJFfTJvZ.js","./assets/after-DEQGiVFU.js","./assets/cloud-DBVlbmaF.js","./assets/detail-BXHDK2js.js","./assets/homophones-DNSJzUzU.js","./assets/index-CXkZDCPb.css","./assets/index-DsotelbO.js","./assets/info-D1Gthh2B.js","./assets/message-circle-BfS9p9ou.js","./assets/messages-square-CVc2xQN4.js","./assets/more-tabs-Bo5ojYC8.css","./assets/more-tabs-jb8gOiDK.js","./assets/more-work-C6tmenYr.js","./assets/more-work-CFKBjRpa.css","./assets/pages-B01q-aEq.css","./assets/pages-BvZ7ky6W.js","./assets/pages-CMWAYcEe.css","./assets/pages-CiVb5mhC.js","./assets/pages-DAtW8Z1u.css","./assets/pages-DJrnjIbg.css","./assets/pages-T5YW-t26.js","./assets/pages-UqmQcsV2.js","./assets/parts-Bne7codv.js","./assets/parts-VKrIWzSJ.css","./assets/quiet-BBlEKqYQ.js","./assets/quiet-DBenG1vt.css","./assets/sound-CfEgOSMT.js","./assets/steps-D_RN0BxW.js","./assets/turn-pick-Cs9C0RJx.js","./assets/volume-x-CHp9bN5Z.js"];
+const FILES = ["./index.html","./mark.svg","./manifest.webmanifest","./assets/AskSheet-C4XXo531.css","./assets/AskSheet-CkEtlde3.js","./assets/End-BQXqInxW.css","./assets/End-Cu2MXfWq.js","./assets/Run-1r03XwS5.css","./assets/Run-BOyWtezn.js","./assets/Speak-ByrIcF1v.css","./assets/Speak-C7zNvXIF.js","./assets/after-Dt8aBF3s.js","./assets/cloud-D6hu09cr.js","./assets/detail-rYuiy0Fj.js","./assets/homophones-DNSJzUzU.js","./assets/index-CXkZDCPb.css","./assets/index-CtsCHe_a.js","./assets/info-Bh0zbM2X.js","./assets/message-circle-CrbDBE3p.js","./assets/messages-square-BUaHg08U.js","./assets/more-tabs-Bo5ojYC8.css","./assets/more-tabs-Cb_ACtaY.js","./assets/more-work-CFKBjRpa.css","./assets/more-work-CqOGi6HC.js","./assets/pages-B01q-aEq.css","./assets/pages-BfeOa88K.js","./assets/pages-CMWAYcEe.css","./assets/pages-CpvN0uib.js","./assets/pages-DAtW8Z1u.css","./assets/pages-DJrnjIbg.css","./assets/pages-DnRddMYX.js","./assets/pages-Dx4dD-jO.js","./assets/parts-Cj7Ye-An.js","./assets/parts-VKrIWzSJ.css","./assets/quiet-DBenG1vt.css","./assets/quiet-DSFsDhPj.js","./assets/sound-D9WbA6Bn.js","./assets/steps-_4bDsXBu.js","./assets/turn-pick-DtcdY6lB.js","./assets/volume-x-C9Gc-Zwu.js"];
 /** 用到才下、下了一直留着的（背景人声）。跟录音放在一起，但是不会被挤掉 */
 const LATER = ["./assets/crowd-6-PmKYYmqD.mp3","./assets/crowd-9-DdK6unvb.mp3"];
 /** 现在的内容是哪一版（src/content.ts 的 V） */
@@ -60,7 +60,7 @@ async function fill(c, urls) {
 /** 天天要用的齐了没有。一回只有一个在取；齐了就不再看，直到浏览器把这里关掉重开。齐了才丢课程的正文 */
 let stocked = null;
 const stock = (c) => (stocked ??= (async () => {
-  const urls = DAILY.map((n) => new URL(`./content/${n}.json?v=${CONTENT}`, registration.scope).href);
+  const urls = DAILY.map((n) => new URL(`../content/${n}.json?v=${CONTENT}`, registration.scope).href);
   await fill(c, urls);
   for (const u of urls) if (!(await c.match(u) || await saved(u))) throw new Error(u);
   for (const k of await c.keys()) if (GONE.test(k.url)) await c.delete(k);

@@ -1,0 +1,1 @@
+import{Xo as e}from"./index-CtsCHe_a.js";import{t}from"./detail-rYuiy0Fj.js";var n=e({detailsOf:()=>t});export{n as t};
