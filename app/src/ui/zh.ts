@@ -43,6 +43,8 @@ function cut(text: string): string[] {
   for (const { segment: w, index } of s.segment(text)) {
     const now = parts[parts.length - 1], before = now.length ? now : parts[parts.length - 2];
     if (inside.has(index)) { if (now.length && !open) now[now.length - 1] += w; else now.push(open + w); open = ''; continue; }
+    // 括号刚开，后面又是标点（「（…的）」）：跟着括号走，不能挪到括号前面去
+    if (CLOSE.test(w) && open) { open += w; continue; }
     if (CLOSE.test(w)) { if (before) before[before.length - 1] += w; else now.push(w); if (now.length) parts.push([]); continue; }
     if (OPEN.test(w)) { if (now.length) parts.push([]); open += w; continue; }
     now.push(open + w); open = '';

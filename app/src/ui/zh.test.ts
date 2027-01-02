@@ -1,3 +1,4 @@
+import fs from 'node:fs';
 import { expect, it } from 'vitest';
 import { UNITS } from '../content';
 import { chunks, wordsOf } from './zh';
@@ -11,6 +12,15 @@ it('词不从中间断', () => {
 it('标点跟着前面，开引号跟着后面；短的引号里不断', () => {
   expect(show('递出账单说一句「付这个」；听懂只能付现金、已经过期')).toContain('「付这个」；/听懂');
   expect(show('介绍自己（正式）')).toMatch(/（正式）$/);
+});
+it('括号、引号一开头就是标点的：标点留在里面，不挪到外面去', () => {
+  expect(show('不是ます形（…的）')).toMatch(/\/（…的）$/);
+  for (const [text, want] of [['已经（……了）', '已经/（……了）'], ['（……的）地方、部分', '（……的）/地方、/部分'], ['叫（……）；说', '叫/（……）；说'], ['说「……」的时候', '说/「……」的时候']]) expect(show(text)).toBe(want);
+});
+it('切开再拼起来，一个字不多、不少、不挪：内容里带括号、引号的每一句', () => {
+  const all = new Set<string>(), walk = (x: unknown): void => { if (typeof x === 'string') { if (/[（「『《〈“‘([{]/.test(x) && /[\u4e00-\u9fff]/.test(x)) all.add(x); } else if (x && typeof x === 'object') Object.values(x).forEach(walk); };
+  for (const f of ['forms', 'vocab', 'words', 'grammar', 'phrases', 'topics', 'long', 'asks', 'catalog']) walk(JSON.parse(fs.readFileSync(`../content/${f}.json`, 'utf8')));
+  expect(all.size).toBeGreaterThan(1000); for (const s of all) expect(chunks(s).join('')).toBe(s);
 });
 it('最后不剩一个字，第一块也不是一个字', () => {
   for (const u of Object.values(UNITS)) for (const s of [u.name, u.canDo]) {
