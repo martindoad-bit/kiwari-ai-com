@@ -1,7 +1,7 @@
 {
- "version": "8230c28e59",
- "built": "1 月 2 日 20:58",
- "at": 1798891130262,
+ "version": "444410e34c",
+ "built": "1 月 2 日 21:24",
+ "at": 1798892694715,
  "files": {
   "index.html": "f6678acf433b02d8",
   "app.js": "0af657df3071e9d3",
@@ -27,12 +27,12 @@
   "manifest.webmanifest": "5265c9cc313ebd80",
   "icon-180.png": "dcd01e96c9abdceb",
   "icon-192.png": "9583e983feb54234",
-  "version.js": "f3d546751ac31e8c"
+  "version.js": "3276b64c445c1fbc"
  },
  "data": {
-  "data/pieces.json": "6eba6af581ad5169",
+  "data/pieces.json": "de3336a7a084ca12",
   "data/books.json": "38bb4de1e0135aaf",
-  "data/dict.json": "d65e643b85c4666f",
+  "data/dict.json": "c0c5063a3b8b2e0f",
   "data/grammar.json": "700b3a8cc8733d30",
   "data/talk.json": null
  },

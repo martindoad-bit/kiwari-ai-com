@@ -1,2 +1,2 @@
 // 由 tools/stamp.mjs 写，别手改。VERSION 跟 files.json 里的一样，BUILT 是给人看的：哪天几点做的（东京时间）
-export const VERSION = '8230c28e59', BUILT = '1 月 2 日 20:58';
+export const VERSION = '444410e34c', BUILT = '1 月 2 日 21:24';
