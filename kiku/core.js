@@ -1,18 +1,22 @@
 // 只算，不碰屏幕、不碰网：打卡、领先多少、下一篇放什么、几台设备的记录怎么合
 /* ---------- 目标 ---------- */
-// 各人自己设，听力、对话、阅读分开：要不要、一天多少、到哪天。记在学习记录里（goal：p 哪一样，n 一天多少，0 是不要，w 到哪天），几台设备一样。
+// 各人自己设，听力、对话、阅读分开：要不要、一天多少、到哪天。记在学习记录里（goal：p 哪一样，n 平均一天多少，可以带小数，0 是不要，s 从哪天，w 到哪天），几台设备一样。
 // 只用来画虚线、算领先落后；打卡不看它，有 1 句、1 篇就算
 export const KINDS = ['listen', 'talk', 'read'];
 /** 001 从单人版带过来的：对话一天 10 句、听力一天 3 篇，到 3 月 31 日，阅读没有。他自己改过的那一样，照改的 */
 export const FIRST = { talk: { n: 10, start: '2027-01-01', till: '2027-03-31' }, listen: { n: 3, start: '2027-01-01', till: '2027-03-31' } };
-/** 日历从这天开始。图上一共几天、今天前面留几天；没有目标的图一共几天；目标至少定多少天 */
-export const PLAN = { start: '2027-01-01', past: 2, wide: 14, week: 7, least: 14 };
-/** 现在每一样的目标，没有就是 null。base：定目标那天以前已经有多少。中途改了，从改的那天、当时的累计往后画，不拿新的去量以前。over：过了那天 */
+/** 日历从这天开始。图上一屏几天（用户：14 天「太容易爬，显得太大了」）；目标至少定多少天 */
+export const PLAN = { start: '2027-01-01', wide: 30, least: 14 };
+/**
+ * 现在每一样的目标，没有就是 null。over：过了那天。
+ * 中途改，是在原来那一份上改：起始日期不写，就照原来的。2027-01-02 头一版改了就从当天重新算，用户：「1 月 1 日的数据就没有了，体验很不好」
+ */
+const ISO = /^\d{4}-\d\d-\d\d$/;
 export function goals(events, today, first = {}) {
   const days = daily(events), out = {};
   for (const k of KINDS) {
-    let g = first[k] ? { ...first[k] } : null; for (const e of events) if (e.k === 'goal' && e.p === k && e.day <= today) g = e.n > 0 && /^\d{4}-\d\d-\d\d$/.test(e.w || '') ? { n: e.n, start: e.day, till: e.w } : null;
-    if (g) { g.base = Object.keys(days).reduce((a, d) => a + (d < g.start ? days[d][k] || 0 : 0), 0); g.days = Math.max(PLAN.least, dayIndex(g.till, g.start) + 1); g.till = addDays(g.start, g.days - 1); g.over = today > g.till; g.own = !!first[k]; }
+    let g = first[k] ? { ...first[k] } : null; for (const e of events) if (e.k === 'goal' && e.p === k && e.day <= today) g = e.n > 0 && ISO.test(e.w || '') ? { n: e.n, start: ISO.test(e.s || '') ? e.s : g?.start || e.day, till: e.w } : null;
+    if (g) { g.done = Object.keys(days).reduce((a, d) => a + (d >= g.start && d <= today ? days[d][k] || 0 : 0), 0); g.days = Math.max(PLAN.least, dayIndex(g.till, g.start) + 1); g.till = addDays(g.start, g.days - 1); g.over = today > g.till; g.own = !!first[k]; }
     out[k] = g;
   }
   return out;
@@ -32,12 +36,12 @@ export function merge(...lists) {
   for (const l of lists) for (const e of l || []) if (e && e.id && e.k && /^\d{4}-\d\d-\d\d$/.test(e.day || '')) m.set(e.id, e);
   return [...m.values()].sort((a, b) => (a.at || 0) - (b.at || 0) || (a.id < b.id ? -1 : 1));
 }
-/** 每天：说了几句 talk、精听完几篇 listen、只盲听过几篇 blind、练了几秒 sec（只算听力）、读了多少字 read。同一集一天只算一次：几台设备上各读一遍，也是一遍 */
+/** 每天：说了几句 talk、新听完几篇 listen（同一篇只算头一次，再听不算进目标）、只盲听过几篇 blind、练了几秒 sec（只算听力）、读了多少字 read。同一集一天只算一次：几台设备上各读一遍，也是一遍 */
 export function daily(events) {
-  const d = {}, seen = new Set(), at = (k) => (d[k] ??= { talk: 0, listen: 0, blind: 0, sec: 0, read: 0 });
+  const d = {}, seen = new Set(), full = new Set(), at = (k) => (d[k] ??= { talk: 0, listen: 0, blind: 0, sec: 0, read: 0 });
   for (const e of events) {
     if (e.k === 'talk') at(e.day).talk += e.n || 0;
-    else if (e.k === 'done') at(e.day).listen++;
+    else if (e.k === 'done') { const x = at(e.day); if (!full.has(e.p)) { full.add(e.p); x.listen++; } }
     else if (e.k === 'blind') at(e.day).blind++;
     else if (e.k === 'sec') at(e.day).sec += e.n || 0;
     else if (e.k === 'read' && !seen.has(e.day + e.p)) { seen.add(e.day + e.p); at(e.day).read += e.n || 0; }
@@ -45,29 +49,31 @@ export function daily(events) {
   return d;
 }
 /**
- * 一种指标到今天的样子，g 是这一样的目标（goals() 给的）。窗口跟着今天走：过去 2 天、今天、未来 11 天；开头和结尾凑不齐，就停在目标的头一天和最后一天，今天在里面往前走。
- * total 累计，从最早算起；all 到最后一天该有多少。ahead：比虚线多几个，负数是落后。start、goal：虚线在窗口两头的数。at：人站在第几格（从窗口左边数，一天一格）
+ * 一种指标到今天的样子，g 是这一样的目标（goals() 给的）。一屏 30 天，从目标的头一天起，三十天一段，人从坡底走到坡顶，走完换下一段；最后一段凑不齐，就往前凑满。目标不到 30 天，一屏就是全部。
+ * total 从起始日期到今天一共多少，all 到最后一天该有多少。ahead：比虚线多几个，负数是落后。start、goal：虚线在窗口两头的数。at：人站在第几格（从窗口左边数，一天一格）
  */
 export function board(days, kind, today, g) {
-  const rate = g.n, base = g.base, wide = PLAN.wide, day = dayIndex(today, g.start), n = Math.max(0, Math.min(g.days - 1, day)), over = day >= g.days;
+  const rate = g.n, wide = Math.min(PLAN.wide, g.days), day = dayIndex(today, g.start), n = Math.max(0, Math.min(g.days - 1, day)), over = day >= g.days;
   const v = Array.from({ length: n + 1 }, (_, i) => days[addDays(g.start, i)]?.[kind] || 0);
   let s = 0; const sum = v.map((x) => (s += x));
-  const from = Math.max(0, Math.min(g.days - wide, n - PLAN.past)), before = base + (from ? sum[from - 1] : 0);
+  const from = Math.min(Math.floor(n / wide) * wide, g.days - wide), before = from ? sum[from - 1] : 0;
   // 今天还没过完，虚线只算到昨天为止。落后的时候，做一篇就追上一篇，当场看得见；追平以后，先补今天的量，超过今天的量才算领先。
   // 领先的时候早上打开还是昨晚那个数，不会睡一觉就少掉一天的量
   const was = s - v[n] - rate * n, gone = over ? rate : Math.max(0, Math.min(rate, was < 0 ? was + v[n] : v[n]));
-  const cells = Array.from({ length: wide }, (_, j) => { const i = from + j; return { day: addDays(g.start, i), n: i <= n ? v[i] : null, sum: i <= n ? base + sum[i] : null, today: i === n && !over }; });
-  return { total: base + s, all: base + rate * g.days, rate, till: g.till, own: g.own, ahead: s - rate * n - gone, from, before, start: base + rate * from, goal: base + rate * (from + wide), at: n - from + gone / rate, cells, last: from + wide === g.days };
+  const cells = Array.from({ length: wide }, (_, j) => { const i = from + j; return { day: addDays(g.start, i), n: i <= n ? v[i] : null, sum: i <= n ? sum[i] : null, today: i === n && !over }; });
+  return { total: s, all: Math.round(rate * g.days), rate, till: g.till, own: g.own, ahead: s - rate * n - gone, from, before, start: rate * from, goal: rate * (from + wide), at: n - from + gone / rate, cells, last: from + wide === g.days };
 }
 /**
- * 没有目标的那种：一共多少，这几天每天多少。窗口固定 7 天：头一周停在 1 月 1 日到 7 日，还没到的日子 n 是 null；从第 8 天起是过去 6 天加今天
+ * 没有目标的那种：一共多少，这 30 天每天多少。头 30 天停在 1 月 1 日到 30 日，还没到的日子 n 是 null；从第 31 天起是过去 29 天加今天
  */
 export function tally(days, kind, today) {
-  const wide = PLAN.week, n = Math.max(0, dayIndex(today)), from = Math.max(0, n + 1 - wide);
+  const wide = PLAN.wide, n = Math.max(0, dayIndex(today)), from = Math.max(0, n + 1 - wide);
   const total = Object.keys(days).reduce((a, d) => a + (d <= today ? days[d][kind] || 0 : 0), 0);
   const cells = Array.from({ length: wide }, (_, j) => { const i = from + j, day = addDays(PLAN.start, i); return { day, n: i <= n ? days[day]?.[kind] || 0 : null, today: i === n }; });
   return { total, cells };
 }
+/** 这一篇从头听过几遍 */
+export const times = (s) => Math.max(s.done, s.blind);
 /** 每一篇现在什么样 */
 export function states(pieces, events) {
   const m = new Map(pieces.map((p) => [p.id, { done: 0, blind: 0, skip: false, last: 0, hard: null }]));
@@ -148,6 +154,7 @@ function slips(pieces, events) {
  *   一样合适的，先放剩得多、又好久没放的那一类，前面有变化，最后也不会全剩一类。跟它差不多该轮到的几类放在一起，先放里面有他漏过的词的；
  *   还有很多篇都会碰到的词，不用专门挑，分量照篇数摊薄。都没有漏过的词，就照轮到的先后、编好的先后。
  * 连续剧：接着他最近听完的那一集往后放。他自己点到后面去了，就从那儿接着；后面没有了，再回头补漏下的。
+ * - 连续剧：一次只跟一部（follow），一部听完再换下一部。
  *   他到了第一集那一档，马上开始（刚入门的先听容易的），以后隔一篇或者两篇放一集，照剩下的匀开，跟别的差不多一起放完。集数定死了，不能挑难易，只管什么时候放：
  *   刚听懂 80% 以上，先给他一篇更难的，再下一篇才放剧；比他的档难一档的，上一篇听懂一半以上才放；难两档的，等别的也只剩这么难的。
  * 一类连着跳过两篇，歇 6 篇；歇完又跳，歇 12 篇，再跳 18 篇。听完一篇这一类的，就不歇了。
@@ -175,14 +182,33 @@ export function next(pieces, events, not) {
   const fit = rest.filter((p) => other(p) && !resting(p)), lost = slips(pieces, ev), has = new Map(pool.map((p) => [p, new Set(p.lines.flatMap(wordsOf).filter((w) => lost.has(w)))]));
   const spread = (w) => pool.filter((p) => has.get(p).has(w)).length, worth = new Map(fit.map((p) => [p, [...has.get(p)].reduce((n, w) => n + lost.get(w) / spread(w), 0)]));
   const o = fit.filter((p) => far(p) === far(fit[0]) && due.get(p.type) >= due.get(fit[0].type) * TURN).sort((a, b) => worth.get(b) - worth.get(a))[0];
-  const eps = pool.filter((p) => p.ep).sort((a, b) => a.ep - b.ep), at = log.filter((r) => r.p.ep && !r.skip).pop()?.p.ep || 0, ep = eps.find((p) => p.ep > at) || eps[0];
+  const all = pool.filter((p) => p.ep), tale = follow(all, log, lv), eps = all.filter((p) => p.show === tale).sort((a, b) => a.ep - b.ep), at = log.filter((r) => r.p.ep && r.p.show === tale && !r.skip).pop()?.p.ep || 0, ep = eps.find((p) => p.ep > at) || eps[0];
   if (ep && !resting(ep)) {
     if (!o) return ep;
     const gap = since(ep.type), first = gap === size, near = far(ep) <= far(o);
-    const turn = first ? near || levelOf(ep) <= lv : gap > 1 || (gap === 1 && !(x > HIGH && !near) && (eps.length * 3 >= rest.length * 2 || far(ep) < far(o)));
+    const turn = first ? near || levelOf(ep) <= lv : gap > 1 || (gap === 1 && !(x > HIGH && !near) && (all.length * 3 >= rest.length * 2 || far(ep) < far(o)));
     if (other(ep) && turn && (near || levelOf(ep) <= lv + (fine ? 1 : 0))) return ep;
   }
   return o || rest.find(other) || ep || rest[0] || null;
+}
+/**
+ * 连续剧好几部，跟哪一部：正听着的听完再换；一部连着跳过两集，就当不想听了。别的里头，听过一半的先（最近听的那部），再是没开头的：离他的级最近的，一样近先容易的，再照排的先后。
+ * all：还能放的那些集；log：做过、跳过的，照先后。回哪一部的编号，都没有就是 undefined
+ */
+export function follow(all, log, lv) {
+  const mine = (id) => log.filter((r) => r.p.ep && r.p.show === id), quit = (id) => { const xs = mine(id); return xs.length > 1 && xs.slice(-2).every((r) => r.skip); }, ids = [...new Set(all.map((p) => p.show))], on = ids.filter((id) => !quit(id)), hot = log.filter((r) => r.p.ep && on.includes(r.p.show)).pop()?.p.show;
+  if (hot !== undefined) return hot; const far = (id) => { const d = levelOf(all.find((p) => p.show === id)) - lv; return Math.abs(d) * 2 + (d > 0 ? 1 : 0); };
+  return (on.length ? on : ids).sort((a, b) => far(a) - far(b))[0];
+}
+/**
+ * 听力走到哪一级了：只认听懂多少，不认听了多少。头一遍就听懂八成以上的，在这一级满 THREE 篇，就算站稳；更难的听懂了，也算到容易的里。站稳了就不收回。
+ * 每一级：lv，n 已经几篇，day 站稳的那天（还没有就是空的）
+ */
+export const THREE = 3;
+export function stairs(pieces, events) {
+  const by = new Map(pieces.map((p) => [p.id, p])), seen = new Set(), good = []; const top = Math.max(1, ...pieces.map(levelOf));
+  for (const e of inOrder(events)) { const p = by.get(e.p); if (e.k !== 'done' || !p || seen.has(e.p)) continue; seen.add(e.p); if (e.quick) continue; const s = score(p, e); if (s.got / s.total >= HIGH) good.push([levelOf(p), e.day]); }
+  return Array.from({ length: top }, (_, i) => { const xs = good.filter(([l]) => l > i); return { lv: i + 1, n: Math.min(THREE, xs.length), day: xs[THREE - 1]?.[1] || '' }; });
 }
 /** 刚做完 id 这一篇，告诉他听懂几句，下一篇比它难（1）、差不多（0）还是容易（-1）。照 next() 真放的那一篇说 */
 export function verdict(pieces, events, id) {

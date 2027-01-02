@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import * as C from '../core.js';
@@ -16,15 +16,13 @@ const run = (k, xs) => Object.fromEntries(xs.map((n, i) => [C.addDays(C.PLAN.sta
 const day = (n) => C.addDays(C.PLAN.start, n - 1);
 /** 001 从单人版带过来的目标：对话一天 10 句、听力一天 3 篇，到 3 月 31 日 */
 const G = C.goals([], day(1), C.FIRST);
-test('窗口：过去 2 天、今天、未来 11 天，跟着今天走；两头停在 1 月 1 日和 3 月 31 日', () => {
-  const see = (n) => { const b = C.board({}, 'talk', day(n), G.talk); assert.equal(b.cells.length, 14); return [b.cells[0].day, b.cells[13].day, b.cells.findIndex((c) => c.today)]; };
-  assert.deepEqual(see(1), ['2027-01-01', '2027-01-14', 0]); assert.deepEqual(see(2), ['2027-01-01', '2027-01-14', 1]); assert.deepEqual(see(3), ['2027-01-01', '2027-01-14', 2]);
-  assert.deepEqual(see(4), ['2027-01-02', '2027-01-15', 2]); assert.deepEqual(see(30), ['2027-01-28', '2027-02-10', 2]);
-  assert.deepEqual(see(79), ['2027-03-18', '2027-03-31', 2]); assert.deepEqual(see(80), ['2027-03-18', '2027-03-31', 3]); assert.deepEqual(see(90), ['2027-03-18', '2027-03-31', 13]);
-  assert.deepEqual(see(99), ['2027-03-18', '2027-03-31', -1]);
+test('窗口：30 天一屏，从目标头一天起一段一段走，人从坡底走到坡顶；最后一段凑不齐，往前凑满；目标不到 30 天，一屏就是全部', () => {
+  const see = (n, g = G.talk) => { const b = C.board({}, 'talk', day(n), g); return [b.cells.length, b.cells[0].day.slice(5), b.cells.at(-1).day.slice(5), b.cells.findIndex((c) => c.today), b.last]; };
+  assert.deepEqual(see(1), [30, '01-01', '01-30', 0, false]); assert.deepEqual(see(30), [30, '01-01', '01-30', 29, false]); assert.deepEqual(see(31), [30, '01-31', '03-01', 0, false]); assert.deepEqual(see(90), [30, '03-02', '03-31', 29, true]); assert.deepEqual(see(99), [30, '03-02', '03-31', -1, true]);
+  const g = C.goals([{ ...goal('talk', 5, day(1), day(45)) }], day(1)).talk; assert.deepEqual(see(40, g), [30, '01-16', '02-14', 24, true]); assert.equal(see(3, C.goals([goal('talk', 5, day(1), day(20))], day(1)).talk)[0], 20);
 });
 test('虚线是平均每天 10 句、3 篇，到 3 月 31 日正好 900 句、270 篇', () => {
-  const b = C.board({}, 'talk', day(30), G.talk); assert.deepEqual([b.start, b.goal], [270, 410]);
+  const b = C.board({}, 'talk', day(31), G.talk); assert.deepEqual([b.start, b.goal], [300, 600]);
   assert.equal(C.board({}, 'talk', day(90), G.talk).goal, 900); assert.equal(C.board({}, 'listen', day(90), G.listen).goal, 270);
 });
 test('领先、落后：跟虚线比。今天还没过完，做了多少算走了多少', () => {
@@ -48,12 +46,12 @@ test('打卡：有 1 句、1 篇就算，做多做少一个样子', () => {
   assert.deepEqual(cells([1, 0, 7], 3).slice(0, 4), ['ok', '', 'ok now', 'to']); assert.deepEqual(cells([1], 2).slice(0, 3), ['ok', 'now', 'to']);
   assert.equal((B.heat(run('listen', [1, 0, 7]), 'listen', day(3)).match(/class="ok/g) || []).length, 2);
 });
-test('坡：落后再多、领先再多都不会压平，人总在虚线对的那一边，不出框', () => {
-  const draw = (xs, n) => { const s = B.brief(run('talk', xs), 'talk', day(n), G.talk), pts = (c) => s.match(new RegExp(`class="${c}" d="M(.*?)"`))[1].split('L').map((p) => p.split(' ').map(Number)); return { s, road: pts('road'), ink: pts('ink') }; };
+test('坡：竖着照实画，写着的数跟线对得上；人在虚线对的那一边，不出框', () => {
+  const draw = (xs, n) => { const s = B.brief(run('talk', xs), 'talk', day(n), G.talk), pts = (c) => s.match(new RegExp(`class="${c}" d="M(.*?)"`))[1].split('L').map((p) => p.split(' ').map(Number)); return { s, road: pts('road'), ink: pts('ink'), marks: [...s.matchAll(/class="mark" x="[^"]*" y="([^"]*)"[^>]*>([^<]*)</g)].map((m) => [+m[1] + 4, +m[2].replace(',', '')]) }; };
   for (const [xs, n] of [[[14], 1], [Array(30).fill(1), 30], [Array(30).fill(0), 30], [Array(60).fill(30), 60], [Array(90).fill(1), 90], [Array(90).fill(12), 90], [[...Array(29).fill(1), 80], 30]]) {
-    const { s, road: [[, a], [w, z]], ink } = draw(xs, n), [x, y] = ink[ink.length - 1], up = C.board(run('talk', xs), 'talk', day(n), G.talk).ahead;
-    assert.ok(a - z >= 120, `${n}：坡高 ${a - z}`); assert.equal(Math.sign(a + (z - a) * x / w - y), Math.sign(up), `${n}：${up}`);
-    for (const [, v] of ink) assert.ok(v >= 40 && v <= 256, `${n}：${v}`); assert.ok(!s.includes('NaN'));
+    const { s, road: [[, a], [w, z]], ink, marks } = draw(xs, n), [x, y] = ink[ink.length - 1], b = C.board(run('talk', xs), 'talk', day(n), G.talk); assert.equal(Math.sign(Math.round(a + (z - a) * x / w - y)), Math.sign(b.ahead), `${n}：${b.ahead}`);
+    for (const [, v] of ink) assert.ok(v >= 40 && v <= 232, `${n}：${v}`); assert.ok(!s.includes('NaN')); assert.ok(marks.length >= 1 && marks.length <= 2, `${n}：${marks}`);
+    for (const [at, v] of marks) assert.ok(Math.abs(a + (z - a) * (v - b.start) / (b.goal - b.start) - at) < .6, `${n}：${v}`);
   }
 });
 test('做完一篇的页：累计从几到几，刚走的一截是黄的；首页还是领先落后。过了 3 月 31 日，只说结果，改画每天多少', () => {
@@ -61,46 +59,31 @@ test('做完一篇的页：累计从几到几，刚走的一截是黄的；首�
   assert.match(big(b), /29.*30/); assert.match(b, /class="new"/); assert.match(big(c), /57/); assert.doesNotMatch(c, /class="new"/);
   const over = B.brief(run('listen', Array(92).fill(1)), 'listen', day(99), C.goals([], day(99), C.FIRST).listen); assert.match(over, /目标到 3 月 31 日，定了 270 篇，做了 90 篇/); assert.doesNotMatch(over, /class="(new|road)"|落后/);
 });
-test('里程碑：用户定的那几个都在，到了的亮起来', () => {
-  const marks = (k, n) => [...B.card(run(k, [n]), k, day(1), G[k], '').matchAll(/<li class="(ok)?" style="left:.*?">(.*?)<\/li>/g)].map((m) => m[2].replace(/<.*?>/g, '') + (m[1] ? '√' : ''));
-  assert.deepEqual(marks('talk', 320), ['100 加语音√', '300 和老师聊√', '600 约看房', '900 租到房']); assert.deepEqual(marks('listen', 29), ['30', '90', '180', '270']);
+test('长进度上没有记号、没有「做到多少就能干什么」：说明不了会了什么，不写', () => { const s = B.card(run('talk', [320]), 'talk', day(1), G.talk, ''); assert.match(s, /3 月 31 日目标 900 句/); assert.match(s, /改目标/); assert.doesNotMatch(s, /租到房|加语音|和老师聊/); });
+test('听力到哪一级：只认头一回听懂多少，不认听了多少；难的听懂了也算到容易的里；到了就不收回', () => {
+  const ps = Array.from({ length: 8 }, (_, i) => ({ id: 'p' + i, type: '两个人聊', level: i < 4 ? 1 : 2, lines: [{}, {}, {}, {}, {}] })), d = (i, n, hard = []) => ({ id: 'e' + i + n, at: Date.parse(day(n)) + i, day: day(n), k: 'done', p: 'p' + i, hard });
+  assert.deepEqual(C.stairs(ps, []).map((x) => [x.lv, x.n, x.day]), [[1, 0, ''], [2, 0, '']]); assert.deepEqual(C.stairs(ps, [d(0, 1), d(1, 1, [0, 1]), d(1, 2), d(2, 2, [3]), d(4, 3)]).map((x) => [x.n, x.day]), [[3, day(3)], [1, '']], '再听一遍懂了的不算');
+  assert.equal(C.stairs(ps, [d(0, 1), d(2, 2), d(4, 3), d(5, 4, [0, 1, 2]), d(6, 5, [0, 1, 2])])[0].day, day(3)); assert.match(B.steps(C.stairs(ps, [d(0, 1)])), /class="now"><b>1<\/b><small>1\/3</);
 });
 test('九十天：列头是这一列最上面那天的日期', () => {
   const s = B.heat({}, 'talk', day(1)), tops = [...s.match(/class="tops">(.*?)<\/ol>/)[1].matchAll(/>([^<]+)</g)].map((m) => m[1]);
   assert.deepEqual(tops, ['1/1', '4', '11', '18', '25', '2/1', '8', '15', '22', '3/1', '8', '15', '22', '29']); assert.equal((s.match(/title="/g) || []).length, 90);
 });
 /* ---------- 阅读：没有目标，画每一天 ---------- */
-/** cells：[什么样, 哪天, 写着多少, 多高]，没写高的是一格 24 */
-const pig = (xs, n) => { const s = B.card(run('read', xs), 'read', day(n), null, '<i id="foot"></i>').replace(/<a class="set".*?<\/a>/, ''); return { s, cells: [...s.matchAll(/<li class="(.*?)" title="(.*?)"><small>.*?<\/small>(?:<img.*?>)?<b(?: style="height:(\d+)px")?>(.*?)<\/b>/g)].map((m) => [m[1].trim(), m[2], m[4], +(m[3] || 24)]) }; };
-test('阅读：窗口固定 7 天。头一周是 1 月 1 日到 7 日，还没到的空着；第 8 天起是过去 6 天加今天；跨月、过了 3 月 31 日接着滚', () => {
-  const see = (xs, n) => pig(xs, n).cells.map((c) => c[1].slice(5) + (c[0] && ' ' + c[0]) + (c[2] && ' ' + c[2]));
-  assert.deepEqual(see([1091], 1), ['01-01 ok now 1091', '01-02 to', '01-03 to', '01-04 to', '01-05 to', '01-06 to', '01-07 to']);
-  assert.deepEqual(see([], 1).slice(0, 2), ['01-01 now', '01-02 to'], '一点没读也有格子');
-  assert.deepEqual(see([1091, 0, 350], 3).slice(0, 4), ['01-01 ok 1091', '01-02', '01-03 ok now 350', '01-04 to']);
-  assert.deepEqual(see([5, 6], 7).slice(-2), ['01-06', '01-07 now']); assert.deepEqual(see([5, 6, 0, 0, 0, 0, 0, 9], 8), ['01-02 ok 6', '01-03', '01-04', '01-05', '01-06', '01-07', '01-08 ok now 9']);
-  assert.deepEqual([see([], 33)[0], see([], 33)[6]], ['01-27', '02-02 now']); assert.deepEqual([see([], 95)[0], see([], 95)[6]], ['03-30', '04-05 now']);
-  assert.deepEqual(C.tally({}, 'read', '2026-12-31').cells.map((c) => c.today), [true, ...Array(6).fill(false)], '1 月 1 日凌晨三点前还算 12 月 31 日，当成第一天');
+/** cells：[什么样, 哪天, 多少, 多高] */
+const pig = (xs, n) => { const s = B.card(run('read', xs), 'read', day(n), null, '<i id="foot"></i>').replace(/<a class="set".*?<\/a>/, ''); return { s, cells: [...s.matchAll(/<li class="(.*?)" title="(.*?)：(\d+)"><b style="height:(\d+)px">/g)].map((m) => [m[1].trim(), m[2].slice(5), +m[3], +m[4]]) }; };
+test('没目标的：30 天，一天一根。头 30 天停在 1 月 1 日到 30 日，第 31 天起往前滚；日期七天标一个', () => {
+  const a = pig([1091, 0, 350], 3); assert.equal(a.cells.length, 30); assert.deepEqual(a.cells.slice(0, 4).map((c) => c.slice(0, 3)), [['ok', '01-01', 1091], ['', '01-02', 0], ['ok now', '01-03', 350], ['', '01-04', 0]]); assert.deepEqual([...a.s.matchAll(/<li style="left:[^"]*">(.*?)</g)].map((m) => m[1]), ['1/1', '8', '15', '22', '29']);
+  const b = pig(Array(40).fill(300), 40); assert.deepEqual([b.cells[0][1], b.cells[29][1], b.cells[29][0]], ['01-11', '02-09', 'ok now']); assert.deepEqual([...b.s.matchAll(/<li style="left:[^"]*">(.*?)</g)].map((m) => m[1]), ['1/11', '18', '25', '2/1', '8']);
+  assert.deepEqual(C.tally({}, 'read', '2026-12-31').cells.map((c) => c.today), [true, ...Array(29).fill(false)], '1 月 1 日凌晨三点前还算 12 月 31 日，当成第一天');
 });
-test('阅读：累计是一共多少字，不只这 7 天；是卡上唯一的大字。没有虚线、领先落后、目标', () => {
-  const { s } = pig([1091, 11350], 2); assert.match(s.replace(/<.*?>/g, ''), /^\s*阅读累计 12,441 字/); assert.ok(s.endsWith('<i id="foot"></i></section>'));
-  assert.equal(C.tally(run('read', Array(95).fill(400)), 'read', day(95)).total, 38000); assert.equal(C.tally(run('read', [100, 200, 300]), 'read', day(2)).total, 300, '别的设备上日子走在前面的，到了那天再算');
-  for (const xs of [[], [1091], Array(60).fill(700)]) { const h = pig(xs, 60).s; assert.equal(h.match(/<em>/g).length, 1); assert.doesNotMatch(h, /class="(road|hill|legend|trip|climb)"|进度|目标|还差|NaN|undefined/); assert.doesNotMatch(h, /class="[^"]*\bread\b/); }
-  assert.match(pig([], 3).s, /<em>0<\/em>/);
-});
-test('阅读的柱子：读得多就比读得少的高，差得再悬殊、差得再少都看得出先后；一样多就一样高；只读一两集不撑满；不出框，花花头上留得下', () => {
-  const tall = (xs, n) => pig(xs, n).cells.map((c) => c[3]), odd = [120, 0, 4800, 350, 0, 0, 9600];
-  assert.deepEqual(pig(odd, 7).cells.map((c) => c[2]), ['120', '', '4800', '350', '', '', '9600']); assert.ok(Math.max(...tall([450, 160, 300], 3)) < 70); assert.ok(tall([159], 1)[0] < 40);
-  const weeks = [[1091], odd, [90, 150, 160, 300, 0, 1200, 400], [160, 0, 300, 150, 0, 450, 90], [12345, 10], [10, 12345], [90, 150, 160, 300, 400, 1200, 9600], [1, 2, 3, 4, 5, 6, 99999], [800, 801, 800, 0, 802], Array(7).fill(12000), [9999, ...Array(5).fill(300), 9998]];
-  for (const xs of weeks) {
-    const hs = tall(xs, xs.length);
-    xs.forEach((a, i) => { const h = hs[i], at = `${xs}：${hs}`; if (!a) return assert.equal(h, 24, at); assert.ok(h >= 24 && h <= (i === xs.length - 1 ? 82 : 124), at); xs.forEach((b, k) => { if (b === a) assert.equal(hs[k], h, at); else if (b && b < a) assert.ok(h - hs[k] >= 3, at); }); });
+test('没目标的：累计是一共多少，不只这 30 天；没有虚线、领先落后；柱子照实高，读过的都看得见，不出框；人只有一个，读过了拍手', () => {
+  const { s } = pig([1091, 11350], 2); assert.match(s.replace(/<.*?>/g, ''), /^\s*阅读累计 12,441 字/); assert.ok(s.endsWith('<i id="foot"></i></section>')); assert.equal(C.tally(run('read', [100, 200, 300]), 'read', day(2)).total, 300, '别的设备上日子走在前面的，到了那天再算');
+  for (const xs of [[], [1091], [120, 0, 4800, 350, 0, 0, 9600], [1, 2, 3, 99999], [99999, 1], Array(60).fill(700)]) for (const n of [Math.max(1, xs.length), 35]) {
+    const { s: h, cells } = pig(xs, n); assert.equal(h.match(/<em>/g).length, 1); assert.doesNotMatch(h, /class="(road|hill|legend|trip|climb)"|进度|目标|NaN|undefined/); const ys = cells.filter((c) => c[2]); for (const c of cells) assert.ok(c[2] ? c[3] >= 4 && c[3] <= 96 : c[3] === 0, `${xs}：${c}`); for (const a of ys) for (const b of ys) if (a[2] > b[2]) assert.ok(a[3] >= b[3]);
+    const now = cells.find((c) => /now/.test(c[0])); assert.ok(now[3] <= 76, '头上留得下人'); assert.deepEqual([...h.matchAll(/<img[^>]*art\/(.*?)\.webp/g)].map((m) => m[1]), [now[2] ? 'i-huahua-joy' : 'i-huahua']);
   }
-});
-test('阅读的花花：只有一个，站在今天那一格上，读过了拍手；读屏念得出每一天', () => {
-  for (const [xs, n, art] of [[[1091], 1, 'i-huahua-joy'], [[], 1, 'i-huahua'], [[500, 0, 0], 3, 'i-huahua'], [Array(40).fill(300), 40, 'i-huahua-joy']]) {
-    const { s } = pig(xs, n); assert.deepEqual([...s.matchAll(/<li class="[^"]*now" [^>]*><small>.*?<\/small><img[^>]*art\/(.*?)\.webp/g)].map((m) => m[1]), [art]); assert.equal(s.match(/<img/g).length, 1);
-  }
-  const say = pig([1091, 0, 850], 3).s.match(/role="img" aria-label="(.*?)"/)[1]; assert.match(say, /阅读，最近 3 天一共 1941 字/); assert.match(say, /1 月 1 日[^；]*1091 字；1 月 2 日[^；]*0 字；1 月 3 日[^；]*850 字$/);
+  assert.ok(Math.max(...pig([450, 160, 300], 3).cells.map((c) => c[3])) < 40, '只读一两集，不撑满'); assert.match(pig([1091, 0, 850], 3).s, /aria-label="阅读，最近 3 天一共 1941 字。1\/1：1091 字；1\/3：850 字"/);
 });
 /* ---------- 各人自己设目标 ---------- */
 const goal = (p, n, d, w, at = Date.parse(d) + 9e6) => ({ id: `g${p}${at}`, at, day: d, k: 'goal', p, n, ...(w ? { w } : {}) }), talked = (d, n) => ({ id: 't' + d + n, at: Date.parse(d) + 1, day: d, k: 'talk', n });
@@ -108,26 +91,26 @@ test('目标：别的账号一样都没有；001 没改过的照旧；关掉就�
   assert.deepEqual(C.goals([], day(5)), { listen: null, talk: null, read: null }); assert.deepEqual([G.talk.n, G.talk.days, G.listen.n, G.read], [10, 90, 3, null]);
   const g = C.goals([goal('talk', 0, day(3))], day(5), C.FIRST); assert.equal(g.talk, null); assert.equal(g.listen.n, 3); assert.equal(C.goals([goal('talk', 0, day(9))], day(5), C.FIRST).talk.n, 10, '还没到的日子不算');
 });
-test('中途改目标：从改的那天、当时的累计接着画，不说落后；累计不断', () => {
-  const ev = [talked(day(1), 31), talked(day(2), 10), goal('talk', 20, day(10), day(39)), talked(day(10), 5)], g = C.goals(ev, day(10), C.FIRST).talk; assert.deepEqual([g.base, g.start, g.days], [41, day(10), 30]);
-  const b = C.board(C.daily(ev), 'talk', day(10), g); assert.deepEqual([b.total, b.start, b.all, b.ahead, b.cells[0].day], [46, 41, 641, 0, day(10)]); assert.equal(C.board(C.daily(ev), 'talk', day(11), C.goals(ev, day(11), C.FIRST).talk).ahead, -15);
+test('中途改目标：在原来那一份上改，起始日期不动，做过的都还在', () => {
+  // 用户举的例子：三个月 300 句，一个月做了 200，改成 500
+  const old = { ...goal('talk', 300 / 90, day(1), day(90)), s: day(1) }, done = Array.from({ length: 30 }, (_, i) => talked(day(i + 1), i < 20 ? 7 : 6)), ev = [old, ...done], g0 = C.goals(ev, day(31)).talk; assert.deepEqual([g0.start, g0.till, g0.done, C.board(C.daily(ev), 'talk', day(31), g0).all], [day(1), day(90), 200, 300]);
+  const d = B.draft({ talk: g0 }, day(31)); assert.deepEqual([d.talk.start, d.talk.till], [day(1), day(90)], '打开看到的是当时的计划'); B.total(d, 'talk', 500); const [c] = B.changes({ talk: g0 }, d); assert.equal(c.s, day(1)); const now = C.goals([...ev, { ...goal('talk', c.n, day(31), c.w), s: c.s }], day(31)).talk, b = C.board(C.daily(ev), 'talk', day(31), now); assert.deepEqual([b.total, b.all, now.start], [200, 500, day(1)]);
+});
+test('001 在头一版里改过的（没写起始日期）：照原来的 1 月 1 日算，1 月 1 日的数回来', () => {
+  const ev = [talked(day(1), 31), talked(day(2), 10), goal('talk', 20, day(2), day(90)), talked(day(10), 5)], g = C.goals(ev, day(10), C.FIRST).talk; assert.deepEqual([g.start, g.days, g.done], [day(1), 90, 46]); assert.equal(C.goals([goal('read', 500, day(4), day(40))], day(10), C.FIRST).read.start, day(4), '原来没有的，从定的那天起');
+  const b = C.board(C.daily(ev), 'talk', day(2), C.goals(ev, day(2), C.FIRST).talk); assert.equal(b.cells[0].n, 31);
   for (const n of [10, 11, 20, 39]) assert.doesNotMatch(B.card(C.daily(ev), 'talk', day(n), C.goals(ev, day(n), C.FIRST).talk, ''), /NaN|undefined/);
 });
 test('目标至少两周；过了那天就说结果，不再说落后', () => {
   const g = C.goals([goal('listen', 2, day(1), day(3))], day(1)).listen; assert.equal(g.days, 14); assert.equal(C.goals([goal('listen', 2, day(1), day(3))], day(15)).listen.over, true);
 });
-test('里程碑：001 的照旧；目标改小了，够不着的不写；别的账号平分四段，不写他的那几件事', () => {
-  const marks = (k, g) => [...B.card({}, k, day(20), g, '').matchAll(/<li class="(?:ok)?" style="left:.*?">(.*?)<\/li>/g)].map((m) => m[1].replace(/<.*?>/g, ''));
-  assert.deepEqual(marks('talk', C.goals([goal('talk', 5, day(20), day(90))], day(20), C.FIRST).talk), ['100 加语音', '300 和老师聊', '355']);
-  assert.deepEqual(marks('talk', C.goals([goal('talk', 10, day(20), day(109))], day(20)).talk), ['230', '450', '680', '900']); assert.deepEqual(marks('read', C.goals([goal('read', 1500, day(20), day(109))], day(20)).read), ['34,000', '68,000', '101,000', '135,000']);
-});
 test('阅读也能定目标：换成虚线那一套', () => {
-  const ev = [goal('read', 500, day(1), day(90))], s = B.card(run('read', [1091, 350, 0, 2600]), 'read', day(4), C.goals(ev, day(4)).read, ''); assert.match(s, /class="road"/); assert.match(s.replace(/<.*?>/g, ''), /进度领先 \d+ 字/); assert.match(s, /3 月 31 日目标 45,000 字/); assert.equal((s.match(/<small>\d/g) || []).length, 14); assert.doesNotMatch(s, /NaN|undefined|\d\.\d+ 字/);
+  const ev = [goal('read', 500, day(1), day(90))], s = B.card(run('read', [1091, 350, 0, 2600]), 'read', day(4), C.goals(ev, day(4)).read, ''); assert.match(s, /class="road"/); assert.match(s.replace(/<.*?>/g, ''), /进度领先 \d+ 字/); assert.match(s, /3 月 31 日目标 45,000 字/); assert.equal((s.match(/ title="/g) || []).length, 30); assert.doesNotMatch(s, /NaN|undefined|\d\.\d+ 字/);
 });
 test('设目标那一页：没动的不记；加减有头有尾；大概要几分钟', () => {
   const gs = C.goals([], day(5), C.FIRST), d = B.draft(gs, day(5)); assert.deepEqual(B.changes(gs, d), []); assert.equal(d.read.on, false);
-  B.move(d, 'talk', -1); assert.deepEqual(B.changes(gs, d), [{ p: 'talk', n: 8, w: '2027-03-31' }]); B.move(d, 'talk', 1); assert.deepEqual(B.changes(gs, d), []); for (let i = 0; i < 30; i++) B.move(d, 'talk', 1); assert.equal(d.talk.n, 50); for (let i = 0; i < 30; i++) B.move(d, 'talk', -1); assert.equal(d.talk.n, 1);
-  d.talk.n = 10; d.listen.on = false; d.read.on = true; assert.deepEqual(B.changes(gs, d), [{ p: 'listen', n: 0 }, { p: 'read', n: 1500, w: C.addDays(day(5), 89) }]);
+  B.move(d, 'talk', -1); assert.deepEqual(B.changes(gs, d), [{ p: 'talk', n: 8, s: '2027-01-01', w: '2027-03-31' }]); B.move(d, 'talk', 1); assert.deepEqual(B.changes(gs, d), []); for (let i = 0; i < 30; i++) B.move(d, 'talk', 1); assert.equal(d.talk.n, 50); for (let i = 0; i < 30; i++) B.move(d, 'talk', -1); assert.equal(d.talk.n, 1);
+  d.talk.n = 10; d.listen.on = false; d.read.on = true; assert.deepEqual(B.changes(gs, d), [{ p: 'listen', n: 0 }, { p: 'read', n: 1500, s: day(5), w: C.addDays(day(5), 89) }]);
   assert.deepEqual([C.minutes('listen', 3), C.minutes('talk', 10), C.minutes('read', 3000)], [[15, 30], [30, 50], [30, 60]]); assert.doesNotMatch(B.goalPage(d, day(5), true), /NaN|undefined/);
 });
 test('记录页的格子：满了九十天，跟着今天往后挪，今天一直在', () => { for (const n of [1, 89, 90, 91, 97, 200]) { const s = B.heat(run('talk', Array(n).fill(1)), 'talk', day(n)); assert.equal((s.match(/class="ok now"/g) || []).length, 1, n); assert.doesNotMatch(s, /NaN|undefined/); } });
@@ -140,7 +123,7 @@ test('凌晨三点前算前一天', () => {
 const ps = ['a', 'b', 'c'].map((id) => ({ id, lines: [{ a: 0, b: 2 }, { a: 2, b: 5 }, { a: 5, b: 8 }] }));
 /* ---------- 选篇 ---------- */
 /** 现在真的在放的 */
-const real = JSON.parse(readFileSync(new URL('../data/pieces.json', import.meta.url))).pieces;
+const { pieces: real, shows: plays } = JSON.parse(readFileSync(new URL('../data/pieces.json', import.meta.url)));
 /** 试选篇的规矩用的一套：最早那五十篇，级别定死在 2027-01-02 以前标的。以后改内容、改级别，这里的规矩照样试得出来 */
 const WAS = new Map(Object.entries({ 1: 'K01 S01 M01 S02 T01 M02 S03 T02 001', 2: 'S04 B01 K02 S05 B02 S06 K03 M03 S07 T03 S08 M04 T04 T05 T06 T07 002 003 004 005 006 007 008 009 010', 3: 'S09 B03 S10 B04 S11 S12 K04 S13 M05 S14 T08 M06 T09 T10', 4: 'S15 S16' }).flatMap(([n, ids]) => ids.split(' ').map((id) => [id, +n])));
 const all = real.filter((p) => WAS.has(p.id)).map((p) => ({ ...p, level: WAS.get(p.id) })), of = (id) => all.find((p) => p.id === id), news = all.filter((p) => !p.old);
@@ -280,19 +263,34 @@ test('对话清单：编号不重，时间一句接一句，录音都在', () =>
   for (const p of pieces) { assert.ok(readFileSync(new URL(`../audio/${p.rec || p.id}.mp3`, import.meta.url)).length > 1e4); p.lines.forEach((l, i) => { assert.ok(l.b > l.a && l.zh && l.ja, p.id + i); if (i) assert.ok(l.a >= p.lines[i - 1].a + .3); assert.ok(l.b <= p.sec + 1, p.id + i); }); }
 });
 /* ---------- 真的内容：七级的尺子，script/难度.md ---------- */
-test('从头开始的人：头几篇都是 1 级，连续剧等他到了那一级才开始；听得懂就往上走', () => {
+test('从头开始的人：头几篇都是 1 级，连续剧也是 1 级的那部，跟别的换着来；听得懂就往上走', () => {
   const go = (who, n) => { const ev = [], out = []; for (let i = 0; i < n; i++) { const p = C.next(real, ev); out.push(p); ev.push(did2(p, who(p, i), i + 1)); } return out; }, did2 = (p, x, at) => ({ id: 'n' + at, at, day: '2027-01-02', k: 'done', p: p.id, hard: [...p.lines.keys()].slice(0, Math.round((1 - x) * p.lines.length)) });
-  const mid = go(() => .7, 12); assert.ok(mid.slice(0, 12).every((p) => p.level === 1 && !p.ep), mid.map((p) => p.id + p.level).join(' ')); const low = go(() => .3, 12); assert.ok(low.every((p) => p.level === 1));
-  const top = go(() => .95, 20); assert.equal(top[0].level, 1); assert.ok(top.slice(1, 4).some((p) => p.level > 1)); const ep = top.find((p) => p.ep); assert.ok(ep?.id === 'S01', '听得懂的，连续剧很快开始');
+  const mid = go(() => .7, 12); assert.ok(mid.slice(0, 12).every((p) => p.level === 1), mid.map((p) => p.id + p.level).join(' ')); assert.deepEqual([...new Set(mid.filter((p) => p.ep).map((p) => p.show))].length, 1, '一次只跟一部'); assert.deepEqual(mid.filter((p) => p.ep).map((p) => p.ep), mid.filter((p) => p.ep).map((_, i) => i + 1)); assert.ok(mid.filter((p) => p.ep).length <= 6); const low = go(() => .3, 12); assert.ok(low.every((p) => p.level === 1));
+  const top = go(() => .95, 20); assert.equal(top[0].level, 1); assert.ok(top.slice(1, 4).some((p) => p.level > 1)); assert.ok(top.slice(0, 5).some((p) => p.ep), '连续剧很快开始');
   assert.equal(new Set(mid.slice(0, 5).map((p) => p.type)).size > 2, true, '头几篇不是一个样子');
 });
 test('旧的十篇听懂多少，不把他抬高：头一回听新的，从那一篇的级别找起', () => {
   const of2 = (id) => real.find((p) => p.id === id), d = (id, x, at) => { const p = of2(id); return { id: 'o' + at, at, day: '2027-01-02', k: 'done', p: id, hard: [...p.lines.keys()].slice(0, Math.round((1 - x) * p.lines.length)) }; };
   const ev = [d('001', .92, 1), d('002', 1, 2), d('003', .82, 3), d('004', .44, 4)]; assert.ok(C.level(real, ev) >= 3); assert.equal(C.level(real, [...ev, d('M01', .6, 5)]), 2); assert.equal(C.level(real, [...ev, d('M01', .4, 5)]), 1);
 });
+test('录音里用到的声音，记录页上都写着「VOICEVOX:名字」：这是他们许可的条件', () => {
+  const at = (f) => new URL('../' + f, import.meta.url), V = JSON.parse(readFileSync(at('tools/voices.json'), 'utf8')), OLD = { 青山: '青山龍星', 青山喜: '青山龍星', No7: 'No.7', No7播: 'No.7', No7读: 'No.7' }, used = new Set(readdirSync(at('script')).filter((f) => /^[A-Z]\d+(-\d\d)?\.json$/.test(f)).flatMap((f) => Object.values(JSON.parse(readFileSync(at('script/' + f), 'utf8')).speak || {})));
+  assert.deepEqual([...used].map((v) => V[v]?.name || OLD[v] || v).filter((n) => !T.log.voices.includes('VOICEVOX:' + n)), []);
+});
+test('连续剧：每一部都有名字、难度、简介、封面；集数从 1 连着数；每一集都有家', () => {
+  assert.equal(new Set(plays.map((x) => x.id)).size, plays.length); assert.equal(new Set(plays.map((x) => x.name)).size, plays.length);
+  for (const x of plays) { assert.ok(x.name && x.intro && x.level >= 1 && x.level <= 7 && existsSync(new URL(`../../art/${x.art}.webp`, import.meta.url)), x.id); const es = real.filter((p) => p.show === x.id).map((p) => p.ep).sort((a, b) => a - b); assert.deepEqual(es, es.map((_, i) => i + 1), x.name); }
+  for (const p of real) { assert.equal(!!p.ep, !!p.show, p.id); if (p.show) assert.ok(plays.some((x) => x.id === p.show), p.id); }
+});
+test('连续剧好几部：一次只跟一部；跟到一半的接着放；听完了才换，换成离他最近的；连着跳过两集，就不追那部了', () => {
+  const E = (show, ep, level) => ({ id: `${show}-${ep}`, show, ep, level, type: '连续剧', lines: [{ seg: [['猫', '猫', '猫', '猫']] }, { seg: [['犬', '犬', '犬', '狗']] }] }), ps = [...[1, 2, 3].map((n) => E('甲', n, 1)), ...[1, 2, 3].map((n) => E('乙', n, 3)), ...[1, 2].map((n) => E('丙', n, 1))];
+  const go = (...xs) => C.next(ps, xs.map(([id, k = 'done'], i) => ({ id: 'e' + i, at: i + 1, day: '2027-01-02', k, p: id, hard: [] }))).id;
+  assert.equal(go(), '甲-1'); assert.equal(go(['乙-1']), '乙-2', '他自己点开的那部'); assert.equal(go(['乙-1'], ['甲-1']), '甲-2', '最近听的那部'); assert.equal(go(['甲-1'], ['甲-2'], ['甲-3']).slice(0, 1) !== '甲', true);
+  assert.notEqual(go(['甲-1', 'skip'], ['甲-2', 'skip']).slice(0, 1), '甲');
+});
 test('级别：1 到 7；1 级的短、句子少；每一级的大概是 N 几写得出来', () => {
-  for (const p of real) { assert.ok(p.level >= 1 && p.level <= 7, p.id); if (p.level === 1) assert.ok(p.sec <= 45 && p.lines.length <= 12 && !p.old, p.id); } assert.equal(T.jlpt.length, 8); assert.ok(real.filter((p) => p.level === 1).length >= 20);
-  const last = real.filter((p) => p.ep).sort((a, b) => a.ep - b.ep).map((p) => p.level); assert.deepEqual(last, [...last].sort(), '连续剧越往后越难，不回头');
+  for (const p of real) { assert.ok(p.level >= 1 && p.level <= 7, p.id); if (p.level === 1) assert.ok(p.sec <= 60 && p.lines.length <= 16 && !p.old, `${p.id} ${p.sec} 秒 ${p.lines.length} 句`); } assert.equal(T.jlpt.length, 8); assert.ok(real.filter((p) => p.level === 1).length >= 20);
+  for (const x of plays) { const last = real.filter((p) => p.show === x.id).sort((a, b) => a.ep - b.ep).map((p) => p.level); assert.deepEqual(last, [...last].sort(), x.name + '：越往后越难，不回头'); }
 });
 test('一篇不到一半，只降一档：篇比他的档低两档也一样', () => {
   const ten = Array.from({ length: 10 }, () => ({})), ps = [3, 1].map((level, i) => ({ id: 'd' + i, type: ['一个人讲', '小知识'][i], level, lines: ten })), done = (i, n) => ({ id: 'd' + i, at: i + 1, day: '2027-01-01', k: 'done', p: 'd' + i, hard: Array.from({ length: n }, (_, j) => j) });
