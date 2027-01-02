@@ -7,7 +7,7 @@ import { pageOf, type Page, type PageName, type Tab } from './moved';
 import { replace, up, usePath } from './router';
 import { stopOthers, usePlaying } from './audio';
 import { soon } from './quiet';
-import { fixMem, fixTime, getBase, getLearn, getMem, getTime, joinBackup, joinMem, updateMem, useBase, useLearn, useLost, useMem } from './store';
+import { fixForms, fixMem, fixTime, getBase, getForms, getLearn, getMem, getTime, joinBackup, joinForms, joinMem, updateForms, updateMem, useBase, useForms, useLearn, useLost, useMem } from './store';
 import { fixAwards, getAwards, joinAwards, useAwards } from './store/awards';
 import { fixBase, joinBase } from './store/base';
 import { takeTime } from './store/time';
@@ -28,8 +28,8 @@ import { tabs, work } from './pages/packs';
 import { lazyPage, packOf, type Pack } from './ui/lazy';
 import './App.css';
 
-/** 首页上点一下就到的几样，各自一包：并进 packs.ts 那两包的话，头一回点开要多下好几倍。什么时候先读好看 main.tsx */
-export const words = packOf(() => import('./vocab/pages')), lines = packOf(() => import('./phrases/pages')), speaking = packOf(() => import('./pages/Speak')), start = packOf(() => import('./grade/pages'));
+/** 首页上点一下就到的几样，和寺子屋里的变形（formPages），各自一包：并进 packs.ts 那两包的话，头一回点开要多下好几倍。什么时候先读好看 main.tsx */
+export const words = packOf(() => import('./vocab/pages')), lines = packOf(() => import('./phrases/pages')), speaking = packOf(() => import('./pages/Speak')), start = packOf(() => import('./grade/pages')), formPages = packOf(() => import('./forms/pages'));
 
 type Any = ComponentType<any>; // eslint-disable-line @typescript-eslint/no-explicit-any
 interface Screen { draw(at: Page): ReactNode; /** 晚读的：在哪一包里 */ from?: Pack<unknown> }
@@ -40,13 +40,14 @@ function late<M extends Record<K, Any>, K extends string>(from: Pack<M>, name: K
   const C: Any = lazyPage(from, name);
   return { from, draw: (at) => <C key={`${at.page}/${at.id}`} {...props?.(at)} /> };
 }
-const id = (at: Page) => ({ id: at.id! }), unit = (at: Page) => ({ unit: at.id! });
+const id = (at: Page) => ({ id: at.id! }), unit = (at: Page) => ({ unit: at.id! }), of = (at: Page) => ({ of: at.id! });
 /** 哪一页画什么。地址认成哪一页、占不占满屏、返回去哪，都在 moved.ts */
 export const SCREENS: Record<PageName, Screen> = {
   home: now(() => <Home />), scene: now((at) => <PlacePage key={at.id} scene={Number(at.id)} />), unit: now((at) => <UnitPage key={at.id} unit={at.id!} />), play: now((at) => <Play id={at.id} line={at.line} />),
   missing: now(() => <Missing what={common.noPage} to="/" label={common.toHome} />),
   words: late(words, 'Words'), wordsLearn: late(words, 'WordsLearn'), wordsGo: late(words, 'WordsGo'), wordsBook: late(words, 'WordsBook', id),
   lines: late(lines, 'Lines'), linesLearn: late(lines, 'LinesLearn'), linesGo: late(lines, 'LinesGo'), linesGroup: late(lines, 'LinesGroup', id),
+  forms: late(formPages, 'Forms', of), formsGo: late(formPages, 'FormsGo', of), formsSay: late(formPages, 'FormsSay', of), formsWords: late(formPages, 'FormsWords', of), form: late(formPages, 'FormOne', id), formGo: late(formPages, 'FormGo', id),
   speak: late(speaking, 'default'), reply: late(speaking, 'default', () => ({ part: 'reply' })), topic: late(speaking, 'default', () => ({ part: 'topic' })), start: late(start, 'Start'),
   search: late(tabs, 'Search'), review: late(tabs, 'Review'), reviewGo: late(tabs, 'ReviewGo'), atlas: late(tabs, 'Atlas'), me: late(tabs, 'Me'), known: late(tabs, 'Known'), records: late(tabs, 'Records'), downloads: late(tabs, 'Downloads'), settings: late(tabs, 'Settings'),
   tell: late(work, 'Tell', id), detail: late(work, 'Detail', id), talk: late(work, 'Talk', id), ask: late(work, 'Ask', id), say: late(work, 'Say', unit), drill: late(work, 'Drill', unit), try: late(work, 'Try', unit), bank: late(work, 'Bank', id),
@@ -103,7 +104,7 @@ function useMoved() { const base = useBase(); useLayoutEffect(moveOnce, [base]);
 
 /* ---------- 云：FLAGS.cloud 开着才有。怎么对、什么时候对，看 cloud/sync.ts；它不认识记录里有什么，拿、合由这里给 ---------- */
 /** 这台设备上的整份，跟备份一个写法。练习时间里「我是哪台」不带：各台不一样，带上就永远对不齐，你推我我推你 */
-function whole() { const { me: _, ...time } = getTime(); return { app: 'kiwari', version: 17, learn: getLearn(), awards: getAwards(), base: getBase(), mem: getMem(), time }; }
+function whole() { const { me: _, ...time } = getTime(); return { app: 'kiwari', version: 17, learn: getLearn(), awards: getAwards(), base: getBase(), mem: getMem(), time, forms: getForms() }; }
 type Whole = ReturnType<typeof whole>;
 let mine: Whole | null = null;
 export const pack = () => (mine = whole());
@@ -115,8 +116,8 @@ export const join = (a: unknown, b: unknown) => {
   const x = (a === mine ? b : a) as Partial<Whole> | null;
   // 以后的版本写的，这一版读不全：不碰，等这台更新
   if (x?.app !== 'kiwari' || !x.learn || Number(x.version) > 17) throw new Error('box');
-  const time = fixTime(x.time), base = fixBase(x.base), stars = fixAwards(x.awards), mem = fixMem(x.mem);
-  if (time) takeTime(time); if (base) joinBase(base); if (stars) joinAwards(stars); if (mem) updateMem((m) => joinMem(m, mem));
+  const time = fixTime(x.time), base = fixBase(x.base), stars = fixAwards(x.awards), mem = fixMem(x.mem), forms = fixForms(x.forms);
+  if (time) takeTime(time); if (base) joinBase(base); if (stars) joinAwards(stars); if (mem) updateMem((m) => joinMem(m, mem)); if (forms) updateForms((f) => joinForms(f, forms));
   joinBackup(x.learn as Learn); moveOnce();
   return pack();
 };
@@ -125,7 +126,7 @@ const open = () => {};
 /** 一趟要把整份取下来再推上去：隔这么久才跑一趟，中间记的并在一起 */
 const EACH = 30_000;
 function Cloud() {
-  const [poke, setPoke] = useState<(() => void) | null>(null), last = useRef(0), l = useLearn(), mem = useMem(), base = useBase(), stars = useAwards();
+  const [poke, setPoke] = useState<(() => void) | null>(null), last = useRef(0), l = useLearn(), mem = useMem(), base = useBase(), stars = useAwards(), forms = useForms();
   useEffect(() => {
     let on = true, off = () => {};
     // 眼前这页先画出来
@@ -137,7 +138,7 @@ function Cloud() {
     if (!poke) return;
     const t = setTimeout(() => { last.current = Date.now(); poke(); }, Math.max(0, last.current + EACH - Date.now()));
     return () => clearTimeout(t);
-  }, [poke, mem, base, stars, l.clips, l.cards, l.book, l.packs, l.asks, l.tests, l.bank, l.blooms, l.done, l.tries, l.prefs]);
+  }, [poke, mem, base, stars, forms, l.clips, l.cards, l.book, l.packs, l.asks, l.tests, l.bank, l.blooms, l.done, l.tries, l.prefs]);
   return null;
 }
 

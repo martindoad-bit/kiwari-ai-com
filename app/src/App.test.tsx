@@ -22,10 +22,24 @@ afterEach(() => { vi.unstubAllGlobals(); });
 
 it('导航认得的每一页，外壳都画得出；占满屏又晚读的，叉有地方去', async () => {
   const { SCREENS } = await phone(), { pageOf } = await import('./moved');
-  for (const path of ['/words/learn', '/words/go', '/lines/learn', '/lines/go', '/start', '/speak/reply', '/speak/topic', '/review/go', '/ask/1.1-Q1', '/unit/0.1/bank']) {
+  for (const path of ['/words/learn', '/words/go', '/lines/learn', '/lines/go', '/start', '/speak/reply', '/speak/topic', '/review/go', '/forms/verb/go', '/forms/verb/say', '/form/a-te/go?rule=a-te.i', '/ask/1.1-Q1', '/unit/0.1/bank']) {
     const at = pageOf(path); if (at.to !== undefined) throw new Error(path);
     expect([path, at.full, !!SCREENS[at.page].from, !!at.up]).toEqual([path, true, true, true]);
   }
+});
+it('变形的六页：那一包里都有这个名字，编号传得对；跟首页分开装', async () => {
+  const { SCREENS, formPages } = await phone(), { pageOf } = await import('./moved'), all = await import('./forms/pages');
+  for (const [path, name, props] of [['/forms/adj', 'Forms', { of: 'adj' }], ['/forms/verb/go', 'FormsGo', { of: 'verb' }], ['/forms/verb/say', 'FormsSay', { of: 'verb' }], ['/forms/verb/words', 'FormsWords', { of: 'verb' }], ['/form/a-te', 'FormOne', { id: 'a-te' }], ['/form/te/go?rule=te.mu', 'FormGo', { id: 'te' }]] as const) {
+    const at = pageOf(path); if (at.to !== undefined) throw new Error(path); const { draw, from } = SCREENS[at.page];
+    expect(from, path).toBe(formPages); expect(typeof all[name], path).toBe('function'); expect((draw(at) as { props: object }).props, path).toEqual(props);
+  }
+});
+it('变形练的也跟着同步：两台各练各的，合起来都在；老版本存的那份里没有，这台的不丢', async () => {
+  const a = await phone(), b = await phone(), one = (ok: boolean) => ({ day: today, ok, k: 'tail' });
+  a.on(); a.addForm('読む/te', true, 'tail', today); a.sawForm('te', today - 1); b.on(); b.addForm('書く/ta', false, 'tail', today); b.sawForm('te', today);
+  a.on(); const got = b.meet(JSON.parse(JSON.stringify(a.pack()))); expect(got.forms).toEqual({ tries: { '読む/te': [one(true)], '書く/ta': [one(false)] }, seen: { te: today - 1 } });
+  expect(markOf(a.meet(got))).toBe(markOf(got)); expect(a.getForms()).toEqual(got.forms);
+  const { forms: _, ...old } = got; expect(b.meet(old).forms).toEqual(got.forms);
 });
 it('两台合成一份：老课程的词、星、话题、听过的都在，时间相加、不数两遍', async () => {
   const a = await phone(old()), b = await phone(); b.addTime('hear', 60); b.updateMem((m) => ({ ...m, items: { 'w:水': { s: 3, d: 5, due: today + 3, last: today, from: today, n: 1, tries: [] } } }));

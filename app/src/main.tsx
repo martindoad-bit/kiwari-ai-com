@@ -2,10 +2,11 @@ import { brokenRecord } from './broken'; // 要在第一行：赶在 store 读�
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import './ui/base.css';
-import App, { lines, speaking, start, words } from './App';
+import App, { formPages, lines, speaking, start, words } from './App';
 import { wake } from './audio';
 import { getHas, getSays, getWords } from './content';
 import { FLAGS } from './flags';
+import { loadForms } from './forms/data';
 import { moveOnce } from './memory/move';
 import { getLines } from './phrases';
 import { deck } from './play/deck';
@@ -38,5 +39,5 @@ if (import.meta.env.PROD && 'serviceWorker' in navigator) {
 // 常点的几页（单词、句子、口语、复习和我的）：眼前这页画出来以后就读，不过正等着录音的时候让一让。没定过难度的，首页的绿键是「先听几句」，它最先
 const begin = FLAGS.start ? [start.get] : [], near = [...(getLearn().prefs.grade ? [] : begin), ...(FLAGS.words ? [words.get] : []), ...(FLAGS.lines ? [lines.get] : []), speaking.get, tabs.get];
 setTimeout(() => soon(async () => { for (const f of near) await f().catch(() => {}); }), 1_200);
-// 晚读的那几页，还有句库、词库、词典、说法表、反查表：先读好，点了马上有，没网时也有。什么时候算「有空」看 quiet.ts
-for (const f of [...near, ...begin, work.get, ...(FLAGS.lines ? [getLines] : []), ...(FLAGS.words ? [getVocab] : []), getWords, getSays, getHas]) later(f);
+// 晚读的那几页，还有句库、词库、变形库、词典、说法表、反查表：先读好，点了马上有，没网时也有。什么时候算「有空」看 quiet.ts。变形不在首页上，要多点一下，不跟上面的抢，只在这里读
+for (const f of [...near, ...begin, ...(FLAGS.forms ? [formPages.get] : []), work.get, ...(FLAGS.lines ? [getLines] : []), ...(FLAGS.words ? [getVocab] : []), ...(FLAGS.forms ? [loadForms] : []), getWords, getSays, getHas]) later(f);
