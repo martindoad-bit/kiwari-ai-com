@@ -5,6 +5,8 @@ export type Of = 'verb' | 'adj';
 /** 变好的样子。kana 一律平假名 */
 export interface Shape {
   ja: string; kana: string;
+  /** {漢字|かな}：{読|よ}んで、{来|こ}ない。没有汉字的跟 ja 一样。最后一截一定是 tail，在花括号外面：ruby.slice(0, -tail.length) 是词干，可以分开上色 */
+  ruby: string;
   /** 词尾那一截，ja 去掉它是词干：来て → て，来ます → ます。する、いい 整个都变，词干是空的：して、よくない；勉強して → して */
   tail: string;
   /** 文件名一定有，声音不一定配好了 */
@@ -15,7 +17,10 @@ export interface Word {
   id: string; of: Of;
   /** 动词三类；形容词 1 是い形容词，2 是な形容词（ja 不带な：静か） */
   type: 1 | 2 | 3;
-  ja: string; kana: string; zh: string; recording: string;
+  ja: string; kana: string;
+  /** {読|よ}む。没有汉字的跟 ja 一样 */
+  ruby: string;
+  zh: string; recording: string;
   /** 键是 Form.id。没有的形就是不自然、没人这么说，不出题：わかる没有命令形。「分三类」（type）不在这里，答案是上面的 type */
   shapes: Partial<Record<string, Shape>>;
 }
@@ -27,6 +32,7 @@ export interface Rule {
   id: string; ends: string[]; to: string[];
   /** 归这条规则管的词，全在这里：一个词的一种形，正好在一条规则的 eg 里。头几个是挑过的，头一个最好记，写在表上 */
   eg: string[];
+  /** 一句话：把什么变成什么，单看这一句也懂。没写的，看 ends → to 就够了（む、ぶ、ぬ → んで） */
   note?: string;
 }
 export interface Form {
@@ -42,10 +48,12 @@ export interface Form {
 }
 export interface Line {
   id: string; form: string; word: string; zh: string;
-  /** 挖了空，空写成「＿＿」：ちょっと＿＿ください。 */
-  ja: string; kana: string;
-  /** 填好的整句。ruby 是 {漢字|かな}，文节之间有看不见的换行点 */
+  /** 挖了空，空写成「＿＿」：ちょっと＿＿ください。ruby 是 {漢字|かな}，文节之间有看不见的换行点（\u200b）：{朝|あさ}はいつもパンを＿＿。 */
+  ja: string; kana: string; ruby: string;
+  /** 填好的整句。full.ruby 就是上面的 ruby 把「＿＿」换成那个样子的 ruby：要给变了形的那一截上色，在「＿＿」那里切开，不用找 */
   full: { ja: string; kana: string; ruby: string; recording: string };
+  /** 整句里变了形的那一截，full.ja 里的原字，正好一处：待って。只有讲解里的三句（Form.use）有，练习的句子空在哪儿就是哪儿 */
+  mark?: string;
   /** 放进去也说得通的别的形，不能拿来当错的键。样子一模一样的也在里面（食べられる：能、被） */
   also?: string[];
 }

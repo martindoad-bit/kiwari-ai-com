@@ -40,8 +40,8 @@ export function change(x, r) {
   const under = Math.max(0, end.length - same), tail = to.slice(under);
   return { ja: x.ja.slice(0, x.ja.length - (end.length - under)) + tail, kana: x.kana.slice(0, x.kana.length - end.length) + to, tail };
 }
-/** 变好的样子带上读音：词干照词的标记，读音变了的（来 く → き）换掉 */
-function mark(marked, s) {
+/** 变好的样子带上读音：词干照词的标记，读音变了的（来 く → き）换掉。词尾那一截接在后面，都是假名，不进花括号 */
+function withRuby(marked, s) {
   const stem = s.ja.slice(0, s.ja.length - s.tail.length), sound = s.kana.slice(0, s.kana.length - s.tail.length); let out = '', n = 0;
   for (const p of marked.split(/(\{[^{}]+\})/).filter(Boolean)) { const m = /^\{(.+)\|.+\}$/.exec(p), plain = m ? m[1] : p; if (n >= stem.length) break; out += m ? p : plain.slice(0, stem.length - n); n += plain.length; }
   if (out && parse(out).kana !== sound) out = `{${stem}|${sound}}`;
@@ -67,12 +67,12 @@ function sounds(units) {
 
 /** 稿 → 成品。对不上的写进 bad */
 export function build({ words: src, forms: drafts, lines: say, units, vocab, has }) {
-  const bad = [], need = new Map(), sound = sounds(units), words = [], ruby = new Map(), belongs = new Map(), of = { verb: drafts.filter((f) => f.of === 'verb' && f.id !== 'type'), adj: drafts.filter((f) => f.of === 'adj') };
+  const bad = [], need = new Map(), sound = sounds(units), words = [], belongs = new Map(), of = { verb: drafts.filter((f) => f.of === 'verb' && f.id !== 'type'), adj: drafts.filter((f) => f.of === 'adj') };
   const err = (who, why) => bad.push(`${who}　${why}`), put = (rule, id) => belongs.set(rule, [...(belongs.get(rule) ?? []), id]);
   // 词，和它变好的样子
   for (const [kind, list] of Object.entries(src)) for (const [id, w] of Object.entries(list)) {
     try {
-      const p = parse(w.ja), x = { id, of: kind, type: w.type, ja: p.ja, kana: p.kana, zh: w.zh, shapes: {} }, known = of[kind].map((f) => f.id);
+      const p = parse(w.ja), x = { id, of: kind, type: w.type, ja: p.ja, kana: p.kana, ruby: p.ruby, zh: w.zh, shapes: {} }, known = of[kind].map((f) => f.id);
       if (id.replace(/（.+）$/, '') !== p.ja) throw new Error(`编号跟写法不一样：${p.ja}`);
       for (const f of [...(w.more ?? []), ...(w.no ?? [])]) if (!known.includes(f)) throw new Error(`没有这种形：${f}`);
       /** 动词：基本的五种和ば形都给，再往上的写在 more 里才给。形容词都给。写在 no 里的不给 */
@@ -84,7 +84,7 @@ export function build({ words: src, forms: drafts, lines: say, units, vocab, has
         const s = fits[0].got, same = f.rules.filter((r) => change(from, r)?.kana === s.kana);
         if (same.length !== 1) throw new Error(`${f.name}「${s.ja}」两条规则都对得上：${same.map((r) => r.id)}`);
         if (f.id === 'dic' && (s.ja !== p.ja || s.kana !== p.kana)) throw new Error(`从ます形变不回来：${s.ja}（${s.kana}）`);
-        x.shapes[f.id] = { ja: s.ja, kana: s.kana, tail: s.tail }; put(fits[0].r.id, id); ruby.set(`${id}/${f.id}`, mark(p.ruby, s));
+        x.shapes[f.id] = { ja: s.ja, kana: s.kana, ruby: withRuby(p.ruby, s), tail: s.tail }; put(fits[0].r.id, id);
       }
       if (kind === 'verb') { const r = drafts.find((f) => f.id === 'type').rules.filter((r) => sorts(x, r)); if (r.length !== 1) throw new Error(`分类对不上：${r.map((y) => y.id)}`); put(r[0].id, id); }
       if (words.some((y) => y.id === id)) throw new Error('有两个'); words.push(x);
@@ -101,20 +101,21 @@ export function build({ words: src, forms: drafts, lines: say, units, vocab, has
   for (const w of words) { const shapes = w.shapes; delete w.shapes; w.recording = voice(w, w.id, true); w.shapes = {}; for (const [f, s] of Object.entries(shapes)) w.shapes[f] = { ...s, recording: voice(s, `${w.id}/${f}`, true) }; }
   // 例句
   const byId = new Map(words.map((w) => [w.id, w])), order = drafts.map((f) => f.id), seen = new Set();
-  const line = (form, l) => {
+  const line = (form, l, to) => {
     const w = byId.get(l.word), s = w?.shapes[form];
     if (seen.has(l.id)) throw new Error('编号有两个'); seen.add(l.id);
     if (!s) throw new Error(`${l.word} 没有这一形`); if (!l.zh) throw new Error('没有中文'); if (l.ja.split(GAP).length !== 2) throw new Error('要正好挖一个空');
     for (const f of l.also ?? []) if (f === form || !w.shapes[f]) throw new Error(`also 里的 ${f}，${l.word} 没有`);
     // 样子一模一样的（食べられる：可能、被动），放进去当然也对
     const also = order.filter((f) => f !== form && (l.also?.includes(f) || (w.shapes[f]?.ja === s.ja && w.shapes[f].kana === s.kana)));
-    const gap = parse(l.ja), full = parse(l.ja.replace(GAP, ruby.get(`${l.word}/${form}`)));
-    return { id: l.id, form, word: l.word, zh: l.zh, ja: gap.ja, kana: gap.kana, full: { ...full, recording: voice(full, l.id) }, ...(also.length ? { also } : {}) };
+    const gap = parse(l.ja), full = parse(l.ja.replace(GAP, s.ruby));
+    if (to === 'use' && full.ja.split(s.ja).length !== 2) throw new Error(`「${s.ja}」在整句里不是正好一处，页面标不出来`);
+    return { id: l.id, form, word: l.word, zh: l.zh, ja: gap.ja, kana: gap.kana, ruby: gap.ruby, full: { ...full, recording: voice(full, l.id) }, ...(to === 'use' ? { mark: s.ja } : {}), ...(also.length ? { also } : {}) };
   };
   const lines = [], use = {};
   for (const [form, x] of Object.entries(say)) {
     if (!order.includes(form)) { err(form, '没有这种形'); continue; }
-    for (const to of ['use', 'lines']) for (const l of x[to]) try { (to === 'use' ? (use[form] ??= []) : lines).push(line(form, l)); } catch (e) { err(l.id, e.message); }
+    for (const to of ['use', 'lines']) for (const l of x[to]) try { (to === 'use' ? (use[form] ??= []) : lines).push(line(form, l, to)); } catch (e) { err(l.id, e.message); }
   }
   // 讲解。eg：稿里挑的排前面，这条规则管的别的词跟在后面
   const forms = drafts.map((f) => ({ id: f.id, of: f.of, tier: f.tier, name: f.name, zh: f.zh, from: f.from, use: use[f.id] ?? [], rules: f.rules.map((r) => {

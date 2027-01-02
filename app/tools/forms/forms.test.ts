@@ -11,6 +11,9 @@ const draft = load() as Draft, made = build(draft) as { data: FormsData; bad: st
 const after = (f: (d: Draft) => void) => { const d = { ...draft, words: structuredClone(draft.words), forms: structuredClone(draft.forms), lines: structuredClone(draft.lines) }; f(d); return (build(d) as { bad: string[] }).bad.join('\n'); };
 const all: Line[] = [...forms.flatMap((f) => f.use), ...lines], word = (id: string) => words.find((w) => w.id === id)!, verbs = words.filter((w) => w.of === 'verb'), adjs = words.filter((w) => w.of === 'adj');
 
+/** 去掉注音；照注音念出来（平假名） */
+const plain = (ruby: string) => ruby.replaceAll('\u200b', '').replace(/\{([^{}|]+)\|[^{}|]+\}/g, '$1'), sound = (ruby: string) => ruby.replaceAll('\u200b', '').replace(/\{[^{}|]+\|([^{}|]+)\}/g, '$1').replace(/[ァ-ヶ]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 0x60));
+
 it('稿没有错；content/forms.json 就是照现在的稿写的', () => {
   expect(made.bad).toEqual([]);
   expect(JSON.parse(readFileSync(new URL('../../site/content/forms.json', import.meta.url), 'utf8'))).toEqual(JSON.parse(JSON.stringify(made.data)));
@@ -65,6 +68,38 @@ it('每个词每种形正好落在一条规则里，照规则算出来跟给的�
     if (f.id !== 'type') for (const e of r.ends) expect(r.eg.some((id) => (f.from === 'masu' ? word(id).shapes.masu! : word(id)).kana.endsWith(e)), `${r.id} ${e} 没有词`).toBe(true);
   }
 });
+it('注音：去掉就是 ja，念出来就是 kana；词尾那一截都在花括号外面', () => {
+  for (const w of words) {
+    expect([plain(w.ruby), sound(w.ruby)], w.id).toEqual([w.ja, w.kana]);
+    for (const [f, s] of Object.entries(w.shapes)) {
+      const at = `${w.id}/${f}`, head = s!.ruby.slice(0, -s!.tail.length); expect([plain(s!.ruby), sound(s!.ruby)], at).toEqual([s!.ja, s!.kana]);
+      expect(s!.ruby.endsWith(s!.tail), at).toBe(true); expect(s!.tail, at).toMatch(/^[ぁ-ゖ]+$/); expect(head, at).toMatch(/^(?:[^{}|]|\{[^{}|]+\|[^{}|]+\})*$/); expect([plain(head), sound(head)], at).toEqual([s!.ja.slice(0, -s!.tail.length), s!.kana.slice(0, -s!.tail.length)]);
+      expect(s!.ja, at).not.toMatch(/[一-鿿]/.test(s!.ruby) ? /^$/ : /[一-鿿]/);
+    }
+  }
+  expect([word('読む').ruby, word('来る').shapes.nai!.ruby, word('引っ越す').shapes.yo!.ruby, word('する').shapes.te!.ruby]).toEqual(['{読|よ}む', '{来|こ}ない', '{引|ひ}っ{越|こ}そう', 'して']);
+  expect(lines.find((l) => l.id === 'masu-01')!.ruby.replaceAll('\u200b', '')).toBe('{朝|あさ}はいつもパンを＿＿。');
+});
+it('讲解的三句标得出变了形的那一截，正好一处；练习的句子不标', () => {
+  for (const f of forms) for (const l of f.use) { expect(l.mark, l.id).toBe(word(l.word).shapes[f.id]!.ja); expect(l.full.ja.split(l.mark!).length, l.id).toBe(2); expect(l.full.ja.indexOf(l.mark!), l.id).toBe(l.ja.indexOf('＿＿')); }
+  expect(lines.filter((l) => l.mark)).toEqual([]);
+});
+it('规则的一句话写了变成什么，说的跟它管的词对得上', () => {
+  const same = (xs: string[]) => { let n = 0; while (xs.every((x) => n < x.length && x.at(-1 - n) === xs[0].at(-1 - n))) n++; return n ? xs[0].slice(-n) : ''; };
+  for (const f of forms) for (const r of f.rules) {
+    if (!r.note) { expect(r.to.length === 1 && r.ends.length <= 3, `${r.id} 一眼看不出来的要写`).toBe(true); continue; }
+    const to = same(r.to), tail = word(r.eg[0]).shapes[f.id]?.tail ?? to; expect(!to || r.note.includes(to) || r.note.includes(tail), `${r.id}：${r.note}`).toBe(true);
+  }
+  // 说「最后一个音从 u 变成哪个」「ます前面是 e、i」「る前面是 a、i……」的，拿管的每个词去对
+  const ROWS = ['あいうえお', 'やいゆえよ', ...Object.values(ROW), 'ざじずぜぞ', 'だぢづでど', 'はひふへほ'], vowel = (k: string) => { const row = ROWS.find((x) => x.includes(k)); expect(row, k).toBeTruthy(); return 'aiueo'[row!.indexOf(k)]; }, rule = (id: string) => forms.flatMap((f) => f.rules).find((r) => r.id === id)!;
+  for (const [id, v] of [['masu.1', 'i'], ['nai.1', 'a'], ['can.1', 'e'], ['yo.1', 'o'], ['ba.1', 'e'], ['do.1', 'e'], ['pass.1', 'a'], ['make.1', 'a']]) {
+    expect(rule(id).note, id).toMatch(new RegExp(`从 u 变成 ${v}`)); const f = id.split('.')[0]; for (const w of rule(id).eg) expect(vowel(word(w).shapes[f]!.kana.at(word(w).kana.length - 1)!), `${id} ${w}`).toBe(v);
+  }
+  const before = (w: string) => vowel(word(w).shapes.masu!.kana.at(-3)!), dic = forms.find((f) => f.id === 'dic')!, listed = dic.note!.match(/[^、：。]+ます(?=[、。])/g)!;
+  expect(rule('dic.1').eg.every((w) => before(w) === 'i')).toBe(true); expect(rule('dic.2').eg.slice(0, 4).every((w) => before(w) === 'e')).toBe(true);
+  expect(rule('dic.2').eg.filter((w) => before(w) === 'i').map((w) => word(w).shapes.masu!.ja).sort()).toEqual([...listed].sort()); expect(listed.length).toBe(10); expect(rule('dic.2').note).toMatch(/十个/); expect(dic.note).toMatch(/十个/);
+  const ru = (w: string) => vowel(word(w).kana.at(-2)!); expect(rule('type.ru').eg.every((w) => 'auo'.includes(ru(w)))).toBe(true); expect([...rule('type.2').eg, ...rule('type.odd').eg].every((w) => 'ie'.includes(ru(w)))).toBe(true); expect(rule('type.u').eg.some((w) => word(w).kana.endsWith('る'))).toBe(false);
+});
 it('没人这么说的形不给', () => {
   const none = (ids: string[], fs: string[]) => { for (const id of ids) for (const f of fs) expect(word(id).shapes[f], `${id}/${f}`).toBeUndefined(); };
   none(['ある', 'わかる', 'できる', '降る', '困る', '要る', 'かかる', '足りる', '空く', '開く（あく）', '閉まる', '始まる', 'つく', '届く', '違う', '疲れる', '遅れる', '落ちる', '混む', '転ぶ', 'くれる'], ['can', 'yo', 'do']);
@@ -75,7 +110,7 @@ it('句子填进去就是 full，读音也对得上；also 里的真是这个词
   for (const l of all) {
     const w = word(l.word), s = w?.shapes[l.form]; expect(s, l.id).toBeTruthy(); expect(l.ja.split('＿＿').length, l.id).toBe(2);
     expect(l.ja.replace('＿＿', s!.ja), l.id).toBe(l.full.ja); expect(l.kana.replace('＿＿', s!.kana), l.id).toBe(l.full.kana); expect(l.full.kana, l.id).toMatch(/^[ぁ-ゖー、。？！「」]+$/);
-    const ruby = l.full.ruby.replaceAll('\u200b', ''); expect(ruby.replace(/\{([^|]+)\|[^}]+\}/g, '$1'), l.id).toBe(l.full.ja); expect(ruby.replace(/\{[^|]+\|([^}]+)\}/g, '$1').replace(/[ァ-ヶ]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 0x60)), l.id).toBe(l.full.kana);
+expect([plain(l.ruby), sound(l.ruby)], l.id).toEqual([l.ja, l.kana]); expect([plain(l.full.ruby), sound(l.full.ruby)], l.id).toEqual([l.full.ja, l.full.kana]); expect(l.ruby.replace('＿＿', s!.ruby), l.id).toBe(l.full.ruby);
     for (const f of l.also ?? []) expect(f !== l.form && w.shapes[f], `${l.id} ${f}`).toBeTruthy();
     for (const [f, x] of Object.entries(w.shapes)) if (f !== l.form && x!.ja === s!.ja && x!.kana === s!.kana) expect(l.also, `${l.id} ${f} 样子一模一样`).toContain(f);
     expect(Object.keys(w.shapes).filter((f) => f !== l.form && !l.also?.includes(f)).length, `${l.id} 还凑得出三个错的`).toBeGreaterThanOrEqual(w.of === 'adj' ? 2 : 3);
@@ -91,9 +126,8 @@ it('基本五种每种 12 句以上，别的 6 句以上；每种三句用法；
   for (const f of forms) { expect(f.zh.length, f.id).toBeLessThanOrEqual(24); expect((f.note ?? '').length, f.id).toBeLessThanOrEqual(80); for (const r of f.rules) expect((r.note ?? '').length, r.id).toBeLessThanOrEqual(42); }
 });
 
-it('讲解里列出来的词，跟词表对得上：看着像二类的八个，ます前面是 i 的二类', () => {
+it('看着像二类的一类动词，讲解里说的是八个，词表里也是八个', () => {
   const odd = forms.find((f) => f.id === 'type')!.rules.find((r) => r.id === 'type.odd')!; expect(odd.eg.length).toBe(8); expect(odd.note).toMatch(/八个/);
-  const dic = forms.find((f) => f.id === 'dic')!; for (const w of verbs.filter((x) => x.type === 2 && /[いきちびみり]ます$/.test(x.shapes.masu!.kana))) expect(dic.note, w.id).toContain(w.shapes.masu!.ja);
 });
 it('写法一样读音不一样的，录音各是各的；缺的列得出来', () => {
   expect(word('降る').shapes.masu!.recording).not.toBe(word('降りる').shapes.masu!.recording); expect(word('入る').shapes.can!.recording).toBe(audioOf('入れる（はいれる）')); expect(word('開く（あく）').recording).toBe(audioOf('開く（あく）'));
