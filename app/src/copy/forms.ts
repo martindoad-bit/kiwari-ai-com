@@ -1,8 +1,8 @@
 // 【功能】
 /**
- * 变形（寺子屋里的动词变形、形容词变形）：首页、一种形、练、看中文说、动词表。每种形一行用途、讲解、例外在内容里（content/forms.json）。
+ * 变形（寺子屋里的动词变形、形容词变形）：首页、一种形、练、看中文说、动词表。每种形一行用途、讲解、注意，每句为什么用这种形（hint），在内容里（content/forms.json）。
  * 形的名字只写在这里：首页和寺子屋等不到内容，所以页面一律用 forms.name，不用内容里的。
- * 别处已经有的叫法直接用，这里不再写：还剩几个、答对了、没答对、再问一次（quiz.left、right、wrong、again）；继续（quiz.next，最后一题也是它，所以不写「下一题」）；
+ * 别处已经有的叫法直接用，这里不再写：还剩几个、答对了、没答对、不知道（quiz.left、right、wrong、unknown）；学习中、已掌握的小签（quiz/ 的 StateTag）；继续（quiz.next，最后一题也是它，所以不写「下一题」）；
  * 再听一遍（common.replay）；不方便出声、恢复出声（quiz.quiet、loud）；需要再练、结束练习（quiz.over.wrong、leave）；再来一组（quiz.over.more）；网址不对（common.noPage）；没声音的几句（common.sound）。
  * 练的时候，题面只有下面的 ask：点词尾的写要变成什么；放进句子的不写，中文、空格、几个键摆在一起，看得出要做什么。
  */
@@ -13,18 +13,19 @@ const { names } = common;
 type Of = 'verb' | 'adj';
 /** 题里的那个词，传 q.word 就行 */
 interface Word { ja: string; kana: string; of: Of; type: 1 | 2 | 3 }
-/** 错在哪：src/forms/ask.ts 的 Why，一字不差。下面的不认识上面的，所以这里照抄一份；那边多一种、改一种，页面传进来的时候类型对不上，就知道这里没跟上 */
+/** 这个词自己的那一对：急ぐ 是 ぐ → いで。没带的，只说错在哪 */
+interface Pair { ends?: string[]; to?: string[] }
+/** 错在哪：src/forms/ask.ts 的 Why。下面的不认识上面的，所以这里照抄一份；那边多一种、改一种，页面传进来的时候类型对不上，就知道这里没跟上 */
 type Why =
   | { code: 'rule'; ends: string[]; to: string[]; any?: true } | { code: 'voice'; ends: string[]; to: string[]; more: boolean }
-  | { code: 'suru'; word: string } | { code: 'as2'; word: string; like: boolean } | { code: 'as1'; word: string }
-  | { code: 'odd'; word: string; base: string } | { code: 'asI'; word: string } | { code: 'asNa'; word: string } | { code: 'no'; word: string }
+  | { code: 'suru'; word: string } & Pair | { code: 'as2'; word: string; like: boolean } & Pair | { code: 'as1'; word: string } & Pair
+  | { code: 'odd'; word: string; base: string } & Pair | { code: 'asI'; word: string } & Pair | { code: 'asNa'; word: string } & Pair | { code: 'no'; word: string }
   | { code: 'type'; word: string; type: 1 | 2 | 3; got: number; like: boolean } | { code: 'use'; want: string; got: string };
 
 /**
  * 【学习】十七种形。name 名字，全 App 就这一个叫法。ask 点词尾的题面，不写的是「变成て形」。
- * mean 只给「用错了形」那句用：这种形是干什么的，只写一个，几个字（320 宽、最大字号，整句两行）。两种形摆在一起要看得出差别。
+ * mean 只给「用错了形」那句用（WHY 的 use，句子没有 hint 的时候才出）：这种形是干什么的，只写一个，几个字（320 宽、最大字号，整句两行）。两种形摆在一起要看得出差别。
  * here 是句子里该用它的时候，代替 mean。て形用处太多，写「正在…」，「可以开窗吗」就对不上；那些句子一样的是后面都还接着话。点错成て形的时候不能这么写：「睡觉前」后面也接着话。
- * 都不拿「…」开头：紧挨着括号的「…」，ui/zh.ts 切开的时候会挪到括号外面去，「（…的）」变成「…（的）」
  * 形容词的名字不拿变好的样子叫（くない形）：那就是答案。接动词、接名词说的是它后面跟着什么，接动词看名字就够了，没有 mean
  */
 const FORMS: Record<string, { name: string; mean?: string; here?: string; ask?: string }> = {
@@ -50,46 +51,68 @@ const name = (form: string): string => FORMS[form]?.name ?? '';
 /** 「て形（正在…）」 */
 const told = (form: string, mean = FORMS[form]?.mean) => name(form) + (mean ? `（${mean}）` : '');
 
+/** 练法的名字：一种形那一页的一行，练它的时候顶上的标题也带着 */
+const LINE = '放进句子';
 /** 动词三类：分类那一题的三个键（键上是 1、2、3）、动词表的三段。形容词两种：形容词表的两段 */
 const TYPES: Record<Of, Record<string, string>> = { verb: { 1: '一类', 2: '二类', 3: '三类' }, adj: { 1: 'い形容词', 2: 'な形容词' } };
 
 /** 【学习】一条规则：「む、ぶ、ぬ → んで」。没有词尾的（静か → 静かな）是直接加，前后一样的（高い店）是不用变 */
 const arrow = (ends: string[], to: string[]) => (ends.join() === to.join() ? `${ends.join('、')}不用变` : ends.join('') ? `${ends.join('、')} → ${to.join('、')}` : `直接加${to.join('、')}`);
 
+/** 接在「错在哪」后面：该变什么。「：ぐ → いだ」。光说「不加する」，连错三天也不知道该变什么 */
+const then = ({ ends, to }: Pair) => (ends && to ? `：${arrow(ends, to)}` : '');
+
 /** 【学习】为什么是这一类：看る前面的音 */
 function kind({ ja, kana, type }: Word, like = false): string {
   if (type === 3) return kana.endsWith('する') ? '带する的都是三类' : '三类只有来る和带する的';
-  if (type === 2) return `${ja}是二类：る前面的音是 ${/[いきぎしじちにひびみり]る$/.test(kana) ? 'i' : 'e'}`;
-  return like ? `${ja}看着像二类，其实是一类` : kana.endsWith('る') ? `${ja}是一类：る前面的音不是 i、e` : `${ja}是一类：结尾不是る`;
+  if (type === 2) return `${ja}是二类，る前面的音是 ${/[いきぎしじちにひびみり]る$/.test(kana) ? 'i' : 'e'}`;
+  return like ? `${ja}看着像二类，其实是一类` : kana.endsWith('る') ? `${ja}是一类，る前面的音不是 i、e` : `${ja}是一类，结尾不是る`;
 }
 /** 【学习】浊音弄反了：对的那个假名 ／ 他点的。to 是 んで、more 是 false（漏了两点）→「是で，不是て」 */
 function dots([to]: string[], more: boolean): string {
   const flip = (c: string) => (more ? `${c}\u3099`.normalize('NFC') : c.normalize('NFD').replace('\u3099', '')), right = [...to].find((c) => [...flip(c)].length === 1 && flip(c) !== c);
   return right ? `是${right}，不是${flip(right)}：` : '';
 }
-/** 【学习】自己一套的，键是 Why 的 base。写的都得在哪种形里都成立：行く只有て形、た形不一样，ある只有ない形 */
+/** 【学习】自己一套的，键是 Why 的 base。后面接着该变什么：「来る是三类，单独记：くる → きて」 */
 const ODD: Record<string, (word: string) => string> = {
-  いく: () => 'く结尾的，只有行く例外：行って、行った',
-  ある: () => 'ある的ない形就是ない，不说あらない',
-  いい: () => 'いい按よい变：よくない、よかった',
-  する: (word) => (word === 'する' ? 'する是三类，每种形单独记' : `${word}是三类，跟着する变`),
-  くる: () => '来る是三类，每种形单独记',
+  いく: () => 'く结尾的，只有行く例外',
+  ある: () => 'ある是例外，不说あらない',
+  いい: () => 'いい按よい变',
+  する: (word) => (word === 'する' ? 'する是三类，单独记' : `${word}是三类，跟着する变`),
+  くる: () => '来る是三类，单独记',
 };
-/** 【学习】错在哪，一种一句 */
+/** 【学习】错在哪，该变什么，一种一句 */
 const WHY: { [C in Why['code']]: (x: Extract<Why, { code: C }>, w: Word) => string } = {
   // る结尾的，一类、二类变法不一样，先说它是哪一类：「食べる是二类：る → て」。any 是哪一类都一样变（ば形、被动形），说了反倒像只有二类这样
   rule: ({ ends, to, any }, w) => `${w.of === 'verb' && w.kana.endsWith('る') && !any ? `${w.ja}是${TYPES.verb[w.type]}：` : ''}${arrow(ends, to)}`,
   voice: ({ ends, to, more }) => dots(to, more) + arrow(ends, to),
-  suru: ({ word }) => `${word}自己就是动词，不加する`,
-  as2: ({ like }, w) => kind(w, like),
-  as1: (_, w) => kind(w),
-  odd: ({ word, base }) => ODD[base]?.(word) ?? `${word}不照规则变，单独记`,
+  suru: (x) => `${x.word}自己就是动词，不加する${then(x)}`,
+  as2: (x, w) => kind(w, x.like) + then(x),
+  as1: (x, w) => kind(w) + then(x),
+  odd: (x) => (ODD[x.base]?.(x.word) ?? `${x.word}不照规则变，单独记`) + then(x),
   // きれい、嫌い：写出来也是い结尾，最容易认错
-  asI: ({ word }) => (word.endsWith('い') ? `${word}看着像い形容词，其实是な形容词` : `${word}是な形容词，不照い形容词变`),
-  asNa: ({ word }) => `${word}是い形容词，不照な形容词变`,
+  asI: (x) => (x.word.endsWith('い') ? `${x.word}看着像い形容词，其实是な形容词` : `${x.word}是な形容词`) + then(x),
+  asNa: (x) => `${x.word}是い形容词${then(x)}`,
   no: ({ word }, w) => (w.type === 2 ? `${word}接名词加な，不加の` : `${word}直接接名词，不加の`),
   type: ({ word, type, got, like }, w) => (got === 3 ? `${word}是${TYPES.verb[type]}，三类只有来る和带する的` : kind(w, like)),
+  // 备用：放进句子错了，先写那一句的 hint（「のが好き前面，用辞书形」），没有的才写它
   use: ({ want, got }) => `是${told(want, FORMS[want]?.here)}，不是${told(got)}`,
+};
+
+/**
+ * 【学习】放进去也说得通，可原句用的是另一种：差在哪。键是「原句的形/他选的形」，值是他选的、原句的各怎么样，接成「しよう也对，是咱们一起；原句しろ是命令」。
+ * 一对一对写，不照形各写一个：同一个辞书形，跟ます形比是「跟熟人说」，跟命令形比是「口气平一点」。他碰得到的都在这里（forms.test.ts 拿真的句子对过），没写的只说原句是什么
+ */
+const ALSO: Record<string, [mine: string, theirs: string]> = {
+  'masu/dic': ['是跟熟人说', '更客气'], 'dic/masu': ['更客气', '是平常的说法'],
+  // 近くにコンビニはないか
+  'masu/nai': ['是反着问', '是正着问'],
+  // 〜ほうがいい ／ 〜時に
+  'ta/dic': ['意思一样', '更常说'], 'dic/ta': ['是做完以后', '是正要做'],
+  'do/yo': ['是咱们一起', '是命令'], 'do/te': ['是请人做', '是命令'], 'do/dic': ['口气平一点', '是命令'], 'do/ba': ['是劝一句', '是命令'],
+  'yo/do': ['是命令', '是咱们一起'], 'yo/ba': ['是劝一句', '是咱们一起'],
+  // 安く、おいしい ／ 安いけど、狭かった
+  'a-te/a-ku': ['写文章用', '说话用'], 'a-ta/a-na': ['没说是以前', '说的是以前'],
 };
 
 /** 页面、寺子屋里那两条、标签页上的名字 */
@@ -114,21 +137,24 @@ export const forms = {
   start: '开始', go: '继续练',
   /** 所有的形，分两段。形容词只有头一段，不用写 */
   tiers: { base: '基本', more: '更多' },
-  /** 小签：一种形、一条规则、放进句子都用它。没练过的不写 */
-  state: { on: names.learning, done: names.known },
   /** 最下面一行，点了是一张表；那一页的标题也是它 */
   words: { verb: '动词表', adj: '形容词表' },
+  /** 表上点开一个词，它的形不全的，底下一行小字。不收的不全是没人说，也有少见的，所以写「很少」 */
+  few: '没列出来的形，平时很少说',
 
   /* ---------- 一种形 /form/te ---------- */
   page: {
     /** 三个小标题。分类那一页没有「什么时候用」，「怎么变」写 sort。note 下面不只是例外，还有「跟て形一个变法」这样的，所以不写「例外」 */
     use: '什么时候用', how: '怎么变', sort: '怎么分', note: '注意',
     /** 规则下面单独一行，右边是小签：放进句子练得怎么样 */
-    line: '放进句子',
-    /** 每条规则右边的小按钮 ／ 读屏，rule 是 arrow 给的 */
-    only: '练', onlyOf: (rule: string) => `只练这一条：${rule}`,
-    /** 底下绿的按钮：「练て形」。练的时候顶上的标题也是它；混着来的写 title */
-    go: (form: string) => `练${name(form)}`,
+    line: LINE,
+    /** 每条规则右边的小按钮 ／ 读屏，rule 是 arrow 给的，或者 line。里头掺着三分之一别的，所以不写「只练」 */
+    only: '练', onlyOf: (rule: string) => `练这一条：${rule}`,
+    /**
+     * 底下绿的按钮：「练て形」。练的时候顶上的标题也是它；混着来的写 title。rule 是网址上的那个：只练放进句子的（use）是「て形放进句子」。
+     * 练一条规则的（te.mu）还是「练て形」：标题写上是哪一条，就是答案
+     */
+    go: (form: string, rule?: string) => (rule === 'use' ? `${name(form)}${LINE}` : `练${name(form)}`),
     /** 怎么算已掌握（裁决 146），点了问号才出，跟单词页一样。「每一行」是规则和放进句子的那几行 */
     about: `每一行，最近五次都答对，又不全在同一天，就算${names.known}。答错会回到「${names.learning}」。`,
   },
@@ -140,8 +166,13 @@ export const forms = {
   ask: (form: string) => FORMS[form]?.ask ?? `变成${name(form)}`,
   /** 【学习】错了，一句话。why 是 judge 给的，word 是 q.word */
   why: (why: Why, word: Word): string => (WHY[why.code] as (x: Why, w: Word) => string)(why, word),
-  /** 【学习】算对（judge 的 also），可念出来的原句用的是另一种。ja 是 q.right.ja：写出那个字，跟他听见的对得上 */
-  also: (ja: string) => `也对，原句用的是${ja}`,
+  /**
+   * 【学习】算对（judge 的 also），可念出来的原句用的是另一种：差在哪。right 是原句的样子（q.right.ja），x 是他选的样子和两种形：{ ...res.also, made: res.made }。
+   * 光说「也对」，一路选「〜よう」也全对，他会以为命令形就是它
+   */
+  also: (right: string, x?: { made: string; want: string; got: string }) => { const d = x && ALSO[`${x.want}/${x.got}`]; return d ? `${x.made}也对，${d[0]}；原句${right}${d[1]}` : `也对，原句用的是${right}`; },
+  /** 【学习】答错了（点「不知道」的也算）、隔几题又来的那道，题面上面的小签。换了个词、换了一句，只有一个词的规则（行く）还是它：所以不写「再问一次」「换一题」 */
+  again: '再来一题',
 
   /* ---------- 一组完了 ---------- */
   over: {
@@ -153,14 +184,19 @@ export const forms = {
 
   /* ---------- 看中文说 /forms/verb/say ---------- */
   say: {
-    /** 变形首页的按钮，也是那一页的标题。说的时候五行空着，前面写着形的名字，所以别的说明都不用 */
+    /** 变形首页的按钮，也是那一页的标题 */
     title: '看中文，说五种形',
-    /** 绿的按钮，说完了点 ／ 五行都出来以后，代替它。最后一个词写 quiz.next */
-    check: '对答案', next: common.study.next,
-    /** 【学习】五行都出来以后，上面一行 ／ 点了的那一行的小签，再点一下就没了 */
-    mark: '没说对的，点一下那一行', wrong: '没说对',
-    /** 【学习】做完的标题。ok：五种形都说对的词 */
-    over: (ok: number, all: number) => (!ok ? '这一组做完了' : ok < all ? `这一组 ${all} 个词，${ok} 个五种形都说对了` : all > 1 ? `${all} 个词都说对了` : '说对了'),
+    /** 【学习】五行空着的时候，mark 的位置：这一页看着像在录音。「不方便出声」开着的，写 review.think（在心里说） */
+    aloud: '出声说，不录音',
+    /**
+     * 绿的按钮，说完了点 ／ 五行都出来以后，代替它，说没说对他自己认：一行没点的是 all；点了几行的是 next，最后一个词写 quiz.next。
+     * 一行没点的不能也写「下一个」：什么都没说、一路按下去，就都算说对了
+     */
+    check: '对答案', all: '都说对了', next: common.study.next,
+    /** 【学习】五行都出来以后，上面一行。没说的也要点，所以两样都写 ／ 点了的那一行的小签，再点一下就没了 */
+    mark: '没说出来、没说对的，点那一行', wrong: '没说对',
+    /** 【学习】做完的标题。ok：他按了 all 的几个词。照他认的写，用 all 的那几个字，不夸 */
+    over: (ok: number, all: number) => (!ok ? '这一组做完了' : ok < all ? `这一组 ${all} 个词，${ok} 个五种形都说对了` : `${all > 1 ? `这一组 ${all} 个词，` : ''}五种形都说对了`),
   },
 
   /** 【提示】没网，变形还没下载到手机里 */

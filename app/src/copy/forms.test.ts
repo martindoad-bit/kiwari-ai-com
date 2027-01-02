@@ -1,5 +1,9 @@
 /** 变形的字：每种形都有名字，错在哪一种一句、说的是真的。代码和参数照 src/forms/ask.ts 的 Why */
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
+import { canLine, judge, line } from '../forms/ask';
+import { bookOf } from '../forms/book';
+import type { FormsData } from '../forms/data';
 import { common, forms, home, place } from '.';
 
 type Word = Parameters<typeof forms.why>[1];
@@ -26,22 +30,26 @@ describe('错在哪', () => {
     expect([of('む', 'んで', false), of('ぐ', 'いで', false), of('ぐ', 'ぎます', false), of('ぐ', 'げば', false)]).toEqual(['是で，不是て：む → んで', '是で，不是て：ぐ → いで', '是ぎ，不是き：ぐ → ぎます', '是げ，不是け：ぐ → げば']);
     expect([of('く', 'いて', true), of('く', 'きます', true), of('く', 'け', true), of('く', 'けば', true)]).toEqual(['是て，不是で：く → いて', '是き，不是ぎ：く → きます', '是け，不是げ：く → け', '是け，不是げ：く → けば']);
   });
-  it('乱粘「して」', () => expect(forms.why({ code: 'suru', word: '読む' }, yomu)).toBe('読む自己就是动词，不加する'));
+  it('乱粘「して」：说完不加する，还说该变什么；没带那一对的，只说前半句', () => expect([forms.why({ code: 'suru', word: '急ぐ', ends: ['ぐ'], to: ['いだ'] }, v('急ぐ', 'いそぐ', 1)), forms.why({ code: 'suru', word: '読む' }, yomu)]).toEqual(['急ぐ自己就是动词，不加する：ぐ → いだ', '読む自己就是动词，不加する']));
+  it('认错了类、自己一套的、い的な的弄反了：后面都接着该变什么', () => {
+    expect([forms.why({ code: 'as2', word: '帰る', like: true, ends: ['る'], to: ['って'] }, kaeru), forms.why({ code: 'as1', word: '食べる', ends: ['る'], to: ['て'] }, taberu), forms.why({ code: 'odd', word: '来る', base: 'くる', ends: ['くる'], to: ['きて'] }, kuru)]).toEqual(['帰る看着像二类，其实是一类：る → って', '食べる是二类，る前面的音是 e：る → て', '来る是三类，单独记：くる → きて']);
+    expect([forms.why({ code: 'asI', word: '静か', ends: [''], to: ['じゃない'] }, shizuka), forms.why({ code: 'asNa', word: '高い', ends: ['い'], to: ['くない'] }, takai), forms.why({ code: 'asNa', word: '高い', ends: ['い'], to: ['い'] }, takai)]).toEqual(['静か是な形容词：直接加じゃない', '高い是い形容词：い → くない', '高い是い形容词：い不用变']);
+  });
   it('认错了类：说得出凭什么', () => {
-    expect([forms.why({ code: 'as2', word: '帰る', like: true }, kaeru), forms.why({ code: 'as2', word: '作る', like: false }, tsukuru), forms.why({ code: 'as2', word: '読む', like: false }, yomu)]).toEqual(['帰る看着像二类，其实是一类', '作る是一类：る前面的音不是 i、e', '読む是一类：结尾不是る']);
-    expect([forms.why({ code: 'as1', word: '食べる' }, taberu), forms.why({ code: 'as1', word: '起きる' }, okiru)]).toEqual(['食べる是二类：る前面的音是 e', '起きる是二类：る前面的音是 i']);
+    expect([forms.why({ code: 'as2', word: '帰る', like: true }, kaeru), forms.why({ code: 'as2', word: '作る', like: false }, tsukuru), forms.why({ code: 'as2', word: '読む', like: false }, yomu)]).toEqual(['帰る看着像二类，其实是一类', '作る是一类，る前面的音不是 i、e', '読む是一类，结尾不是る']);
+    expect([forms.why({ code: 'as1', word: '食べる' }, taberu), forms.why({ code: 'as1', word: '起きる' }, okiru)]).toEqual(['食べる是二类，る前面的音是 e', '起きる是二类，る前面的音是 i']);
   });
   it('分三类', () => {
     const of = (w: Word, got: number, like = false) => forms.why({ code: 'type', word: w.ja, type: w.type, got, like }, w);
-    expect([of(kaeru, 2, true), of(yomu, 2), of(okiru, 1), of(yomu, 3)]).toEqual(['帰る看着像二类，其实是一类', '読む是一类：结尾不是る', '起きる是二类：る前面的音是 i', '読む是一类，三类只有来る和带する的']);
+    expect([of(kaeru, 2, true), of(yomu, 2), of(okiru, 1), of(yomu, 3)]).toEqual(['帰る看着像二类，其实是一类', '読む是一类，结尾不是る', '起きる是二类，る前面的音是 i', '読む是一类，三类只有来る和带する的']);
     expect([of(suru, 1), of(study, 1), of(kuru, 2)]).toEqual(['带する的都是三类', '带する的都是三类', '三类只有来る和带する的']);
   });
   it('自己一套的，按 base 分开说；不认识的也有一句', () => {
     const of = (base: string, w: Word) => forms.why({ code: 'odd', word: w.ja, base }, w), all = [of('いく', v('行く', 'いく', 1)), of('ある', v('ある', 'ある', 1)), of('いい', a('いい', 'いい', 1)), of('する', suru), of('する', study), of('くる', kuru), of('とう', v('問う', 'とう', 1))];
-    expect(new Set(all).size).toBe(7); expect(all[0]).toMatch(/行って、行った/); expect(all[1]).toMatch(/就是ない/); expect(all[4]).toBe('勉強する是三类，跟着する变'); expect(all[6]).toBe('問う不照规则变，单独记');
+    expect(new Set(all).size).toBe(7); expect(all[0]).toMatch(/行く例外/); expect(all[1]).toMatch(/不说あらない/); expect(all[4]).toBe('勉強する是三类，跟着する变'); expect(all[6]).toBe('問う不照规则变，单独记');
   });
   it('形容词：い的、な的弄反了，多加了の', () => {
-    expect([forms.why({ code: 'asI', word: 'きれい' }, a('きれい', 'きれい', 2)), forms.why({ code: 'asI', word: '静か' }, shizuka), forms.why({ code: 'asNa', word: '高い' }, takai)]).toEqual(['きれい看着像い形容词，其实是な形容词', '静か是な形容词，不照い形容词变', '高い是い形容词，不照な形容词变']);
+    expect([forms.why({ code: 'asI', word: 'きれい' }, a('きれい', 'きれい', 2)), forms.why({ code: 'asI', word: '静か' }, shizuka), forms.why({ code: 'asNa', word: '高い' }, takai)]).toEqual(['きれい看着像い形容词，其实是な形容词', '静か是な形容词', '高い是い形容词']);
     expect([forms.why({ code: 'no', word: '高い' }, takai), forms.why({ code: 'no', word: '静か' }, shizuka)]).toEqual(['高い直接接名词，不加の', '静か接名词加な，不加の']);
   });
   it('用错了形：两种都写出来，各说各的，看得出差别；320 宽、最大字号两行放得下；「…」不紧挨括号（ui/zh.ts 会挪出去）', () => {
@@ -49,7 +57,24 @@ describe('错在哪', () => {
     expect([use('te', 'masu'), use('ta', 'te'), use('a-ku', 'a-te')]).toEqual(['是て形（后面接着说），不是ます形（客气地收尾）', '是た形（做了、做过），不是て形（正在…）', '是接动词，不是て形（又…又…）']);
     for (const ids of [VERB.slice(1), ADJ]) for (const want of ids) for (const got of ids) if (want !== got) { const s = use(want, got), [x, y] = s.slice(1).split('，不是'); expect(x.startsWith(forms.name(want)) && y.startsWith(forms.name(got)), s).toBe(true); expect(x, s).not.toBe(y); expect(s.length, s).toBeLessThan(25); expect(s).not.toContain('（…'); }
   });
-  it('也说得通的：写原句里的那个字', () => expect(forms.also('帰ります')).toBe('也对，原句用的是帰ります'));
+});
+describe('也说得通的：说出两种差在哪', () => {
+  const also = (right: string, made: string, want: string, got: string) => forms.also(right, { made, want, got });
+  it('两个样子都写，各说各的；倒过来问，说法跟着倒；没写过的那几对，只说原句是什么', () => {
+    expect([also('しろ', 'しよう', 'do', 'yo'), also('食べます', '食べる', 'masu', 'dic'), also('安くて', '安く', 'a-te', 'a-ku')]).toEqual(['しよう也对，是咱们一起；原句しろ是命令', '食べる也对，是跟熟人说；原句食べます更客气', '安く也对，写文章用；原句安くて说话用']);
+    expect(also('休もう', '休め', 'yo', 'do')).toBe('休め也对，是命令；原句休もう是咱们一起'); expect([also('読む', '読まれる', 'dic', 'pass'), forms.also('読む')]).toEqual(['也对，原句用的是読む', '也对，原句用的是読む']);
+  });
+  it('真的句子里他碰得到的，一对不少，都写了差在哪；320 宽两行放得下。红了：内容多了一对，在 ALSO 里补上', () => {
+    const data = JSON.parse(readFileSync(new URL('../../../content/forms.json', import.meta.url), 'utf8')) as FormsData, words = new Map(data.words.map((w) => [w.id, w])), plain = new Set<string>(); let n = 0;
+    for (const { rows } of bookOf(data).forms) for (const row of rows) for (const l of row.lines) {
+      const w = words.get(l.word)!; if (!canLine(w, l)) continue; const q = line(row, l, w);
+      for (const k of q.keys.flat()) { const a = judge(q, k.key); if (!a.also) continue; n++; const s = forms.also(q.right.ja, { ...a.also, made: a.made }); expect(s.length, s).toBeLessThan(28); if (!s.includes('；')) plain.add(`${a.also.want}/${a.also.got}`); }
+    }
+    expect(n).toBeGreaterThan(20); expect([...plain]).toEqual([]);
+  });
+});
+it('练的时候顶上的标题：只练放进句子的分得开；只练一条规则的不写是哪一条，那是答案', () => {
+  expect([forms.page.go('pass'), forms.page.go('pass', 'use'), forms.page.go('te', 'te.mu')]).toEqual(['练被动形', '被动形放进句子', '练て形']); expect(forms.page.go('te', 'use')).toContain(forms.page.line);
 });
 it('一条规则：没有词尾的是直接加，不用变的说不用变', () => expect([forms.arrow(['む'], ['みます']), forms.arrow([''], ['な']), forms.arrow(['い'], ['い'])]).toEqual(['む → みます', '直接加な', 'い不用变']));
 it('寺子屋里那两条：没练过的举例子，练过的写学到哪；不认识的形当没练过', () => {
@@ -58,6 +83,8 @@ it('寺子屋里那两条：没练过的举例子，练过的写学到哪；不�
 });
 it('一组做完的标题：一个都没对的不写 0，只有一个的不写「都」', () => {
   expect([[17, 20], [20, 20], [0, 3], [1, 1]].map(([ok, all]) => forms.over.title(ok, all))).toEqual(['这一组 20 题，17 题一次答对', '20 题都答对了', '这一组做完了', '答对了']);
-  expect([[7, 10], [10, 10], [0, 10], [1, 1]].map(([ok, all]) => forms.say.over(ok, all))).toEqual(['这一组 10 个词，7 个五种形都说对了', '10 个词都说对了', '这一组做完了', '说对了']);
+  expect([[7, 10], [10, 10], [0, 10], [1, 1]].map(([ok, all]) => forms.say.over(ok, all))).toEqual(['这一组 10 个词，7 个五种形都说对了', '这一组 10 个词，五种形都说对了', '这一组做完了', '五种形都说对了']);
+  // 结尾说的，就是他按的那个键
+  for (const [ok, all] of [[7, 10], [10, 10], [1, 1]]) expect(forms.say.over(ok, all)).toContain(forms.say.all);
 });
-it('怎么算已掌握：跟裁决 146 对得上，小签是同一个叫法', () => { for (const w of ['五次', '不全在同一天', '答错', common.names.known, common.names.learning]) expect(forms.page.about).toContain(w); expect(Object.values(forms.state)).toEqual([common.names.learning, common.names.known]); });
+it('怎么算已掌握：跟裁决 146 对得上', () => { for (const w of ['五次', '不全在同一天', '答错', common.names.known, common.names.learning]) expect(forms.page.about).toContain(w); });
