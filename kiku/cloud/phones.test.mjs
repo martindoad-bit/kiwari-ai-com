@@ -66,11 +66,11 @@ test('一台练完，别的设备再对一次就看得到；老的记录收到�
   await home.evaluate(`log('done', { p: 'S02', hard: [2] })`); await sync(home); assert.equal(await sync(safari), true); await open(safari); assert.equal(await total(safari), await total(home)); await same(safari, home, pc);
 });
 test('断网：照样能练，说得出怎么回事；来网接着传', async () => {
-  await offline(home, true); await home.evaluate(`log('blind', { p: 'S03' }); log('sec', { n: 33 })`); assert.match(String(await sync(home)), /^net：没有网络/); assert.match(await total(home), /"sec":/);
+  await offline(home, true); await home.evaluate(`log('blind', { p: 'S03' }); log('sec', { n: 33 })`); assert.match(String(await sync(home)), /^net：没有网/); assert.match(await total(home), /"sec":/);
   await pc.evaluate(`log('blind', { p: 'S04' })`); await sync(pc); await offline(home, false); assert.equal(await sync(home), true); await same(home, safari, pc);
 });
 test('传到一半断了：云收下了、回信没到，和根本没到，下次接着，不丢不重', async () => {
-  for (const how of ['after', 'before']) { const p = await device('half-' + how, { mine: many(450, how) }); const from = asked; cut = (n) => (n === from + 2 ? how : null); assert.match(String(await sync(p)), /^net：没连上云端/); cut = null; await same(p, pc, home, safari); await p.ctx.close(); }
+  for (const how of ['after', 'before']) { const p = await device('half-' + how, { mine: many(450, how) }); const from = asked; cut = (n) => (n === from + 2 ? how : null); assert.match(String(await sync(p)), /^net：连不上云端/); cut = null; await same(p, pc, home, safari); await p.ctx.close(); }
 });
 test('几台同时记、同时传，来回好几遍', async () => {
   for (let i = 0; i < 6; i++) await Promise.all([safari, home, pc].map((p, j) => p.evaluate(`(async () => { for (let k = 0; k < 4; k++) { log('sec', { n: ${j + 1} }); await sync(); } })()`))); await same(safari, home, pc);
@@ -100,6 +100,6 @@ test('手机存满了：说清楚，不乱进度；腾出来以后补齐', async
 });
 test('叫得太勤：云停一会儿，记录都在', async () => { const p = await device('often'); let r; for (let i = 0; i < 130 && typeof r !== 'string'; i++) r = await sync(p); assert.match(r, /^busy：/); await p.ctx.close(); });
 test('服务没开：说清楚；换成一份空的新云，几台把手里的都传回去，连已经不在的那台的也在', async () => {
-  const all = (await inCloud()).length; down = true; assert.match(String(await sync(pc)), /^net：没连上云端/); assert.match(await pc.evaluate('Y.panel("出了事")'), /class="card.*data-do="sync"/);
+  const all = (await inCloud()).length; down = true; assert.match(String(await sync(pc)), /^net：连不上云端/); assert.match(await pc.evaluate('Y.panel("出了事")'), /class="card.*data-do="sync"/);
   await safari.ctx.close(); await fresh(); down = false; assert.equal((await inCloud()).length, 0); await sync(home); await sync(pc); assert.equal(await same(home, pc), all);
 });
