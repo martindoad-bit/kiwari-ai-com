@@ -1,16 +1,17 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { LONGS, SCENES, soloIn, UNIT_ORDER, UNITS, wasAt } from '../content';
-import { home } from '../copy';
+import { home, place as words } from '../copy';
 import { FIRST } from '../data/first';
 import type { Unit } from '../types';
 import { pathOf, upOf } from '../world/names';
+import { thing } from '../world/things';
 import { OTHERS, TOWN } from '../world/town';
 import { gradeOf, STEPS, type Step } from '../grade';
 import { allOf, firstOf, stepClips, stepIn } from '../play/list';
 import { emptyLearn } from '../store/shape';
 import type { Learn } from '../types';
-import { beginOf, farOf, hasSay, heardIn, muteAt, nobody, onlyQuiz, pilesOf, playable, quizPath, tilesOf } from './place-kit';
+import { beginOf, farOf, groupsOf, hasSay, heardIn, muteAt, nobody, onlyQuiz, pilesOf, playable, quizPath, tilesOf } from './place-kit';
 
 const read = (id: string) => JSON.parse(readFileSync(new URL(`../../site/content/${id}.json`, import.meta.url), 'utf8')) as Unit;
 describe('一件事那一页', () => {
@@ -92,6 +93,19 @@ describe('一件事只摆在一个地方', () => {
     expect(['11.6', '11.8', '11.1', '2.6', '1.6', '6.3'].map(upOf)).toEqual(['/scene/16', '/scene/16', '/scene/11', '/scene/9', '/', '/']);
   });
   it('长对话跟着头一件走，哪个地方都有它那件事', () => { for (const l of LONGS) expect(l.units.some((u) => UNITS[u].scene === l.scene), l.id).toBe(true); expect(LONGS.find((l) => l.id === '11.L3')!.scene).toBe(16); });
+});
+
+describe('寺子屋分组（裁决 147）', () => {
+  it('0.1 到 0.12 每件正好在一组里，一件不漏、不重；在哪一组、先后，就是组名旁边写的那几件', () => {
+    const groups = groupsOf(0)!, all = groups.flatMap((g) => g.units);
+    expect(new Set(all).size).toBe(all.length); expect([...all].sort()).toEqual([...tilesOf(0)].sort());
+    expect(Object.fromEntries(groups.map((g) => [words.groups[g.id], g.units.map((u) => thing(u).name)]))).toEqual({
+      数字: ['价格', '时间和日期', '数量和人数', '电话和地址'], 听力: ['片假名', '听不出的词', '随口的说法', '要还是不要', '叫号', '机器语音'], 提问: ['再说一遍', '不懂就问'],
+    });
+    // 有名字的组都用上了；变形那一组不在这里，是两条
+    expect(['forms', ...groups.map((g) => g.id)].sort()).toEqual(Object.keys(words.groups).sort());
+  });
+  it('别的地方不分组', () => { for (const s of SCENES) if (s.no) expect(groupsOf(s.no), String(s.no)).toBeNull(); });
 });
 
 describe('从这里开始：放哪一件', () => {

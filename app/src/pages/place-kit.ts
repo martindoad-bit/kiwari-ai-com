@@ -1,5 +1,6 @@
 /** 地方、一件事两页的几条规则。纯函数，测试在 place-kit.test.ts */
 import { SCENES, UNITS, unitOf } from '../content';
+import type { place } from '../copy';
 import { headOf } from '../engine';
 import { gradeOf, type Step } from '../grade';
 import { stepOf } from '../play/level';
@@ -11,6 +12,20 @@ import type { ClipHead, Learn, Phrase, UnitHead } from '../types';
 export const tilesOf = (scene: number): string[] => SCENES.find((s) => s.no === scene)?.units ?? [];
 /** 一排几格：四件的排成两排两格，三件的一排放大，别的一排三格 */
 export const shapeOf = (n: number): '' | 'two' | 'few' => (n === 4 || n === 2 ? 'two' : n < 4 ? 'few' : '');
+
+/* ---------- 寺子屋（/scene/0）分组 ---------- */
+type Group = keyof typeof place.groups;
+/** 变形那一组的两条，在最上面（裁决 147）：不是「一件事」，点了去变形自己的页。开关 FLAGS.forms 关了，整组不出 */
+export const FORMS = [{ of: 'verb', icon: 'wen-note' }, { of: 'adj', icon: 'wen-point' }] as const;
+export const formsPath = (of: (typeof FORMS)[number]['of']) => `/forms/${of}`;
+/** 下面三组，照页面上的先后。哪件在哪一组，全 App 只写在这里；组名在 copy/place.ts 的 groups。0.x 添了一件，要在这里放进一组（有测试） */
+const TEMPLE: { id: Group; units: string[] }[] = [
+  { id: 'number', units: ['0.3', '0.4', '0.5', '0.6'] },
+  { id: 'ear', units: ['0.7', '0.10', '0.11', '0.12', '0.8', '0.9'] },
+  { id: 'ask', units: ['0.1', '0.2'] },
+];
+/** 这个地方那几格怎么分组。只有寺子屋分，别的地方是 null，一整片 */
+export const groupsOf = (scene: number) => (scene === 0 ? TEMPLE : null);
 
 /** 有没有「你要怎么说」。店员一直在问的（结账、买单），那一页列的是每一问怎么答，也有。没人问话、你也不用开口的（广播、机器、题）没有 */
 const NO_SAY = new Set('1.3 1.9 4.4 4.5 4.6 8.5 0.3 0.4 0.5 0.6 0.7 0.8 0.9 0.10 0.11 0.12'.split(' '));
