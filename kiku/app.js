@@ -204,6 +204,8 @@ function serial(id) {
   <button class="btn primary wide" data-do="start" data-p="${next.id}">${ic('play', 20)}<span>${ep > eps.length ? T.list.first : ep > 1 ? T.list.go(next.ep) : T.list.begin}</span></button><button class="btn wide" data-do="stream" data-s="${id}">${ic('ear', 20)}${T.list.stream}</button>
   ${eps.map((p) => item(p, st, p.ep > ep)).join('')}</main>`;
 }
+/** 这台设备上有以前那个 App（波波岛日语，现在在 /old/）的学习记录。手机桌面上以前那个图标，打开的也是这里了，里头的老记录只能从这儿过去看 */
+const before = () => { try { return ['kiwari.17', 'kiwari.16', 'kiwari.15', 'kiwari.14'].some((k) => localStorage.getItem(k)); } catch { return false; } };
 function logs() {
   const d = C.daily(events), n = C.dayIndex(today()), days = Array.from({ length: Math.min(14, n + 1) }, (_, i) => C.addDays(today(), -i));
   // 没听懂的句子，按篇放在一起
@@ -212,7 +214,7 @@ function logs() {
   ${B.steps(C.stairs(pieces, events))}
   <h2 class="h2">${T.log.unclear}</h2>${un.size ? [...un].map(([p, xs]) => `<section class="card lines"><button class="from" data-do="start" data-p="${p.id}"><b>${name(p)}</b><span>${T.log.open}</span></button>${xs.sort((a, b) => a.i - b.i).map((u) => { const l = p.lines[u.i]; return `<button class="row" data-do="say" data-p="${p.id}" data-i="${u.i}">${ic('play', 16)}<span><span lang="ja">${said(l, u.miss)}</span><small>${esc(l.zh)}</small></span></button>`; }).join('')}</section>`).join('') : `<p class="muted">${T.log.none}</p>`}
   <div class="row2"><b class="wide">${esc(session.user)}</b><button class="btn text small" data-do="logout">${T.account.logout}</button></div>
-  <div id="sync">${Y.panel(trouble)}</div>${U.panel()}
+  <div id="sync">${Y.panel(trouble)}</div>${U.panel()}${before() ? `<a class="btn text small" href="/old/">${T.old}</a>` : ''}
   <p class="muted small">${T.log.voices}</p></main>`;
 }
 

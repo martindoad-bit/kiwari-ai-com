@@ -1,10 +1,10 @@
 {
- "version": "1fbb78ef66",
+ "version": "6eba84741b",
  "built": "1 月 2 日 21:57",
- "at": 1798894639179,
+ "at": 1798894639622,
  "files": {
   "index.html": "f6678acf433b02d8",
-  "app.js": "0af657df3071e9d3",
+  "app.js": "54824ae9546fa2e7",
   "core.js": "fae7f8d2259a722a",
   "store.js": "444f57f3c80b842f",
   "session.js": "5a55e92d91f5e713",
@@ -27,7 +27,7 @@
   "manifest.webmanifest": "5265c9cc313ebd80",
   "icon-180.png": "dcd01e96c9abdceb",
   "icon-192.png": "9583e983feb54234",
-  "version.js": "48a0e1b6dbb30033"
+  "version.js": "3fcc42feb1efecdf"
  },
  "data": {
   "data/pieces.json": "de3336a7a084ca12",
