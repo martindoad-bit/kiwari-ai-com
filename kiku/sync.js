@@ -2,7 +2,7 @@
 import { T } from './copy.js';
 import { esc } from './core.js';
 import { read, write, drop } from './store.js';
-const CLOUD = 'https://kiku-sync.martindoad.workers.dev/sync', BATCH = 200;
+const CLOUD = 'https://sync.kiwari-ai.com/sync', LEGACY = 'https://kiku-sync.martindoad.workers.dev/sync', BATCH = 200;
 export class Stop extends Error { constructor(why, text) { super(text); this.why = why; } }
 
 /* 手里的 others：cloud 是云上那份（book 哪一份，after 收到第几条，events 别的设备的，sent 这台的已经在云上的编号），old 是还没传上去的别处的记录。
@@ -19,25 +19,39 @@ const real = (e) => e && e.id && e.k !== 'talk'; // 句数归 talk.json，不从
 })();
 
 let ctl = null, since = 0;
-async function post(o) {
+// 这一次同步的各页共用同一路径。换到旧入口后不让剩下的每一页都等一次超时。
+async function post(o, route) {
+  // 两个入口共用同一本记录。回信丢了也原样重发，用原编号去重，收到确认前不动游标。
   const body = JSON.stringify(o);
   for (;;) {
-    const me = ctl = new AbortController(), t = setTimeout(() => me.abort(), 15000); let r, j; since = Date.now();
-    // 不写 Content-Type，浏览器就不用先问一次能不能发。keepalive：练完马上切走，这一次也传得完
-    try { r = await fetch(CLOUD, { method: 'POST', body, cache: 'no-store', credentials: 'omit', keepalive: body.length < 20000, signal: me.signal }); j = await r.json(); } catch { if (me.signal.reason === 'again') continue; throw new Stop('net', navigator.onLine === false ? T.sync.off : T.sync.net); } finally { clearTimeout(t); }
-    if (r.status === 429) throw new Stop('busy', T.sync.many);
-    if (!r.ok || !Array.isArray(j.events)) throw new Stop('other', T.sync.other);
-    return j;
+    const me = ctl = new AbortController(), t = setTimeout(() => me.abort(), route.url === CLOUD ? 6000 : 15000);
+    since = Date.now();
+    try {
+      // 不写 Content-Type，避免预检。keepalive 让练完马上切走的短请求也能送到。
+      const r = await fetch(route.url, { method: 'POST', body, cache: 'no-store', credentials: 'omit', keepalive: body.length < 20000, signal: me.signal });
+      if (r.status === 429) throw new Stop('busy', T.sync.many);
+      if (r.status >= 400 && r.status < 500) throw new Stop('other', T.sync.other);
+      if (!r.ok) throw new Error('http');
+      const j = await r.json();
+      if (!Array.isArray(j?.events) || !Number.isSafeInteger(j.cursor) || j.cursor < 0 || !j.book) throw new Error('response');
+      return j;
+    } catch (e) {
+      if (e instanceof Stop) throw e;
+      if (me.signal.reason === 'again') continue;
+      if (navigator.onLine === false) throw new Stop('net', T.sync.off);
+      if (route.url === CLOUD) { route.url = LEGACY; continue; }
+      throw new Stop('net', T.sync.net);
+    } finally { clearTimeout(t); }
   }
 }
 let latest = [], fresh = false, going = null;
 /** 没传过的传上去，新的收下来，收到一页存一页。传没传到只看云上给没给回来，所以断在哪儿都不丢；编号一样只留一份，所以不重 */
 async function walk() {
-  const o = read('others', {}), tried = new Set(); let c = o.cloud || empty(), old = o.old?.events || [], more = true, full = false;
+  const route = { url: CLOUD }, o = read('others', {}), tried = new Set(); let c = o.cloud || empty(), old = o.old?.events || [], more = true, full = false;
   const cloud = () => new Set([...c.sent, ...c.events.map((e) => e.id)]);
   const left = () => { const on = cloud(); return full ? [] : [...latest, ...old].filter((e) => real(e) && !on.has(e.id) && !tried.has(e.id)); };
   for (let todo = left(); todo.length || more; todo = left()) {
-    const some = todo.slice(0, BATCH), r = await post({ events: some, after: c.after, book: c.book }); for (const e of some) tried.add(e.id);
+    const some = todo.slice(0, BATCH), r = await post({ events: some, after: c.after, book: c.book }, route); for (const e of some) tried.add(e.id);
     // 云上换成了一份新的（删掉重放过）：以前从云上收来的，也当没传过的传回去
     if (r.book !== c.book) { old = [...old, ...c.events]; c = { ...empty(), book: r.book }; }
     const mine = new Set(latest.map((e) => e.id)), on = cloud();

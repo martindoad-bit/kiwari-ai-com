@@ -1,4 +1,4 @@
-// 手机那头：几个互不相干的浏览器当几台设备，页面开在 https://kiwari-ai.com/kiku/，云是真的 workerd。两个网址都由测试来答，不连外面。
+// 手机那头：几个互不相干的浏览器当几台设备，页面开在 https://kiwari-ai.com/kiku/，云是真的 workerd。所有网址都由测试来答，不连外面。
 //   npm i --prefix /tmp/kiku-tools wrangler@4.177.0 playwright && npx --prefix /tmp/kiku-tools playwright install chromium
 //   KIKU_TOOLS=/tmp/kiku-tools node --test kiku/cloud/phones.test.mjs
 import { after, before, test } from 'node:test';
@@ -9,6 +9,7 @@ import { existsSync, readFileSync } from 'node:fs';
 process.env.CLOUDFLARE_CF_FETCH_ENABLED = 'false'; process.env.WRANGLER_SEND_METRICS = 'false';
 const tools = createRequire((process.env.KIKU_TOOLS || '/tmp/kiku-tools') + '/'), { createTestHarness } = tools('wrangler'), { chromium } = tools('playwright');
 const HERE = import.meta.dirname, KIKU = path.join(HERE, '..'), SITE = 'https://kiwari-ai.com', conf = JSON.parse(readFileSync(HERE + '/wrangler.jsonc', 'utf8').replace(/^\s*\/\/.*$/gm, ''));
+const PRIMARY = 'https://sync.kiwari-ai.com', BACKUP = 'https://kiku-sync.martindoad.workers.dev';
 const TYPE = { js: 'text/javascript', json: 'application/json', html: 'text/html' };
 let harness, browser, talk = '{"2027-01-01":14}', cut = null, asked = 0, down = false;
 const fresh = async () => { await harness?.close(); harness = createTestHarness({ root: HERE, workers: [{ config: conf }] }); await harness.listen(); };
@@ -36,7 +37,7 @@ const pass = (name) => async (r) => {
 /** 一台设备：自己的一份存储。had 是以前就存着的，off 是它的钟偏了多少 */
 async function device(name, had = {}, off = 0) {
   const c = await browser.newContext({ timezoneId: 'Asia/Tokyo' });
-  const gone = (f) => (r) => (c.lost ? r.abort('internetdisconnected') : f(r)); await c.route('**/*', (r) => r.abort()); await c.route(SITE + '/**', gone(answer)); await c.route('https://kiku-sync.martindoad.workers.dev/**', gone(pass(name)));
+  const gone = (f) => (r) => (c.lost ? r.abort('internetdisconnected') : f(r)); await c.route('**/*', (r) => r.abort()); await c.route(SITE + '/**', gone(answer)); for (const base of [PRIMARY, BACKUP]) await c.route(base + '/**', gone(pass(name)));
   const p = await c.newPage(); p.boom = []; p.on('pageerror', (e) => p.boom.push(e.message)); p.ctx = c;
   await p.addInitScript(([h, o]) => { if (!localStorage['kiku.device']) { localStorage['kiku.device'] = '"x"'; for (const [k, v] of Object.entries(h)) localStorage['kiku.' + k] = JSON.stringify(v); } const now = Date.now.bind(Date); Date.now = () => now() + o; }, [had, off]);
   await open(p); return p;
@@ -70,7 +71,40 @@ test('断网：照样能练，说得出怎么回事；来网接着传', async ()
   await pc.evaluate(`log('blind', { p: 'S04' })`); await sync(pc); await offline(home, false); assert.equal(await sync(home), true); await same(home, safari, pc);
 });
 test('传到一半断了：云收下了、回信没到，和根本没到，下次接着，不丢不重', async () => {
-  for (const how of ['after', 'before']) { const p = await device('half-' + how, { mine: many(450, how) }); const from = asked; cut = (n) => (n === from + 2 ? how : null); assert.match(String(await sync(p)), /^net：连不上云端/); cut = null; await same(p, pc, home, safari); await p.ctx.close(); }
+  for (const how of ['after', 'before']) { const p = await device('half-' + how, { mine: many(450, how) }); const from = asked; cut = (n) => (n === from + 2 ? how : n === from + 3 ? 'before' : null); assert.match(String(await sync(p)), /^net：连不上云端/); cut = null; await same(p, pc, home, safari); await p.ctx.close(); }
+});
+test('主入口不通或收下后断线：同一批只向旧入口补发一次，分页不丢不重，下次先用新入口', async () => {
+  for (const how of ['before', 'after']) {
+    const p = await device('switch-' + how, { mine: many(450, 'switch-' + how) });
+    const requests = [], before = (await inCloud()).length;
+    p.on('request', (q) => { if (q.url().endsWith('/sync')) requests.push([q.url(), q.postData()]); });
+    const first = asked + 1;
+    cut = (n) => n === first ? how : null;
+    try {
+      assert.equal(await sync(p), true);
+      assert.deepEqual(requests.slice(0, 2).map(([u]) => u), [PRIMARY + '/sync', BACKUP + '/sync']);
+      assert.equal(requests[0][1], requests[1][1]);
+      assert.ok(requests.length > 2 && requests.slice(2).every(([u]) => u === BACKUP + '/sync'));
+      assert.equal((await inCloud()).length, before + 450);
+      requests.length = 0;
+      assert.equal(await same(p, pc), before + 450);
+      assert.deepEqual(requests.map(([u]) => u), [PRIMARY + '/sync']);
+    } finally { cut = null; await p.ctx.close(); }
+  }
+});
+test('明确拒绝和限流不会换入口，两边都断只试两次，后来恢复照常补传', async () => {
+  const p = await device('refused', { mine: [ev('left-local')] }), seen = [];
+  try {
+    for (const [code, why] of [[403, 'other'], [429, 'busy'], [503, 'net']]) {
+      const fail = (r) => { seen.push(r.request().url()); return r.fulfill({ status: code, headers: { 'Access-Control-Allow-Origin': SITE }, body: 'down' }); };
+      await p.route('**/sync', fail);
+      assert.equal(String(await sync(p)).split('：')[0], why);
+      assert.deepEqual(seen.splice(0), code === 503 ? [PRIMARY + '/sync', BACKUP + '/sync'] : [PRIMARY + '/sync']);
+      await p.unroute('**/sync', fail);
+    }
+    await same(p, pc);
+    assert.equal((await inCloud()).filter(e => e.id === 'left-local').length, 1);
+  } finally { await p.ctx.close(); }
 });
 test('几台同时记、同时传，来回好几遍', async () => {
   for (let i = 0; i < 6; i++) await Promise.all([safari, home, pc].map((p, j) => p.evaluate(`(async () => { for (let k = 0; k < 4; k++) { log('sec', { n: ${j + 1} }); await sync(); } })()`))); await same(safari, home, pc);
@@ -102,4 +136,35 @@ test('叫得太勤：云停一会儿，记录都在', async () => { const p = aw
 test('服务没开：说清楚；换成一份空的新云，几台把手里的都传回去，连已经不在的那台的也在', async () => {
   const all = (await inCloud()).length; down = true; assert.match(String(await sync(pc)), /^net：连不上云端/); assert.match(await pc.evaluate('Y.panel("出了事")'), /class="card.*data-do="sync"/);
   await safari.ctx.close(); await fresh(); down = false; assert.equal((await inCloud()).length, 0); await sync(home); await sync(pc); assert.equal(await same(home, pc), all);
+});
+
+test('记录页的「现在同步」：新入口断线时走旧入口，手动成功才提示', async () => {
+  await fresh();
+  const c = await browser.newContext({ timezoneId: 'Asia/Shanghai', serviceWorkers: 'block', viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+  try {
+    const requests = [];
+    let usable = false;
+    // 本地拦截所有请求，不访问真实站点或云端。
+    await c.route('**/*', async (r) => {
+      const url = new URL(r.request().url());
+      if ([PRIMARY, BACKUP].includes(url.origin)) {
+        requests.push(url.origin);
+        if (url.origin === PRIMARY || !usable) return r.abort('connectionreset');
+        return pass('manual')(r);
+      }
+      if (url.origin !== SITE || !url.pathname.startsWith('/kiku/') || url.pathname.endsWith('.mp3')) return r.abort();
+      const file = path.join(KIKU, url.pathname.slice(6) || 'index.html');
+      return existsSync(file) ? r.fulfill({ path: file }) : r.abort();
+    });
+    const p = await c.newPage();
+    await p.goto(SITE + '/kiku/');
+    await p.getByText('记录', { exact: true }).first().tap();
+    await p.locator('#sync').getByText('没同步上', { exact: true }).waitFor();
+    assert.equal(await p.locator('#toast').isVisible(), false);
+    requests.length = 0; usable = true;
+    await p.locator('[data-do="sync"]').tap();
+    await p.locator('#toast').getByText('同步成功', { exact: true }).waitFor();
+    assert.deepEqual(requests, [PRIMARY, BACKUP]);
+    assert.match(await p.locator('#sync').innerText(), /上次同步/);
+  } finally { await c.close(); }
 });

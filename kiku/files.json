@@ -1,15 +1,15 @@
 {
- "version": "5c31fabb7d",
- "built": "1 月 2 日 11:39",
- "at": 1798857596607,
+ "version": "ed7d3ea827",
+ "built": "1 月 2 日 13:18",
+ "at": 1798863508495,
  "files": {
-  "index.html": "ffff3d0f8571ec53",
-  "app.js": "85d2b98533ba9b0a",
+  "index.html": "88b472dc65245f28",
+  "app.js": "7d721a3ce1b3499f",
   "core.js": "06bf1f8c486857e1",
   "store.js": "9b31978f3ab3f4e7",
-  "sync.js": "29a5f4a0624a82d4",
+  "sync.js": "ae07cc9766128879",
   "player.js": "25b50a8e9138c120",
-  "copy.js": "a6418003117f1bd1",
+  "copy.js": "362166cd14fdde70",
   "board.js": "a842791b8b098c40",
   "update.js": "6ea334d77d99db27",
   "stock.js": "f8eac22ac1bacd3f",
@@ -20,7 +20,7 @@
   "manifest.webmanifest": "b56aae09a3918a21",
   "icon-180.png": "dcd01e96c9abdceb",
   "icon-192.png": "9583e983feb54234",
-  "version.js": "33eca40f245d9fe4"
+  "version.js": "354feecf8134fb9d"
  },
  "data": {
   "data/pieces.json": "8823c1921026ecb4",

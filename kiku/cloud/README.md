@@ -1,6 +1,6 @@
 # 每日日语 · 同步服务
 
-正式入口计划用 [sync.kiwari-ai.com](https://sync.kiwari-ai.com/)，旧入口 [kiku-sync.martindoad.workers.dev](https://kiku-sync.martindoad.workers.dev/) 保留给旧设备和故障回退。两个地址共用同一份学习记录。自定义域名通过下方验收前，App 仍使用旧入口。
+正式入口用 [sync.kiwari-ai.com](https://sync.kiwari-ai.com/)，旧入口 [kiku-sync.martindoad.workers.dev](https://kiku-sync.martindoad.workers.dev/) 保留给旧设备和故障回退。两个地址共用同一份学习记录。App 在网络错误、超时、服务出错或回信无法解析时转试旧入口。同一批数据使用原始 ID 和游标，后端按 ID 去重。403、429 等明确的客户端错误不切换。
 
 ## 路径和边界
 

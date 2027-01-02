@@ -53,12 +53,13 @@ function check() {
   waits.forEach(clearTimeout); if (Date.now() - met > 60000 && (S.read('synced', 0) || !mine.length) && navigator.onLine !== false) waits = [setTimeout(() => { stale = true; tell(); }, 400), setTimeout(calm, 6000)];
   return sync();
 }
-async function sync() {
+async function sync(manual = false) {
   clearTimeout(later); const [r, t] = await Promise.allSettled([Y.run(S.read('mine', [])), Y.talk()]);
   trouble = r.reason ? (r.reason instanceof Y.Stop ? r.reason.message : T.err.sync) : ''; let news = !!(r.value || r.reason?.fresh);
   if (t.value && JSON.stringify(t.value) !== JSON.stringify(talks)) { talks = t.value; news = true; }
   if (news) gather(); if (!trouble) met = Date.now();
   calm(news); const s = $('#sync'); if (s) s.innerHTML = Y.panel(trouble);
+  if (manual === true && s && r.status === 'fulfilled') toast(T.sync.done);
 }
 addEventListener('online', () => { check(); stock(); });
 document.addEventListener('visibilitychange', () => {
@@ -417,7 +418,7 @@ const DO = {
   replay: () => replay(due()), ahead: () => { const { xs, k } = P.list; if (xs[k + 1]) replay(xs, k + 1); }, text0: () => setStep(2, undefined, P.ended ? 0 : P.t), resume: () => setStep(0, undefined, P.t),
   mode: (b) => { const { v, w } = b.dataset; if (v === P.mode && (!w || w === P.role)) return; P.mode = v; if (w) P.role = w; put(w ? 0 : P.at); $('.body').innerHTML = shadowBody(); speak(); },
   text: (b) => { P.text = !P.text; b.setAttribute('aria-checked', P.text); sayNow(); }, rec: record, both: () => speak('both'), mine: () => speak('mine'), said: () => (P.at === last1() ? curtain() : jump(1)),
-  update: (b) => U.check(b, toast), noinstall: () => { S.write('noinstall', true); draw(); }, sync: (b) => { b.disabled = true; b.textContent = T.sync.busy; sync(); }, ...R.DO,
+  update: (b) => U.check(b, toast), noinstall: () => { S.write('noinstall', true); draw(); }, sync: (b) => { b.disabled = true; b.textContent = T.sync.busy; sync(true); }, ...R.DO,
 };
 let shownFrom = false; addEventListener('hashchange', () => { shownFrom = true; });
 document.addEventListener('click', (e) => { const b = e.target.closest('[data-do]'); if (b && !b.disabled) DO[b.dataset.do]?.(b); else if (!b && e.target.closest('#toast')) hush(); });

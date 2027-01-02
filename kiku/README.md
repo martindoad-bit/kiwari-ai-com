@@ -87,7 +87,8 @@
 没有登录，打开就同步，用户定的（2027-01-01）：「那就不要账号密码，现在没有别人用，你就确定我全平台都同步就行了。不要我手机上打开进度不对，哪个平台打开都是一样的。」
 
 - 听力：App 记下的传到云上合成一份，每台设备手里也有一整份，没网照样能用。云是 `cloud/` 里那个很小的服务，怎么放上去看 `cloud/README.md`。地址写在 `sync.js` 和 `index.html` 两处
-- 正在接入 `https://sync.kiwari-ai.com`，等 DNS 和 HTTPS 通过后再切换。现用 `https://kiku-sync.martindoad.workers.dev/log` 查看记录。两个入口共用原库，保留旧入口。
+- 每次先连 `https://sync.kiwari-ai.com/sync`，连接失败或 6 秒超时后，用同一批记录和游标向 `https://kiku-sync.martindoad.workers.dev/sync` 补发一次。该次同步剩下的页走备用入口，下次优先新地址。明确拒绝或限流不换入口。记录用原编号去重，确认后才更新本机。查看记录用 `https://sync.kiwari-ai.com/log`。
+- 在「记录」页点「现在同步」，成功后显示「同步成功」并更新上次同步时间。后台自动同步不弹提示。
 - [部署与验收](cloud/README.md)。只在 `kiku/cloud/pages/` 发布转发层，先在 Pages 登记自定义域名再添加 CNAME。主站仍由 GitHub Pages 发布。
 - 对话：Claude 改 `data/talk.json`，`{"2027-01-02":12}` 是那天一共说了几句，当天多练了就改那天的数。推上去就行，不用跑 `stamp.mjs`。**这个仓库是公开的，只写句数**
 - 存下的只追加，不改不删。一条：`{"id":"随机","at":毫秒,"day":"2027-01-02","k":"done","p":"S01","hard":[3]}`
