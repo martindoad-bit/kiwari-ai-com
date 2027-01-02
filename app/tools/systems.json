@@ -8,6 +8,13 @@
    "paths": "^\\.\\./content/|^src/data/(catalog|leads|turns|sizes|small|homophones)\\.json$|^src/grade/table\\.ts|^tools/grade/(eg|quiz)\\.json"
   },
   {
+   "name": "每日日语",
+   "group": "守门",
+   "layer": 0,
+   "paths": "^\\.\\./kiku/",
+   "note": "另一个 App，自己管自己：kiku/AGENTS.md"
+  },
+  {
    "name": "试用",
    "group": "守门",
    "layer": 0,

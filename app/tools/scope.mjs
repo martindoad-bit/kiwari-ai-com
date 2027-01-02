@@ -36,6 +36,8 @@ if (args.includes('--commits')) {
   for (const c of list) {
     const title = git(`log -1 --format=%s ${c}`)[0] ?? '', said = /^【(.+?)】/.exec(title)?.[1];
     const real = [...group(git(`show --no-renames --name-only --format= ${c}`).map(rel)).keys()].filter((k) => k !== FREE);
+    // 每日日语是另一个 App，有自己的纪律和检查（kiku/tools/check.mjs），这里不管。两边混在一个提交里的，还是不行
+    if (real.length === 1 && real[0] === '每日日语') { console.log(`　 ${c.slice(0, 8)} ${title.slice(0, 50)}　（每日日语，自己查）`); continue; }
     const now = ruleOf(c); if (now) seen.add(now);
     const rule = git(`log -1 --format=%B ${c}`).map((l) => /^纪律：\s*(.+?)\s*$/.exec(l)?.[1]).find(Boolean);
     const why = [];
