@@ -8,7 +8,7 @@
 - 别处要改记录，用这里给的函数。外面再多写一处 `update(…)`，测试会数出来。
 - 图鉴得过的星另存一个键 `kiwari.awards`（`awards.ts`）：不进 `Learn`、不进 `shape.ts`，不读写 `kiwari.17` 那三份。格式只加字段，非改不可就换一个键。备份里是 `awards` 这一项，还原取星多的，清空一起清。
 - `base.ts` 是另一个键 `kiwari.base`：词、小节、说过的话题。跟 `awards.ts` 一样不进 `kiwari.17`，旧版碰不到；备份、导入、清空都带着它。
-- `mem.ts` 是 `kiwari.mem`：单词、句子记到哪了。`time.ts` 是 `kiwari.time`：每天每台设备练了几秒。`kiwari.grade` 是个小键，旧版存一次会丢档位，从这里补。都进备份、清空。
+- `mem.ts` 是 `kiwari.mem`：单词、句子记到哪了。`time.ts` 是 `kiwari.time`：每天每台设备练了几秒。`forms.ts` 是 `kiwari.forms`：变形练过哪个词的哪种形、对没对，每样只留最近八回，熟没熟由 `src/forms/` 算。`kiwari.grade` 是个小键，旧版存一次会丢档位，从这里补。都进备份、清空。
 - `join.ts` 把两台设备的记录合成一份：谁也不丢，换个先后结果一样。加了新字段，要想好两边都有的时候留哪个。
 
 ## 好是什么样
