@@ -6,7 +6,7 @@
   "source": "890f46dc",
   "illustrations": [
     {
-      "id": "R8-01a",
+      "id": "R8-01a-v2",
       "episode": "R8-01",
       "episodeTitle": "五张明信片",
       "scene": "甲板上的风",
@@ -14,11 +14,11 @@
       "afterIndex": 11,
       "anchorZh": "我是小猪，吹不走。",
       "anchorJa": "ブタのぼくは、飛びません。",
-      "file": "images/R8-01a.webp",
-      "sha256": "af74461ab70ccfd8b2c52d5c8b4c14ed052a251cd3013a7fc9a93fe9e2200a3b"
+      "file": "images/R8-01a-v2.webp",
+      "sha256": "e34dde88ee3098d8c0ccdfc43f36799009f8f0557366bd140191a9a8b6a1fe1f"
     },
     {
-      "id": "R8-01b",
+      "id": "R8-01b-v2",
       "episode": "R8-01",
       "episodeTitle": "五张明信片",
       "scene": "手比风快",
@@ -26,11 +26,11 @@
       "afterIndex": 33,
       "anchorZh": "啪嗒。连文桑的书，他也给合上了。",
       "anchorJa": "バタン。ウェンさんの本も、閉じました。",
-      "file": "images/R8-01b.webp",
-      "sha256": "61e5338a5f26c704b500afc09062867f29d782f495ff85f644206fa27c1be118"
+      "file": "images/R8-01b-v2.webp",
+      "sha256": "30a6694f5df87a954c235006b6062755c13baf9c94e09e1bd465f7809f46b733"
     },
     {
-      "id": "R8-02a",
+      "id": "R8-02a-v2",
       "episode": "R8-02",
       "episodeTitle": "哆哆哆",
       "scene": "椅子下没有鸡",
@@ -38,8 +38,8 @@
       "afterIndex": 8,
       "anchorZh": "我看了看椅子底下。没有。",
       "anchorJa": "椅子の下を見ました。いません。",
-      "file": "images/R8-02a.webp",
-      "sha256": "f9e81e984706205c655e4bc0e99ec440b1c4a5785397f254e194af4667efc7ed"
+      "file": "images/R8-02a-v2.webp",
+      "sha256": "8180c0161c08c6c37bacaeb736ba50d5082a808bb105a68e2e8268affaa523a3"
     },
     {
       "id": "R8-02b",
@@ -54,7 +54,7 @@
       "sha256": "43b1fd8d8db422f859ee2dced0144ba9de9b42bd6a2559b6b85b58da69281e0b"
     },
     {
-      "id": "R8-03a",
+      "id": "R8-03a-v2",
       "episode": "R8-03",
       "episodeTitle": "从头再说一遍",
       "scene": "文桑又从头开始",
@@ -62,8 +62,8 @@
       "afterIndex": 15,
       "anchorZh": "锅里咕嘟咕嘟地响。",
       "anchorJa": "鍋がグツグツいっています。",
-      "file": "images/R8-03a.webp",
-      "sha256": "218a2ecb5faa7dff40ae5e08c06d0baf5a4c949772c4c8dc8919842119e5dc77"
+      "file": "images/R8-03a-v2.webp",
+      "sha256": "8086ea4bb8f36b3692e2caaddc6a8e113eaac81fc74f1da319a0f7c14dd587be"
     },
     {
       "id": "R8-03b",
@@ -102,16 +102,16 @@
       "sha256": "9cb1ab90d331cf4d104925c125549fed69aaf035e70d9231f990e86568a50f9c"
     },
     {
-      "id": "R8-05a",
+      "id": "R8-05a-v2",
       "episode": "R8-05",
       "episodeTitle": "泡软的面",
-      "scene": "面泡软了",
-      "afterLine": 40,
-      "afterIndex": 39,
-      "anchorZh": "阿棍师傅，一直听到了最后。",
-      "anchorJa": "ゴンさんは、最後まで聞いていました。",
-      "file": "images/R8-05a.webp",
-      "sha256": "ba264b9b6cdca881001c1cef71ff52a6ddb58c48368919c7a6ef4ff9f56ddad5"
+      "scene": "护身符真管用",
+      "afterLine": 19,
+      "afterIndex": 18,
+      "anchorZh": "阿棍师傅含着面包，不动了。",
+      "anchorJa": "ゴンさんは、パンを口に入れたまま、止まりました。",
+      "file": "images/R8-05a-v2.webp",
+      "sha256": "644e546db315d562034016d088c607b2596ec8c3294a6b2910c82296de962cee"
     },
     {
       "id": "R8-05b",
@@ -126,7 +126,7 @@
       "sha256": "7fb277b75f719d6e67fb8edd1b4ee685ba91f739fdc743737d6301bdacf17e24"
     },
     {
-      "id": "R8-06a",
+      "id": "R8-06a-v2",
       "episode": "R8-06",
       "episodeTitle": "世界第一",
       "scene": "戴圣诞帽的章鱼",
@@ -134,8 +134,8 @@
       "afterIndex": 7,
       "anchorZh": "一只橘猫，正扯着嗓子喊。",
       "anchorJa": "オレンジのネコが、大きい声を出しています。",
-      "file": "images/R8-06a.webp",
-      "sha256": "426add7801026f3210af8ed62d9e0dd8fc4469272785962c1cbd46a30a119f21"
+      "file": "images/R8-06a-v2.webp",
+      "sha256": "25884ba6f1a55d8adfd6cc07d8100ed5bd2fd92ef1a7650fdf64a87b8031e40b"
     },
     {
       "id": "R8-06b",
@@ -150,16 +150,16 @@
       "sha256": "a1ff5d752568394886dec49b1d5b1e11cca8fb5f5523725d8aa51616930638b0"
     },
     {
-      "id": "R8-07a",
+      "id": "R8-07a-v2",
       "episode": "R8-07",
       "episodeTitle": "殷雅先生",
-      "scene": "队伍散了",
-      "afterLine": 26,
-      "afterIndex": 25,
-      "anchorZh": "三十个人的队，没了。",
-      "anchorJa": "30人の列がなくなりました。",
-      "file": "images/R8-07a.webp",
-      "sha256": "52b4b2e56dad4ae78576b9e91bc451affa287a0eed9469c187fe0b8f5c67469b"
+      "scene": "这一嗓子",
+      "afterLine": 15,
+      "afterIndex": 14,
+      "anchorZh": "有人笑出了声。走了五个。",
+      "anchorJa": "笑われました。5人、帰りました。",
+      "file": "images/R8-07a-v2.webp",
+      "sha256": "521878c1986f99081f45bfd35324c3dc8d51c9ca5224c663817d0401110b366c"
     },
     {
       "id": "R8-07b",
@@ -186,7 +186,7 @@
       "sha256": "181c4804deead3921fc9aac4d842a417b63f594bfdabbbbf788542ba8559539f"
     },
     {
-      "id": "R8-08b",
+      "id": "R8-08b-v2",
       "episode": "R8-08",
       "episodeTitle": "闭上眼睛",
       "scene": "成功的一颗",
@@ -194,8 +194,8 @@
       "afterIndex": 31,
       "anchorZh": "黑石头，成了二十四个。",
       "anchorJa": "黒い石は24個できました。",
-      "file": "images/R8-08b.webp",
-      "sha256": "84f97a70250828c1bcd78a5e7fe5eb9a461eec17dc390cadf82c3c4ff53d867f"
+      "file": "images/R8-08b-v2.webp",
+      "sha256": "2a4a989fee144b167b6b82b351ccaf162e738327f2d7856ee2a6b2fa52ca661f"
     },
     {
       "id": "R8-09a",
@@ -214,15 +214,15 @@
       "episode": "R8-09",
       "episodeTitle": "下雨天",
       "scene": "那年雨夜",
-      "afterLine": 21,
-      "afterIndex": 20,
-      "anchorZh": "“婆婆把耳朵凑到铁板边上，说：”",
-      "anchorJa": "「おばあさんは、鉄板に耳を近づけて、言った。」",
+      "afterLine": 26,
+      "afterIndex": 25,
+      "anchorZh": "一直到早上五点。",
+      "anchorJa": "朝の5時まで、ずっと。",
       "file": "images/R8-09b.webp",
       "sha256": "259cbe6beb3e8d92e39ff3a9780ef8aafe9b624348e2c54eb1527df2c296e2cc"
     },
     {
-      "id": "R8-10a",
+      "id": "R8-10a-v2",
       "episode": "R8-10",
       "episodeTitle": "哈哈烫",
       "scene": "屋顶上的第一口",
@@ -230,20 +230,8 @@
       "afterIndex": 22,
       "anchorZh": "“……好七！哈烫！好七！”",
       "anchorJa": "「……おいひい！　あふい！　おいひい！」",
-      "file": "images/R8-10a.webp",
-      "sha256": "d4779ae90b6648963914aa3884ca6b92236e179fece44bbf32f22ad83d9d4914"
-    },
-    {
-      "id": "R8-10b",
-      "episode": "R8-10",
-      "episodeTitle": "哈哈烫",
-      "scene": "河边停住的手指",
-      "afterLine": 34,
-      "afterIndex": 33,
-      "anchorZh": "手机屏幕上是那个字：“店”。他的手指，悬在上面。",
-      "anchorJa": "スマホに、「店」と出ています。指が、その上で止まっています。",
-      "file": "images/R8-10b.webp",
-      "sha256": "53cf39d2abf6ea8ca27de0103b2477f5e2a53286690a544d5a1080b8062cfbbb"
+      "file": "images/R8-10a-v2.webp",
+      "sha256": "a5373cc39244f457e911a8bfe41e7bc248af51cd638675160e2fc3f416ca6b93"
     },
     {
       "id": "R8-10c",
