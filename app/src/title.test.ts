@@ -1,16 +1,17 @@
 import { readFileSync } from 'node:fs';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
-import { common, grade, sentences, title, vocab } from './copy';
+import { common, forms, grade, sentences, title, vocab } from './copy';
 import { signs } from './copy/place';
 import { things } from './copy/things';
 import type { Topic } from './course';
 import { LONGS } from './content';
+import type { FormsData } from './forms/data';
 import type { Phrases } from './phrases';
 import { titleOf } from './title';
 import type { Vocab } from './vocab';
 
 /** 开关自己拨，不看 flags.ts 现在写的是开是关：哪天关掉一个，这里不拦 */
-const ON = { atlas: true, words: true, lines: true, towns: true, start: true };
+const ON = { atlas: true, words: true, lines: true, towns: true, start: true, forms: true };
 const set = vi.hoisted(() => ({ on: {} as Record<string, boolean>, down: false }));
 vi.mock('./flags', () => ({ FLAGS: new Proxy({}, { get: (_, k: string) => set.on[k] }) }));
 /** 内容用真的那几份；down：没网，读不到 */
@@ -35,11 +36,13 @@ it('标签页的名字跟着页面变', () => {
     ['/words', names.vocab], ['/words/learn', vocab.run.learn], ['/words/learn?more=1', vocab.run.learn], ['/words/go', vocab.run.review],
     ['/lines', names.sentences], ['/lines/learn?from=2', sentences.run.learn], ['/lines/go', sentences.run.review],
     ['/start', grade.start.title], ['/speak', names.speak], ['/speak/reply', names.reply], ['/speak/topic', names.topic], ['/atlas?town=snow', names.atlas], ['/atlas?town=fuji', names.atlas],
+    ['/forms/verb', forms.title.verb], ['/forms/adj', forms.title.adj], ['/forms/adj/go', forms.title.adj], ['/forms/verb/say', forms.say.title], ['/forms/verb/words', forms.words.verb], ['/forms/adj/words', forms.words.adj],
+    ['/form/te', title.of(forms.title.verb, forms.name('te'))], ['/form/te/go?rule=te.mu', title.of(forms.title.verb, forms.page.go('te'))], ['/form/a-te', title.of(forms.title.adj, forms.name('a-te'))], ['/form/a-te/go', title.of(forms.title.adj, forms.page.go('a-te'))],
   ] as const) expect(titleOf(path), path).toBe(title.page(name));
   expect(titleOf('/')).toBe(title.home);
 });
 it('开关关了的、换了地方的旧地址：不在这儿，标题写 App 的名字；别的页照旧', () => {
-  for (const [flag, paths] of Object.entries({ atlas: ['/atlas'], words: ['/words', '/words/learn', '/words/book/c1'], lines: ['/lines', '/lines/2'], start: ['/start'], towns: ['/atlas?town=snow'] })) {
+  for (const [flag, paths] of Object.entries({ atlas: ['/atlas'], words: ['/words', '/words/learn', '/words/book/c1'], lines: ['/lines', '/lines/2'], start: ['/start'], forms: ['/forms/verb', '/forms/verb/words', '/form/te', '/form/te/go'], towns: ['/atlas?town=snow'] })) {
     set.on = { ...ON, [flag]: false };
     for (const p of paths) expect(titleOf(p), p).toBe(title.home);
     expect(titleOf('/me')).toBe(title.page(names.me)); expect(titleOf('/detail/5.L1')).not.toBe(title.home);
@@ -61,6 +64,9 @@ it('一本词书、一组句子、一个话题：先写是哪一类，内容读�
     await v.read(); expect(v.page.title, path).toBe(title.page(title.of(kind, name)));
     expect(v.titleOf(path), '读过的，下一次当场写全').toBe(title.page(title.of(kind, name)));
   }
+});
+it('每种形、练每种形，标题都有，也都不一样：动词、形容词都有て形', () => {
+  const all = file<FormsData>('forms').forms.flatMap((f) => [titleOf(`/form/${f.id}`), titleOf(`/form/${f.id}/go`)]); expect(all).not.toContain(title.home); expect(new Set(all).size).toBe(all.length);
 });
 it('还没读到就走开了：不改别的页的标题', async () => {
   const v = await visit(PATH); v.at.hash = '#/me'; v.page.title = v.titleOf('/me');
@@ -85,4 +91,4 @@ it('单独听一段时只写在哪，标题可能就是答案', () => {
   expect(titleOf('/play/5.L1')).toBe(title.page(signs[5]!));
 });
 it('听力题写那段对话的短名：标题可能就是答案，不写', () => { for (const c of LONGS) expect(titleOf(`/detail/${c.id}`), c.id).toBe(title.page(title.of(names.detail, c.s!))); });
-it('打不开的地址写 App 的名字', () => { for (const p of ['/unit/99.9', '/play/99.9-01', '/play/99.L1', '/scene/99', '/ask/99.9-Q1', '/ask', '/abc', '/detail', '/detail/99.L1', '/words/abc', '/words/book', '/speak/abc']) expect(titleOf(p)).toBe(title.home); });
+it('打不开的地址写 App 的名字', () => { for (const p of ['/unit/99.9', '/play/99.9-01', '/play/99.L1', '/scene/99', '/ask/99.9-Q1', '/ask', '/abc', '/detail', '/detail/99.L1', '/words/abc', '/words/book', '/speak/abc', '/forms', '/forms/x', '/forms/x/go', '/form/x', '/form/x/go']) expect(titleOf(p)).toBe(title.home); });

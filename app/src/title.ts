@@ -1,5 +1,5 @@
 /** 浏览器标签页上写什么：跟着页面变，返回记录里也认得出来。哪个地址是哪一页听 moved.ts 的 pageOf；文字在 copy/ */
-import { common, grade, sentences, title, vocab } from './copy';
+import { common, forms, grade, sentences, title, vocab } from './copy';
 import { getTopics } from './course';
 import { headOf } from './engine';
 import { pageOf, type PageName } from './moved';
@@ -32,12 +32,25 @@ function shelved(kind: keyof typeof SHELVES, id: string, path: string): string |
   get().then((xs) => { read.set(kind, new Map(xs)); write(); }, () => addEventListener('online', write, { once: true }));
   return name;
 }
+/** 变形的几页。て形动词、形容词都有，所以一种形前面都写是哪个的：「形容词变形：て形」。没有这种形的不写 */
+function formIn(page: PageName, id: string): string | undefined {
+  const of = page === 'form' || page === 'formGo' ? (id.startsWith('a-') ? 'adj' : 'verb') : id; if (of !== 'verb' && of !== 'adj') return undefined;
+  const kind = forms.title[of], name = forms.name(id);
+  switch (page) {
+    case 'formsWords': return forms.words[of];
+    case 'formsSay': return forms.say.title;
+    case 'form': return name && title.of(kind, name);
+    case 'formGo': return name && title.of(kind, forms.page.go(id));
+    default: return kind;
+  }
+}
 function nameIn(path: string): string | undefined {
   const x = pageOf(path); if (x.to !== undefined) return undefined;
   const { page, id = '' } = x, query = new URLSearchParams(path.split('?')[1] ?? ''), topic = query.get('t');
   if (page === 'search') return query.get('q') || names.search;
   if (page === 'wordsBook' || page === 'linesGroup') return shelved(page, id, path);
   if (page === 'topic' && topic) return shelved(page, topic, path);
+  if (page.startsWith('form')) return formIn(page, id);
   // 听力题：一个地方有好几段长对话，只写地方分不出来。写短名：标题常常就是答案，短名不会
   if (page === 'detail') { const s = headOf(id)?.s; return s && title.of(names.detail, s); }
   if (!id) return NAMES[page];

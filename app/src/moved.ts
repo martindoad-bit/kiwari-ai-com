@@ -11,7 +11,7 @@ import { FLAGS } from './flags';
 export type Tab = 'home' | 'review' | 'atlas' | 'me';
 /** 1.1-Q1、1.1-02 在 1.1 里 */
 const unitIn = (id: string) => `/unit/${id.split('-')[0]}`;
-/** 地址、哪一页、亮哪个标签（full 是占满屏）、返回去哪。:id 后面多出来的不管，别的要一字不差。先对上的算，所以 /lines/learn 在 /lines/:id 前面 */
+/** 地址、哪一页、亮哪个标签（full 是占满屏）、返回去哪。:id 后面多出来的不管，别的要一字不差。先对上的算，所以 /lines/learn 在 /lines/:id 前面，/forms/:id/go 在 /forms/:id 前面 */
 const PAGES = [
   ['/', 'home', 'home'],
   ['/search', 'search', 'home', '/'],
@@ -38,6 +38,13 @@ const PAGES = [
   ['/lines/learn', 'linesLearn', 'full', '/lines'],
   ['/lines/go', 'linesGo', 'full', '/lines'],
   ['/lines/:id', 'linesGroup', 'home', '/lines'],
+  // 变形，从寺子屋（0 号）进。一种形的编号，形容词的都是 a- 开头
+  ['/forms/:id/go', 'formsGo', 'full', '/forms/:id'],
+  ['/forms/:id/say', 'formsSay', 'full', '/forms/:id'],
+  ['/forms/:id/words', 'formsWords', 'home', '/forms/:id'],
+  ['/forms/:id', 'forms', 'home', '/scene/0'],
+  ['/form/:id/go', 'formGo', 'full', '/form/:id'],
+  ['/form/:id', 'form', 'home', (id: string) => `/forms/${id.startsWith('a-') ? 'adj' : 'verb'}`],
   ['/speak', 'speak', 'home', '/'],
   ['/speak/reply', 'reply', 'full', '/speak'],
   // 正在聊的那个话题，先回选话题那一屏
@@ -56,7 +63,7 @@ const PAGES = [
 
 /** missing：没有这个地址，写「找不到这个页面」 */
 export type PageName = (typeof PAGES)[number][1] | 'missing';
-export interface Page { page: PageName; /** 哪件事、哪一段、哪本、哪一组 */ id?: string; /** 只有 /play/段落/第几句 有，认数字用 router 的 lineIn */ line?: string; full: boolean; /** 占满屏的、找不到的没有 */ tab?: Tab; up?: string; to?: undefined }
+export interface Page { page: PageName; /** 哪件事、哪一段、哪本、哪一组、哪种形 */ id?: string; /** 只有 /play/段落/第几句 有，认数字用 router 的 lineIn */ line?: string; full: boolean; /** 占满屏的、找不到的没有 */ tab?: Tab; up?: string; to?: undefined }
 export interface Gone { to: string }
 
 const cut = (path: string) => path.split('?')[0].split('/').filter(Boolean);
@@ -82,6 +89,7 @@ export function goesTo(path: string): string | null {
 function shut(path: string): string | null {
   const page = cut(path)[0];
   if (page === 'atlas') return !FLAGS.atlas ? '/me' : !FLAGS.towns && path.includes('?') ? '/atlas' : null;
+  if (page === 'forms' || page === 'form') return FLAGS.forms ? null : '/scene/0';
   const on: Record<string, boolean> = { words: FLAGS.words, lines: FLAGS.lines, start: FLAGS.start };
   return on[page] === false ? '/' : null;
 }
