@@ -22,6 +22,13 @@ it('切开再拼起来，一个字不多、不少、不挪：内容里带括号�
   for (const f of ['forms', 'vocab', 'words', 'grammar', 'phrases', 'topics', 'long', 'asks', 'catalog']) walk(JSON.parse(fs.readFileSync(`../content/${f}.json`, 'utf8')));
   expect(all.size).toBeGreaterThan(1000); for (const s of all) expect(chunks(s).join('')).toBe(s);
 });
+it('中文里夹的日语不从中间断：连着的假名、挨着的前面那个汉字；中文自己的词照旧断', () => {
+  for (const [text, want] of [['寒かったでしょう＝很冷吧', '寒かったでしょう/＝很/冷吧'], ['ください前面，用て形', 'ください/前面，/用て形'], ['静かでした', '静かでした'], ['静かな店', '静かな店'], ['接着变：読めます', '接着变：/読めます'], ['電話を切る＝挂电话', '電話を切る/＝挂/电话'],
+    ['「ない」，不是ない', '「ない」，/不是/ない'], ['变成て形', '变成/て形'], ['跟着する变', '跟着/する变']]) expect(show(text)).toBe(want);
+  const all = new Set<string>(), walk = (x: unknown, k = ''): void => { if (typeof x === 'string') { if (['zh', 'note', 'hint', 'why', 'title'].includes(k)) all.add(x); } else if (x && typeof x === 'object') for (const [kk, v] of Object.entries(x)) walk(v, Array.isArray(x) ? k : kk); };
+  for (const f of ['forms', 'vocab', 'words', 'grammar', 'phrases', 'long', '1.1', '5.3']) walk(JSON.parse(fs.readFileSync(`../content/${f}.json`, 'utf8')));
+  expect(all.size).toBeGreaterThan(1000); for (const s of all) expect(chunks(s).join('|')).not.toMatch(/[ぁ-ゖァ-ヺー]\|[ぁ-ゖァ-ヺー]/);
+});
 it('最后不剩一个字，第一块也不是一个字', () => {
   for (const u of Object.values(UNITS)) for (const s of [u.name, u.canDo]) {
     const c = chunks(s);

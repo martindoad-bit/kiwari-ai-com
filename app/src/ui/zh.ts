@@ -20,6 +20,12 @@ const CLOSE = /^[，。、；：！？）」』》〉”’…～・·%‰,.;:!?
 /** 跟着前面走的字：不放在一行开头 */
 const TAIL = /^[的了吗呢吧啊着过们地得时里]$/;
 
+/**
+ * 中文里夹的日语：浏览器照中文切，会从词中间断开（くだ/さい、静か/な店、電話/を切る）。连着的假名不断，紧挨着的前面那个汉字也不断。
+ * 前面是 SAID 这几样的，是中文说到一半才轮到日语（「是/ない」「备份里的/ます形」），照旧断。一行都放不下的，样式里的 overflow-wrap 会断
+ */
+const KANA = /^[ぁ-ゖァ-ヺー]/, STEM = /[ぁ-ゖァ-ヺー\u4e00-\u9fff々]$/, SAID = /(?:[的了是说叫把给跟和或就也还不个这种类变带答掉现]|[变换改]成|[不再]加|跟着|变回|只有|一瓶|也念|面接|学到|练熟)$/;
+
 let cutter: Intl.Segmenter | null | undefined;
 const segmenter = () => (cutter ??= typeof Intl !== 'undefined' && 'Segmenter' in Intl ? new Intl.Segmenter('zh', { granularity: 'word' }) : null);
 
@@ -50,7 +56,10 @@ function cut(text: string): string[] {
     now.push(open + w); open = '';
   }
   if (open) parts[parts.length - 1].push(open);
-  return parts.flatMap(join);
+  const out: string[] = [];
+  // 只并、不另外切：别处的换行一个都不变
+  for (const w of parts.flatMap(join)) { const was = out.at(-1) ?? ''; if (KANA.test(w) && STEM.test(was) && !SAID.test(was)) out[out.length - 1] += w; else out.push(w); }
+  return out;
 }
 /** 词，一个一个的（搜索用） */
 export function wordsOf(text: string): string[] {
