@@ -9,7 +9,7 @@ import type { Of, Word } from './data';
 export const ORDER: Record<Of, readonly string[]> = { verb: ['type', 'masu', 'te', 'ta', 'nai', 'dic', 'can', 'yo', 'ba', 'do', 'pass', 'make'], adj: ['a-nai', 'a-ta', 'a-te', 'a-ku', 'a-na'] };
 /** 基本的五种，也是「一口气说」说的那五种，照说的先后 */
 export const BASE: Record<Of, readonly string[]> = { verb: ['masu', 'te', 'ta', 'nai', 'dic'], adj: ORDER.adj };
-/** 放进句子的键：几种形照这个先后，两行。练到「再往上」的，六种一起摆 */
+/** 放进句子的键有哪几种形，照这个先后写下来；出成一组题的时候，一题一个次序（group.ts 的 deal）。练到「再往上」的，六种一起摆 */
 export const LINE: Record<Of, readonly (readonly (readonly string[])[])[]> = { verb: [[['dic', 'masu', 'te'], ['ta', 'nai']], [['can', 'yo', 'ba'], ['do', 'pass', 'make']]], adj: [[['a-nai', 'a-ta', 'a-te'], ['a-ku', 'a-na']]] };
 /** 放进句子容易混的，同一排键里的，最像的在前：只练一种形的时候，掺的就是它们。不在一排键里的掺了没用，看键就知道不是它 */
 export const ALIKE: Record<string, readonly string[]> = { masu: ['dic', 'ta'], te: ['ta', 'dic'], ta: ['te', 'dic'], nai: ['te', 'dic'], dic: ['masu', 'nai'], can: ['pass', 'yo'], yo: ['do', 'can'], ba: ['do', 'can'], do: ['yo', 'ba'], pass: ['can', 'make'], make: ['pass', 'can'], 'a-nai': ['a-ta', 'a-te'], 'a-ta': ['a-nai', 'a-te'], 'a-te': ['a-ku', 'a-ta'], 'a-ku': ['a-te', 'a-na'], 'a-na': ['a-ku', 'a-te'] };

@@ -9,7 +9,7 @@ export interface Look { ja: string; kana: string; ruby?: string; recording: stri
 interface Base { /** 読む/te，学习记录里的编号 */ id: string; form: string; rule: Rule; word: Word; /** 变好的样子。揭晓、念，都用它 */ right: Look; /** 头一回碰到这种形：先让他看讲解，再出这一题 */ teach?: true; /** 刚才答错了，又来一回 */ re?: true }
 /** 点词尾 */
 export interface TailQ extends Base { k: 'tail'; /** 题面上那个样子：読む；变回辞书形的是 読みます */ from: Look; /** 空前面留着的：読。是空的，就整个词都空着：留着会露答案的，和 stem + 键 拼不出对的样子的（ある → ない，留着「あ」就填成了あない）。带注音的：from.ruby 去掉后面 from.ja.length - stem.length 个字 */ stem: string; /** 固定的键，一行一行的。type 的键是 1、2、3，写什么由文案定 */ keys: string[][]; /** 对的键，别露出来 */ key: string }
-/** 放进句子。键是这个词的几种形，key 是形的编号 */
+/** 放进句子。键是这个词的几种形，key 是形的编号。group、again 给出来的，次序一题一个样，题定了就不变 */
 export interface LineQ extends Base { k: 'line'; line: Line; keys: { key: string; ja: string; kana: string; ruby?: string }[][]; key: string }
 export type Ask = TailQ | LineQ;
 /** 看中文，一口气说 */
@@ -35,7 +35,7 @@ export type Why =
   | { code: 'suru'; word: string; ends: string[]; to: string[] } | { code: 'as2'; word: string; like: boolean; ends: string[]; to: string[] } | { code: 'as1'; word: string; ends: string[]; to: string[] }
   | { code: 'odd'; word: string; base: string; ends: string[]; to: string[] } | { code: 'asI'; word: string; ends: string[]; to: string[] } | { code: 'asNa'; word: string; ends: string[]; to: string[] } | { code: 'no'; word: string }
   | { code: 'type'; word: string; type: 1 | 2 | 3; got: number; like: boolean } | { code: 'use'; want: string; got: string };
-export interface Answer { ok: boolean; /** 照他点的拼出来的：読して。不一定真有这个词 */ made: string; /** 它的注音：{運|はこ}して。变形库没给注音的，没有 */ madeRuby?: string; why?: Why; /** 放进去也说得通，可原句用的不是它：原句用的是 want。算对 */ also?: { want: string; got: string } }
+export interface Answer { ok: boolean; /** 照他点的拼出来的：読して。不一定真有这个词 */ made: string; /** 它的注音：{運|はこ}して。变形库没给注音的，没有 */ madeRuby?: string; why?: Why; /** 放进去也说得通，可原句用的不是它：原句用的是 want。算对，可是不记：他没选出这种形，说不上会用，也不算错 */ also?: { want: string; got: string } }
 
 /* ---------- 出题 ---------- */
 export const look = ({ ja, kana, ruby, recording }: Look): Look => ({ ja, kana, ...(ruby ? { ruby } : {}), recording });

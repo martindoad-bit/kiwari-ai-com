@@ -87,7 +87,7 @@ describe('错在哪', () => {
 });
 describe('放进句子', () => {
   const l = (word: string, form: string): LineQ => line(book.row.get(keyOf(word, form))!, data.lines.find((x) => x.word === word && x.form === form) ?? { ...data.lines[0], word, form, also: undefined }, wordOf(word));
-  it('键是这个词的几种形，先后固定；要的是基本的就摆基本的，要的是往上的就摆往上的', () => {
+  it('键是这个词的几种形（打乱在 group 里）；要的是基本的就摆基本的，要的是往上的就摆往上的', () => {
     expect(l('待つ', 'te').keys.map((r) => r.map((x) => x.ja))).toEqual([['待つ', '待ちます', '待って'], ['待った', '待たない']]); expect(l('待つ', 'nai').keys).toEqual(l('待つ', 'te').keys);
     expect(l('読む', 'yo').keys.map((r) => r.map((x) => x.key))).toEqual(LINE.verb[1]); expect(l('高い', 'a-ku').keys.flat().map((x) => x.ja)).toEqual(['高くない', '高かった', '高くて', '高く', '高い']);
   });

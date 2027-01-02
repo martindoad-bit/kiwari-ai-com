@@ -15,13 +15,14 @@
  * 词：从最常用的几个开始，练过几个，就往后放几个；一条规则熟了，专挑没练过的、少见的。今天出过的、这一组有了的，往后让；同一条规则，词尾也换着来。
  * 句子：没出过的先来，出过的一句歇四天再出。老选错的形，和一组凑不到四句的时候，昨天以前的也拿来；还不够，当天出过的再来一遍。
  * 他自己挑一样练的（一种形、一条规则、只练放进句子），挑的那样占三分之二，掺三分之一像的：全是它，不看题也按得对。
- *   句子掺最容易混的一两种形（て 掺 た，能 掺 被）；规则掺同一种形里词尾一样、变法不一样的，再是键长得像的（む 掺 う、く，食べる 掺 帰る）。
+ *   句子掺最容易混的一两种形（て 掺 た，能 掺 被）；规则掺同一种形里词尾一样、变法不一样的，再是键长得像的（む 掺 う、く，食べる 掺 帰る）。掺的那几题，要按的键不能还是它那个：不然掺了等于没掺（する 里掺 話す，都是して）。
  * 不管什么时候、练了多少，要一组就有一组：只有没有这种形、没有这条规则、没有句子的，才给空的。
  * 排法：同一个词不连着，同一条规则最多连着两题；头一回碰到的形、他自己挑的形，头两题一定是它；没见过的规则，先点词尾，后放进句子。
+ * 放进句子的几个键，一题一个次序，对的那个在每一格轮着来：老在一处，不看题也按得对。点词尾的键不动，要的就是手熟。
  */
 import type { FormBox } from '../store/forms';
 import type { FormsData, Line, Of, Word } from './data';
-import { line, look, tail, type Ask, type SayQ } from './ask';
+import { line, look, tail, type Ask, type LineQ, type SayQ } from './ask';
 import { bookOf, keyOf, type Row } from './book';
 import { canSay, hitsOf, inOrder, linesOf, stateOf, useHits, type Hit, type State } from './grow';
 import { best, rand } from './mix';
@@ -69,7 +70,7 @@ function current(ss: Stage[]): Stage | null {
 export function next(data: FormsData, box: FormBox, of: Of, day: number): { form: string; first: boolean } | null { const s = current(stages(data, box, of, day)); return s && { form: s.id, first: !s.open }; }
 
 /* ---------- 点词尾：挑规则 ---------- */
-interface Slot { stat: Stat; q?: Ask; /** 掺的：词尾跟这几个一样的词先来 */ near?: Set<string> }
+interface Slot { stat: Stat; q?: Ask; /** 掺的：词尾跟这几个一样的词先来 */ near?: Set<string>; /** 掺的：要按这个键的词不要 */ not?: string }
 /** 一条规则一组里最多几回：只有一个词的（行く），头一回两题，以后一题；老错的三题，别一组都是它 */
 const most = (s: Stat, cap: number) => Math.min(cap, s.row.words.length > 1 ? s.row.words.length * 2 : s.state === 'new' ? 2 : 1);
 const mild = (cap: number) => (s: Stat) => (s.weak ? Math.min(3, cap) : cap);
@@ -95,7 +96,7 @@ const bump = (used: Map<string, number>, k: string, n = 1) => used.set(k, (used.
 function dress(slots: Slot[], day: number, used: Map<string, number>, r: () => number): void {
   for (const s of slots) {
     const { row, hits, state } = s.stat, all = state === 'done', room = 4 + new Set(hits.map((h) => h.word)).size, end = (w: Word) => `${row.form.id}:${row.rule.id}:${w.kana.slice(-1)}`;
-    const w = best(row.words, (x, i) => {
+    const w = best(s.not ? row.words.filter((x) => tailOf(x, row.form.id) !== s.not) : row.words, (x, i) => {
       const mine = hits.filter((h) => h.word === x.id), last = mine[mine.length - 1];
       return (!last ? (all ? 20 : 5) : Math.min(10, day - last.day) + (last.ok ? 0 : 2)) - (all ? 0.02 : 0.3) * i - (all || i < room ? 0 : 15) - 12 * mine.filter((h) => h.day === day).length - 40 * (used.get(x.id) ?? 0) - 6 * (used.get(end(x)) ?? 0) + (s.near?.has(x.kana.slice(-1)) ? 20 : 0) + r() * 0.5;
     })!;
@@ -163,12 +164,20 @@ function once(slots: Slot[], r: () => number, first?: string, then?: string): As
 /** 每种形头一回碰到的那一题，记上「先看讲解」 */
 function teach(qs: Ask[], box: FormBox, open: (form: string) => boolean): Ask[] { const had = new Set<string>(); return qs.map((q) => { if (had.has(q.form)) return q; had.add(q.form); return Object.hasOwn(box.seen, q.form) || open(q.form) ? q : { ...q, teach: true }; }); }
 
+/** 一题的几个键换个次序，三个一行，对的那个放在 cost 最小的那一格 */
+function deal(q: LineQ, r: () => number, cost: (at: number) => number): { q: LineQ; at: number } {
+  const all = q.keys.flat(), rest = all.filter((k) => k.key !== q.key).map((k) => ({ k, n: r() })).sort((a, b) => a.n - b.n).map((x) => x.k), at = best(all.map((_, i) => i), (i) => r() - cost(i))!, keys = [...rest.slice(0, at), all.find((k) => k.key === q.key)!, ...rest.slice(at)];
+  return { q: { ...q, keys: Array.from({ length: Math.ceil(keys.length / 3) }, (_, i) => keys.slice(i * 3, i * 3 + 3)) }, at };
+}
+/** 一组里的句子：对的那个用得少的格子先来，不跟上一句同一格 */
+function shuffle(qs: Ask[], r: () => number): Ask[] { const n: number[] = []; let last = -1; return qs.map((q) => { if (q.k !== 'line') return q; const x = deal(q, r, (i) => 2 * (n[i] ?? 0) + (i === last ? 9 : 0)); n[x.at] = (n[x.at] ?? 0) + 1; last = x.at; return x.q; }); }
+
 /* ---------- 一组 ---------- */
 export interface Want { of: Of; seed: string; /** 只练这一种形 */ form?: string; /** 只练这一条规则（te.mu），只点词尾；写 'use' 是只练「用对」，只出句子。要带着 form */ rule?: string; size?: number }
 /** 出一组。不一定正好二十题：只有一个词的规则（行く）凑不出二十题，掺几条同一种形的，短一点 */
 export function group(data: FormsData, box: FormBox, day: number, o: Want): Ask[] {
   const r = rand(o.seed), ss = stages(data, box, o.of, day), size = o.size ?? SIZE, used = new Map<string, number>(), open = ss.filter((s) => s.open), one = o.form ? ss.find((s) => s.id === o.form) : undefined;
-  const end = (slots: Slot[], first?: string, then?: string) => teach(arrange(slots, r, first, then), box, (f) => open.some((s) => s.id === f));
+  const end = (slots: Slot[], first?: string, then?: string) => teach(shuffle(arrange(slots, r, first, then), r), box, (f) => open.some((s) => s.id === f));
   /** 先挑规则，再挑句子，句子不够的拿点词尾补上，最后才填词：句子的词没得换，让它先挑 */
   const both = (tails: Slot[], say: (met: Set<Row>) => Slot[], pad: (n: number, had: Slot[]) => Slot[], first?: string, then?: string) => {
     const lines = say(new Set([...ss.flatMap((s) => s.rows.filter((x) => x.state !== 'new').map((x) => x.row)), ...tails.map((t) => t.stat.row)])), all = pad(size - lines.length, tails);
@@ -184,9 +193,11 @@ export function group(data: FormsData, box: FormBox, day: number, o: Want): Ask[
     const stat = one.rows.find((x) => x.row.rule.id === o.rule); if (!stat) return [];
     const near = (k: number) => new Set(stat.row.words.map((w) => w.kana.slice(-k))), ends = near(1), twos = near(2), key = (x: Stat) => tailOf(x.row.words[0], one.id)!, like = (a: string, b: string) => a.length === b.length && a.normalize('NFD').replace(/\u3099/g, '').slice(-1) === b.normalize('NFD').replace(/\u3099/g, '').slice(-1);
     const alike = (x: Stat) => (x.row.words.some((w) => ends.has(w.kana.slice(-1))) ? 30 : 0) + (x.row.words.some((w) => twos.has(w.kana.slice(-2))) ? 10 : 0) + (like(key(x), key(stat)) ? 10 : 0) + Math.min(12, x.row.words.length) / 4;
-    const n = Math.min(Math.round((size * 2) / 3), Math.max(3, stat.row.words.length * 2)), others = one.rows.filter((x) => x !== stat), want = Math.min(size - n, Math.max(5, Math.round(n / 2))), mixed = fill(others, want, () => want, 10, alike, r, fill(others, want, () => 4, 10, alike, r));
-    const slots = [...Array.from({ length: n }, (): Slot => ({ stat })), ...mixed.map((x) => ({ ...x, near: ends }))];
-    dress(slots, day, used, r); return end(slots, one.id);
+    const n = Math.min(Math.round((size * 2) / 3), Math.max(3, stat.row.words.length * 2)), own = Array.from({ length: n }, (): Slot => ({ stat })); dress(own, day, used, r);
+    // 它按得最多的那个键
+    const often = new Map<string, number>(); for (const s of own) bump(often, s.q!.key); const not = [...often].sort((a, b) => b[1] - a[1])[0][0];
+    const others = one.rows.filter((x) => x !== stat && x.row.words.some((w) => tailOf(w, one.id) !== not)), want = Math.min(size - n, Math.max(5, Math.round(n / 2))), mixed = fill(others, want, () => want, 10, alike, r, fill(others, want, () => 4, 10, alike, r));
+    const more = mixed.map((x): Slot => ({ ...x, near: ends, not })); dress(more, day, used, r); return end([...own, ...more], one.id);
   }
 
   const now = current(ss), old = lone(ss.filter((s) => s !== now).flatMap((s) => s.rows).filter((x) => x.state !== 'new'));
@@ -210,7 +221,7 @@ export function again(data: FormsData, box: FormBox, day: number, qs: readonly A
   for (const x of [qs[to - 1], qs[to], q]) if (x) bump(used, x.word.id, 5);
   let slot: Slot = { stat: statOf(box, row, day) };
   if (q.k === 'tail') dress([slot], day, used, r);
-  else { const s = stageOf(box, q.form, bookOf(data).forms.find((f) => f.form.id === q.form)!.rows, day), had = new Set(qs.flatMap((y) => (y.k === 'line' ? [y.line.id] : []))), x = pickLine(s, day, 1, used, had, r) ?? pickLine(s, day, 0, used, had, r); if (!x) return [...qs]; slot = lineSlot(s, x); }
+  else { const s = stageOf(box, q.form, bookOf(data).forms.find((f) => f.form.id === q.form)!.rows, day), had = new Set(qs.flatMap((y) => (y.k === 'line' ? [y.line.id] : []))), x = pickLine(s, day, 1, used, had, r) ?? pickLine(s, day, 0, used, had, r); if (!x) return [...qs]; slot = lineSlot(s, x); const was = q.keys.flat().findIndex((k) => k.key === q.key); slot.q = deal(slot.q as LineQ, r, (i) => (i === was ? 9 : 0)).q; }
   return [...qs.slice(0, to), { ...slot.q!, re: true }, ...qs.slice(to)];
 }
 
